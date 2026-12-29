@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Cara main</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#23123A}a:hover{color:#5A2A85}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 2592px; box-sizing: border-box; background: #BFEFE0; color: #23123A; font-family: Figtree, sans-serif; padding: 24px 20px 32px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Beranda.dc.html" aria-label="Kembali" style="width: 48px; height: 48px; border-radius: 16px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 L7 11 L14 18" fill="none" stroke="#23123A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 32px; line-height: 36px">Cara main</h1>
+</div>
+<p style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 24px; line-height: 30px">Tujuannya satu: habiskan kartumu sebelum lawan. Tiap pemain mulai dengan 7 kartu.</p>
+<section style="border-radius: 28px; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 26px; line-height: 30px">1. Cocokkan kartunya</h2>
+<p style="margin: 0; font-size: 16px; line-height: 24px">Mainkan kartu yang <strong>warnanya sama</strong> atau <strong>angka atau simbolnya sama</strong> dengan kartu di meja.</p><div style="display: flex; align-items: center; gap: 14px; border-radius: 20px; background: #2B6BE4; color: #FFFFFF; padding: 14px"><div style="border-radius: 12px; border: 4px solid #FFFFFF"><div style="flex: none; "><dc-import name="Kartu" suit="laut" face="7" w="{{ 72 }}" hint-size="72px,104px"></dc-import></div></div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px; line-height: 25px">Kartu di meja:<br>Laut 7</div></div><div style="display: flex; gap: 6px"><div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><div style="flex: none; "><dc-import name="Kartu" suit="laut" face="3" w="{{ 68 }}" hint-size="68px,99px"></dc-import></div><svg width="28" height="28" viewBox="0 0 22 22" role="img" aria-label="Boleh"><circle cx="11" cy="11" r="11" fill="#0E7C6B"></circle><path d="M5 11 L9.5 15.5 L17 7" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><div style="font-size: 14px; line-height: 18px">Warna sama</div></div><div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><div style="flex: none; "><dc-import name="Kartu" suit="koral" face="7" w="{{ 68 }}" hint-size="68px,99px"></dc-import></div><svg width="28" height="28" viewBox="0 0 22 22" role="img" aria-label="Boleh"><circle cx="11" cy="11" r="11" fill="#0E7C6B"></circle><path d="M5 11 L9.5 15.5 L17 7" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><div style="font-size: 14px; line-height: 18px">Angka sama</div></div><div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><div style="flex: none; "><dc-import name="Kartu" suit="liar" face="liar" w="{{ 68 }}" hint-size="68px,99px"></dc-import></div><svg width="28" height="28" viewBox="0 0 22 22" role="img" aria-label="Boleh"><circle cx="11" cy="11" r="11" fill="#0E7C6B"></circle><path d="M5 11 L9.5 15.5 L17 7" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><div style="font-size: 14px; line-height: 18px">Liar selalu bisa</div></div><div style="flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><div style="flex: none; "><dc-import name="Kartu" suit="plum" face="4" w="{{ 68 }}" hint-size="68px,99px"></dc-import></div><svg width="28" height="28" viewBox="0 0 22 22" role="img" aria-label="Tidak boleh"><circle cx="11" cy="11" r="11" fill="#23123A"></circle><path d="M6 6 L16 16 M16 6 L6 16" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg><div style="font-size: 14px; line-height: 18px">Tidak cocok</div></div></div>
+</section>
+<section style="border-radius: 28px; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 26px; line-height: 30px">2. Tidak punya yang cocok?</h2>
+<div style="display: flex; align-items: center; gap: 16px"><div style="flex: none; "><dc-import name="Kartu" suit="belakang" face="" w="{{ 68 }}" hint-size="68px,99px"></dc-import></div><p style="margin: 0; font-size: 16px; line-height: 24px">Ambil satu kartu dari dek. Kalau kartu itu cocok, boleh langsung dimainkan. Kalau tidak, giliranmu selesai.</p></div>
+</section>
+<section style="border-radius: 28px; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 26px; line-height: 30px">3. Kenali kartu aksi</h2>
+<div style="display: flex; align-items: center; gap: 14px"><div style="flex: none; "><dc-import name="Kartu" suit="laut" face="lewati" w="{{ 56 }}" hint-size="56px,81px"></dc-import></div><div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 19px; line-height: 24px">Lewati</div><div style="font-size: 15px; line-height: 21px">Lawan kehilangan giliran. Kamu jalan lagi.</div></div></div><div style="display: flex; align-items: center; gap: 14px"><div style="flex: none; "><dc-import name="Kartu" suit="plum" face="balik" w="{{ 56 }}" hint-size="56px,81px"></dc-import></div><div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 19px; line-height: 24px">Balik arah</div><div style="font-size: 15px; line-height: 21px">Kalau berdua, sama seperti Lewati.</div></div></div><div style="display: flex; align-items: center; gap: 14px"><div style="flex: none; "><dc-import name="Kartu" suit="koral" face="+2" w="{{ 56 }}" hint-size="56px,81px"></dc-import></div><div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 19px; line-height: 24px">Tambah dua</div><div style="font-size: 15px; line-height: 21px">Lawan ambil 2 kartu. Kamu jalan lagi.</div></div></div><div style="display: flex; align-items: center; gap: 14px"><div style="flex: none; "><dc-import name="Kartu" suit="liar" face="liar" w="{{ 56 }}" hint-size="56px,81px"></dc-import></div><div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 19px; line-height: 24px">Liar</div><div style="font-size: 15px; line-height: 21px">Bisa kapan saja. Kamu memilih warna berikutnya.</div></div></div><div style="display: flex; align-items: center; gap: 14px"><div style="flex: none; "><dc-import name="Kartu" suit="liar" face="+4" w="{{ 56 }}" hint-size="56px,81px"></dc-import></div><div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 19px; line-height: 24px">Liar +4</div><div style="font-size: 15px; line-height: 21px">Pilih warna, lawan ambil 4, kamu jalan lagi. Hanya boleh kalau kamu tidak punya warna yang sedang aktif.</div></div></div>
+</section>
+<section style="border-radius: 28px; background: #FFC83D; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 26px; line-height: 30px">4. Teriak Siji!</h2>
+<p style="margin: 0; font-size: 16px; line-height: 24px">Saat kartumu akan tinggal satu, tekan tombol ini:</p><div aria-hidden="true" style="height: 56px; border-radius: 20px; background: #23123A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px">Siji!</div><p style="margin: 0; font-size: 16px; line-height: 24px">Lupa? Lawan bisa menekan <strong>Tangkap!</strong> dan kamu harus ambil 2 kartu.</p>
+</section>
+<section style="border-radius: 28px; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 26px; line-height: 30px">5. Habiskan kartumu</h2>
+<p style="margin: 0; font-size: 16px; line-height: 24px">Yang kartunya habis lebih dulu memenangkan ronde.</p>
+</section>
+<section style="border-radius: 28px; background: #FFFFFF; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 26px; line-height: 30px">6. Aturan rumah</h2>
+<p style="margin: 0; font-size: 16px; line-height: 24px">Tambahan yang bisa dinyalakan saat membuat room. Lewati saja kalau baru pertama main.</p><div><div style="font-weight: 700; font-size: 16px; line-height: 22px">Tumpuk +2 dan +4</div><div style="font-size: 15px; line-height: 21px">Balas +2 dengan +2, atau +4 dengan +4. Yang tidak bisa membalas mengambil semuanya.</div></div><div><div style="font-weight: 700; font-size: 16px; line-height: 22px">Tantang liar +4</div><div style="font-size: 15px; line-height: 21px">Curiga lawan menggertak? Kalau benar, dia yang ambil 4. Kalau salah, kamu ambil 6.</div></div><div><div style="font-weight: 700; font-size: 16px; line-height: 22px">Ambil sampai dapat</div><div style="font-size: 15px; line-height: 21px">Terus ambil kartu sampai ada yang cocok.</div></div><div><div style="font-weight: 700; font-size: 16px; line-height: 22px">Batas waktu giliran</div><div style="font-size: 15px; line-height: 21px">20 atau 30 detik untuk setiap keputusan.</div></div>
+</section>
+<a href="OperHP.dc.html" style="display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 22px; background: #23123A; color: #FFFFFF; text-decoration: none; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px">Coba di satu HP</a>
+<a href="BuatRoom.dc.html" style="display: flex; align-items: center; justify-content: center; height: 56px; box-sizing: border-box; border: 3px solid #23123A; border-radius: 20px; text-decoration: none; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Buat room</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2592}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

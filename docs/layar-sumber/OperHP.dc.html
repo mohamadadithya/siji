@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Oper HP</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#FFC83D}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #2B6BE4; color: #FFFFFF; font-family: Figtree, sans-serif">
+<div style="position: absolute; left: 62px; top: 120px; transform: rotate(-10deg)"><dc-import name="Kartu" suit="belakang" w="{{ 150 }}" hint-size="150px,218px"></dc-import></div>
+<div style="position: absolute; left: 172px; top: 132px; transform: rotate(9deg); border-radius: 26px; border: 4px solid #2B6BE4"><dc-import name="Kartu" suit="belakang" w="{{ 150 }}" hint-size="150px,218px"></dc-import></div>
+<div style="position: absolute; left: 24px; right: 24px; top: 420px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 48px; line-height: 50px">Giliran Rani</h1>
+<p style="margin: 0; font-size: 18px; line-height: 26px; max-width: 290px">Serahkan HP dulu. Kartu baru terbuka setelah tombol ditekan.</p>
+<p style="margin: 8px 0 0; font-size: 18px; line-height: 26px; font-weight: 700">Adit baru saja memainkan Plum 4</p>
+</div>
+<button style="position: absolute; left: 20px; width: 350px; bottom: 32px; height: 72px; border: 0; border-radius: 26px; background: #FFC83D; color: #23123A; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 24px">Buka kartuku</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

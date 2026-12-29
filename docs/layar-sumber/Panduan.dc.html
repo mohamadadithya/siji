@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kartu dan token</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1280px; height: 900px; box-sizing: border-box; background: #FFFFFF; color: #23123A; font-family: Figtree, sans-serif; padding: 48px; display: flex; gap: 48px">
+<div style="flex: none; width: 700px; display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 40px; line-height: 44px">Kartu</h1>
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="width: 92px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px; line-height: 24px">{{row.name}}</div>
+<sc-for list="{{row.cards}}" as="c" hint-placeholder-count="6">
+<dc-import name="Kartu" suit="{{ c.suit }}" face="{{ c.face }}" w="{{ 84 }}" hint-size="84px,122px"></dc-import>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="width: 92px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px; line-height: 24px">Liar dan belakang</div>
+<dc-import name="Kartu" suit="liar" face="liar" w="{{ 84 }}" hint-size="84px,122px"></dc-import>
+<dc-import name="Kartu" suit="liar" face="+4" w="{{ 84 }}" hint-size="84px,122px"></dc-import>
+<dc-import name="Kartu" suit="belakang" w="{{ 84 }}" hint-size="84px,122px"></dc-import>
+</div>
+</div>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 28px; line-height: 44px">Warna</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px">
+<sc-for list="{{colors}}" as="c" hint-placeholder-count="8">
+<div style="display: flex; align-items: center; gap: 12px"><div style="width: 56px; height: 56px; flex: none; border-radius: 16px; border: 1px solid #C9C4D0; box-sizing: border-box; background: {{c.hex}}"></div><div><div style="font-weight: 700; font-size: 16px; line-height: 22px">{{c.name}}</div><div style="font-size: 14px; line-height: 20px">{{c.hex}}</div></div></div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 28px; line-height: 36px">Huruf</h2>
+<div style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 44px; line-height: 48px">Baloo 2, 700 dan 800</div>
+<div style="font-size: 16px; line-height: 24px">Judul, tombol, angka kartu</div>
+<div style="font-size: 24px; line-height: 32px; font-weight: 600">Figtree, 400 sampai 700</div>
+<div style="font-size: 16px; line-height: 24px">Penjelasan, label, dan status. Terkecil 14 px.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 28px; line-height: 36px">Ukuran</h2>
+<div style="font-size: 16px; line-height: 26px">Kartu: rasio 1 : 1,45, sudut 13% dari lebar</div>
+<div style="font-size: 16px; line-height: 26px">Tombol: tinggi 56 atau 64 px, sudut 20 sampai 22 px</div>
+<div style="font-size: 16px; line-height: 26px">Area sentuh: minimal 44 px</div>
+<div style="font-size: 16px; line-height: 26px">Jarak: kelipatan 4 px, tepi layar 20 px</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const row = (suit, name, faces) => ({ name, cards: faces.map((face) => ({ suit, face })) });
+    return {
+      rows: [
+        row('koral', 'Koral', ['0', '3', '7', 'lewati', 'balik', '+2']),
+        row('kunyit', 'Kunyit', ['1', '4', '8', 'lewati', 'balik', '+2']),
+        row('laut', 'Laut', ['2', '5', '9', 'lewati', 'balik', '+2']),
+        row('plum', 'Plum', ['3', '6', '9', 'lewati', 'balik', '+2']),
+      ],
+      colors: [
+        { name: 'Koral', hex: '#FF6B57' }, { name: 'Kunyit', hex: '#FFC83D' },
+        { name: 'Laut', hex: '#2B6BE4' }, { name: 'Plum', hex: '#5A2A85' },
+        { name: 'Tinta', hex: '#23123A' }, { name: 'Meja', hex: '#BFEFE0' },
+        { name: 'Belakang kartu', hex: '#0E7C6B' }, { name: 'Putih', hex: '#FFFFFF' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+import { playableCardIds, type Rules } from '@siji/engine';
+import type { ServerMessage } from '@siji/protocol';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { createLocalTransport } from './local';
+
+type StateMessage = Extract<ServerMessage, { type: 'state' }>;
+const rules: Rules = { match: 'one', stack: false, challenge: false, drawUntil: false, timer: 0 };
+const names: [string, string] = ['Adit', 'Rani'];
+
+function start(overrides: Partial<Rules> = {}, rngState = [1, 2, 3, 4]) {
+  const transport = createLocalTransport({ names, rules: { ...rules, ...overrides }, rngState });
+  const messages: ServerMessage[] = [];
+  transport.subscribe((message) => messages.push(message));
+  const last = () => {
+    const message = messages.findLast((m) => m.type === 'state');
+    if (!message || message.type !== 'state') throw new Error('No state yet');
+    return message;
+  };
+  return { transport, messages, last };
+}
+
+// A simple player: reveal, play the first legal card, or draw, keep, accept.
+function nextMove(message: StateMessage) {
+  const { view } = message;
+  if (message.covered) return { type: 'reveal' } as const;
+  if (view.phase === 'roundOver') return { type: 'next' } as const;
+  const [cardId] = playableCardIds(view);
+  if (cardId) return { type: 'play', cardId, color: 'koral', rev: view.rev } as const;
+  if (view.phase === 'drawn') return { type: 'keep', rev: view.rev } as const;
+  if (view.phase === 'respond') return { type: 'accept', rev: view.rev } as const;
+  return { type: 'draw', rev: view.rev } as const;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('single-device transport', () => {
+  test('sends the first round right away, for the player who moves first', () => {
+    const { last } = start();
+    const message = last();
+    expect(message.view.phase).toBe('turn');
+    expect(message.view.seat).toBe(message.view.turn);
+    expect(message.view.hand).toHaveLength(7);
+    expect(message.names).toEqual(names);
+    expect(message.covered).toBeFalsy();
+  });
+
+  test('when the turn passes, the cards stay covered until the next player reveals them', () => {
+    const { transport, last } = start();
+    const first = last().view.seat;
+    while (last().view.seat === first) transport.send(nextMove(last()));
+    expect(last().covered).toBe(true);
+    transport.send({ type: 'reveal' });
+    expect(last().covered).toBeFalsy();
+    expect(last().view.seat).not.toBe(first);
+  });
+
+  test('a move the engine rejects comes back as an error', () => {
+    const { transport, messages, last } = start();
+    transport.send({ type: 'keep', rev: last().view.rev });
+    expect(messages.at(-1)).toEqual({ type: 'error', code: 'illegal_action' });
+  });
+
+  test('the turn timer starts only after the reveal, then runs the timeout', () => {
+    const { transport, last } = start({ timer: 20 });
+    expect(last().deadline).toBe(Date.now() + 20_000);
+    const first = last().view.seat;
+    while (last().view.seat === first) transport.send(nextMove(last()));
+    expect(last().deadline).toBeUndefined();
+    vi.advanceTimersByTime(60_000);
+    const rev = last().view.rev;
+    transport.send({ type: 'reveal' });
+    expect(last().deadline).toBe(Date.now() + 20_000);
+    vi.advanceTimersByTime(20_000);
+    expect(last().view.rev).toBe(rev + 1);
+    expect(last().view.timeouts[last().view.turn === 0 ? 1 : 0]).toBe(1);
+  });
+
+  test('a catch is accepted only 1 second after the opponent is down to one card', () => {
+    const { transport, messages, last } = start();
+    // Nobody calls Siji, so sooner or later someone can be caught by the other player.
+    for (let i = 0; i < 500; i++) {
+      const { view } = last();
+      if (view.catchable !== null && view.catchable !== view.seat) break;
+      transport.send(nextMove(last()));
+    }
+    const { view } = last();
+    expect(view.catchable).not.toBeNull();
+    expect(view.catchable).not.toBe(view.seat);
+    if (last().covered) transport.send({ type: 'reveal' });
+    transport.send({ type: 'catch' });
+    expect(messages.at(-1)).toEqual({ type: 'error', code: 'illegal_action' });
+    vi.advanceTimersByTime(1_000);
+    transport.send({ type: 'catch' });
+    expect(last().view.catchable).toBeNull();
+    expect(last().events).toContainEqual({ type: 'caught', seat: view.catchable });
+  });
+
+  test.each(['one', 'bestOf3', 'points500'] as const)(
+    'a %s match can be played to the end',
+    (match) => {
+      const { transport, last } = start({ match, stack: true, challenge: true });
+      for (let i = 0; i < 20_000 && last().view.phase !== 'matchOver'; i++) {
+        transport.send(nextMove(last()));
+      }
+      expect(last().view.phase).toBe('matchOver');
+      expect(last().view.seat).toBe(last().view.winner);
+    },
+  );
+});

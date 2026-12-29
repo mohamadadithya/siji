@@ -1,0 +1,12 @@
+{
+  "name": "@siji/engine",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "check": "tsc -p ."
+  },
+  "devDependencies": {
+    "fast-check": "^5.0.1"
+  }
+}

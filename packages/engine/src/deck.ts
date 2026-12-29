@@ -1,0 +1,30 @@
+import type { Card, Color } from './types';
+
+export const colors: Color[] = ['koral', 'kunyit', 'laut', 'plum'];
+
+export function buildDeck(): Card[] {
+  const cards: Card[] = [];
+  for (const color of colors) {
+    cards.push({ id: `${color}-0-a`, color, face: { kind: 'number', value: 0 } });
+    for (const copy of ['a', 'b']) {
+      for (let value = 1; value <= 9; value++) {
+        cards.push({ id: `${color}-${value}-${copy}`, color, face: { kind: 'number', value } });
+      }
+      for (const kind of ['skip', 'reverse', 'draw2'] as const) {
+        cards.push({ id: `${color}-${kind}-${copy}`, color, face: { kind } });
+      }
+    }
+  }
+  for (const copy of ['a', 'b', 'c', 'd']) {
+    for (const kind of ['wild', 'wild4'] as const) {
+      cards.push({ id: `${kind}-${copy}`, color: null, face: { kind } });
+    }
+  }
+  return cards;
+}
+
+export function cardPoints(card: Card): number {
+  if (card.face.kind === 'number') return card.face.value;
+  if (card.color === null) return 50;
+  return 20;
+}

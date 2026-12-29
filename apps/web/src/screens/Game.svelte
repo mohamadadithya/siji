@@ -1,0 +1,57 @@
+<script lang="ts">
+  import type { Color } from '@siji/engine';
+  import { cardLabel } from '../cards/fromEngine';
+  import type { GameClient } from '../lib/game-client.svelte';
+  import { strings } from '../strings';
+  import ColorPicker from './ColorPicker.svelte';
+  import PassDevice from './PassDevice.svelte';
+  import Penalty from './Penalty.svelte';
+  import Results from './Results.svelte';
+  import Table from './Table.svelte';
+
+  let { client, onExit }: { client: GameClient; onExit: () => void } = $props();
+
+  // A wild card waiting for its color; dropped by itself once the state moves on.
+  let picking = $state<{ cardId: string; rev: number } | null>(null);
+  const view = $derived(client.view);
+  const pickingFor = $derived(picking && picking.rev === view?.rev ? picking.cardId : null);
+  const opponentName = $derived(view ? client.names[view.seat === 0 ? 1 : 0] : '');
+
+  const lastMove = $derived.by(() => {
+    const played = client.lastPlayed;
+    if (!played || !view || played.seat === view.seat) return null;
+    return strings.passDevice.lastMove(client.names[played.seat], cardLabel(played.card));
+  });
+
+  function pickWild(cardId: string) {
+    if (view) picking = { cardId, rev: view.rev };
+  }
+
+  function pickColor(color: Color) {
+    if (pickingFor) client.play(pickingFor, color);
+    picking = null;
+  }
+</script>
+
+{#if view}
+  {#if view.phase === 'roundOver' || view.phase === 'matchOver'}
+    <Results {view} names={client.names} onNext={() => client.signal('next')} {onExit} />
+  {:else if client.covered}
+    <PassDevice
+      name={client.names[view.seat]}
+      {lastMove}
+      onReveal={() => client.signal('reveal')}
+    />
+  {:else if pickingFor}
+    <ColorPicker
+      hand={view.hand.filter((card) => card.id !== pickingFor)}
+      {opponentName}
+      onPick={pickColor}
+      onCancel={() => (picking = null)}
+    />
+  {:else if view.phase === 'respond' && view.turn === view.seat}
+    <Penalty {view} {client} {opponentName} onWild={pickWild} />
+  {:else}
+    <Table {view} {client} {opponentName} onWild={pickWild} {onExit} />
+  {/if}
+{/if}

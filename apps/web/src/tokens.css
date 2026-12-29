@@ -1,0 +1,39 @@
+:root {
+  /* Card colors */
+  --koral: #ff6b57;
+  --koral-light: #ff9484;
+  --koral-pale: #ffd9d3;
+  --kunyit: #ffc83d;
+  --kunyit-light: #ffe08e;
+  --laut: #2b6be4;
+  --laut-light: #5c90f2;
+  --plum: #5a2a85;
+  --plum-light: #7d4bab;
+  --card-back: #0e7c6b;
+
+  /* Base */
+  --ink: #23123a;
+  --ink-muted: #6b6178; /* 5.8:1 on white, 4.6:1 on the table color */
+  --table: #bfefe0;
+  --white: #ffffff;
+
+  /* Fonts */
+  --font-heading: 'Baloo 2', sans-serif; /* 700 and 800 */
+  --font-body: 'Figtree', sans-serif; /* 400 to 700, smallest 14px */
+
+  /* Sizes */
+  --screen-edge: 20px;
+  --touch-min: 44px;
+  --button-height: 56px;
+  --button-height-primary: 64px;
+  --button-radius: 20px;
+  --button-radius-primary: 22px;
+  --card-ratio: 1.45;
+  --card-radius: 13%;
+
+  /* Motion */
+  --motion-play: 280ms;
+  --motion-draw: 220ms;
+  --motion-color: 320ms;
+  --motion-hit: 400ms;
+}

@@ -1,0 +1,49 @@
+# Siji
+
+Game kartu cepat untuk dua orang di browser. UI berbahasa Indonesia.
+
+## Baca dulu
+
+- `docs/desain-teknis.md`: perilaku, aturan, state, protokol. Kalau ada yang berbeda dengan gambar, dokumen ini yang benar.
+- `docs/tugas.md`: urutan kerja dan tanda selesai. Kerjakan satu tahap, lalu berhenti untuk ditinjau.
+- `docs/layar/*.png`: tampilan akhir tiap layar. Sumber markup dengan nilai persisnya ada di `docs/layar-sumber/*.dc.html`.
+- `referensi/`: `kartu.ts`, `Kartu.svelte`, dan `token.css` siap dipindah ke `apps/web`. Jangan menggambar ulang kartu.
+
+`docs/layar-sumber` hanya acuan. Formatnya bukan Svelte, jadi jangan diimpor atau dijalankan.
+
+## Stack
+
+pnpm workspaces, TypeScript strict, Svelte 5 (runes) + Vite, Cloudflare Workers + Durable Objects lewat PartyServer, PartySocket, Valibot, Vitest, fast-check, Playwright. Cek dokumentasi versi terbaru sebelum memakai API PartyServer dan Wrangler.
+
+## Perintah
+
+Jalankan dari akar proyek. Butuh Node 24 dan pnpm 12.
+
+- `pnpm dev`: web di `http://localhost:5173`, room di `http://localhost:8787`
+- `pnpm test`: semua tes Vitest, sekitar 1 menit karena 10.000 match acak. Satu paket: `pnpm test --project @siji/engine`. Satu file: `pnpm exec vitest run packages/engine/test/rules.test.ts`
+- `pnpm check`: ESLint, cek format Prettier, lalu cek tipe tiap paket
+- `pnpm build`: build web, dan bundel room dengan `wrangler deploy --dry-run`
+- `pnpm test:e2e`: Playwright memainkan ketiga panjang match di layar 390 × 844, sekitar 6 menit. Tangkapan layar tiap layar: tambahkan `SCREENSHOT_DIR=<folder>`
+- `pnpm format`: rapikan semua file
+- `pnpm --filter @siji/room types`: buat ulang tipe `Env` setelah `wrangler.jsonc` berubah
+
+## Aturan yang tidak boleh dilanggar
+
+- `packages/engine` murni: tanpa dependensi, `Date`, `Math.random`, timer, atau I/O. Acak hanya dari `rngState`.
+- Klien hanya mengirim niat. Server memvalidasi semua pesan dan memutuskan hasil.
+- `PlayerView` tidak pernah berisi kartu lawan, isi dek, atau `bluff`. Satu-satunya pengecualian: `revealed` berisi sisa kartu lawan di fase `roundOver` dan `matchOver`, untuk layar Hasil. Harus ada tes untuk ini.
+- State disimpan ke SQLite sebelum server membalas langkah.
+- UI hanya bicara ke interface `Transport`, tidak tahu mode apa yang aktif.
+- Kode yang memakai PartyServer ada di satu file adapter saja.
+- Nama, logo, dan gambar kartu UNO tidak dipakai di kode, UI, metadata, maupun aset.
+- Semua teks UI ada di satu file, tidak tersebar di komponen.
+
+## Kebiasaan
+
+- Semua kode dalam bahasa Inggris: identifier, nama file dan komponen, komentar, nama tes, dan pesan error. Teks UI (di `apps/web/src/strings.ts`) dan dokumen tetap berbahasa Indonesia. Nama warna `koral`, `kunyit`, `laut`, dan `plum` adalah nama kartu, jadi tidak diterjemahkan.
+- Semua pasangan warna lulus WCAG 2.2 AA: teks 4,5:1, komponen dan indikator fokus 3:1. Warna hanya lewat token di `apps/web/src/tokens.css`, dan `apps/web/src/contrast.test.ts` memeriksanya.
+
+- Tulis tes skenario sebelum mengubah aturan di engine.
+- Area sentuh minimal 44 px, semua aksi bisa lewat keyboard, dan `prefers-reduced-motion` dihormati.
+- Kalau dokumen tidak menjawab sesuatu yang mengubah aturan main, tanya dulu. Untuk detail lain, pilih yang paling sederhana dan catat di `docs/keputusan.md`.
+- Jangan menambah fitur di luar cakupan rilis pertama.

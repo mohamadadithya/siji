@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Buat room</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#23123A}a:hover{color:#5A2A85}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #BFEFE0; color: #23123A; font-family: Figtree, sans-serif; padding: 24px 20px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="Beranda.dc.html" aria-label="Kembali" style="width: 48px; height: 48px; border-radius: 16px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14 4 L7 11 L14 18" fill="none" stroke="#23123A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 32px; line-height: 36px">Buat room</h1>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="nama" style="font-weight: 600; font-size: 15px; line-height: 20px">Namamu</label>
+<input id="nama" value="Adit" maxlength="12" style="height: 52px; box-sizing: border-box; border: 0; border-radius: 16px; background: #FFFFFF; padding: 0 16px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px; color: #23123A">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-weight: 600; font-size: 15px; line-height: 20px">Panjang match</div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{matches}}" as="m" hint-placeholder-count="3">
+<button onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="flex: 1 1 0; height: 68px; border: 0; border-radius: 18px; background: {{m.bg}}; color: {{m.fg}}; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 18px; line-height: 20px; white-space: pre-line">{{m.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-weight: 600; font-size: 15px; line-height: 20px">Aturan rumah</div>
+<div style="border-radius: 22px; background: #FFFFFF; padding: 4px 16px; display: flex; flex-direction: column">
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="3">
+<button onClick="{{ r.toggle }}" role="switch" aria-checked="{{ r.on }}" style="display: flex; align-items: center; gap: 12px; padding: 11px 0; border: 0; background: transparent; color: #23123A; text-align: left; font-family: Figtree, sans-serif">
+<span style="flex: 1 1 auto; display: flex; flex-direction: column"><span style="font-weight: 700; font-size: 16px; line-height: 22px">{{r.name}}</span><span style="font-size: 14px; line-height: 19px">{{r.note}}</span></span>
+<span style="flex: none; width: 56px; height: 34px; border-radius: 17px; box-sizing: border-box; padding: 4px; display: flex; background: {{r.track}}; justify-content: {{r.side}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF"></span></span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-weight: 600; font-size: 15px; line-height: 20px">Batas waktu giliran</div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{timers}}" as="t" hint-placeholder-count="3">
+<button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="flex: 1 1 0; height: 52px; border: 0; border-radius: 18px; background: {{t.bg}}; color: {{t.fg}}; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 18px">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+<a href="Lobi.dc.html" style="margin-top: auto; display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 22px; background: #23123A; color: #FFFFFF; text-decoration: none; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px">Buat dan undang teman</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { match: 'one', timer: 'off', stack: false, challenge: false, until: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const look = (on) => ({ on, bg: on ? '#23123A' : '#FFFFFF', fg: on ? '#FFFFFF' : '#23123A' });
+    const match = (id, label) => ({ label, ...look(s.match === id), pick: () => this.setState({ match: id }) });
+    const timer = (id, label) => ({ label, ...look(s.timer === id), pick: () => this.setState({ timer: id }) });
+    const rule = (id, name, note) => ({ name, note, on: s[id], track: s[id] ? '#0E7C6B' : '#8B8196', side: s[id] ? 'flex-end' : 'flex-start', toggle: () => this.setState({ [id]: !s[id] }) });
+    return {
+      matches: [match('one', 'Satu\nronde'), match('bo3', 'Menang 2\ndari 3'), match('p500', 'Sampai\n500 poin')],
+      timers: [timer('off', 'Mati'), timer('t20', '20 detik'), timer('t30', '30 detik')],
+      rules: [
+        rule('stack', 'Tumpuk +2 dan +4', 'Balas dengan kartu yang sama'),
+        rule('challenge', 'Tantang liar +4', 'Boleh menggertak, boleh ditantang'),
+        rule('until', 'Ambil sampai dapat', 'Terus ambil sampai ada yang cocok'),
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Meja main</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#23123A}a:hover{color:#5A2A85}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #BFEFE0; color: #23123A; font-family: Figtree, sans-serif">
+<div style="position: absolute; left: 20px; right: 20px; top: 24px; display: flex; align-items: center; gap: 12px">
+<div style="width: 48px; height: 48px; border-radius: 24px; background: #FF6B57; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 24px">R</div>
+<div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 0">
+<div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px; line-height: 24px">Rani</div>
+<div style="font-size: 14px; line-height: 20px">5 kartu</div>
+</div>
+<button aria-label="Buka menu" style="width: 48px; height: 48px; border: 0; border-radius: 16px; background: #FFFFFF; color: #23123A; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6 H19 M3 11 H19 M3 16 H19" stroke="#23123A" stroke-width="3" stroke-linecap="round"></path></svg></button>
+</div>
+<div style="position: absolute; left: 0; top: 92px; width: 390px; display: flex; justify-content: center; gap: 6px">
+<dc-import name="Kartu" suit="belakang" w="{{ 40 }}" hint-size="40px,58px"></dc-import>
+<dc-import name="Kartu" suit="belakang" w="{{ 40 }}" hint-size="40px,58px"></dc-import>
+<dc-import name="Kartu" suit="belakang" w="{{ 40 }}" hint-size="40px,58px"></dc-import>
+<dc-import name="Kartu" suit="belakang" w="{{ 40 }}" hint-size="40px,58px"></dc-import>
+<dc-import name="Kartu" suit="belakang" w="{{ 40 }}" hint-size="40px,58px"></dc-import>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 140px; top: 186px; width: 260px; height: 260px; border-radius: 28px; background: #2B6BE4; transform: rotate(-8deg)"></div>
+<button aria-label="Ambil kartu dari dek" style="position: absolute; left: 34px; top: 232px; padding: 0; border: 0; background: transparent; transform: rotate(-5deg)"><dc-import name="Kartu" suit="belakang" w="{{ 112 }}" hint-size="112px,162px"></dc-import></button>
+<div style="position: absolute; left: 212px; top: 216px; transform: rotate(5deg); border-radius: 24px; border: 5px solid #FFFFFF"><dc-import name="Kartu" suit="laut" face="7" w="{{ 124 }}" hint-size="124px,180px"></dc-import></div>
+<div style="position: absolute; left: 34px; top: 408px; font-size: 14px; font-weight: 600; line-height: 20px">Dek, sisa 83</div>
+<div style="position: absolute; left: 20px; right: 20px; top: 474px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column">
+<div style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 32px; line-height: 36px">Giliranmu!</div>
+<div style="font-size: 15px; line-height: 20px">Cocokkan warna Laut atau angka 7</div>
+</div>
+<div aria-label="Sisa waktu 18 detik" role="img" style="position: relative; width: 56px; height: 56px; flex: none"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8"></circle><circle cx="28" cy="28" r="23" fill="none" stroke="#23123A" stroke-width="8" stroke-dasharray="87 145" stroke-linecap="round" transform="rotate(-90 28 28)"></circle></svg><div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 18px">18</div></div>
+</div>
+<div style="position: absolute; left: 0; top: 566px; width: 390px; height: 176px">
+<div style="position: absolute; left: 20px; top: 14px; border-radius: 16px; border: 4px solid #FFFFFF"><dc-import name="Kartu" suit="laut" face="3" w="{{ 82 }}" hint-size="82px,119px"></dc-import></div>
+<div style="position: absolute; left: 64px; top: 4px; border-radius: 16px; border: 4px solid #FFFFFF"><dc-import name="Kartu" suit="laut" face="lewati" w="{{ 82 }}" hint-size="82px,119px"></dc-import></div>
+<div style="position: absolute; left: 108px; top: -4px; border-radius: 16px; border: 4px solid #FFFFFF"><dc-import name="Kartu" suit="koral" face="7" w="{{ 82 }}" hint-size="82px,119px"></dc-import></div>
+<div style="position: absolute; left: 152px; top: 4px; border-radius: 16px; border: 4px solid #FFFFFF"><dc-import name="Kartu" suit="liar" face="liar" w="{{ 82 }}" hint-size="82px,119px"></dc-import></div>
+<div style="position: absolute; left: 196px; top: 36px; border-radius: 16px; border: 4px solid #BFEFE0"><dc-import name="Kartu" suit="kunyit" face="+2" w="{{ 82 }}" hint-size="82px,119px"></dc-import></div>
+<div style="position: absolute; left: 238px; top: 36px; border-radius: 16px; border: 4px solid #BFEFE0"><dc-import name="Kartu" suit="kunyit" face="9" w="{{ 82 }}" hint-size="82px,119px"></dc-import></div>
+<div style="position: absolute; left: 280px; top: 36px; border-radius: 16px; border: 4px solid #BFEFE0"><dc-import name="Kartu" suit="plum" face="4" w="{{ 82 }}" hint-size="82px,119px"></dc-import></div>
+</div>
+<div style="position: absolute; left: 20px; right: 20px; bottom: 24px; display: flex; gap: 12px">
+<button style="flex: 1 1 0; height: 56px; border: 0; border-radius: 20px; background: #FFFFFF; color: #23123A; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Ambil kartu</button>
+<button style="flex: 1 1 0; height: 56px; border: 3px solid #23123A; border-radius: 20px; background: transparent; color: #23123A; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Siji!</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

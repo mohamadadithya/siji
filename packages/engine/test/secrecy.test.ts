@@ -1,0 +1,95 @@
+import * as fc from 'fast-check';
+import { describe, expect, test } from 'vitest';
+import { apply, viewFor } from '../src/index';
+import type { GameState, Seat } from '../src/index';
+import { ok, table } from './helpers';
+import { check, quotedTokens, rngArbitrary, rulesArbitrary, runMatch } from './simulation';
+
+const seats: Seat[] = [0, 1];
+
+// Opponent cards may only show through `revealed` once the round or match is over.
+function expectNoSecrets(state: GameState, seat: Seat) {
+  const { revealed, ...view } = viewFor(state, seat);
+  const opponent = state.hands[seat === 0 ? 1 : 0];
+  const finished = state.phase === 'roundOver' || state.phase === 'matchOver';
+  const visible = quotedTokens(view);
+  for (const card of [...opponent, ...state.drawPile]) {
+    check(!visible.has(card.id), `Card ${card.id} leaked to seat ${seat}`);
+  }
+  check(!visible.has('bluff'), 'bluff leaked');
+  const expected = JSON.stringify(finished ? opponent : null);
+  check(JSON.stringify(revealed) === expected, 'wrong revealed');
+}
+
+describe('PlayerView', () => {
+  test('contains own hand, opponent card count, top card, active color, and turn', () => {
+    const state = table({
+      hands: [['laut-1-a', 'koral-2-a'], ['plum-3-a']],
+      top: 'laut-7-a',
+      drawPile: ['kunyit-1-a', 'kunyit-2-a'],
+    });
+    const view = viewFor(state, 0);
+    expect(view.seat).toBe(0);
+    expect(view.hand).toEqual(state.hands[0]);
+    expect(view.opponentCount).toBe(1);
+    expect(view.drawCount).toBe(2);
+    expect(view.topCard?.id).toBe('laut-7-a');
+    expect(view.activeColor).toBe('laut');
+    expect(view.turn).toBe(0);
+  });
+
+  test('has no bluff while a +4 awaits a challenge', () => {
+    const state = ok(
+      apply(
+        table({
+          rules: { challenge: true },
+          hands: [['wild4-a', 'laut-1-a'], ['laut-2-a']],
+          top: 'laut-7-a',
+          drawPile: ['kunyit-1-a', 'kunyit-2-a', 'kunyit-3-a', 'kunyit-4-a'],
+        }),
+        0,
+        { type: 'play', cardId: 'wild4-a', color: 'plum' },
+      ),
+    );
+    expect(viewFor(state, 1).pending).toEqual({ kind: 'wild4', total: 4, canChallenge: true });
+    for (const seat of seats) expectNoSecrets(state, seat);
+  });
+
+  test("opponent's drawn card is not visible", () => {
+    const state = ok(
+      apply(
+        table({ hands: [['koral-1-a'], ['laut-2-a']], top: 'laut-7-a', drawPile: ['laut-3-a'] }),
+        0,
+        { type: 'draw' },
+      ),
+    );
+    expect(viewFor(state, 0).drawnCardId).toBe('laut-3-a');
+    expect(viewFor(state, 1).drawnCardId).toBeNull();
+  });
+
+  test("opponent's remaining cards are revealed when the round is over", () => {
+    const state = ok(
+      apply(table({ hands: [['laut-1-a'], ['plum-3-a', 'wild-a']], top: 'laut-7-a' }), 0, {
+        type: 'play',
+        cardId: 'laut-1-a',
+      }),
+    );
+    expect(viewFor(state, 0).revealed?.map((c) => c.id)).toEqual(['plum-3-a', 'wild-a']);
+    expect(viewFor(state, 1).revealed).toEqual([]);
+  });
+
+  test('random matches: views and events never leak secret cards', async () => {
+    await fc.assert(
+      fc.property(rulesArbitrary, rngArbitrary, fc.nat(), (rules, rngState, seed) => {
+        runMatch(rules, rngState, seed, ({ state, events }) => {
+          for (const seat of seats) expectNoSecrets(state, seat);
+          const announced = quotedTokens(events);
+          for (const card of [...state.hands[0], ...state.hands[1], ...state.drawPile]) {
+            check(!announced.has(card.id), `Events leaked ${card.id}`);
+          }
+        });
+      }),
+      { numRuns: 1_000 },
+    );
+  }, 120_000);
+});

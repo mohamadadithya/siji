@@ -1,0 +1,24 @@
+{
+  "name": "@siji/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tsconfig/svelte": "^5.0.9",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource/baloo-2": "^6.0.1",
+    "@fontsource/figtree": "^6.0.0",
+    "@siji/engine": "workspace:*",
+    "@siji/protocol": "workspace:*"
+  }
+}

@@ -1,0 +1,4 @@
+pnpm-lock.yaml
+docs/
+referensi/
+apps/room/worker-configuration.d.ts

@@ -1,0 +1,93 @@
+export type Color = 'koral' | 'kunyit' | 'laut' | 'plum';
+export type ActionKind = 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4';
+export type Face = { kind: 'number'; value: number } | { kind: ActionKind };
+export type Card = { id: string; color: Color | null; face: Face };
+export type Seat = 0 | 1;
+
+export type Rules = {
+  match: 'one' | 'bestOf3' | 'points500';
+  stack: boolean;
+  challenge: boolean;
+  drawUntil: boolean;
+  timer: 0 | 20 | 30; // seconds, 0 = off
+};
+
+export type Phase = 'lobby' | 'turn' | 'drawn' | 'respond' | 'paused' | 'roundOver' | 'matchOver';
+
+export type Pending = {
+  kind: 'draw2' | 'wild4';
+  total: number;
+  canChallenge: boolean;
+  bluff: boolean; // secret, not part of PlayerView
+};
+
+export type GameState = {
+  rev: number;
+  rules: Rules;
+  phase: Phase;
+  pausedFrom: Phase | null; // resumed after a pause
+  turn: Seat; // who has to decide now
+  activeColor: Color;
+  hands: [Card[], Card[]];
+  drawPile: Card[];
+  discard: Card[];
+  drawnCardId: string | null;
+  pending: Pending | null;
+  catchable: Seat | null; // one card left, button not pressed yet
+  called: [boolean, boolean]; // pressed "Siji!" with two cards or fewer
+  timeouts: [number, number];
+  scores: [number, number];
+  round: number;
+  winner: Seat | null; // last round winner, or match winner in matchOver
+  rngState: number[]; // set by the server when the room is created
+};
+
+// rev is only sent for actions that a double tap could send twice.
+export type Action =
+  | { type: 'play'; cardId: string; color?: Color; rev?: number }
+  | { type: 'draw' | 'keep' | 'accept' | 'challenge'; rev?: number }
+  | { type: 'call' | 'catch' | 'nextRound' }
+  | { type: 'timeout' | 'pause' | 'resume' | 'forfeit' }; // server only
+
+export type ErrorCode = 'not_your_turn' | 'illegal_card' | 'illegal_action' | 'stale_rev';
+
+// Public information only, because it is sent to both players.
+export type GameEvent =
+  | { type: 'played'; seat: Seat; card: Card; color: Color }
+  | { type: 'drew'; seat: Seat; count: number }
+  | { type: 'kept'; seat: Seat }
+  | { type: 'reshuffled' }
+  | { type: 'called'; seat: Seat }
+  | { type: 'caught'; seat: Seat }
+  | { type: 'challenged'; seat: Seat; bluff: boolean }
+  | { type: 'roundStarted'; round: number; turn: Seat }
+  | { type: 'roundOver'; winner: Seat; points: number }
+  | { type: 'matchOver'; winner: Seat }
+  | { type: 'paused' }
+  | { type: 'resumed' };
+
+export type Result =
+  { ok: true; state: GameState; events: GameEvent[] } | { ok: false; code: ErrorCode };
+
+export type PlayerView = {
+  rev: number;
+  rules: Rules;
+  phase: Phase;
+  pausedFrom: Phase | null;
+  seat: Seat;
+  turn: Seat;
+  activeColor: Color;
+  hand: Card[];
+  opponentCount: number;
+  drawCount: number;
+  topCard: Card | null;
+  drawnCardId: string | null;
+  pending: Omit<Pending, 'bluff'> | null;
+  catchable: Seat | null;
+  called: [boolean, boolean];
+  timeouts: [number, number];
+  scores: [number, number];
+  round: number;
+  winner: Seat | null;
+  revealed: Card[] | null; // opponent's remaining cards, only once the round or match is over
+};

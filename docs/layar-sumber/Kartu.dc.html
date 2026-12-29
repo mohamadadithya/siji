@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Komponen kartu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: {{w}}px; height: {{h}}px; border-radius: {{r}}px; overflow: hidden; background: {{bg}}; font-family: 'Baloo 2', sans-serif; line-height: 0">
+<svg width="{{w}}" height="{{h}}" viewBox="0 0 100 145" role="img" aria-label="{{label}}">
+<sc-for list="{{parts}}" as="p" hint-placeholder-count="0">
+<path d="{{p.d}}" transform="{{p.t}}" fill="{{p.f}}" stroke="{{p.s}}" stroke-width="{{p.sw}}" stroke-linecap="round" stroke-linejoin="round"></path>
+</sc-for>
+<sc-if value="{{hasText}}" hint-placeholder-val="{{ false }}">
+<text x="{{tx}}" y="{{ty}}" font-size="{{fs}}" font-weight="800" text-anchor="{{ta}}" fill="{{fg}}">{{text}}</text>
+</sc-if>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"suit":{"editor":"enum","options":["koral","kunyit","laut","plum","liar","belakang"],"default":"laut"},"face":{"editor":"enum","options":["0","1","2","3","4","5","6","7","8","9","+2","lewati","balik","liar","+4"],"default":"7"},"w":{"editor":"int","default":160,"min":24,"max":320},"$preview":{"width":160,"height":232}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const suit = this.props.suit ?? 'laut';
+    const face = String(this.props.face ?? '7');
+    const w = Number(this.props.w ?? 160);
+    const ink = '#23123A';
+    const looks = {
+      koral: { name: 'Koral', bg: '#FF6B57', tone: '#FF9484', fg: ink },
+      kunyit: { name: 'Kunyit', bg: '#FFC83D', tone: '#FFE08E', fg: ink },
+      laut: { name: 'Laut', bg: '#2B6BE4', tone: '#5C90F2', fg: '#FFFFFF' },
+      plum: { name: 'Plum', bg: '#5A2A85', tone: '#7D4BAB', fg: '#FFFFFF' },
+    };
+    const parts = [];
+    const add = (d, f, s, sw, t) => parts.push({ d, f: f || 'none', s: s || 'none', sw: sw || 0, t: t || 'translate(0 0)' });
+    const oval = (x, y, rx, ry) => `M${x - rx} ${y} a${rx} ${ry} 0 1 0 ${rx * 2} 0 a${rx} ${ry} 0 1 0 ${-rx * 2} 0 Z`;
+    const shape = (s, x, y, r, f, t) => {
+      if (s === 'koral') add(`M${x} ${y - r} L${x + r * 1.08} ${y + r * 0.82} H${x - r * 1.08} Z`, f, f, r * 0.22, t);
+      else if (s === 'kunyit') add(oval(x, y, r, r), f, null, 0, t);
+      else if (s === 'laut') add(`M${x - r * 0.84} ${y - r * 0.84} h${r * 1.68} v${r * 1.68} h${-r * 1.68} Z`, f, f, r * 0.14, t);
+      else add(`M${x} ${y - r * 1.1} L${x + r * 1.1} ${y} L${x} ${y + r * 1.1} L${x - r * 1.1} ${y} Z`, f, f, r * 0.2, t);
+    };
+    // Tokoh = bentuk warna + wajah. mood: senang, tidur, kaget
+    const hero = (s, x, y, size, mood, f, t) => {
+      shape(s, x, y, size, f, t);
+      const r = size * (s === 'koral' || s === 'plum' ? 0.8 : 1);
+      const ey = y + (s === 'koral' ? size * 0.18 : -size * 0.12);
+      [-1, 1].forEach((e) => {
+        const ex = x + e * r * 0.36;
+        if (mood === 'tidur') add(`M${ex - r * 0.17} ${ey} q${r * 0.17} ${r * 0.2} ${r * 0.34} 0`, null, ink, r * 0.11, t);
+        else {
+          add(oval(ex, ey, r * 0.23, r * 0.23), '#FFFFFF', null, 0, t);
+          add(oval(ex + r * 0.05, ey + r * 0.04, r * 0.12, r * 0.12), ink, null, 0, t);
+        }
+      });
+      const my = ey + r * 0.42;
+      if (mood === 'kaget') add(oval(x, my, r * 0.14, r * 0.18), ink, null, 0, t);
+      else if (mood === 'tidur') add(`M${x - r * 0.1} ${my} h${r * 0.2}`, null, ink, r * 0.11, t);
+      else add(`M${x - r * 0.24} ${my - r * 0.06} q${r * 0.24} ${r * 0.34} ${r * 0.48} 0 Z`, ink, null, 0, t);
+    };
+    const icons = {
+      lewati: ['M14 52 C20 12 58 12 64 46 M50 38 L64 50 L75 35 M39 52 h0.1', 'translate(7.5 12) scale(0.42)'],
+      balik: ['M14 28 H62 M50 15 L63 28 L50 41 M66 60 H18 M30 47 L17 60 L30 73', 'translate(9 7.5) scale(0.42)'],
+    };
+    const l = looks[suit];
+    const back = suit === 'belakang';
+    const wild = suit === 'liar';
+    if (back) hero('kunyit', 50, 72, 34, 'senang', '#2FA491');
+    else if (wild) {
+      const mood = face === '+4' ? 'kaget' : 'senang';
+      [['kunyit', 29, 67, '#FFC83D'], ['koral', 71, 67, '#FF6B57'], ['laut', 29, 109, '#2B6BE4'], ['plum', 71, 109, '#9A68CC']]
+        .forEach(([s, x, y, f]) => hero(s, x, y, 18, mood, f));
+    } else {
+      if (face === '+2') { hero(suit, 34, 112, 22, 'kaget', l.tone); hero(suit, 69, 82, 22, 'kaget', l.tone); }
+      else if (face === 'balik') hero(suit, 50, 93, 35, 'senang', l.tone, 'rotate(180 50 93)');
+      else hero(suit, 50, 95, 37, face === 'lewati' ? 'tidur' : 'senang', l.tone);
+      if (icons[face]) add(icons[face][0], null, l.fg, 10, icons[face][1]);
+    }
+    const text = face === 'liar' ? 'Liar' : face;
+    const long = text.length > 1;
+    return {
+      w, h: Math.round(w * 1.45), r: Math.round(w * 0.13), parts,
+      bg: back ? '#0E7C6B' : wild ? ink : l.bg, fg: back || wild ? '#FFFFFF' : l.fg,
+      hasText: !back && !icons[face], text,
+      tx: wild ? 9 : 24, ta: wild ? 'start' : 'middle',
+      fs: text === 'Liar' ? 23 : long ? 35 : 44, ty: text === 'Liar' ? 31 : long ? 37.6 : 40.5,
+      label: back ? 'Kartu tertutup' : wild ? (face === '+4' ? 'Liar +4' : 'Liar') : l.name + ' ' + face,
+    };
+  }
+}
+</script>
+</body>
+</html>

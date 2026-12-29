@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pilih warna</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#23123A}a:hover{color:#5A2A85}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #BFEFE0; color: #23123A; font-family: Figtree, sans-serif">
+<div style="position: absolute; left: 0; right: 0; top: 36px; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 36px; line-height: 40px">Pilih warna</h1>
+<div style="font-size: 16px; line-height: 22px">Rani harus mengikuti pilihanmu</div>
+</div>
+<div style="position: absolute; left: 20px; top: 132px; width: 350px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button style="height: 184px; border: 0; border-radius: 36px; background: #FF6B57; color: #23123A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px; line-height: 26px"><svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><path d="M52 12 L97.4 88.4 H6.6 Z" fill="#FF9484" stroke="#FF9484" stroke-width="9.2" stroke-linejoin="round"></path><circle cx="39.9" cy="61.56" r="7.7" fill="#FFFFFF"></circle><circle cx="41.6" cy="62.9" r="4.0" fill="#23123A"></circle><circle cx="64.1" cy="61.56" r="7.7" fill="#FFFFFF"></circle><circle cx="65.8" cy="62.9" r="4.0" fill="#23123A"></circle><path d="M43.9 73.7 q8.1 11.4 16.1 0 Z" fill="#23123A"></path></svg>Koral</button>
+<button style="height: 184px; border: 0; border-radius: 36px; background: #FFC83D; color: #23123A; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px; line-height: 26px"><svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="54" r="42" fill="#FFE08E"></circle><circle cx="36.9" cy="48.96" r="9.7" fill="#FFFFFF"></circle><circle cx="39.0" cy="50.6" r="5.0" fill="#23123A"></circle><circle cx="67.1" cy="48.96" r="9.7" fill="#FFFFFF"></circle><circle cx="69.2" cy="50.6" r="5.0" fill="#23123A"></circle><path d="M41.9 64.1 q10.1 14.3 20.2 0 Z" fill="#23123A"></path></svg>Kunyit</button>
+<button style="height: 184px; border: 0; border-radius: 36px; background: #2B6BE4; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px; line-height: 26px"><svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><rect x="14.2" y="16.2" width="75.6" height="75.6" rx="8.4" fill="#5C90F2"></rect><circle cx="36.9" cy="48.96" r="9.7" fill="#FFFFFF"></circle><circle cx="39.0" cy="50.6" r="5.0" fill="#23123A"></circle><circle cx="67.1" cy="48.96" r="9.7" fill="#FFFFFF"></circle><circle cx="69.2" cy="50.6" r="5.0" fill="#23123A"></circle><path d="M41.9 64.1 q10.1 14.3 20.2 0 Z" fill="#23123A"></path></svg>Laut</button>
+<button style="height: 184px; border: 0; border-radius: 36px; background: #5A2A85; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px; line-height: 26px"><svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><path d="M52 7.8 L98.2 54 L52 100.2 L5.8 54 Z" fill="#7D4BAB" stroke="#7D4BAB" stroke-width="8.4" stroke-linejoin="round"></path><circle cx="39.9" cy="48.96" r="7.7" fill="#FFFFFF"></circle><circle cx="41.6" cy="50.3" r="4.0" fill="#23123A"></circle><circle cx="64.1" cy="48.96" r="7.7" fill="#FFFFFF"></circle><circle cx="65.8" cy="50.3" r="4.0" fill="#23123A"></circle><path d="M43.9 61.1 q8.1 11.4 16.1 0 Z" fill="#23123A"></path></svg>Plum</button>
+</div>
+<div style="position: absolute; left: 0; right: 0; top: 546px; text-align: center; font-size: 15px; font-weight: 600; line-height: 20px">Sisa kartumu</div>
+<div style="position: absolute; left: 62px; top: 582px; width: 280px; height: 140px">
+<div style="position: absolute; left: 0; top: 6px; transform: rotate(-4deg)"><dc-import name="Kartu" suit="kunyit" face="+2" w="{{ 88 }}" hint-size="88px,128px"></dc-import></div>
+<div style="position: absolute; left: 88px; top: 0"><dc-import name="Kartu" suit="kunyit" face="9" w="{{ 88 }}" hint-size="88px,128px"></dc-import></div>
+<div style="position: absolute; left: 178px; top: 6px; transform: rotate(4deg)"><dc-import name="Kartu" suit="plum" face="4" w="{{ 88 }}" hint-size="88px,128px"></dc-import></div>
+</div>
+<button style="position: absolute; left: 20px; right: 20px; width: 350px; bottom: 24px; height: 56px; border: 3px solid #23123A; border-radius: 20px; background: transparent; color: #23123A; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Batal, pilih kartu lain</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

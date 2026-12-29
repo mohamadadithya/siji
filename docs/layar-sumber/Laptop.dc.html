@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Meja main di laptop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1280px; height: 800px; box-sizing: border-box; overflow: hidden; background: #BFEFE0; color: #23123A; font-family: Figtree, sans-serif">
+<div style="position: absolute; left: 40px; top: 32px; display: flex; align-items: center; gap: 14px">
+<div style="width: 56px; height: 56px; border-radius: 28px; background: #FF6B57; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 28px">R</div>
+<div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 24px; line-height: 28px">Rani</div><div style="font-size: 16px; line-height: 22px">5 kartu</div></div>
+</div>
+<button aria-label="Buka menu" style="position: absolute; right: 40px; top: 32px; width: 56px; height: 56px; border: 0; border-radius: 18px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 6 H19 M3 11 H19 M3 16 H19" stroke="#23123A" stroke-width="3" stroke-linecap="round"></path></svg></button>
+<div style="position: absolute; left: 0; width: 1280px; top: 32px; display: flex; justify-content: center; gap: 8px">
+<dc-import name="Kartu" suit="belakang" w="{{ 60 }}" hint-size="60px,87px"></dc-import>
+<dc-import name="Kartu" suit="belakang" w="{{ 60 }}" hint-size="60px,87px"></dc-import>
+<dc-import name="Kartu" suit="belakang" w="{{ 60 }}" hint-size="60px,87px"></dc-import>
+<dc-import name="Kartu" suit="belakang" w="{{ 60 }}" hint-size="60px,87px"></dc-import>
+<dc-import name="Kartu" suit="belakang" w="{{ 60 }}" hint-size="60px,87px"></dc-import>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 604px; top: 160px; width: 320px; height: 300px; border-radius: 36px; background: #2B6BE4; transform: rotate(-6deg)"></div>
+<div style="position: absolute; left: 420px; top: 196px; transform: rotate(-4deg)"><dc-import name="Kartu" suit="belakang" w="{{ 150 }}" hint-size="150px,218px"></dc-import></div>
+<div style="position: absolute; left: 680px; top: 186px; transform: rotate(4deg); border-radius: 28px; border: 5px solid #FFFFFF"><dc-import name="Kartu" suit="laut" face="7" w="{{ 160 }}" hint-size="160px,232px"></dc-import></div>
+<div style="position: absolute; left: 40px; top: 556px; width: 200px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 40px; line-height: 44px">Giliranmu!</div>
+<div style="font-size: 16px; line-height: 23px">Cocokkan warna Laut atau angka 7. Sisa 18 detik.</div>
+</div>
+<div style="position: absolute; left: 272px; top: 536px; display: flex; align-items: flex-end; gap: 0">
+<div style="border-radius: 24px; border: 5px solid #FFFFFF; margin-bottom: 24px"><dc-import name="Kartu" suit="laut" face="3" w="{{ 124 }}" hint-size="124px,180px"></dc-import></div>
+<div style="border-radius: 24px; border: 5px solid #FFFFFF; margin: 0 0 24px -34px"><dc-import name="Kartu" suit="laut" face="lewati" w="{{ 124 }}" hint-size="124px,180px"></dc-import></div>
+<div style="border-radius: 24px; border: 5px solid #FFFFFF; margin: 0 0 24px -34px"><dc-import name="Kartu" suit="koral" face="7" w="{{ 124 }}" hint-size="124px,180px"></dc-import></div>
+<div style="border-radius: 24px; border: 5px solid #FFFFFF; margin: 0 0 24px -34px"><dc-import name="Kartu" suit="liar" face="liar" w="{{ 124 }}" hint-size="124px,180px"></dc-import></div>
+<div style="border-radius: 24px; border: 5px solid #BFEFE0; margin-left: -34px"><dc-import name="Kartu" suit="kunyit" face="+2" w="{{ 124 }}" hint-size="124px,180px"></dc-import></div>
+<div style="border-radius: 24px; border: 5px solid #BFEFE0; margin-left: -34px"><dc-import name="Kartu" suit="kunyit" face="9" w="{{ 124 }}" hint-size="124px,180px"></dc-import></div>
+<div style="border-radius: 24px; border: 5px solid #BFEFE0; margin-left: -34px"><dc-import name="Kartu" suit="plum" face="4" w="{{ 124 }}" hint-size="124px,180px"></dc-import></div>
+</div>
+<div style="position: absolute; right: 40px; top: 560px; width: 220px; display: flex; flex-direction: column; gap: 12px">
+<button style="height: 60px; border: 0; border-radius: 20px; background: #FFFFFF; color: #23123A; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Ambil kartu (D)</button>
+<button style="height: 60px; border: 3px solid #23123A; border-radius: 20px; background: transparent; color: #23123A; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px">Siji! (S)</button>
+<div style="font-size: 14px; line-height: 20px">Panah untuk memilih, Enter untuk memainkan</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<script lang="ts">
+  import { playableCardIds, type Card as EngineCard, type PlayerView } from '@siji/engine';
+  import Card from '../cards/Card.svelte';
+  import { looks } from '../cards/cards';
+  import { cardProps } from '../cards/fromEngine';
+  import { secondsLeft } from '../lib/countdown.svelte';
+  import type { GameClient } from '../lib/game-client.svelte';
+  import { strings } from '../strings';
+
+  let {
+    view,
+    client,
+    opponentName,
+    onWild,
+  }: {
+    view: PlayerView;
+    client: GameClient;
+    opponentName: string;
+    onWild: (cardId: string) => void;
+  } = $props();
+
+  const stackAmount = { draw2: 2, wild4: 4 } as const;
+  const total = $derived(view.pending?.total ?? 0);
+  const color = $derived(strings.colors[view.activeColor]);
+  const timer = secondsLeft(() => client.deadline);
+
+  // One button per different card: +4 cards are all the same, +2 cards differ by color.
+  const stackable = $derived.by(() => {
+    const playable = new Set(playableCardIds(view));
+    const cards = view.hand.filter((card) => playable.has(card.id));
+    return [...new Map(cards.map((card) => [`${card.face.kind}-${card.color}`, card])).values()];
+  });
+
+  const message = $derived.by(() => {
+    if (view.pending?.kind === 'draw2') return strings.penalty.gaveDraw(opponentName, total);
+    if (view.pending?.canChallenge) return strings.penalty.bluffQuestion(opponentName, color);
+    return strings.penalty.pickedColor(opponentName, color);
+  });
+
+  function stackLabel(card: EngineCard) {
+    if (card.color === null) return '+4';
+    return `+2 ${strings.colors[card.color]}`;
+  }
+
+  function stack(card: EngineCard) {
+    if (card.color === null) onWild(card.id);
+    else client.play(card.id);
+  }
+</script>
+
+<main
+  class="screen penalty"
+  style:background="var(--{view.activeColor})"
+  style:color={looks[view.activeColor].fg}
+>
+  <div class="heading">
+    <h1>{strings.penalty.title(total)}</h1>
+    <p>{message}</p>
+  </div>
+  {#if view.topCard}
+    <div class="card">
+      <Card {...cardProps(view.topCard)} width={168} />
+    </div>
+  {/if}
+  <div class="sheet">
+    {#if view.pending?.canChallenge}
+      <button class="option challenge" onclick={() => client.decide('challenge')}>
+        <span class="label">{strings.penalty.challenge}</span>
+        <span>{strings.penalty.challengeNote(opponentName, total)}</span>
+      </button>
+    {/if}
+    {#each stackable as card (card.id)}
+      <button class="option stack" onclick={() => stack(card)}>
+        <span class="label">{strings.penalty.stack(stackLabel(card))}</span>
+        <span>
+          {strings.penalty.stackNote(
+            opponentName,
+            total + stackAmount[view.pending?.kind ?? 'draw2'],
+          )}
+        </span>
+      </button>
+    {/each}
+    <button class="option accept" onclick={() => client.decide('accept')}>
+      <span class="label">{strings.penalty.accept(total)}</span>
+      <span>{strings.penalty.acceptNote}</span>
+    </button>
+    {#if timer.value !== null}
+      <p class="timer">{strings.penalty.timeLeft(timer.value, total)}</p>
+    {/if}
+  </div>
+</main>
+
+<style>
+  .heading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 36px 20px 0;
+    text-align: center;
+  }
+
+  h1 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 40px;
+    line-height: 44px;
+  }
+
+  .heading p {
+    max-width: 300px;
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .card {
+    align-self: center;
+    margin: auto 0;
+    padding: 24px 0;
+  }
+
+  .card > :global(svg) {
+    border: 6px solid var(--white);
+    border-radius: 32px !important;
+    rotate: -6deg;
+  }
+
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 24px 20px;
+    border-radius: 36px 36px 0 0;
+    background: var(--white);
+    color: var(--ink);
+  }
+
+  .option {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 76px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 22px;
+    text-align: left;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .label {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 26px;
+  }
+
+  .challenge {
+    background: var(--koral);
+  }
+
+  .stack {
+    background: var(--kunyit);
+  }
+
+  .accept {
+    background: var(--table);
+  }
+
+  .timer {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
+  }
+</style>

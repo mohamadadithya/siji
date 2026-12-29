@@ -1,0 +1,340 @@
+# Siji: desain teknis
+
+Siji adalah game kartu cepat untuk dua orang, dibangun sebagai web app dengan **room online berkode**: pemain pertama membuat room, pemain kedua scan QR atau mengetik kode, lalu keduanya main lewat WebSocket. Cara ini jalan di satu Wi-Fi maupun beda jaringan. Mode satu perangkat dan mode LAN tanpa internet memakai engine yang sama, jadi keduanya bisa ditambah tanpa menulis ulang game.
+
+## Metode koneksi
+
+Room online jadi mode utama karena satu alur yang sama melayani pemain sebelahan dan pemain beda kota. Kedua HP cukup punya internet; tidak perlu tahu alamat IP atau mengatur router.
+
+| Mode | Cara masuk | Internet | Cocok untuk | Prioritas |
+| --- | --- | --- | --- | --- |
+| Room online | Scan QR, tautan, atau kode 5 karakter | Perlu | Satu Wi-Fi atau beda jaringan | Rilis pertama |
+| Satu perangkat | Langsung main, HP dioper | Tidak perlu | Satu HP berdua, sekaligus alat uji engine | Rilis pertama |
+| LAN offline | Laptop jadi server, HP membuka alamat IP laptop | Tidak perlu | Rumah atau hotspot tanpa kuota | Setelah rilis pertama |
+| WebRTC antar-browser | Kode atau QR | Perlu untuk mempertemukan pemain | Menghemat trafik server | Tidak dipakai |
+
+**Kenapa bukan WebRTC.** Koneksinya tetap butuh server untuk mempertemukan dua browser, jadi server tidak hilang. Salah satu browser juga harus memegang seluruh dek, sehingga pemain itu bisa mengintip kartu lawan. Trafik game kartu terlalu kecil untuk membayar kerumitan itu.
+
+**Batasan mode LAN offline**
+
+- Halaman harus dibuka dari laptop itu sendiri, misalnya `http://192.168.1.10:3000`, bukan dari situs publik. Chrome [meminta izin jaringan lokal](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access) saat situs publik menyambung ke IP lokal, dan pembatasan untuk WebSocket [dijadwalkan mulai Chrome 147](https://groups.google.com/a/chromium.org/g/Blink-dev/c/O6GMKt44Ups).
+- Wi-Fi kafe atau kantor sering memblokir hubungan antarperangkat. Hotspot HP biasanya jadi jalan keluar.
+- Alamat `http://` membuat fitur seperti pasang PWA dan tombol salin otomatis tidak tersedia di HP.
+
+## Arsitektur
+
+UI tidak pernah tahu sedang main di mode apa. Ia hanya bicara ke `Transport`, dan yang berganti cuma tempat engine dijalankan.
+
+```mermaid
+flowchart TD
+  subgraph Browser["Browser tiap pemain"]
+    UI["UI Svelte"] <--> GC["GameClient: simpan view, kirim niat"] <--> T["Transport: satu interface, tiga adapter"]
+  end
+  T -->|WebSocket wss| R["Room online: Durable Object, state di SQLite"]
+  T -->|panggilan fungsi| D["Satu perangkat: di tab browser, state di memori"]
+  T -->|WebSocket LAN| L["LAN offline: Node.js di laptop, state di memori"]
+  R --> E["Engine: TypeScript murni"]
+  D --> E
+  L --> E
+```
+
+Di room online, engine jalan di server, jadi server yang memegang dek dan memutuskan langkah sah. Browser hanya menerima kartunya sendiri.
+
+## Teknologi yang direkomendasikan
+
+Semua bagian memakai TypeScript, supaya aturan game yang sama jalan di browser, di Cloudflare, dan di Node.js.
+
+| Bagian | Pilihan | Alasan | Alternatif |
+| --- | --- | --- | --- |
+| UI | Svelte 5 + Vite | Animasi kartu pindah tempat sudah tersedia lewat `crossfade` dan `flip` | React + Motion |
+| Gambar kartu | DOM, CSS, dan SVG | Kartunya sedikit, teks tetap tajam, tombol bisa diakses keyboard | PixiJS, kalau nanti efeknya berat |
+| Engine | TypeScript murni tanpa dependensi | Bisa diuji tanpa browser dan dipakai di semua mode | XState |
+| Server room | Cloudflare Durable Objects + PartyServer | Satu object memegang satu room, jadi langkah dua pemain tidak balapan | Colyseus di VPS |
+| Koneksi klien | PartySocket | Sambung ulang dan antrean pesan sudah ada | WebSocket bawaan |
+| Validasi pesan | Valibot | Pesan dari klien wajib dicek, ukurannya kecil | Zod |
+| Server LAN | Node.js + `ws` | Cukup satu perintah di laptop | Bun |
+| Tes | Vitest, fast-check, Playwright | Aturan, permainan acak, dan dua browser sekaligus |  |
+
+**Biaya.** Paket gratis memberi [100.000 request dan 100.000 baris tulis per hari](https://developers.cloudflare.com/durable-objects/platform/pricing), dan 20 pesan masuk dihitung sebagai satu request. Kalau satu game 100 langkah dan tiap langkah menulis satu baris, batasnya sekitar 1.000 game per hari. Batas waktu giliran menambah satu baris per langkah untuk alarm, jadi sekitar 500 game. Yang habis lebih dulu adalah baris tulis, bukan request.
+
+**Risiko.** README [PartyServer](https://github.com/cloudflare/partykit) masih menyebut proyeknya *work in progress*. Simpan kodenya di balik satu file adapter, supaya bisa diganti ke Durable Objects langsung.
+
+```
+siji/
+  packages/engine/      aturan, kocok, viewFor()
+  packages/protocol/    skema pesan (Valibot)
+  apps/web/             Svelte 5, tiga adapter Transport
+  apps/room/            Cloudflare Worker + Durable Object
+  apps/lan/             server Node.js untuk mode offline
+```
+
+## Aturan untuk dua pemain
+
+Dengan dua pemain, semua kartu aksi berakhir sama: giliran kembali ke orang yang memainkannya. Dasarnya [lembar aturan Mattel](https://service.mattel.com/instruction_sheets/53641.pdf); baris bertanda “pilihan kita” adalah penyederhanaan untuk versi digital.
+
+| Situasi | Yang dilakukan engine |
+| --- | --- |
+| Mulai | 108 kartu dikocok, masing-masing dapat 7 |
+| Kartu pembuka | Diulang sampai keluar kartu angka (pilihan kita) |
+| Langkah sah | Warna sama, angka atau simbol sama, atau kartu liar |
+| Lewati dan Balik arah | Lawan kehilangan giliran, pemain jalan lagi |
+| +2 | Lawan ambil 2, pemain jalan lagi |
+| Liar | Pemain memilih warna, giliran pindah |
+| Liar +4 | Lawan ambil 4, pemain memilih warna lalu jalan lagi |
+| Syarat liar +4 | Ditolak kalau pemain masih punya warna aktif, kecuali opsi Tantang menyala (pilihan kita) |
+| Tidak bisa atau tidak mau main | Ambil 1; kalau kartu itu cocok, boleh langsung dimainkan |
+| Sisa satu kartu | Tekan “Siji!” sebelum atau sesudah memainkan kartu kedua terakhir. Lawan bisa menangkap mulai 1 detik setelahnya sampai langkah berikutnya; yang tertangkap ambil 2 |
+| Dek habis | Tumpukan buangan dikocok ulang, kartu teratas tetap |
+| Kartu terakhir +2 atau +4 | Lawan tetap mengambil kartu sebelum skor dihitung, dan tidak boleh menumpuk |
+| Skor | Hanya untuk match 500 poin: angka sesuai nilainya, aksi 20, liar 50, dari kartu sisa lawan |
+
+### Aturan rumah
+
+Empat opsi ini dipilih saat membuat room, semuanya mati secara bawaan, dan tidak bisa diubah setelah match mulai.
+
+| Opsi | Saat menyala | Batasannya |
+| --- | --- | --- |
+| Tumpuk +2 dan +4 | Yang kena boleh membalas dengan kartu sejenis; jumlahnya digabung ke lawan | +2 hanya di atas +2, +4 hanya di atas +4 |
+| Tantang liar +4 | +4 boleh dimainkan kapan saja, dan yang kena boleh menantang | Hanya +4 pertama; +4 yang dipakai menumpuk tidak bisa ditantang |
+| Ambil sampai dapat | Tanpa kartu yang cocok, pemain mengambil terus sampai dapat | Kalau masih punya kartu yang cocok, tetap ambil 1 |
+| Batas waktu giliran | 20 atau 30 detik per keputusan | Tiga kali berturut-turut habis waktu dianggap keluar |
+
+**Hasil tantangan.** Curang berarti pemain masih memegang warna aktif saat memainkan +4. Kalau curang, ia sendiri yang mengambil 4 dan giliran pindah ke penantang. Kalau jujur, penantang mengambil 6 dan gilirannya dilewati. Server yang memeriksa, jadi isi tangan tidak perlu ditunjukkan.
+
+**Saat waktu habis.** Giliran biasa: ambil 1 lalu lewat. Kartu ambilan: disimpan. Kena +2 atau +4: ambil semuanya.
+
+### Panjang match
+
+| Pilihan | Selesai saat | Skor |
+| --- | --- | --- |
+| Satu ronde (bawaan) | Satu pemain kehabisan kartu | Tidak dihitung |
+| Menang 2 dari 3 | Satu pemain menang dua ronde | Jumlah ronde |
+| Sampai 500 poin | Total poin mencapai 500 | Poin dari kartu sisa lawan |
+
+Pemain pertama dipilih acak. Pada ronde berikutnya, yang kalah jalan lebih dulu.
+
+### Kasus tepi
+
+- **Dek dan buangan habis bersamaan:** ambil sebanyak yang ada, lalu giliran pindah.
+- **Kartu terakhir adalah +4 dan opsi Tantang menyala:** lawan masih boleh menantang. Kalau terbukti curang, ronde berlanjut.
+- **“Siji!” ditekan saat kartu masih lebih dari dua:** diabaikan tanpa hukuman.
+- **Mode satu HP:** waktu baru berjalan setelah “Buka kartuku” ditekan, dan lawan bisa menangkap sebelum langkah pertamanya.
+
+## State dan alur giliran
+
+Engine adalah satu fungsi: state lama dan aksi masuk, state baru dan daftar kejadian keluar. Tidak ada waktu, jaringan, atau angka acak dari luar di dalamnya.
+
+```mermaid
+stateDiagram-v2
+  [*] --> lobby
+  lobby --> turn: dua masuk
+  turn --> drawn: ambil kartu, ternyata cocok
+  drawn --> turn: main atau simpan
+  turn --> respond: kena +2 atau +4, opsi menyala
+  respond --> turn: ambil atau tantang
+  respond --> respond: tumpuk
+  turn --> roundOver: kartu habis
+  roundOver --> turn: ronde baru
+  roundOver --> matchOver: target tercapai
+```
+
+Koneksi putus memindahkan fase mana pun ke `paused`, lalu kembali ke `pausedFrom`. Setelah 2 menit lawan boleh mengakhiri match.
+
+Pilihan warna dikirim bersama kartu liar, jadi tidak perlu state terpisah untuk itu.
+
+```ts
+type Color = 'koral' | 'kunyit' | 'laut' | 'plum';
+type Face =
+  | { kind: 'number'; value: number }
+  | { kind: 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4' };
+type Card = { id: string; color: Color | null; face: Face };
+type Seat = 0 | 1;
+
+type Rules = {
+  match: 'one' | 'bestOf3' | 'points500';
+  stack: boolean;
+  challenge: boolean;
+  drawUntil: boolean;
+  timer: 0 | 20 | 30; // detik, 0 = mati
+};
+
+type Phase = 'lobby' | 'turn' | 'drawn' | 'respond' | 'paused' | 'roundOver' | 'matchOver';
+
+type GameState = {
+  rev: number;
+  rules: Rules;
+  phase: Phase;
+  pausedFrom: Phase | null; // dilanjutkan setelah jeda
+  turn: Seat;               // yang harus memutuskan sekarang
+  activeColor: Color;
+  hands: [Card[], Card[]];
+  drawPile: Card[];
+  discard: Card[];
+  drawnCardId: string | null;
+  pending: {
+    kind: 'draw2' | 'wild4';
+    total: number;
+    canChallenge: boolean;
+    bluff: boolean;         // rahasia, tidak masuk PlayerView
+  } | null;
+  catchable: Seat | null;   // sisa satu kartu, belum menekan tombol
+  timeouts: [number, number];
+  scores: [number, number];
+  rngState: number[];       // diisi server saat room dibuat
+};
+
+type Action =
+  | { type: 'play'; cardId: string; color?: Color }
+  | { type: 'draw' | 'keep' | 'accept' | 'challenge' }
+  | { type: 'call' | 'catch' | 'nextRound' }
+  | { type: 'timeout' | 'pause' | 'resume' | 'forfeit' }; // hanya dari server
+
+type Result =
+  | { ok: true; state: GameState; events: GameEvent[] }
+  | { ok: false; code: 'not_your_turn' | 'illegal_card' | 'illegal_action' | 'stale_rev' };
+
+function apply(state: GameState, seat: Seat, action: Action): Result;
+function viewFor(state: GameState, seat: Seat): PlayerView; // tanpa kartu lawan
+```
+
+Penghitung waktu ada di server, bukan di engine. Saat waktu habis, server mengirim aksi `timeout`, sehingga engine tetap bisa diuji tanpa menunggu.
+
+## Protokol pesan
+
+Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penuh milik pemain itu. Mengirim tampilan penuh lebih sederhana daripada mengirim selisih, dan sekaligus menyelesaikan kasus sambung ulang.
+
+| Arah | Pesan | Isi | Kapan |
+| --- | --- | --- | --- |
+| HTTP | `POST /api/rooms` | `rules` | Membuat room; balasannya kode 5 karakter |
+| Klien ke server | `join` | `token?`, `name` | Masuk atau sambung ulang |
+| Klien ke server | `play` | `cardId`, `color?`, `rev` | Memainkan kartu, termasuk menumpuk |
+| Klien ke server | `draw` | `rev` | Mengambil kartu |
+| Klien ke server | `keep` | `rev` | Menyimpan kartu yang baru diambil |
+| Klien ke server | `accept` | `rev` | Menerima +2 atau +4 |
+| Klien ke server | `challenge` | `rev` | Menantang liar +4 |
+| Klien ke server | `call` |  | Menekan “Siji!” |
+| Klien ke server | `catch` |  | Menangkap lawan yang lupa |
+| Klien ke server | `next` |  | Ronde berikutnya atau main lagi |
+| Klien ke server | `leave` |  | Keluar dari room |
+| Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
+| Server ke klien | `state` | `rev`, `view`, `events[]`, `deadline?` | Setiap perubahan |
+| Server ke klien | `error` | `code` | Langkah ditolak, room penuh, atau room tidak ada |
+
+- `rev` adalah nomor versi state. Server menolak langkah dengan `rev` lama, jadi ketukan ganda tidak memainkan dua kartu.
+- `events[]` hanya untuk animasi, misalnya “lawan mengambil 2”. Klien yang melewatkannya tetap benar karena `view` lengkap.
+- `view` berisi kartu sendiri, jumlah kartu lawan, kartu teratas, warna aktif, dan giliran.
+
+## Koneksi putus dan kecurangan
+
+Layar HP yang terkunci akan memutus WebSocket, jadi sambung ulang adalah alur normal, bukan kasus langka.
+
+- **Identitas:** server memberi `token` acak saat pertama masuk, disimpan di `localStorage`. Token yang sama mengembalikan pemain ke kursinya.
+- **Jeda:** saat satu pemain putus, giliran dibekukan dan lawan melihat hitung mundur 2 menit. Lewat dari itu, lawan boleh mengakhiri match.
+- **Tahan tidur:** Durable Object bisa dikeluarkan dari memori saat sepi. Simpan state ke SQLite sebelum membalas setiap langkah, dan aktifkan opsi `hibernate`.
+- **Bersih-bersih:** room tanpa pemain dihapus setelah 30 menit lewat alarm.
+- **Kartu rahasia:** kartu lawan dan isi dek tidak pernah dikirim ke klien, karena apa pun yang terkirim bisa dibaca dari DevTools.
+- **Kocokan:** server mengisi `rngState` dari `crypto.getRandomValues`, bukan `Math.random`.
+- **Kode room:** 5 karakter dari 31 huruf dan angka yang tidak mirip satu sama lain memberi sekitar 28,6 juta kombinasi. Batasi juga percobaan masuk per IP.
+
+## Layar
+
+Gaya visualnya cerah dan playful: warna solid, bentuk tebal, dan gerak memantul. Semua layar, kartu, dan token ada di folder [`docs/layar`](layar); gambar itu acuan tampilan, dokumen ini acuan perilaku.
+
+| Layar | Isi utama | Keadaan lain yang harus ada |
+| --- | --- | --- |
+| Beranda | Buat room, isi kode, main di satu HP | Kode salah, room penuh, tanpa internet |
+| Cara main | Enam langkah bergambar, dari mencocokkan kartu sampai aturan rumah | Bisa dibuka dari beranda dan menu meja main tanpa menghentikan match |
+| Buat room | Nama, panjang match, aturan rumah, batas waktu | Pilihan terakhir diingat |
+| Lobi | QR, kode, bagikan tautan, dua kursi | Main otomatis saat pemain kedua masuk |
+| Meja main | Kartu lawan, dek, buangan, tangan, dua tombol | Giliran lawan, tombol Tangkap, tangan lebih dari 7 |
+| Pilih warna | Empat warna, sisa kartu terlihat | Batal sebelum memilih |
+| Kena +2 atau +4 | Tantang, tumpuk, atau ambil | Tombol yang tidak berlaku disembunyikan |
+| Teman terputus | Hitung mundur 2 menit | Berubah jadi “Akhiri match” saat habis |
+| Hasil | Pemenang, skor, sisa kartu lawan | Akhir match: “Main lagi” |
+| Oper HP | Nama pemain berikutnya, langkah terakhir | Hanya di mode satu perangkat |
+
+- **Kartu yang bisa dimainkan naik sedikit dan bergaris tebal.** Ketukan pertama memilih, ketukan kedua memainkan, supaya tidak salah pencet.
+- **Setiap warna punya bentuk sendiri.** Pemain buta warna tetap bisa membedakan kartu.
+- **Kartu di tangan bertumpuk sampai 7 kartu; lebih dari itu** bisa digeser ke samping. Lebar yang terlihat tiap kartu minimal 44 px, cukup untuk angka atau simbol di kiri atas.
+- **Kartu liar membuka layar pemilih empat warna** dengan sisa kartu tetap terlihat, supaya pemain bisa menimbang pilihannya.
+- **Di laptop** susunannya sama, hanya lebih lebar. Panah memilih kartu, Enter memainkan, D mengambil, S untuk “Siji!”.
+- **`prefers-reduced-motion`** mengganti animasi kartu terbang dengan pudar singkat.
+
+### Kartu dan tokoh
+
+Tiap warna punya satu tokoh, yaitu bentuk warnanya yang diberi wajah. Kartu digambar sebagai SVG dari satu komponen dengan dua masukan, warna dan isi kartu, tanpa berkas gambar.
+
+| Kartu | Tokoh |
+| --- | --- |
+| Angka 0 sampai 9 | Satu tokoh, tersenyum |
+| Lewati | Tertidur |
+| Balik arah | Terbalik |
+| +2 | Dua tokoh, kaget |
+| Liar | Keempat tokoh, tersenyum |
+| Liar +4 | Keempat tokoh, kaget |
+| Belakang kartu | Lingkaran hijau, tersenyum |
+
+Koral berbentuk segitiga, Kunyit lingkaran, Laut kotak, dan Plum wajik. Angka atau simbol selalu di kiri atas, supaya tetap terlihat saat kartu bertumpuk.
+
+### Gerak dan suara
+
+| Kejadian | Gerak | Suara dan getar |
+| --- | --- | --- |
+| Kartu dimainkan | Terbang ke buangan, memantul sekali, 280 ms | Tepuk kartu, getar 10 ms |
+| Kartu diambil | Meluncur dari dek ke tangan, 220 ms, jeda 80 ms antarkartu | Gesekan |
+| Warna aktif berganti | Bidang di belakang buangan membesar dengan warna baru, 320 ms | Nada pendek |
+| Kena +2 atau +4 | Layar bergeser sedikit, angka membesar, 400 ms | Nada turun, getar 30 ms |
+| “Siji!” | Tombol memantul, nama pemain membesar | Nada naik |
+| Menang | Keempat tokoh melompat dari tepi layar, 1,2 detik | Melodi singkat |
+
+Total animasi satu langkah tidak lebih dari 600 ms, kecuali saat mengambil banyak kartu. Suara menyala secara bawaan dan bisa dimatikan dari menu.
+
+## Urutan pengerjaan
+
+Mulai dari engine, karena bug aturan jauh lebih murah dicari sebelum ada jaringan.
+
+1. **Engine dan semua aturan rumah.** Selesai saat semua skenario di bawah lulus, dan 10.000 game acak dengan kombinasi opsi acak berakhir tanpa macet dengan jumlah kartu selalu 108.
+2. **Satu perangkat.** Selesai saat ketiga panjang match bisa dimainkan sampai habis di HP, termasuk layar oper HP.
+3. **Room online.** Selesai saat dua browser Playwright menamatkan match, termasuk satu kali putus dan sambung ulang.
+4. **Rasa main.** Halaman cara main, gerak, suara, getar, dan keyboard. Selesai saat orang yang belum pernah melihatnya bisa main hanya dengan membaca halaman itu.
+5. **Siap publik.** Pesan error, batas percobaan per IP, dan domain. Selesai saat bisa dibuka orang lain lewat alamat publik.
+6. **LAN offline.** Selesai saat dua HP bisa main lewat laptop dengan internet dimatikan.
+
+### Skenario uji wajib
+
+| Keadaan | Aksi | Hasil |
+| --- | --- | --- |
+| Buangan Laut 7 | Mainkan Koral 7 | Diterima, warna aktif Koral |
+| Buangan Laut 7 | Mainkan Koral 3 | Ditolak `illegal_card` |
+| Dua pemain | Mainkan Balik arah | Pemain yang sama jalan lagi |
+| Tumpuk mati | Mainkan +2 | Lawan langsung ambil 2, pemain jalan lagi |
+| Tumpuk menyala | +2, dibalas +2, lalu diterima | Pemain pertama ambil 4 dan dilewati |
+| Tumpuk menyala | +2 dibalas +4 | Ditolak `illegal_card` |
+| Tantang mati, masih punya warna aktif | Mainkan +4 | Ditolak `illegal_card` |
+| Tantang menyala, +4 curang | Tantang | Pemain +4 ambil 4, penantang jalan |
+| Tantang menyala, +4 jujur | Tantang | Penantang ambil 6 dan dilewati |
+| Ambil sampai dapat, tanpa kartu cocok | Ambil | Berhenti di kartu cocok pertama, masuk fase `drawn` |
+| Sisa satu, tombol belum ditekan | Lawan menangkap setelah 1 detik | Ambil 2 |
+| Sisa satu, tombol belum ditekan | Lawan memainkan kartu dulu | Tidak bisa ditangkap lagi |
+| Langkah dikirim dua kali | `rev` sama | Yang kedua ditolak `stale_rev` |
+| Pemain putus saat fase `respond` | Sambung ulang | Kembali ke `respond`, sisa waktu tetap |
+| Tampilan pemain mana pun | Baca `view` | Tidak ada kartu lawan, isi dek, atau `bluff` |
+
+## Keputusan dan cakupan
+
+**Sudah diputuskan:** nama Siji, rilis publik dan berdiri sendiri, +4 tidak boleh ditumpuk di atas +2, gaya cerah dan playful, kartu bergaya karakter (tokoh berwajah), empat aturan rumah di rilis pertama, dan panjang match dipilih saat membuat room.
+
+**Yang harus dicek sebelum rilis publik**
+
+- [ ] Ketersediaan nama Siji di pangkalan data merek DJKI, toko aplikasi, dan domain
+- [ ] Tidak ada nama, logo, atau gambar kartu UNO di game maupun materi promosinya, karena UNO adalah merek Mattel
+
+**Tidak masuk rilis pertama:** akun, chat, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Karena tidak ada akun, data yang disimpan hanya nama panggilan dan state room, dan keduanya ikut terhapus bersama room.
+
+## Sumber
+
+- [Harga dan batas Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing), Cloudflare
+- [Panduan Local Network Access](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access), Chrome
+- [Rencana rilis pembatasan WebSocket ke jaringan lokal](https://groups.google.com/a/chromium.org/g/Blink-dev/c/O6GMKt44Ups), blink-dev
+- [PartyServer dan PartySocket](https://github.com/cloudflare/partykit), GitHub
+- [Lembar aturan UNO](https://service.mattel.com/instruction_sheets/53641.pdf), Mattel

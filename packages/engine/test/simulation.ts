@@ -1,0 +1,111 @@
+import * as fc from 'fast-check';
+import { apply, createGame } from '../src/index';
+import type { Action, Color, GameEvent, GameState, Rules, Seat } from '../src/index';
+
+export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
+  match: fc.constantFrom('one', 'bestOf3', 'points500'),
+  stack: fc.boolean(),
+  challenge: fc.boolean(),
+  drawUntil: fc.boolean(),
+  timer: fc.constantFrom(0, 20, 30),
+});
+
+export const rngArbitrary = fc.array(fc.nat({ max: 0xffffffff }), { minLength: 4, maxLength: 4 });
+
+// Test-only action picker (xorshift32), separate from the engine's rngState.
+function chooser(seed: number) {
+  let x = seed >>> 0 || 1;
+  return (n: number) => {
+    x ^= x << 13;
+    x >>>= 0;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    x >>>= 0;
+    return x % n;
+  };
+}
+
+const colors: Color[] = ['koral', 'kunyit', 'laut', 'plum'];
+const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
+
+function shuffled<T>(items: T[], pick: (n: number) => number): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = pick(i + 1);
+    [copy[i], copy[j]] = [copy[j] as T, copy[i] as T];
+  }
+  return copy;
+}
+
+// Candidate actions in random order; the first one the engine accepts is used.
+function candidates(state: GameState, pick: (n: number) => number): [Seat, Action][] {
+  const me = state.turn;
+  const rev = state.rev;
+  if (state.phase === 'paused') return [[me, { type: pick(20) === 0 ? 'forfeit' : 'resume' }]];
+  if (state.phase === 'roundOver') return [[me, { type: 'nextRound' }]];
+
+  const extras: [Seat, Action][] = [];
+  if (pick(10) === 0) extras.push([other(me), { type: 'catch' }]);
+  if (pick(4) === 0) extras.push([me, { type: 'call' }]);
+  if (pick(60) === 0) extras.push([me, { type: 'timeout' }]);
+  if (pick(200) === 0) extras.push([me, { type: 'pause' }]);
+
+  const plays = shuffled(state.hands[me], pick).map((card): [Seat, Action] => [
+    me,
+    { type: 'play', cardId: card.id, color: colors[pick(4)], rev },
+  ]);
+  const decisions = shuffled<[Seat, Action]>(
+    [
+      [me, { type: 'accept', rev }],
+      [me, { type: 'challenge', rev }],
+      [me, { type: 'keep', rev }],
+    ],
+    pick,
+  );
+  const draw: [Seat, Action] = [me, { type: 'draw', rev }];
+  const main = pick(5) === 0 ? [draw, ...plays, ...decisions] : [...plays, ...decisions, draw];
+  return [...extras, ...main];
+}
+
+function firstAccepted(state: GameState, actions: [Seat, Action][]) {
+  for (const [seat, action] of actions) {
+    const result = apply(state, seat, action);
+    if (result.ok) return result;
+  }
+  return null;
+}
+
+export type Step = { before: GameState; state: GameState; events: GameEvent[] };
+
+// Plays one match to the end. Fails if no action is legal or the match never ends.
+export function runMatch(
+  rules: Rules,
+  rngState: number[],
+  seed: number,
+  onStep: (step: Step) => void,
+): GameState {
+  const pick = chooser(seed);
+  let state = createGame(rules, rngState);
+  const first = apply(state, 0, { type: 'nextRound' });
+  if (!first.ok) throw new Error(`First round failed: ${first.code}`);
+  onStep({ before: state, state: first.state, events: first.events });
+  state = first.state;
+
+  for (let step = 0; step < 20_000; step++) {
+    if (state.phase === 'matchOver') return state;
+    const accepted = firstAccepted(state, candidates(state, pick));
+    if (!accepted) throw new Error(`Stuck in phase ${state.phase}`);
+    onStep({ before: state, state: accepted.state, events: accepted.events });
+    state = accepted.state;
+  }
+  throw new Error('Match did not finish after 20,000 actions');
+}
+
+// Replaces expect across thousands of actions, where expect is too slow.
+export function check(condition: boolean, message: string): void {
+  if (!condition) throw new Error(message);
+}
+
+// Every quoted string in the JSON, such as card ids or drawnCardId.
+export const quotedTokens = (value: unknown) =>
+  new Set(Array.from(JSON.stringify(value).matchAll(/"([^"]*)"/g), (match) => match[1]));

@@ -1,0 +1,76 @@
+# Keputusan
+
+Detail yang tidak dijawab dokumen desain, dipilih yang paling sederhana.
+
+## Tahap 0
+
+- **TypeScript 6.0, bukan 7.** typescript-eslint baru mendukung TypeScript di bawah 6.1.
+- **Vitest 4, bukan 5.** `@cloudflare/vitest-pool-workers` untuk menguji Durable Object baru mendukung Vitest 4.
+- **typescript-eslint dikunci di 8.77.** Versi yang lebih baru dirilis kurang dari sehari dan ditahan aturan `minimumReleaseAge` pnpm. Naikkan setelah lolos.
+- **Paket tanpa langkah build.** `@siji/engine` dan `@siji/protocol` mengekspor `src/index.ts` langsung; Vite dan Wrangler yang membundelnya.
+- **Lint dan format:** ESLint dan Prettier, karena dukungan Svelte-nya paling lengkap.
+- **Kemurnian engine dijaga ESLint.** Di `packages/engine/src`, selain file tes, impor paket luar, `Date`, `Math.random`, timer, `fetch`, `crypto`, dan `performance` ditolak.
+- **Tipe Worker dari `wrangler types`**, bukan `@cloudflare/workers-types`, sesuai anjuran Wrangler. Hasilnya `apps/room/worker-configuration.d.ts` disimpan di repo.
+
+## Tahap 1: engine
+
+Disetujui pemilik proyek:
+
+- **Fase `drawn`:** hanya kartu yang baru diambil yang boleh dimainkan.
+- **"Siji!" sebelum bermain:** disimpan di field baru `called`. Tanda itu hilang kalau kartunya kembali lebih dari dua.
+- **Ronde baru dan "Main lagi":** cukup satu pemain yang mengirim `nextRound`. "Main lagi" mereset skor, dan yang kalah jalan dulu.
+- **Keluar:** tiga kali habis waktu, atau `forfeit` setelah jeda 2 menit, langsung mengakhiri seluruh match dan lawan menang. Pemenang disimpan di field baru `winner`.
+- **Waktu habis saat "Ambil sampai dapat" menyala:** pemain tetap hanya ambil 1.
+- **Tumpuk menyala:** yang kena +2 atau +4 selalu masuk fase `respond`, walau tidak punya kartu untuk menumpuk.
+- **Kartu pembuka yang bukan angka:** dikembalikan ke dek, lalu dek dikocok ulang.
+- **Sisa kartu lawan:** `PlayerView.revealed` hanya terisi di fase `roundOver` dan `matchOver`, untuk layar Hasil. Di fase lain isinya `null`.
+
+Dipilih sendiri:
+
+- **Field tambahan di `GameState`:** selain `called` dan `winner`, ada `round` untuk teks "Ronde 2 selesai".
+- **`rev` ikut di aksi** `play`, `draw`, `keep`, `accept`, dan `challenge`, jadi engine yang menolak dengan `stale_rev`. `call` dan `catch` tidak memakai `rev`, sama seperti di protokol.
+- **Lobby:** `createGame` menghasilkan fase `lobby` dengan dek utuh. Server mengirim `nextRound` saat pemain kedua masuk, dan pemain pertama dipilih acak.
+- **Acak:** sfc32 dengan `rngState` berisi empat angka uint32. Lima belas keluaran pertama dibuang, karena seed kecil menghasilkan angka awal yang mirip.
+- **ID kartu tetap**, misalnya `laut-7-a`, `koral-draw2-b`, `wild-c`, dan `wild4-d`. Kartu teratas dek ada di akhir `drawPile`.
+- **+4 untuk menumpuk** tetap tunduk pada syarat liar +4. Kalau opsi Tantang mati dan pemain masih punya warna aktif, ia tidak bisa menumpuk +4.
+- **Kesempatan menangkap** tertutup oleh langkah apa pun dari siapa pun, termasuk langkah kedua pemain yang sama setelah Lewati.
+- **"Siji!" boleh ditekan kapan saja** selama kartu tinggal dua atau kurang, termasuk saat giliran lawan. Kalau kartu lebih dari dua, langkah itu diterima tanpa mengubah state.
+- **Hitungan waktu habis** direset setiap ronde baru, dan oleh langkah apa pun dari pemain itu sendiri.
+- **Jeda** tidak berlaku di fase `lobby` dan `matchOver`. Untuk `forfeit`, `seat` adalah kursi yang keluar.
+- **Aksi khusus server** (`timeout`, `pause`, `resume`, `forfeit`, dan `nextRound` di lobby) tidak dicek asalnya oleh engine. Server harus menyaring aksi itu dari pesan klien.
+- **Jeda 1 detik sebelum boleh menangkap** dijaga server. Engine menerima `catch` kapan saja selama `catchable` terisi.
+- **Kejadian (`events`) hanya berisi info publik**, karena dikirim ke kedua pemain. Kartu yang diambil hanya dikirim sebagai jumlah.
+- **Kasus tepi yang tidak mungkin terjadi.** Dokumen desain menyebut "kartu terakhir +4 terbukti curang, ronde berlanjut". Curang berarti masih memegang warna aktif, padahal tangannya sudah kosong. Jadi +4 terakhir selalu jujur, dan tesnya memeriksa hal itu.
+- **ESLint `no-floating-promises` dinyalakan.** `fc.assert` di fast-check 5 mengembalikan Promise. Tanpa `await`, properti yang gagal hanya tercatat sebagai unhandled error, dan tesnya tetap dianggap lulus.
+
+## Bahasa kode
+
+- **Semua kode berbahasa Inggris** atas permintaan pemilik proyek, supaya bisa dirawat siapa saja. Ini mencakup identifier, nama file dan komponen, komentar, nama tes, pesan error, dan nama variabel CSS. Teks UI dan dokumen tetap berbahasa Indonesia.
+- **Yang tidak diterjemahkan:** nama warna kartu (`koral`, `kunyit`, `laut`, `plum`), ID kartu, dan "Siji!".
+- **File serah terima ikut diterjemahkan.** `referensi/kartu.ts` menjadi `apps/web/src/cards/cards.ts`, dan `token.css` menjadi `tokens.css`. Geometri kartu tidak diubah. Ternary bertingkat diganti fungsi kecil, dan label kartu sekarang diambil dari `strings.ts`. Folder `referensi/` dibiarkan apa adanya sebagai arsip.
+
+## Tahap 2: satu perangkat
+
+- **Tanda kartu tertutup dikirim server.** Saat HP harus dioper, pesan `state` membawa `covered: true`, lalu klien mengirim `reveal` setelah "Buka kartuku" ditekan. UI tidak perlu tahu sedang di mode apa. Di mode online, `covered` tidak pernah dikirim.
+- **Nama pemain** ikut di pesan `state` (`names`), karena `PlayerView` dari engine tidak menyimpannya.
+- **Di mode satu HP, ronde pertama langsung terbuka** untuk pemain yang jalan duluan, tanpa layar oper. Layar oper baru muncul saat giliran berpindah orang. Layar hasil ditampilkan dari sisi pemenang.
+- **Di mode satu HP, "Siji!" praktis hanya bisa ditekan sebelum memainkan kartu kedua terakhir,** karena layar oper langsung muncul setelahnya.
+- **Waktu giliran dan jeda 1 detik sebelum menangkap** dijaga adapter lokal, yang berperan sebagai server. Waktu berjalan per keputusan, dan baru mulai setelah kartu dibuka. "Siji!" dan "Tangkap" tidak mereset waktu.
+- **Beranda untuk sementara hanya punya "Main di satu HP".** "Buat room", kolom kode, dan "Cara main" ditambahkan di tahap 3 dan 4, supaya tidak ada tombol yang tidak berfungsi.
+- **Menu meja main** baru berisi "Lanjut main" dan "Keluar dari match". Cara main dan suara masuk di tahap 4.
+- **Layar oper hanya menyebut kartu terakhir yang dimainkan lawan.** Ringkasan kejadian lain, seperti hasil tantangan atau tangkapan, masuk di tahap 4 bersama gerak dan suara.
+- **Tombol "Tangkap" menggantikan "Siji!"** selama lawan bisa ditangkap.
+- **Kena +2 atau +4:** ada satu tombol "Tumpuk" untuk tiap kartu yang berbeda. Kartu +2 dibedakan warnanya, karena warnanya menjadi warna aktif.
+- **Huruf** dari paket `@fontsource/baloo-2` dan `@fontsource/figtree`, subset latin saja. Vite membundelnya ke build, jadi tidak ada permintaan ke Google Fonts.
+- **Tokoh di layar pilih warna dan hasil** diambil dari gambar kartu angka, tanpa latar dan angkanya, jadi tidak digambar ulang. Tokoh hiasan di layar hasil memakai warna muda tokoh kartu, bukan warna penuh seperti di gambar desain.
+- **`playableCardIds(view)`** dari engine dipakai UI untuk menandai kartu yang bisa dimainkan, supaya aturan tidak disalin ke UI.
+- **Playwright dipasang di tahap ini, bukan tahap 3,** supaya syarat "ketiga panjang match bisa dimainkan sampai habis di 390 × 844" diuji otomatis.
+
+## Kontras warna (WCAG 2.2 AA)
+
+- **Semua teks lulus 4,5:1.** Pasangan terlemah adalah putih di Laut (4,85:1).
+- **Token baru `--ink-muted` (#6B6178)** untuk placeholder, batas kolom input, dan sakelar yang mati. Rasionya 5,8:1 di putih dan 4,6:1 di warna meja. Batas input ditambahkan karena kolom putih di atas warna meja hanya 1,26:1.
+- **Indikator fokus:** garis tinta 3 px di atas cincin putih 2 px. Tinta saja hanya 1,73:1 di latar Plum.
+- **Token `--koral-pale`** menggantikan warna kotak skor yang sebelumnya ditulis langsung di komponen.
+- **Kartu terpilih** sekarang bergaris tinta. Kartu yang bisa dimainkan tetap bergaris putih seperti desain (1,26:1 di warna meja). Tanda utamanya adalah posisi kartu yang lebih tinggi 28 px, bukan warna.
+- **Tombol berlabel teks** (putih di warna meja, opsi di lembar kena +4) tidak diberi batas. Menurut WCAG 1.4.11, teksnya sudah cukup untuk mengenali tombol, dan teks itu lulus 4,5:1.

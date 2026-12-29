@@ -1,0 +1,183 @@
+<script lang="ts">
+  import { cardPoints, type PlayerView, type Seat } from '@siji/engine';
+  import Card from '../cards/Card.svelte';
+  import Character from '../cards/Character.svelte';
+  import { cardLabel, cardProps } from '../cards/fromEngine';
+  import { strings } from '../strings';
+
+  let {
+    view,
+    names,
+    onNext,
+    onExit,
+  }: { view: PlayerView; names: [string, string]; onNext: () => void; onExit: () => void } =
+    $props();
+
+  const opponent = $derived<Seat>(view.seat === 0 ? 1 : 0);
+  const won = $derived(view.winner === view.seat);
+  const winner = $derived(view.winner ?? view.seat);
+  // The winner's view gets the opponent's cards in `revealed`; the loser sees their own hand.
+  const loserCards = $derived(won ? (view.revealed ?? []) : view.hand);
+  const points = $derived(loserCards.reduce((sum, card) => sum + cardPoints(card), 0));
+  const seats = $derived<Seat[]>([view.seat, opponent]);
+
+  function scoreNote(seat: Seat) {
+    if (view.rules.match === 'bestOf3') return strings.results.roundsWon;
+    return seat === winner ? strings.results.roundPoints(points) : strings.results.target;
+  }
+</script>
+
+<main class="screen results">
+  <div class="decoration" aria-hidden="true">
+    <span style:left="8px" style:top="16px"><Character suit="koral" size={92} /></span>
+    <span style:left="300px" style:top="24px" style:rotate="14deg">
+      <Character suit="laut" size={82} />
+    </span>
+    <span style:left="312px" style:top="196px"><Character suit="plum" size={76} /></span>
+    <span style:left="-6px" style:top="206px"><Character suit="kunyit" size={78} /></span>
+  </div>
+  <div class="heading">
+    <h1>{won ? strings.results.youWon : strings.results.winner(names[winner])}</h1>
+    <p>
+      {view.phase === 'matchOver'
+        ? strings.results.matchOver
+        : strings.results.roundOver(view.round)}
+    </p>
+  </div>
+
+  <div class="panel">
+    {#if view.rules.match !== 'one'}
+      <div class="scores">
+        {#each seats as seat (seat)}
+          <div class={['score', { leading: seat === winner }]}>
+            <div class="name">{names[seat]}</div>
+            <div class="value">{view.scores[seat]}</div>
+            <div>{scoreNote(seat)}</div>
+          </div>
+        {/each}
+      </div>
+    {/if}
+    <div class="name">
+      {won ? strings.results.cardsOf(names[opponent]) : strings.results.yourCards}
+    </div>
+    {#if loserCards.length === 0}
+      <p>{strings.results.noCards}</p>
+    {:else}
+      <div class="cards">
+        {#each loserCards as card (card.id)}
+          <Card {...cardProps(card)} width={68} />
+        {/each}
+      </div>
+      {#if view.rules.match === 'points500'}
+        <p>
+          {loserCards
+            .map((card) => strings.results.cardValue(cardLabel(card), cardPoints(card)))
+            .join(', ')}
+        </p>
+      {/if}
+    {/if}
+  </div>
+
+  <div class="actions">
+    <button class="button-primary" onclick={onNext}>
+      {view.phase === 'matchOver' ? strings.results.playAgain : strings.results.nextRound}
+    </button>
+    <button class="link" onclick={onExit}>{strings.results.quit}</button>
+  </div>
+</main>
+
+<style>
+  .results {
+    gap: 20px;
+    padding: 108px 20px 28px;
+    background: var(--kunyit);
+  }
+
+  .decoration span {
+    position: absolute;
+  }
+
+  .heading {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+
+  h1 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 64px;
+    line-height: 60px;
+    white-space: pre-line;
+  }
+
+  .heading p {
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+    border-radius: 32px;
+    background: var(--white);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .scores {
+    display: flex;
+    gap: 12px;
+  }
+
+  .score {
+    flex: 1 1 0;
+    padding: 14px 16px;
+    border-radius: 22px;
+    background: var(--koral-pale);
+  }
+
+  .score.leading {
+    background: var(--table);
+  }
+
+  .name {
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .value {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 44px;
+    line-height: 48px;
+  }
+
+  .cards {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+  }
+
+  .cards > :global(svg) {
+    flex: none;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .link {
+    align-self: center;
+  }
+</style>
