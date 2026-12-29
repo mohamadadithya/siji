@@ -3,6 +3,7 @@
   import Card from '../cards/Card.svelte';
   import Character from '../cards/Character.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
+  import { motion } from '../lib/motion';
   import { strings } from '../strings';
 
   let {
@@ -28,13 +29,20 @@
 </script>
 
 <main class="screen results">
-  <div class="decoration" aria-hidden="true">
-    <span style:left="8px" style:top="16px"><Character suit="koral" size={92} /></span>
-    <span style:left="300px" style:top="24px" style:rotate="14deg">
+  <!-- On a win the four characters jump in from the screen edges. -->
+  <div class={['decoration', { jump: won }]} aria-hidden="true" style:--win="{motion.win}ms">
+    <span style:left="8px" style:top="16px" style:--from-x="-160px">
+      <Character suit="koral" size={92} />
+    </span>
+    <span style:left="300px" style:top="24px" style:rotate="14deg" style:--from-x="160px">
       <Character suit="laut" size={82} />
     </span>
-    <span style:left="312px" style:top="196px"><Character suit="plum" size={76} /></span>
-    <span style:left="-6px" style:top="206px"><Character suit="kunyit" size={78} /></span>
+    <span style:left="312px" style:top="196px" style:--from-x="160px">
+      <Character suit="plum" size={76} />
+    </span>
+    <span style:left="-6px" style:top="206px" style:--from-x="-160px">
+      <Character suit="kunyit" size={78} />
+    </span>
   </div>
   <div class="heading">
     <h1>{won ? strings.results.youWon : strings.results.winner(names[winner])}</h1>
@@ -95,6 +103,23 @@
 
   .decoration span {
     position: absolute;
+  }
+
+  .jump span {
+    --from-y: 120px;
+    animation: jump-in calc(var(--win) * 0.6) cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  }
+
+  .jump span:nth-child(2) {
+    animation-delay: calc(var(--win) * 0.13);
+  }
+
+  .jump span:nth-child(3) {
+    animation-delay: calc(var(--win) * 0.27);
+  }
+
+  .jump span:nth-child(4) {
+    animation-delay: calc(var(--win) * 0.4);
   }
 
   .heading {

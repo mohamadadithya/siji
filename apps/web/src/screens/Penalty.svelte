@@ -5,6 +5,7 @@
   import { cardProps } from '../cards/fromEngine';
   import { secondsLeft } from '../lib/countdown.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
+  import { motion } from '../lib/motion';
   import { strings } from '../strings';
 
   let {
@@ -52,6 +53,7 @@
   class="screen penalty"
   style:background="var(--{view.activeColor})"
   style:color={looks[view.activeColor].fg}
+  style:--hit="{motion.hit}ms"
 >
   <div class="heading">
     <h1>{strings.penalty.title(total)}</h1>
@@ -100,7 +102,12 @@
     text-align: center;
   }
 
+  .penalty {
+    animation: shake var(--hit) ease-out;
+  }
+
   h1 {
+    animation: pop var(--hit) ease-out;
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 40px;

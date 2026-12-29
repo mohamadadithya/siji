@@ -1,6 +1,7 @@
 import type { Color, GameEvent, PlayerView } from '@siji/engine';
 import type { ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
+import { cuesFor, type Cue } from './cues';
 
 type Played = Extract<GameEvent, { type: 'played' }>;
 
@@ -13,6 +14,9 @@ export class GameClient {
   online = $state(true);
   error = $state<ErrorCode | null>(null);
   lastPlayed = $state<Played | null>(null);
+  // What happened in the latest update, for motion and sound.
+  events = $state.raw<GameEvent[]>([]);
+  cues = $state.raw<Cue[]>([]);
   readonly #transport: Transport;
   readonly #unsubscribe: () => void;
 
@@ -32,6 +36,9 @@ export class GameClient {
       return;
     }
     this.error = null;
+    const previousColor = this.view?.activeColor ?? message.view.activeColor;
+    this.cues = cuesFor(message.events, message.view.seat, previousColor);
+    this.events = message.events;
     this.view = message.view;
     this.names = message.names;
     this.deadline = message.deadline;

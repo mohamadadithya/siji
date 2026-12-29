@@ -7,6 +7,8 @@
   import Disconnected from './Disconnected.svelte';
   import Lobby from './Lobby.svelte';
   import Offline from './Offline.svelte';
+  import { playCues } from '../lib/sound.svelte';
+  import HowToPlay from './HowToPlay.svelte';
   import PassDevice from './PassDevice.svelte';
   import Penalty from './Penalty.svelte';
   import Results from './Results.svelte';
@@ -31,6 +33,11 @@
     return strings.passDevice.lastMove(client.names[played.seat], cardLabel(played.card));
   });
 
+  // The guide covers the table while the match goes on underneath.
+  let helping = $state(false);
+
+  $effect(() => playCues(client.cues));
+
   function pickWild(cardId: string) {
     if (view) picking = { cardId, rev: view.rev };
   }
@@ -41,7 +48,9 @@
   }
 </script>
 
-{#if !client.online}
+{#if helping}
+  <HowToPlay onBack={() => (helping = false)} />
+{:else if !client.online}
   <Offline {onExit} />
 {:else if view}
   {#if view.phase === 'lobby'}
@@ -72,6 +81,13 @@
   {:else if view.phase === 'respond' && view.turn === view.seat}
     <Penalty {view} {client} {opponentName} onWild={pickWild} />
   {:else}
-    <Table {view} {client} {opponentName} onWild={pickWild} {onExit} />
+    <Table
+      {view}
+      {client}
+      {opponentName}
+      onWild={pickWild}
+      onHelp={() => (helping = true)}
+      {onExit}
+    />
   {/if}
 {/if}

@@ -30,10 +30,4 @@
   --button-radius-primary: 22px;
   --card-ratio: 1.45;
   --card-radius: 13%;
-
-  /* Motion */
-  --motion-play: 280ms;
-  --motion-draw: 220ms;
-  --motion-color: 320ms;
-  --motion-hit: 400ms;
 }

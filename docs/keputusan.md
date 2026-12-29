@@ -93,3 +93,16 @@ Dipilih sendiri:
 - **QR dibuat dengan `qrcode-generator`**, satu path SVG tanpa canvas. Tombol bagikan memakai menu bagikan HP kalau ada, kalau tidak menyalin tautan.
 - **Di pengembangan, Vite meneruskan `/api` dan `/parties` ke room di port 8787**, jadi klien selalu memakai alamat yang sama dengan halamannya. Cara menyajikan web dan room di produksi diputuskan di tahap 5.
 - **Tes e2e menyajikan web dari hasil build** lewat `vite preview`. Vite 8 menolak dua proses dev untuk proyek yang sama, dan cara ini sekaligus menguji build produksi.
+
+## Tahap 4: rasa main
+
+- **Cara main dibuka sebagai layar, bukan jendela di atas meja.** Dari menu meja, layar ini menutupi meja sementara match tetap berjalan di belakang, termasuk batas waktu giliran. Tombol "Coba di satu HP" dan "Buat room" hanya tampil kalau dibuka dari beranda.
+- **Gerak, suara, dan getar dipicu dari kejadian di pesan `state`.** `lib/cues.ts` mengubah kejadian menjadi petunjuk (main, ambil, ganti warna, kena, Siji, menang), dan bagian ini punya tes. Suara +2/+4 dan getar 30 ms hanya untuk pemain yang terkena.
+- **Suara dibuat dengan Web Audio**, tanpa file audio. Suara dan getar dinyalakan atau dimatikan bersama lewat satu sakelar "Suara dan getar" di menu meja, dan pilihannya disimpan di `localStorage`.
+- **Kartu lawan masuk dari atas**, karena kartunya tidak punya posisi asal di layar. Kartu sendiri terbang dari tangan ke tumpukan buang.
+- **Dengan `prefers-reduced-motion`, kartu yang biasanya terbang hanya memudar 120 ms**, dan animasi CSS lain dipendekkan oleh aturan global. Getar dan suara tetap mengikuti sakelar.
+- **Durasi gerak ada di `lib/motion.ts`**, satu sumber untuk transisi Svelte dan animasi CSS (lewat custom property). Token durasi di `tokens.css` dihapus supaya tidak ada dua sumber.
+- **Tampilan laptop mulai di lebar 900 px dan tinggi 600 px.** Layar lain tetap selebar HP di tengah, karena desain laptop hanya ada untuk meja main.
+- **Pintasan keyboard:** panah kiri dan kanan memilih di antara kartu yang bisa dimainkan, Enter memainkan, D mengambil atau menyimpan kartu, S menekan Siji! atau Tangkap!. Pintasan berlaku juga di HP dengan keyboard, tetapi labelnya hanya tampil di tampilan laptop.
+- **"Sisa 18 detik" di gambar laptop** tetap ditampilkan sebagai lingkaran waktu, seperti di HP, supaya satu sumber angka waktu.
+- **Tes e2e berjalan dengan `reducedMotion: 'reduce'`** dan batas waktu 8 menit per tes. Dengan gerak penuh, tiap ketukan menunggu kartu berhenti bergerak, dan match 500 poin melewati batas lama 5 menit. Cara ini sekaligus menguji jalur gerak yang dikurangi.

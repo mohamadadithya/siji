@@ -13,6 +13,67 @@ export const strings = {
     roomCode: 'Kode room',
     join: 'Gabung',
     invalidCode: 'Kode room terdiri dari 5 huruf dan angka.',
+    howToPlay: 'Cara main',
+  },
+
+  howToPlay: {
+    title: 'Cara main',
+    intro: 'Tujuannya satu: habiskan kartumu sebelum lawan. Tiap pemain mulai dengan 7 kartu.',
+    match: {
+      title: '1. Cocokkan kartunya',
+      // Shown with the two conditions in bold.
+      text: [
+        'Mainkan kartu yang ',
+        'warnanya sama',
+        ' atau ',
+        'angka atau simbolnya sama',
+        ' dengan kartu di meja.',
+      ],
+      onTable: 'Kartu di meja:',
+      examples: {
+        color: 'Warna sama',
+        number: 'Angka sama',
+        wild: 'Liar selalu bisa',
+        none: 'Tidak cocok',
+      },
+      allowed: 'Boleh',
+      notAllowed: 'Tidak boleh',
+    },
+    draw: {
+      title: '2. Tidak punya yang cocok?',
+      text: 'Ambil satu kartu dari dek. Kalau kartu itu cocok, boleh langsung dimainkan. Kalau tidak, giliranmu selesai.',
+    },
+    actions: {
+      title: '3. Kenali kartu aksi',
+      skip: { name: 'Lewati', note: 'Lawan kehilangan giliran. Kamu jalan lagi.' },
+      reverse: { name: 'Balik arah', note: 'Kalau berdua, sama seperti Lewati.' },
+      draw2: { name: 'Tambah dua', note: 'Lawan ambil 2 kartu. Kamu jalan lagi.' },
+      wild: { name: 'Liar', note: 'Bisa kapan saja. Kamu memilih warna berikutnya.' },
+      wild4: {
+        name: 'Liar +4',
+        note: 'Pilih warna, lawan ambil 4, kamu jalan lagi. Hanya boleh kalau kamu tidak punya warna yang sedang aktif.',
+      },
+    },
+    call: {
+      title: '4. Teriak Siji!',
+      text: 'Saat kartumu akan tinggal satu, tekan tombol ini:',
+      // Shown with the button name in bold.
+      caught: ['Lupa? Lawan bisa menekan ', 'Tangkap!', ' dan kamu harus ambil 2 kartu.'],
+    },
+    finish: {
+      title: '5. Habiskan kartumu',
+      text: 'Yang kartunya habis lebih dulu memenangkan ronde.',
+    },
+    houseRules: {
+      title: '6. Aturan rumah',
+      text: 'Tambahan yang bisa dinyalakan saat membuat room. Lewati saja kalau baru pertama main.',
+      stack: 'Balas +2 dengan +2, atau +4 dengan +4. Yang tidak bisa membalas mengambil semuanya.',
+      challenge:
+        'Curiga lawan menggertak? Kalau benar, dia yang ambil 4. Kalau salah, kamu ambil 6.',
+      drawUntil: 'Terus ambil kartu sampai ada yang cocok.',
+      timer: '20 atau 30 detik untuk setiap keputusan.',
+    },
+    tryLocal: 'Coba di satu HP',
   },
 
   colors: { koral: 'Koral', kunyit: 'Kunyit', laut: 'Laut', plum: 'Plum' } satisfies Record<
@@ -117,11 +178,14 @@ export const strings = {
     call: 'Siji!',
     catch: (name: string) => `Tangkap ${name}!`,
     timeLeft: (seconds: number) => `Sisa waktu ${seconds} detik`,
+    keyboardHint: 'Panah untuk memilih, Enter untuk memainkan',
   },
 
   menu: {
     title: 'Menu',
     resume: 'Lanjut main',
+    howToPlay: 'Cara main',
+    sound: 'Suara dan getar',
     leave: 'Keluar dari match',
   },
 

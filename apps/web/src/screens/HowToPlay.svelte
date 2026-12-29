@@ -1,0 +1,279 @@
+<script lang="ts">
+  import Card from '../cards/Card.svelte';
+  import type { CardFace, CardSuit } from '../cards/cards';
+  import { strings } from '../strings';
+
+  // Opened from home with both buttons, or from a match with only the back button.
+  let {
+    onBack,
+    onTryLocal,
+    onCreateRoom,
+  }: { onBack: () => void; onTryLocal?: () => void; onCreateRoom?: () => void } = $props();
+
+  const text = strings.howToPlay;
+  const examples: { suit: CardSuit; face: CardFace; label: string; allowed: boolean }[] = [
+    { suit: 'laut', face: '3', label: text.match.examples.color, allowed: true },
+    { suit: 'koral', face: '7', label: text.match.examples.number, allowed: true },
+    { suit: 'wild', face: 'wild', label: text.match.examples.wild, allowed: true },
+    { suit: 'plum', face: '4', label: text.match.examples.none, allowed: false },
+  ];
+  const actionCards = [
+    { suit: 'laut', face: 'skip', ...text.actions.skip },
+    { suit: 'plum', face: 'reverse', ...text.actions.reverse },
+    { suit: 'koral', face: 'draw2', ...text.actions.draw2 },
+    { suit: 'wild', face: 'wild', ...text.actions.wild },
+    { suit: 'wild', face: 'wild4', ...text.actions.wild4 },
+  ] as const;
+  const houseRules = [
+    { name: strings.houseRules.stack.name, note: text.houseRules.stack },
+    { name: strings.houseRules.challenge.name, note: text.houseRules.challenge },
+    { name: strings.houseRules.drawUntil.name, note: text.houseRules.drawUntil },
+    { name: strings.setup.turnTimer, note: text.houseRules.timer },
+  ];
+  const [m0, m1, m2, m3, m4] = text.match.text;
+  const [c0, c1, c2] = text.call.caught;
+</script>
+
+<main class="screen guide">
+  <div class="header">
+    <button class="icon-button" aria-label={strings.back} onclick={onBack}>
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <path
+          d="M14 4 L7 11 L14 18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </button>
+    <h1>{text.title}</h1>
+  </div>
+  <p class="intro">{text.intro}</p>
+
+  <section>
+    <h2>{text.match.title}</h2>
+    <p>{m0}<strong>{m1}</strong>{m2}<strong>{m3}</strong>{m4}</p>
+    <div class="on-table">
+      <div class="framed"><Card suit="laut" face="7" width={72} /></div>
+      <div>{text.match.onTable}<br />{strings.colors.laut} 7</div>
+    </div>
+    <ul class="examples">
+      {#each examples as example (example.label)}
+        <li>
+          <Card suit={example.suit} face={example.face} width={68} />
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 22 22"
+            role="img"
+            aria-label={example.allowed ? text.match.allowed : text.match.notAllowed}
+          >
+            <circle
+              cx="11"
+              cy="11"
+              r="11"
+              fill={example.allowed ? 'var(--card-back)' : 'var(--ink)'}
+            />
+            <path
+              d={example.allowed ? 'M5 11 L9.5 15.5 L17 7' : 'M6 6 L16 16 M16 6 L6 16'}
+              fill="none"
+              stroke="var(--white)"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span>{example.label}</span>
+        </li>
+      {/each}
+    </ul>
+  </section>
+
+  <section>
+    <h2>{text.draw.title}</h2>
+    <div class="row">
+      <Card suit="back" width={68} />
+      <p>{text.draw.text}</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>{text.actions.title}</h2>
+    {#each actionCards as action (action.name)}
+      <div class="row">
+        <Card suit={action.suit} face={action.face} width={56} />
+        <div>
+          <h3>{action.name}</h3>
+          <p class="note">{action.note}</p>
+        </div>
+      </div>
+    {/each}
+  </section>
+
+  <section class="call">
+    <h2>{text.call.title}</h2>
+    <p>{text.call.text}</p>
+    <div class="fake-button" aria-hidden="true">{strings.table.call}</div>
+    <p>{c0}<strong>{c1}</strong>{c2}</p>
+  </section>
+
+  <section>
+    <h2>{text.finish.title}</h2>
+    <p>{text.finish.text}</p>
+  </section>
+
+  <section>
+    <h2>{text.houseRules.title}</h2>
+    <p>{text.houseRules.text}</p>
+    {#each houseRules as rule (rule.name)}
+      <div>
+        <h3 class="small">{rule.name}</h3>
+        <p class="note">{rule.note}</p>
+      </div>
+    {/each}
+  </section>
+
+  {#if onTryLocal && onCreateRoom}
+    <button class="button-primary" onclick={onTryLocal}>{text.tryLocal}</button>
+    <button class="button button-outline" onclick={onCreateRoom}>{strings.home.createRoom}</button>
+  {/if}
+</main>
+
+<style>
+  .guide {
+    gap: 16px;
+    padding: 24px 20px 32px;
+    overflow: visible;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  h1 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 36px;
+  }
+
+  .intro {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 28px;
+    background: var(--white);
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--font-heading);
+  }
+
+  h2 {
+    font-weight: 800;
+    font-size: 26px;
+    line-height: 30px;
+  }
+
+  h3 {
+    font-weight: 700;
+    font-size: 19px;
+    line-height: 24px;
+  }
+
+  h3.small {
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .note {
+    font-size: 15px;
+    line-height: 21px;
+  }
+
+  .on-table {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    border-radius: 20px;
+    background: var(--laut);
+    color: var(--white);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 25px;
+  }
+
+  .framed {
+    border: 4px solid var(--white);
+    border-radius: 12px;
+  }
+
+  .examples {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .examples li {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .row > :global(svg) {
+    flex: none;
+  }
+
+  .call {
+    background: var(--kunyit);
+  }
+
+  .fake-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--button-height-primary);
+    border-radius: var(--button-radius-primary);
+    background: var(--ink);
+    color: var(--white);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 22px;
+  }
+</style>

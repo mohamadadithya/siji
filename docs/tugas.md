@@ -36,9 +36,9 @@ Kerjakan berurutan. Setiap tahap selesai kalau semua kotaknya tercentang dan tes
 
 ## 4. Rasa main
 
-- [ ] Halaman cara main, bisa dibuka dari beranda dan menu meja main tanpa menghentikan match
-- [ ] Gerak, suara, dan getar sesuai tabel "Gerak dan suara", dengan tombol matikan suara
-- [ ] Tampilan laptop dan pintasan keyboard
+- [x] Halaman cara main, bisa dibuka dari beranda dan menu meja main tanpa menghentikan match
+- [x] Gerak, suara, dan getar sesuai tabel "Gerak dan suara", dengan tombol matikan suara
+- [x] Tampilan laptop dan pintasan keyboard
 - [ ] Uji dengan orang yang belum pernah melihat gamenya
 
 ## 5. Siap publik

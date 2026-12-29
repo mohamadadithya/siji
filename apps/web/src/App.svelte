@@ -4,13 +4,14 @@
   import { GameClient } from './lib/game-client.svelte';
   import Game from './screens/Game.svelte';
   import Home from './screens/Home.svelte';
+  import HowToPlay from './screens/HowToPlay.svelte';
   import JoinRoom from './screens/JoinRoom.svelte';
   import Setup from './screens/Setup.svelte';
   import { strings } from './strings';
   import { createLocalTransport } from './transport/local';
   import { createOnlineTransport, hasToken } from './transport/online';
 
-  type Screen = 'home' | 'localSetup' | 'createRoom' | 'joinRoom';
+  type Screen = 'home' | 'howToPlay' | 'localSetup' | 'createRoom' | 'joinRoom';
   const nameKey = 'siji:name';
 
   let screen = $state<Screen>('home');
@@ -85,6 +86,12 @@
 
 {#if client}
   <Game {client} {code} onExit={() => exit()} />
+{:else if screen === 'howToPlay'}
+  <HowToPlay
+    onBack={() => (screen = 'home')}
+    onTryLocal={() => (screen = 'localSetup')}
+    onCreateRoom={() => (screen = 'createRoom')}
+  />
 {:else if screen === 'localSetup'}
   <Setup players={2} onStart={startLocal} onBack={() => (screen = 'home')} />
 {:else if screen === 'createRoom'}
@@ -110,6 +117,7 @@
       onCreateRoom={() => (screen = 'createRoom')}
       onJoin={openRoom}
       onPlayOnOneDevice={() => (screen = 'localSetup')}
+      onHowToPlay={() => (screen = 'howToPlay')}
     />
   {/key}
 {/if}

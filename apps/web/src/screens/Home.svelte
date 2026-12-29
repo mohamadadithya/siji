@@ -7,12 +7,14 @@
     onCreateRoom,
     onJoin,
     onPlayOnOneDevice,
+    onHowToPlay,
     code: initialCode = '',
     error: initialError = null,
   }: {
     onCreateRoom: () => void;
     onJoin: (code: string) => void;
     onPlayOnOneDevice: () => void;
+    onHowToPlay: () => void;
     code?: string;
     error?: string | null;
   } = $props();
@@ -69,6 +71,7 @@
     <p id="join-error" class="error" aria-live="assertive">{error ?? ''}</p>
     <div class="links">
       <button class="link" onclick={onPlayOnOneDevice}>{strings.playOnOneDevice}</button>
+      <button class="link" onclick={onHowToPlay}>{strings.home.howToPlay}</button>
     </div>
   </div>
 </main>
