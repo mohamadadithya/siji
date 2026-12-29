@@ -1,54 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { strings } from '../src/strings';
+import { capture, takeStep } from './player';
 
-const screenshotDir = process.env.SCREENSHOT_DIR;
-
-// Saves the first sighting of each screen when SCREENSHOT_DIR is set, for visual review.
-const seen = new Set<string>();
-async function capture(page: Page, name: string) {
-  if (!screenshotDir || seen.has(name)) return;
-  seen.add(name);
-  await page.screenshot({ path: `${screenshotDir}/${name}.png` });
-}
-
-// Plays like a careless player: first playable card, otherwise draw, keep, or accept.
 async function playMatch(page: Page) {
-  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
   for (let step = 0; step < 5_000; step++) {
-    if (await button(strings.results.playAgain).isVisible()) return;
-    if (await button(strings.results.nextRound).isVisible()) {
-      await capture(page, 'results-round');
-      await button(strings.results.nextRound).click();
-      continue;
-    }
-    if (await button(strings.passDevice.reveal).isVisible()) {
-      await capture(page, 'pass-device');
-      await button(strings.passDevice.reveal).click();
-      continue;
-    }
-    if (await button(strings.colorPicker.cancel).isVisible()) {
-      await capture(page, 'color-picker');
-      await button(new RegExp(`^${strings.colors.koral}$`)).click();
-      continue;
-    }
-    const accept = page.getByRole('button', { name: /^Ambil \d+ kartu/ });
-    if (await accept.isVisible()) {
-      await capture(page, 'penalty');
-      await accept.click();
-      continue;
-    }
-    await capture(page, 'table');
-    const playable = page
-      .getByRole('group', { name: strings.table.yourHand })
-      .locator('button[aria-disabled="false"]');
-    if ((await playable.count()) > 0) {
-      // Cards overlap, so tap the visible left edge like a thumb would.
-      await playable.first().click({ position: { x: 20, y: 40 } });
-      await playable.first().click({ position: { x: 20, y: 40 } });
-      continue;
-    }
-    if (await button(strings.table.keep).isVisible()) await button(strings.table.keep).click();
-    else await button(strings.table.draw).click();
+    if ((await takeStep(page)) === 'finished') return;
   }
   throw new Error('The match did not finish');
 }

@@ -74,3 +74,22 @@ Dipilih sendiri:
 - **Token `--koral-pale`** menggantikan warna kotak skor yang sebelumnya ditulis langsung di komponen.
 - **Kartu terpilih** sekarang bergaris tinta. Kartu yang bisa dimainkan tetap bergaris putih seperti desain (1,26:1 di warna meja). Tanda utamanya adalah posisi kartu yang lebih tinggi 28 px, bukan warna.
 - **Tombol berlabel teks** (putih di warna meja, opsi di lembar kena +4) tidak diberi batas. Menurut WCAG 1.4.11, teksnya sudah cukup untuk mengenali tombol, dan teks itu lulus 4,5:1.
+
+## Tahap 3: room online
+
+- **Logika room dipisah dari PartyServer.** `apps/room/src/room.ts` berisi aturan room tanpa I/O: kursi, token, jeda, waktu giliran, dan hapus room. `apps/room/src/index.ts` adalah satu-satunya file yang memakai PartyServer, dan hanya menyimpan, menyetel alarm, dan mengirim pesan.
+- **Tes room jalan di workerd** lewat `@cloudflare/vitest-plugin`, termasuk tes WebSocket ke Durable Object sungguhan: buat room, dua pemain masuk, satu putus lalu sambung ulang, room penuh, dan kode yang tidak ada.
+- **State disimpan sebagai satu baris JSON** di tabel SQLite `room`, ditulis lewat `ctx.storage.sql.exec` sebelum balasan apa pun dikirim. Alarm disetel ke yang paling dekat antara batas waktu giliran dan jadwal hapus room.
+- **Pesan baru `end`.** Setelah jeda 2 menit habis, pemain yang masih tersambung mengirim `end`, lalu server menjalankan `forfeit` untuk lawan yang putus. Protokol di desain teknis belum punya pesan untuk "Akhiri match".
+- **`leave` di tengah match berarti menyerah**, dan lawan menang. Di lobi, `leave` mengosongkan kursi.
+- **Kode room 5 karakter** dari 31 huruf dan angka, dipilih dengan rejection sampling supaya tiap karakter sama peluangnya. Hanya kode yang formatnya benar yang diteruskan ke Durable Object, jadi alamat acak tidak membuat object baru.
+- **Tautan room berbentuk `/?room=KODE`.** Kode tetap di alamat selama di dalam room, jadi memuat ulang halaman langsung kembali ke kursi yang sama dengan token dari `localStorage`.
+- **Gabung lewat kode atau tautan selalu menanyakan nama dulu** di layar "Gabung room", kecuali sudah punya token untuk room itu. Desain belum punya layar ini. Kode salah atau room penuh baru ketahuan setelah nama diisi, lalu pemain dikembalikan ke beranda dengan pesannya.
+- **"Tanpa internet" punya dua bentuk.** Saat membuat room, pesan muncul di layar Buat room. Saat koneksi putus di dalam room, layar "Koneksi terputus" tampil sampai PartySocket berhasil menyambung ulang. Event `offline` dari browser langsung memicu sambung ulang, karena socket bisa terlihat terbuka lama setelah jaringan mati.
+- **Langkah yang dibuat saat offline dibuang, bukan diantrekan,** karena state mungkin sudah berubah sementara itu.
+- **Layar "Teman terputus" memakai kolom `deadline`** untuk akhir jeda, jadi pesan `state` tidak perlu kolom baru.
+- **Tokoh di layar Teman terputus memakai ekspresi senang**, bukan tidur dan kaget seperti di gambar desain, karena komponen tokoh hanya mengambil gambar dari kartu angka.
+- **Batas percobaan masuk per IP** dikerjakan di tahap 5, sesuai urutan pengerjaan.
+- **QR dibuat dengan `qrcode-generator`**, satu path SVG tanpa canvas. Tombol bagikan memakai menu bagikan HP kalau ada, kalau tidak menyalin tautan.
+- **Di pengembangan, Vite meneruskan `/api` dan `/parties` ke room di port 8787**, jadi klien selalu memakai alamat yang sama dengan halamannya. Cara menyajikan web dan room di produksi diputuskan di tahap 5.
+- **Tes e2e menyajikan web dari hasil build** lewat `vite preview`. Vite 8 menolak dua proses dev untuk proyek yang sama, dan cara ini sekaligus menguji build produksi.

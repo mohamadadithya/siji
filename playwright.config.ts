@@ -11,9 +11,18 @@ export default defineConfig({
     isMobile: true,
     hasTouch: true,
   },
-  webServer: {
-    command: 'pnpm --filter @siji/web exec vite --port 4173 --strictPort',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: 'pnpm --filter @siji/room exec wrangler dev --port 8787',
+      port: 8787,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      // The production build, served with the same proxy to the room Worker.
+      command:
+        'pnpm --filter @siji/web build && pnpm --filter @siji/web exec vite preview --port 4173 --strictPort',
+      url: 'http://localhost:4173',
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

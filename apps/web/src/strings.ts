@@ -1,4 +1,5 @@
-import type { Color, ErrorCode, Rules } from '@siji/engine';
+import type { Color, Rules } from '@siji/engine';
+import type { ErrorCode } from '@siji/protocol';
 
 // Every piece of UI text lives in this file. The UI language is Indonesian.
 export const strings = {
@@ -6,6 +7,13 @@ export const strings = {
   tagline: 'Kartu cepat untuk dua orang. Buang semua kartumu lebih dulu.',
   playOnOneDevice: 'Main di satu HP',
   back: 'Kembali',
+
+  home: {
+    createRoom: 'Buat room',
+    roomCode: 'Kode room',
+    join: 'Gabung',
+    invalidCode: 'Kode room terdiri dari 5 huruf dan angka.',
+  },
 
   colors: { koral: 'Koral', kunyit: 'Kunyit', laut: 'Laut', plum: 'Plum' } satisfies Record<
     Color,
@@ -19,12 +27,61 @@ export const strings = {
 
   setup: {
     title: 'Main di satu HP',
-    playerNames: 'Nama pemain',
+    names: 'Nama pemain',
     player: (number: number) => `Pemain ${number}`,
     matchLength: 'Panjang match',
     houseRules: 'Aturan rumah',
     turnTimer: 'Batas waktu giliran',
     start: 'Mulai main',
+  },
+  createRoom: {
+    title: 'Buat room',
+    names: 'Namamu',
+    start: 'Buat dan undang teman',
+    offline: 'Tidak ada internet. Periksa koneksimu, lalu coba lagi.',
+    failed: 'Room belum bisa dibuat. Coba lagi sebentar lagi.',
+  },
+  joinRoom: {
+    title: (code: string) => `Gabung room ${code}`,
+    name: 'Namamu',
+    start: 'Masuk room',
+  },
+  lobby: {
+    title: 'Ajak temanmu',
+    close: 'Tutup room',
+    qr: (code: string) => `Kode QR untuk room ${code}`,
+    scanHint: 'Scan dengan kamera, atau ketik kode ini di beranda.',
+    share: 'Bagikan tautan',
+    copied: 'Tautan disalin',
+    shareTitle: 'Main Siji bareng',
+    shareText: (code: string) => `Ayo main Siji! Kode room: ${code}`,
+    ready: 'Siap',
+    emptySeat: 'Kursi kosong',
+    waiting: 'Menunggu teman',
+    rulesLabel: 'Aturan room ini:',
+    autoStart: 'Mulai otomatis begitu temanmu masuk',
+  },
+  rulesSummary: {
+    match: { one: 'satu ronde', bestOf3: 'menang 2 dari 3', points500: 'sampai 500 poin' },
+    stack: 'tumpuk +2 dan +4',
+    challenge: 'tantang liar +4',
+    drawUntil: 'ambil sampai dapat',
+    timer: (seconds: number) => (seconds ? `giliran ${seconds} detik` : 'tanpa batas waktu'),
+  },
+  disconnected: {
+    title: (name: string) => `${name} terputus`,
+    body: 'Permainan dijeda dan kartumu aman. Biasanya layar HP-nya hanya terkunci.',
+    waitNote: 'Setelah waktu habis, kamu boleh mengakhiri match sebagai pemenang.',
+    endNote: 'Waktunya habis. Kamu boleh mengakhiri match sebagai pemenang.',
+    countdown: (minutes: number, seconds: number) =>
+      `${minutes}:${String(seconds).padStart(2, '0')}`,
+    resendLink: 'Kirim ulang tautan room',
+    endMatch: 'Akhiri match',
+    leave: 'Keluar dari room',
+  },
+  offline: {
+    title: 'Koneksi terputus',
+    body: 'Menyambung ulang… Kartumu aman di server.',
   },
   matchLengths: {
     one: 'Satu\nronde',
@@ -121,5 +178,8 @@ export const strings = {
     illegal_card: 'Kartu itu tidak bisa dimainkan sekarang.',
     illegal_action: 'Belum bisa melakukan itu sekarang.',
     stale_rev: 'Langkahmu sudah tercatat.',
+    bad_message: 'Pesan tidak dikenali server.',
+    room_full: 'Room itu sudah penuh.',
+    room_not_found: 'Kode room tidak ditemukan.',
   } satisfies Record<ErrorCode, string>,
 } as const;

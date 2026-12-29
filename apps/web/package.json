@@ -19,6 +19,8 @@
     "@fontsource/baloo-2": "^6.0.1",
     "@fontsource/figtree": "^6.0.0",
     "@siji/engine": "workspace:*",
-    "@siji/protocol": "workspace:*"
+    "@siji/protocol": "workspace:*",
+    "partysocket": "^1.3.0",
+    "qrcode-generator": "^2.0.4"
   }
 }

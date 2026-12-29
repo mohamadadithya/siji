@@ -9,6 +9,13 @@
     "check": "tsc -p ."
   },
   "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
     "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "@siji/engine": "workspace:*",
+    "@siji/protocol": "workspace:*",
+    "partyserver": "^0.5.10",
+    "valibot": "^1.6.0"
   }
 }

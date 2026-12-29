@@ -1,13 +1,26 @@
 <script lang="ts">
   import type { Rules } from '@siji/engine';
+  import { nameMaxLength } from '@siji/protocol';
   import { strings } from '../strings';
 
+  // Two names for single-device play, one for creating an online room.
   let {
+    players,
     onStart,
     onBack,
-  }: { onStart: (names: [string, string], rules: Rules) => void; onBack: () => void } = $props();
+    busy = false,
+    error = null,
+  }: {
+    players: 1 | 2;
+    onStart: (names: string[], rules: Rules) => void;
+    onBack: () => void;
+    busy?: boolean;
+    error?: string | null;
+  } = $props();
 
-  const storageKey = 'siji:local-setup';
+  const text = $derived(players === 2 ? strings.setup : strings.createRoom);
+  const storageKey = $derived(players === 2 ? 'siji:local-setup' : 'siji:room-setup');
+  const seats = $derived(Array.from({ length: players }, (_, index) => index));
   const defaults: Rules = {
     match: 'one',
     stack: false,
@@ -20,7 +33,7 @@
   const houseRules = ['stack', 'challenge', 'drawUntil'] as const;
 
   // The last choices are remembered. Each stored field is checked, since storage can hold anything.
-  function remembered(): { names: [string, string]; rules: Rules } {
+  function remembered(): { names: string[]; rules: Rules } {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
       if (typeof saved !== 'object' || saved === null) throw new Error('nothing saved');
@@ -28,10 +41,11 @@
         names?: unknown;
         rules?: Partial<Record<keyof Rules, unknown>>;
       };
-      const name = (value: unknown) => (typeof value === 'string' ? value.slice(0, 12) : '');
+      const name = (value: unknown) =>
+        typeof value === 'string' ? value.slice(0, nameMaxLength) : '';
       const list: unknown[] = Array.isArray(names) ? names : [];
       return {
-        names: [name(list[0]), name(list[1])],
+        names: seats.map((index) => name(list[index])),
         rules: {
           match: matches.find((m) => m === rules?.match) ?? defaults.match,
           timer: timers.find((t) => t === rules?.timer) ?? defaults.timer,
@@ -41,7 +55,7 @@
         },
       };
     } catch {
-      return { names: ['', ''], rules: defaults };
+      return { names: seats.map(() => ''), rules: defaults };
     }
   }
 
@@ -51,12 +65,11 @@
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    const players: [string, string] = [
-      names[0].trim() || strings.setup.player(1),
-      names[1].trim() || strings.setup.player(2),
-    ];
     localStorage.setItem(storageKey, JSON.stringify({ names, rules }));
-    onStart(players, { ...rules });
+    onStart(
+      names.map((name, index) => name.trim() || strings.setup.player(index + 1)),
+      { ...rules },
+    );
   }
 </script>
 
@@ -75,17 +88,17 @@
           />
         </svg>
       </button>
-      <h1>{strings.setup.title}</h1>
+      <h1>{text.title}</h1>
     </div>
 
     <fieldset>
-      <legend>{strings.setup.playerNames}</legend>
+      <legend>{text.names}</legend>
       <div class="row">
-        {#each [0, 1] as const as index (index)}
+        {#each seats as index (index)}
           <input
-            aria-label={strings.setup.player(index + 1)}
+            aria-label={players === 2 ? strings.setup.player(index + 1) : text.names}
             placeholder={strings.setup.player(index + 1)}
-            maxlength="12"
+            maxlength={nameMaxLength}
             autocomplete="off"
             bind:value={names[index]}
           />
@@ -145,7 +158,8 @@
       </div>
     </fieldset>
 
-    <button type="submit" class="button-primary start">{strings.setup.start}</button>
+    <p class="error" aria-live="assertive">{error ?? ''}</p>
+    <button type="submit" class="button-primary" disabled={busy}>{text.start}</button>
   </form>
 </main>
 
@@ -279,7 +293,11 @@
     background: var(--card-back);
   }
 
-  .start {
+  .error {
+    min-height: 20px;
     margin-top: auto;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 20px;
   }
 </style>

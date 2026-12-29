@@ -1,5 +1,190 @@
+// The only file that knows PartyServer. Room rules live in room.ts.
+import type { Rules, Seat } from '@siji/engine';
+import {
+  clientMessageSchema,
+  createRoomSchema,
+  roomCodeAlphabet,
+  roomCodeLength,
+  roomCodePattern,
+} from '@siji/protocol';
+import type { CreateRoomResponse, ErrorCode, ServerMessage } from '@siji/protocol';
+import { getServerByName, routePartykitRequest, Server } from 'partyserver';
+import type { Connection, WSMessage } from 'partyserver';
+import * as v from 'valibot';
+import {
+  createRoom,
+  expired,
+  handle,
+  join,
+  nextAlarm,
+  presence,
+  stateFor,
+  wake,
+  type RoomRecord,
+} from './room';
+
+type Seating = { seat: Seat };
+
+export class RoomServer extends Server<Env> {
+  static override options = { hibernate: true };
+  room: RoomRecord | null = null;
+
+  override onStart() {
+    const sql = this.ctx.storage.sql;
+    sql.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, record TEXT NOT NULL)');
+    const [row] = sql.exec<{ record: string }>('SELECT record FROM room WHERE id = 1').toArray();
+    this.room = row ? (JSON.parse(row.record) as RoomRecord) : null;
+  }
+
+  // Called once by the Worker right after it picks a code. False if the code is taken.
+  async create(rules: Rules) {
+    if (this.room) return false;
+    const rngState = Array.from(crypto.getRandomValues(new Uint32Array(4)));
+    this.room = createRoom(rules, rngState, Date.now());
+    await this.save();
+    return true;
+  }
+
+  // The state is written to SQLite before any reply goes out.
+  async save() {
+    if (!this.room) return;
+    this.ctx.storage.sql.exec(
+      'INSERT OR REPLACE INTO room (id, record) VALUES (1, ?)',
+      JSON.stringify(this.room),
+    );
+    const alarm = nextAlarm(this.room);
+    if (alarm === null) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(alarm);
+  }
+
+  override onConnect(connection: Connection) {
+    if (!this.room) this.refuse(connection, 'room_not_found');
+  }
+
+  override async onMessage(connection: Connection<Seating>, raw: WSMessage) {
+    const room = this.room;
+    if (!room) return this.refuse(connection, 'room_not_found');
+    const parsed = v.safeParse(clientMessageSchema, parseJson(raw));
+    if (!parsed.success) return send(connection, { type: 'error', code: 'bad_message' });
+    const message = parsed.output;
+    const now = Date.now();
+
+    if (message.type === 'join') {
+      const joined = join(room, message, now);
+      if (!joined.ok) return this.refuse(connection, joined.code);
+      connection.setState({ seat: joined.seat });
+      const events = [...joined.events, ...presence(room, this.onlineSeats(), now)];
+      await this.save();
+      send(connection, { type: 'welcome', token: joined.token, seat: joined.seat });
+      return this.publish(events);
+    }
+
+    const seat = connection.state?.seat;
+    if (seat === undefined) return send(connection, { type: 'error', code: 'illegal_action' });
+    const change = handle(room, seat, message, now, this.onlineSeats());
+    if (!change.ok) return send(connection, { type: 'error', code: change.code });
+    await this.save();
+    this.publish(change.events);
+    if (message.type === 'leave') {
+      connection.setState(null);
+      connection.close(1000, 'left');
+    }
+  }
+
+  override async onClose(connection: Connection) {
+    if (!this.room) return;
+    const events = presence(this.room, this.onlineSeats(connection.id), Date.now());
+    await this.save();
+    this.publish(events);
+  }
+
+  override async onAlarm() {
+    if (!this.room) return;
+    const now = Date.now();
+    if (expired(this.room, now)) {
+      this.room = null;
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    const events = wake(this.room, now);
+    await this.save();
+    if (events.length > 0) this.publish(events);
+  }
+
+  onlineSeats(leaving?: string): Seat[] {
+    const seats = new Set<Seat>();
+    for (const connection of this.getConnections<Seating>()) {
+      const seat = connection.state?.seat;
+      if (connection.id !== leaving && seat !== undefined) seats.add(seat);
+    }
+    return [...seats];
+  }
+
+  publish(events: Parameters<typeof stateFor>[2]) {
+    if (!this.room) return;
+    for (const connection of this.getConnections<Seating>()) {
+      const seat = connection.state?.seat;
+      if (seat !== undefined) send(connection, stateFor(this.room, seat, events));
+    }
+  }
+
+  refuse(connection: Connection, code: ErrorCode) {
+    send(connection, { type: 'error', code });
+    connection.close(1008, code);
+  }
+}
+
+function send(connection: Connection, message: ServerMessage) {
+  connection.send(JSON.stringify(message));
+}
+
+function parseJson(raw: WSMessage): unknown {
+  if (typeof raw !== 'string') return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+// Rejection sampling keeps every character equally likely.
+function randomCode() {
+  let code = '';
+  while (code.length < roomCodeLength) {
+    const [byte = 255] = crypto.getRandomValues(new Uint8Array(1));
+    if (byte < 248) code += roomCodeAlphabet[byte % roomCodeAlphabet.length];
+  }
+  return code;
+}
+
+async function createRoomResponse(request: Request, env: Env) {
+  const body: unknown = await request.json().catch(() => null);
+  const parsed = v.safeParse(createRoomSchema, body);
+  if (!parsed.success) return new Response('Bad request', { status: 400 });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = randomCode();
+    const room = await getServerByName(env.Room, code);
+    if (await room.create(parsed.output.rules)) {
+      return Response.json({ code } satisfies CreateRoomResponse, { status: 201 });
+    }
+  }
+  return new Response('No free room code', { status: 503 });
+}
+
+const notFound = () => new Response('Not found', { status: 404 });
+
 export default {
-  fetch() {
-    return new Response('Not found', { status: 404 });
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/api/rooms') {
+      if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+      return createRoomResponse(request, env);
+    }
+    const routed = await routePartykitRequest(request, env, {
+      // Only well-formed codes reach a Durable Object, so random names do not create objects.
+      onBeforeConnect: (_request, lobby) =>
+        roomCodePattern.test(lobby.name) ? undefined : notFound(),
+    });
+    return routed ?? notFound();
   },
 } satisfies ExportedHandler<Env>;

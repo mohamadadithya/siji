@@ -25,7 +25,14 @@ export default defineConfig(
     languageOptions: {
       parserOptions: {
         extraFileExtensions: ['.svelte'],
-        projectService: { allowDefaultProject: ['*.js', '*.ts', 'apps/web/svelte.config.js'] },
+        projectService: {
+          allowDefaultProject: [
+            '*.js',
+            '*.ts',
+            'apps/web/svelte.config.js',
+            'apps/room/vitest.config.ts',
+          ],
+        },
         tsconfigRootDir: import.meta.dirname,
       },
       globals: { ...globals.browser, ...globals.node },

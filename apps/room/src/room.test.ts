@@ -1,0 +1,176 @@
+import type { Rules, Seat } from '@siji/engine';
+import { catchDelay, pauseLimit } from '@siji/protocol';
+import { describe, expect, test } from 'vitest';
+import {
+  cleanupDelay,
+  createRoom,
+  expired,
+  handle,
+  join,
+  nextAlarm,
+  presence,
+  stateFor,
+  wake,
+  type RoomRecord,
+} from './room';
+
+const rules: Rules = { match: 'one', stack: false, challenge: false, drawUntil: false, timer: 0 };
+const seed = [1, 2, 3, 4];
+const start = 1_000_000;
+
+// Both players in and connected: the first round has started.
+function fullRoom(overrides: Partial<Rules> = {}): RoomRecord {
+  const room = createRoom({ ...rules, ...overrides }, seed, start);
+  join(room, { name: 'Adit' }, start);
+  join(room, { name: 'Rani' }, start);
+  presence(room, [0, 1], start);
+  return room;
+}
+
+const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
+
+describe('joining', () => {
+  test('the first player gets seat 0 and a token, and the room waits in the lobby', () => {
+    const room = createRoom(rules, seed, start);
+    const result = join(room, { name: 'Adit' }, start);
+    expect(result).toMatchObject({ ok: true, seat: 0 });
+    expect(result.ok && result.token).toMatch(/^[0-9a-f]{32}$/);
+    expect(room.game.phase).toBe('lobby');
+    expect(stateFor(room, 0, []).names).toEqual(['Adit', '']);
+  });
+
+  test('the second player starts the first round', () => {
+    const room = fullRoom();
+    expect(room.game.phase).toBe('turn');
+    expect(room.names).toEqual(['Adit', 'Rani']);
+  });
+
+  test('a third player without a token finds the room full', () => {
+    const room = fullRoom();
+    expect(join(room, { name: 'Budi' }, start)).toEqual({ ok: false, code: 'room_full' });
+  });
+
+  test('a token brings the player back to the same seat', () => {
+    const room = createRoom(rules, seed, start);
+    join(room, { name: 'Adit' }, start);
+    const second = join(room, { name: 'Rani' }, start);
+    if (!second.ok) throw new Error('second join failed');
+    expect(join(room, { token: second.token, name: 'Lain' }, start)).toMatchObject({
+      ok: true,
+      seat: 1,
+    });
+    expect(room.names[1]).toBe('Rani');
+  });
+
+  test('leaving the lobby frees the seat', () => {
+    const room = createRoom(rules, seed, start);
+    join(room, { name: 'Adit' }, start);
+    expect(handle(room, 0, { type: 'leave' }, start, [0])).toEqual({ ok: true, events: [] });
+    expect(room.tokens[0]).toBeNull();
+    expect(join(room, { name: 'Rani' }, start)).toMatchObject({ ok: true, seat: 0 });
+  });
+});
+
+describe('moves', () => {
+  test('a move with an old rev is refused', () => {
+    const room = fullRoom();
+    const seat = room.game.turn;
+    const rev = room.game.rev;
+    expect(handle(room, seat, { type: 'draw', rev }, start, [0, 1]).ok).toBe(true);
+    expect(handle(room, seat, { type: 'draw', rev }, start, [0, 1])).toEqual({
+      ok: false,
+      code: 'stale_rev',
+    });
+  });
+
+  test('the single-device reveal message is refused', () => {
+    const room = fullRoom();
+    expect(handle(room, 0, { type: 'reveal' }, start, [0, 1])).toEqual({
+      ok: false,
+      code: 'illegal_action',
+    });
+  });
+
+  test('catching is refused during the first second after the opponent can be caught', () => {
+    const room = fullRoom();
+    room.game = { ...room.game, catchable: 1 };
+    room.catchableSince = start;
+    expect(handle(room, 0, { type: 'catch' }, start + catchDelay - 1, [0, 1])).toEqual({
+      ok: false,
+      code: 'illegal_action',
+    });
+  });
+
+  test('leaving during a match forfeits it to the opponent', () => {
+    const room = fullRoom();
+    expect(handle(room, 0, { type: 'leave' }, start, [0, 1]).ok).toBe(true);
+    expect(room.game.phase).toBe('matchOver');
+    expect(room.game.winner).toBe(1);
+  });
+});
+
+describe('turn timer', () => {
+  test('the server plays a timeout once the deadline passes', () => {
+    const room = fullRoom({ timer: 20 });
+    expect(room.deadline).toBe(start + 20_000);
+    expect(nextAlarm(room)).toBe(start + 20_000);
+    const rev = room.game.rev;
+    expect(wake(room, start + 19_999)).toEqual([]);
+    expect(room.game.rev).toBe(rev);
+    expect(wake(room, start + 20_000).length).toBeGreaterThan(0);
+    expect(room.game.rev).toBeGreaterThan(rev);
+  });
+
+  test('saying Siji does not restart the timer', () => {
+    const room = fullRoom({ timer: 20 });
+    handle(room, room.game.turn, { type: 'call' }, start + 5_000, [0, 1]);
+    expect(room.deadline).toBe(start + 20_000);
+  });
+});
+
+describe('disconnecting', () => {
+  test('a player dropping during respond pauses the game and keeps the time left', () => {
+    const room = fullRoom({ timer: 20, stack: true });
+    room.game = {
+      ...room.game,
+      phase: 'respond',
+      pending: { kind: 'draw2', total: 2, canChallenge: false, bluff: false },
+    };
+    const seat = room.game.turn;
+    presence(room, [other(seat)], start + 8_000);
+    expect(room.game.phase).toBe('paused');
+    expect(stateFor(room, other(seat), []).deadline).toBe(start + 8_000 + pauseLimit);
+    expect(wake(room, start + 60_000)).toEqual([]);
+
+    presence(room, [0, 1], start + 90_000);
+    expect(room.game.phase).toBe('respond');
+    expect(room.deadline).toBe(start + 90_000 + 12_000);
+  });
+
+  test('the player still here can end the match only after the pause runs out', () => {
+    const room = fullRoom();
+    presence(room, [0], start);
+    expect(handle(room, 0, { type: 'end' }, start + pauseLimit - 1, [0])).toEqual({
+      ok: false,
+      code: 'illegal_action',
+    });
+    expect(handle(room, 0, { type: 'end' }, start + pauseLimit, [0]).ok).toBe(true);
+    expect(room.game.phase).toBe('matchOver');
+    expect(room.game.winner).toBe(0);
+  });
+
+  test('an empty room expires after 30 minutes', () => {
+    const room = fullRoom();
+    presence(room, [], start);
+    expect(nextAlarm(room)).toBe(start + cleanupDelay);
+    expect(expired(room, start + cleanupDelay - 1)).toBe(false);
+    expect(expired(room, start + cleanupDelay)).toBe(true);
+    presence(room, [0], start + 10);
+    expect(expired(room, start + cleanupDelay)).toBe(false);
+  });
+
+  test('a room nobody joined expires too', () => {
+    const room = createRoom(rules, seed, start);
+    expect(nextAlarm(room)).toBe(start + cleanupDelay);
+  });
+});

@@ -4,12 +4,20 @@
   import type { GameClient } from '../lib/game-client.svelte';
   import { strings } from '../strings';
   import ColorPicker from './ColorPicker.svelte';
+  import Disconnected from './Disconnected.svelte';
+  import Lobby from './Lobby.svelte';
+  import Offline from './Offline.svelte';
   import PassDevice from './PassDevice.svelte';
   import Penalty from './Penalty.svelte';
   import Results from './Results.svelte';
   import Table from './Table.svelte';
 
-  let { client, onExit }: { client: GameClient; onExit: () => void } = $props();
+  // `code` is set for an online room, for the lobby and the invite link.
+  let {
+    client,
+    code = '',
+    onExit,
+  }: { client: GameClient; code?: string; onExit: () => void } = $props();
 
   // A wild card waiting for its color; dropped by itself once the state moves on.
   let picking = $state<{ cardId: string; rev: number } | null>(null);
@@ -33,8 +41,20 @@
   }
 </script>
 
-{#if view}
-  {#if view.phase === 'roundOver' || view.phase === 'matchOver'}
+{#if !client.online}
+  <Offline {onExit} />
+{:else if view}
+  {#if view.phase === 'lobby'}
+    <Lobby {view} names={client.names} {code} {onExit} />
+  {:else if view.phase === 'paused'}
+    <Disconnected
+      name={opponentName}
+      {code}
+      deadline={client.deadline}
+      onEnd={() => client.signal('end')}
+      {onExit}
+    />
+  {:else if view.phase === 'roundOver' || view.phase === 'matchOver'}
     <Results {view} names={client.names} onNext={() => client.signal('next')} {onExit} />
   {:else if client.covered}
     <PassDevice

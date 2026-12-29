@@ -1,8 +1,36 @@
 <script lang="ts">
+  import { roomCodeLength, roomCodePattern } from '@siji/protocol';
   import Card from '../cards/Card.svelte';
   import { strings } from '../strings';
 
-  let { onPlayOnOneDevice }: { onPlayOnOneDevice: () => void } = $props();
+  let {
+    onCreateRoom,
+    onJoin,
+    onPlayOnOneDevice,
+    code: initialCode = '',
+    error: initialError = null,
+  }: {
+    onCreateRoom: () => void;
+    onJoin: (code: string) => void;
+    onPlayOnOneDevice: () => void;
+    code?: string;
+    error?: string | null;
+  } = $props();
+
+  // svelte-ignore state_referenced_locally
+  let code = $state(initialCode);
+  // svelte-ignore state_referenced_locally
+  let error = $state(initialError);
+
+  function join(event: SubmitEvent) {
+    event.preventDefault();
+    const normalized = code.toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (!roomCodePattern.test(normalized)) {
+      error = strings.home.invalidCode;
+      return;
+    }
+    onJoin(normalized);
+  }
 </script>
 
 <main class="screen home">
@@ -22,7 +50,26 @@
     <p>{strings.tagline}</p>
   </div>
   <div class="actions">
-    <button class="button-primary" onclick={onPlayOnOneDevice}>{strings.playOnOneDevice}</button>
+    <button class="button-primary" onclick={onCreateRoom}>{strings.home.createRoom}</button>
+    <form class="join" onsubmit={join}>
+      <input
+        aria-label={strings.home.roomCode}
+        placeholder={strings.home.roomCode}
+        maxlength={roomCodeLength + 2}
+        autocapitalize="characters"
+        autocomplete="off"
+        spellcheck="false"
+        aria-invalid={error !== null}
+        aria-describedby="join-error"
+        bind:value={code}
+        oninput={() => (error = null)}
+      />
+      <button type="submit">{strings.home.join}</button>
+    </form>
+    <p id="join-error" class="error" aria-live="assertive">{error ?? ''}</p>
+    <div class="links">
+      <button class="link" onclick={onPlayOnOneDevice}>{strings.playOnOneDevice}</button>
+    </div>
   </div>
 </main>
 
@@ -70,5 +117,68 @@
     gap: 12px;
     margin-top: auto;
     padding-top: 24px;
+  }
+
+  .join {
+    display: flex;
+    align-items: center;
+    height: 64px;
+    padding: 6px 6px 6px 20px;
+    border: 2px solid var(--ink);
+    border-radius: 32px;
+    background: var(--white);
+  }
+
+  .join input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .join input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .join:focus-within {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .join input::placeholder {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .join button {
+    flex: none;
+    height: 100%;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 26px;
+    background: var(--table);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 20px;
+  }
+
+  .error {
+    min-height: 20px;
+    margin-top: -6px;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .links {
+    display: flex;
+    justify-content: space-between;
   }
 </style>

@@ -19,11 +19,11 @@ pnpm workspaces, TypeScript strict, Svelte 5 (runes) + Vite, Cloudflare Workers 
 
 Jalankan dari akar proyek. Butuh Node 24 dan pnpm 12.
 
-- `pnpm dev`: web di `http://localhost:5173`, room di `http://localhost:8787`
-- `pnpm test`: semua tes Vitest, sekitar 1 menit karena 10.000 match acak. Satu paket: `pnpm test --project @siji/engine`. Satu file: `pnpm exec vitest run packages/engine/test/rules.test.ts`
+- `pnpm dev`: web di `http://localhost:5173`, room di `http://localhost:8787`. Vite meneruskan `/api` dan `/parties` ke room, jadi buka web saja.
+- `pnpm test`: semua tes Vitest, sekitar 1 menit karena 10.000 match acak. Tes room jalan di workerd lewat `@cloudflare/vitest-plugin`. Satu paket: `pnpm test --project @siji/engine`. Satu file: `pnpm exec vitest run packages/engine/test/rules.test.ts`
 - `pnpm check`: ESLint, cek format Prettier, lalu cek tipe tiap paket
 - `pnpm build`: build web, dan bundel room dengan `wrangler deploy --dry-run`
-- `pnpm test:e2e`: Playwright memainkan ketiga panjang match di layar 390 × 844, sekitar 6 menit. Tangkapan layar tiap layar: tambahkan `SCREENSHOT_DIR=<folder>`
+- `pnpm test:e2e`: Playwright memainkan ketiga panjang match di satu HP dan satu match online di dua browser, di layar 390 × 844, sekitar 6 menit. Web disajikan dari hasil build lewat `vite preview`. Tangkapan layar tiap layar: tambahkan `SCREENSHOT_DIR=<folder>`
 - `pnpm format`: rapikan semua file
 - `pnpm --filter @siji/room types`: buat ulang tipe `Env` setelah `wrangler.jsonc` berubah
 

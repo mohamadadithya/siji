@@ -1,15 +1,14 @@
 import { apply, createGame, viewFor } from '@siji/engine';
 import type { Action, GameEvent, Rules, Seat } from '@siji/engine';
-import type { ClientMessage, ServerMessage } from '@siji/protocol';
-import type { Transport } from './transport';
+import { catchDelay } from '@siji/protocol';
+import type { ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
+import type { Transport, TransportMessage } from './transport';
 
 type LocalSetup = { names: [string, string]; rules: Rules; rngState?: number[] };
 
-const catchDelay = 1_000;
-
 // Single-device mode: the engine runs in this tab, and this adapter plays the server's role.
 export function createLocalTransport({ names, rules, rngState }: LocalSetup): Transport {
-  const listeners = new Set<(message: ServerMessage) => void>();
+  const listeners = new Set<(message: TransportMessage) => void>();
   let state = createGame(rules, rngState ?? Array.from(crypto.getRandomValues(new Uint32Array(4))));
   let shownSeat: Seat = 0;
   let catchableSince = 0;
@@ -38,7 +37,7 @@ export function createLocalTransport({ names, rules, rngState }: LocalSetup): Tr
     for (const listener of listeners) listener(update);
   }
 
-  function fail(code: Extract<ServerMessage, { type: 'error' }>['code']) {
+  function fail(code: ErrorCode) {
     for (const listener of listeners) listener({ type: 'error', code });
   }
 
@@ -74,6 +73,9 @@ export function createLocalTransport({ names, rules, rngState }: LocalSetup): Tr
         return publish([]);
       case 'leave':
         return close();
+      case 'join':
+      case 'end':
+        return fail('illegal_action');
       case 'next':
         return run(seat, { type: 'nextRound' });
       case 'catch':

@@ -7,6 +7,7 @@
     "check": "tsc -p ."
   },
   "dependencies": {
-    "@siji/engine": "workspace:*"
+    "@siji/engine": "workspace:*",
+    "valibot": "^1.6.0"
   }
 }

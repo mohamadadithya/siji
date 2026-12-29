@@ -1,0 +1,196 @@
+<script lang="ts">
+  import type { PlayerView, Rules } from '@siji/engine';
+  import { qrPath } from '../lib/qr';
+  import { roomLink, shareRoom } from '../lib/room-link';
+  import { strings } from '../strings';
+
+  let {
+    view,
+    names,
+    code,
+    onExit,
+  }: { view: PlayerView; names: [string, string]; code: string; onExit: () => void } = $props();
+
+  const qr = $derived(qrPath(roomLink(code)));
+  let copied = $state(false);
+
+  const rulesText = $derived.by(() => {
+    const rules: Rules = view.rules;
+    const summary = strings.rulesSummary;
+    const parts = [
+      summary.match[rules.match],
+      ...(['stack', 'challenge', 'drawUntil'] as const)
+        .filter((rule) => rules[rule])
+        .map((rule) => summary[rule]),
+      summary.timer(rules.timer),
+    ];
+    return `${parts.join(', ')}.`;
+  });
+
+  async function share() {
+    copied = await shareRoom(code);
+  }
+</script>
+
+<main class="screen lobby">
+  <div class="header">
+    <button class="icon-button" aria-label={strings.lobby.close} onclick={onExit}>
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <path
+          d="M5 5 L17 17 M17 5 L5 17"
+          stroke="currentColor"
+          stroke-width="3.5"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+    <h1>{strings.lobby.title}</h1>
+  </div>
+
+  <div class="invite">
+    <svg
+      class="qr"
+      viewBox="-2 -2 {qr.size + 4} {qr.size + 4}"
+      role="img"
+      aria-label={strings.lobby.qr(code)}
+      shape-rendering="crispEdges"
+    >
+      <path d={qr.path} fill="var(--ink)" />
+    </svg>
+    <div class="code">{code}</div>
+    <p>{strings.lobby.scanHint}</p>
+  </div>
+
+  <button class="share" onclick={share}>{strings.lobby.share}</button>
+  <p class="copied" aria-live="polite">{copied ? strings.lobby.copied : ''}</p>
+
+  <div class="seats">
+    {#each names as name, seat (seat)}
+      {#if name}
+        <div class="seat">
+          <div class="name">{name}</div>
+          <div>{strings.lobby.ready}</div>
+        </div>
+      {:else}
+        <div class="seat empty">
+          <div class="name">{strings.lobby.emptySeat}</div>
+          <div>{strings.lobby.waiting}</div>
+        </div>
+      {/if}
+    {/each}
+  </div>
+
+  <p class="rules"><strong>{strings.lobby.rulesLabel}</strong> {rulesText}</p>
+  <p class="auto-start">{strings.lobby.autoStart}</p>
+</main>
+
+<style>
+  .lobby {
+    gap: 16px;
+    padding: 24px 20px 28px;
+    background: var(--koral);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  h1 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 36px;
+  }
+
+  .invite {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 18px 24px 24px;
+    border-radius: 36px;
+    background: var(--white);
+    text-align: center;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .qr {
+    width: min(200px, 50vw);
+    aspect-ratio: 1;
+  }
+
+  .code {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 48px;
+    line-height: 56px;
+    letter-spacing: 8px;
+  }
+
+  .share {
+    height: 56px;
+    border: 0;
+    border-radius: 28px;
+    background: var(--kunyit);
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 18px;
+  }
+
+  .copied {
+    min-height: 20px;
+    margin: -8px 0;
+    text-align: center;
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .seats {
+    display: flex;
+    gap: 12px;
+  }
+
+  .seat {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 16px;
+    border: 3px solid var(--white);
+    border-radius: 24px;
+    background: var(--white);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .seat.empty {
+    border: 3px dashed var(--ink);
+    background: transparent;
+  }
+
+  .name {
+    overflow: hidden;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 26px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rules {
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .auto-start {
+    margin-top: auto;
+    text-align: center;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 24px;
+  }
+</style>

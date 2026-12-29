@@ -2,6 +2,7 @@ import { playableCardIds, type Rules } from '@siji/engine';
 import type { ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createLocalTransport } from './local';
+import type { TransportMessage } from './transport';
 
 type StateMessage = Extract<ServerMessage, { type: 'state' }>;
 const rules: Rules = { match: 'one', stack: false, challenge: false, drawUntil: false, timer: 0 };
@@ -9,7 +10,7 @@ const names: [string, string] = ['Adit', 'Rani'];
 
 function start(overrides: Partial<Rules> = {}, rngState = [1, 2, 3, 4]) {
   const transport = createLocalTransport({ names, rules: { ...rules, ...overrides }, rngState });
-  const messages: ServerMessage[] = [];
+  const messages: TransportMessage[] = [];
   transport.subscribe((message) => messages.push(message));
   const last = () => {
     const message = messages.findLast((m) => m.type === 'state');

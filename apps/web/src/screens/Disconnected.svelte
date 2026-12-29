@@ -1,0 +1,99 @@
+<script lang="ts">
+  import Character from '../cards/Character.svelte';
+  import { secondsLeft } from '../lib/countdown.svelte';
+  import { shareRoom } from '../lib/room-link';
+  import { strings } from '../strings';
+
+  let {
+    name,
+    code,
+    deadline,
+    onEnd,
+    onExit,
+  }: {
+    name: string;
+    code: string;
+    deadline: number | undefined;
+    onEnd: () => void;
+    onExit: () => void;
+  } = $props();
+
+  const timer = secondsLeft(() => deadline);
+  const waitedOut = $derived(timer.value === 0);
+  const minutes = $derived(Math.floor((timer.value ?? 0) / 60));
+  const seconds = $derived((timer.value ?? 0) % 60);
+</script>
+
+<main class="screen disconnected">
+  <div class="characters" aria-hidden="true">
+    <Character suit="koral" size={128} />
+    <Character suit="laut" size={104} />
+  </div>
+  <div class="message">
+    <h1>{strings.disconnected.title(name)}</h1>
+    <p>{strings.disconnected.body}</p>
+    <div class="countdown" role="timer">{strings.disconnected.countdown(minutes, seconds)}</div>
+    <p>{waitedOut ? strings.disconnected.endNote : strings.disconnected.waitNote}</p>
+  </div>
+  <div class="actions">
+    {#if waitedOut}
+      <button class="button-primary" onclick={onEnd}>{strings.disconnected.endMatch}</button>
+    {:else}
+      <button class="button-primary" onclick={() => shareRoom(code)}>
+        {strings.disconnected.resendLink}
+      </button>
+    {/if}
+    <button class="button button-outline" onclick={onExit}>{strings.disconnected.leave}</button>
+  </div>
+</main>
+
+<style>
+  .disconnected {
+    gap: 24px;
+    padding: 24px 20px 28px;
+  }
+
+  .characters {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 16px;
+    margin-top: auto;
+  }
+
+  .message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  h1 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 36px;
+    line-height: 40px;
+  }
+
+  .message p {
+    max-width: 320px;
+  }
+
+  .countdown {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 72px;
+    line-height: 72px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: auto;
+  }
+</style>

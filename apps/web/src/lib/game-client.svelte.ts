@@ -1,6 +1,6 @@
-import type { Color, ErrorCode, GameEvent, PlayerView } from '@siji/engine';
-import type { ServerMessage } from '@siji/protocol';
-import type { Transport } from '../transport/transport';
+import type { Color, GameEvent, PlayerView } from '@siji/engine';
+import type { ErrorCode } from '@siji/protocol';
+import type { Transport, TransportMessage } from '../transport/transport';
 
 type Played = Extract<GameEvent, { type: 'played' }>;
 
@@ -10,6 +10,7 @@ export class GameClient {
   names = $state<[string, string]>(['', '']);
   deadline = $state<number | undefined>(undefined);
   covered = $state(false);
+  online = $state(true);
   error = $state<ErrorCode | null>(null);
   lastPlayed = $state<Played | null>(null);
   readonly #transport: Transport;
@@ -20,7 +21,12 @@ export class GameClient {
     this.#unsubscribe = transport.subscribe((message) => this.#receive(message));
   }
 
-  #receive(message: ServerMessage) {
+  #receive(message: TransportMessage) {
+    if (message.type === 'connection') {
+      this.online = message.online;
+      return;
+    }
+    if (message.type === 'welcome') return;
     if (message.type === 'error') {
       this.error = message.code;
       return;
@@ -48,11 +54,13 @@ export class GameClient {
     this.#transport.send({ type, rev: this.#rev });
   }
 
-  signal(type: 'call' | 'catch' | 'next' | 'reveal') {
+  signal(type: 'call' | 'catch' | 'next' | 'reveal' | 'end') {
     this.#transport.send({ type });
   }
 
-  close() {
+  // Leaving tells the server first: mid-match that forfeits it, in the lobby it frees the seat.
+  leave() {
+    this.#transport.send({ type: 'leave' });
     this.#unsubscribe();
     this.#transport.close();
   }

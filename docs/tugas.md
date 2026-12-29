@@ -27,12 +27,12 @@ Kerjakan berurutan. Setiap tahap selesai kalau semua kotaknya tercentang dan tes
 
 ## 3. Room online
 
-- [ ] `POST /api/rooms`, kode 5 karakter, lobi dengan QR dan bagikan tautan
-- [ ] Skema pesan Valibot dipakai klien dan server
-- [ ] Durable Object: simpan state, `hibernate`, alarm untuk waktu giliran dan hapus room
-- [ ] Token pemain, sambung ulang, jeda 2 menit, akhiri match
-- [ ] Layar: lobi, teman terputus, kode salah, room penuh, tanpa internet
-- [ ] Playwright: dua browser menamatkan match dengan satu kali putus dan sambung ulang
+- [x] `POST /api/rooms`, kode 5 karakter, lobi dengan QR dan bagikan tautan
+- [x] Skema pesan Valibot dipakai klien dan server
+- [x] Durable Object: simpan state, `hibernate`, alarm untuk waktu giliran dan hapus room
+- [x] Token pemain, sambung ulang, jeda 2 menit, akhiri match
+- [x] Layar: lobi, teman terputus, kode salah, room penuh, tanpa internet
+- [x] Playwright: dua browser menamatkan match dengan satu kali putus dan sambung ulang
 
 ## 4. Rasa main
 
