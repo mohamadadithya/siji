@@ -49,6 +49,17 @@ export const createRoomSchema = v.strictObject({
 export type CreateRoomRequest = v.InferOutput<typeof createRoomSchema>;
 export type CreateRoomResponse = { code: string };
 
+// GET /api/host/rooms on the Siji Host app: the rooms on the phone, for its own screen only.
+export const hostRoomsPath = '/api/host/rooms';
+export type RoomStatus = 'waiting' | 'playing' | 'paused' | 'over';
+export type RoomSummary = {
+  code: string;
+  status: RoomStatus;
+  seats: number;
+  players: { name: string; seat: Seat; online: boolean }[];
+  spectators: number;
+};
+
 export const clientMessageSchema = v.variant('type', [
   v.strictObject({
     type: v.literal('join'),

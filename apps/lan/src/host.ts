@@ -2,9 +2,9 @@
 // spectators and the alarms. Events go in with `now` and any random values; commands come out
 // for an adapter to carry out. The Node LAN server and the Android app share it, so it uses no
 // sockets, timers, clock or `crypto`.
-import type { Seat } from '@siji/engine';
+import type { Phase, Seat } from '@siji/engine';
 import { clientMessageSchema, createRoomSchema } from '@siji/protocol';
-import type { ErrorCode, ServerMessage } from '@siji/protocol';
+import type { ErrorCode, RoomStatus, RoomSummary, ServerMessage } from '@siji/protocol';
 import {
   canWatch,
   createRoom,
@@ -214,8 +214,40 @@ export function createRoomHost() {
     return commands;
   }
 
-  return { has: (code: string) => rooms.has(code), create, open, receive, close, alarm };
+  // The rooms on this server, for the host's own screen: how far each one is, its seats, and
+  // which seated players are online.
+  function summary(): RoomSummary[] {
+    return [...rooms].map(([code, room]) => {
+      const { online, spectators } = audience(room);
+      const players = room.record.names.flatMap((name, seat) =>
+        name === null ? [] : [{ name, seat: seat as Seat, online: online.includes(seat as Seat) }],
+      );
+      const seats = room.record.names.length;
+      return { code, status: statusOf(room.record.game.phase), seats, players, spectators };
+    });
+  }
+
+  return {
+    has: (code: string) => rooms.has(code),
+    create,
+    open,
+    receive,
+    close,
+    alarm,
+    rooms: summary,
+  };
 }
+
+const statusByPhase: Record<Phase, RoomStatus> = {
+  lobby: 'waiting',
+  turn: 'playing',
+  drawn: 'playing',
+  respond: 'playing',
+  paused: 'paused',
+  roundOver: 'over',
+  matchOver: 'over',
+};
+const statusOf = (phase: Phase) => statusByPhase[phase];
 
 function parseJson(text: string): unknown {
   try {

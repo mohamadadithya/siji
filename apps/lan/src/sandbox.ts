@@ -11,7 +11,8 @@ export type HostEvent =
   | { type: 'open'; connection: ConnectionId; code: string }
   | { type: 'receive'; connection: ConnectionId; text: string; random: number[]; now: number }
   | { type: 'close'; connection: ConnectionId; now: number }
-  | { type: 'alarm'; room: string; now: number };
+  | { type: 'alarm'; room: string; now: number }
+  | { type: 'rooms' };
 
 const host = createRoomHost();
 
@@ -50,6 +51,8 @@ function run(event: HostEvent) {
       return host.close(event.connection, event.now);
     case 'alarm':
       return host.alarm(event.room, event.now);
+    case 'rooms':
+      return host.rooms();
   }
 }
 

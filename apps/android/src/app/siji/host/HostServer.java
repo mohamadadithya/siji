@@ -7,6 +7,8 @@ import android.webkit.MimeTypeMap;
 import fi.iki.elonen.NanoWSD;
 import java.io.DataInputStream;
 import java.io.IOException;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.HashMap;
@@ -65,6 +67,7 @@ final class HostServer extends NanoWSD {
 
   @Override
   protected Response serveHttp(IHTTPSession session) {
+    if (session.getUri().equals("/api/host/rooms")) return listRooms(session);
     if (!session.getUri().equals("/api/rooms")) return serveAsset(session.getUri());
     if (session.getMethod() != Method.POST) return text(Response.Status.METHOD_NOT_ALLOWED, "Method not allowed");
     try {
@@ -115,6 +118,36 @@ final class HostServer extends NanoWSD {
     main.post(() -> run(commands));
     String code = new JSONObject().put("code", created.getString("code")).toString();
     return newFixedLengthResponse(Response.Status.CREATED, "application/json", code);
+  }
+
+  /**
+   * Who is in which room, for the host's own screen. Room codes let anyone join, so only a
+   * request from this phone itself gets them, not other devices on the network.
+   */
+  private Response listRooms(IHTTPSession session) {
+    if (!fromThisPhone(session.getRemoteIpAddress())) {
+      return text(Response.Status.FORBIDDEN, "Forbidden");
+    }
+    try {
+      CompletableFuture<String> result = new CompletableFuture<>();
+      main.post(() -> engine.dispatch(event("rooms"), result::complete));
+      String json = result.get(5, TimeUnit.SECONDS);
+      if (json == null) return text(Response.Status.INTERNAL_ERROR, "Server error");
+      Response response = newFixedLengthResponse(Response.Status.OK, "application/json", json);
+      response.addHeader("Cache-Control", "no-store");
+      return response;
+    } catch (Exception error) {
+      return text(Response.Status.INTERNAL_ERROR, "Server error");
+    }
+  }
+
+  private static boolean fromThisPhone(String remote) {
+    try {
+      InetAddress address = InetAddress.getByName(remote);
+      return address.isLoopbackAddress() || NetworkInterface.getByInetAddress(address) != null;
+    } catch (IOException error) {
+      return false;
+    }
   }
 
   @Override

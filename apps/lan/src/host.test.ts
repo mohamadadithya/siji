@@ -42,3 +42,27 @@ test('an unknown room is refused, and an expired room closes its connections', (
   ]);
   expect(host.has('ABCDE')).toBe(false);
 });
+
+test('the room list names the seated players and who of them is online', () => {
+  const host = createRoomHost();
+  expect(host.rooms()).toEqual([]);
+  host.create(body, { code: 'ABCDE', seed, now: 0 });
+  host.open(1, 'ABCDE');
+  host.receive(1, JSON.stringify({ type: 'join', name: 'Adit' }), { now: 10, token: 'a' });
+  expect(host.rooms()[0]?.status).toBe('waiting');
+  host.open(2, 'ABCDE');
+  host.receive(2, JSON.stringify({ type: 'join', name: 'Rani' }), { now: 20, token: 'r' });
+  host.close(2, 30);
+  expect(host.rooms()).toEqual([
+    {
+      code: 'ABCDE',
+      status: 'paused',
+      seats: 2,
+      players: [
+        { name: 'Adit', seat: 0, online: true },
+        { name: 'Rani', seat: 1, online: false },
+      ],
+      spectators: 0,
+    },
+  ]);
+});

@@ -84,7 +84,7 @@
 
   function showAddress() {
     const route = routeOf(location.pathname);
-    if (route && 'room' in route) return openRoom(route.room);
+    if (route && 'room' in route) return openRoom(route.room, route.watch);
     if (route && 'localGame' in route) return resumeLocal();
     if (!route) history.replaceState(null, '', '/');
     screen = route?.page ?? 'home';
@@ -174,12 +174,13 @@
     }
   }
 
-  function openRoom(roomCode: string) {
+  // A player with a seat in the room goes back to it, even from a link to watch.
+  function openRoom(roomCode: string, watch = false) {
     code = roomCode;
     homeError = null;
     const name = localStorage.getItem(nameKey);
     if (name && hasToken(roomCode)) return connect(roomCode, name);
-    if (isWatching(roomCode)) return connect(roomCode, null);
+    if (watch || isWatching(roomCode)) return connect(roomCode, null);
     goTo(roomPath(roomCode));
     screen = 'joinRoom';
   }

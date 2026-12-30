@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { hostRoomsPath, type RoomSummary } from '@siji/protocol';
   import Character from '../cards/Character.svelte';
   import { qrPath } from '../lib/qr';
   import { strings } from '../strings';
+  import { watchPath } from '../lib/routes';
+  import Avatar from './Avatar.svelte';
 
   // The app opens this page at the phone's network address, which the other phones open too.
   const text = strings.host;
@@ -13,7 +16,25 @@
   // (a plain http:// page has no clipboard), and the server stops.
   let copied = $state(false);
   const play = () => location.assign(`${location.origin}/`);
+  const watch = (code: string) => location.assign(`${location.origin}${watchPath(code)}`);
   const stop = () => location.assign('siji-host:stop');
+  // shortcut: asks every 2 s instead of being told, fine for a few rooms; push over a
+  // WebSocket if the list ever needs to be instant.
+  let rooms = $state<RoomSummary[]>([]);
+  async function refresh() {
+    try {
+      const response = await fetch(hostRoomsPath, { cache: 'no-store' });
+      if (response.ok) rooms = (await response.json()) as RoomSummary[];
+    } catch {
+      // The server is stopping; the list keeps what it last showed.
+    }
+  }
+  $effect(() => {
+    void refresh();
+    const timer = setInterval(refresh, 2000);
+    return () => clearInterval(timer);
+  });
+
   function copy() {
     location.assign('siji-host:copy');
     copied = true;
@@ -84,6 +105,39 @@
       <p>{text.noNetwork}</p>
     {/if}
   </div>
+
+  <section class="rooms" aria-labelledby="rooms-title">
+    <h2 id="rooms-title">{text.rooms}</h2>
+    {#each rooms as room (room.code)}
+      <div class="room">
+        <div class="room-head">
+          <span class="code">{text.room(room.code)}</span>
+          <span class="state {room.status}">{text.status[room.status]}</span>
+        </div>
+        <p class="seats">{text.seats(room.players.length, room.seats, room.spectators)}</p>
+        <ul>
+          {#each room.players as player (player.seat)}
+            <li class={{ away: !player.online }}>
+              <Avatar name={player.name} seat={player.seat} size={32} />
+              <span class="name">{player.name}</span>
+              {#if !player.online}<span class="away-label">{text.away}</span>{/if}
+            </li>
+          {/each}
+        </ul>
+        {#if room.status !== 'waiting'}
+          <button
+            class="button watch"
+            aria-label={text.watchRoom(room.code)}
+            onclick={() => watch(room.code)}
+          >
+            {text.watch}
+          </button>
+        {/if}
+      </div>
+    {:else}
+      <p class="empty">{text.noRooms}</p>
+    {/each}
+  </section>
 
   <div class="actions">
     <button class="button-primary" onclick={play}>{text.open}</button>
@@ -254,6 +308,105 @@
     .copied svg {
       animation: none;
     }
+  }
+
+  .rooms {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .room {
+    padding: 14px 18px;
+    border-radius: 24px;
+    background: var(--white);
+  }
+
+  .room-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .code {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: 0.04em;
+  }
+
+  .state {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--white);
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .state.waiting {
+    background: var(--kunyit);
+    color: var(--ink);
+  }
+
+  .seats {
+    margin: 2px 0 8px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .room ul {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .room li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+  }
+
+  .name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .away :global(.avatar) {
+    filter: grayscale(1);
+  }
+
+  .away-label {
+    font-size: 14px;
+  }
+
+  .watch {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    background: var(--kunyit);
+  }
+
+  .empty {
+    margin: 0;
+    font-size: 15px;
+    line-height: 20px;
   }
 
   .actions {

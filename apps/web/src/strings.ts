@@ -354,6 +354,22 @@ export const strings = {
     youToo: 'Kamu juga main dari browser, sama seperti teman-temanmu.',
     stop: 'Matikan server',
     qr: (address: string) => `QR alamat ${address}`,
+    rooms: 'Room aktif',
+    noRooms: 'Belum ada room. Room dan pemainnya muncul di sini begitu dibuat.',
+    room: (code: string) => `Room ${code}`,
+    status: {
+      waiting: 'Menunggu pemain',
+      playing: 'Sedang main',
+      paused: 'Dijeda',
+      over: 'Selesai',
+    },
+    seats: (taken: number, seats: number, spectators: number) =>
+      [`${taken} dari ${seats} kursi`, spectators > 0 && `${spectators} penonton`]
+        .filter(Boolean)
+        .join(' · '),
+    away: 'terputus',
+    watch: 'Tonton',
+    watchRoom: (code: string) => `Tonton room ${code}`,
   },
 
   // Android resources of the Siji Host app, written to strings.xml by apps/android/build.sh.
