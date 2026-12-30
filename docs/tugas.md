@@ -94,8 +94,7 @@ Rencana dan keputusannya ada di `rencana-fitur.md`.
 Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek (nomor 4 memang tidak ada) dan diberi awalan P, supaya tidak tertukar dengan nomor fitur di `rencana-fitur.md`. Pertanyaan di tiap butir dijawab dulu sebelum butir itu dikerjakan, karena jawabannya mengubah aturan main.
 
 - [x] **P1. Ambil sampai dapat, satu per satu.** Setiap ketukan mengambil satu kartu, sampai ada yang cocok. Keputusannya ada di `keputusan.md`.
-- [ ] **P2. Tombol Siji! hanya bisa ditekan saat kartu sisa satu.**
-  - Sekarang: engine menerima "Siji!" sejak kartu sisa dua, sebelum kartu kedua terakhir dimainkan. Aturan di `desain-teknis.md` dan Cara main ikut berubah.
+- [x] **P2. Tombol Siji! hanya bisa ditekan saat kartu sisa satu.** Di satu HP, layar oper menunggu 3 detik supaya tombolnya sempat ditekan.
 - [ ] **P3. Kursi sampai 8 pemain.**
   - Sekarang: maksimal 4 (`maxPlayers`, `Seat`, `seatCounts`). Dek 108 kartu cukup untuk 8 pemain dengan 10 kartu awal, sisa 28.
   - Meja, lobi, dan hasil di layar 390 px perlu tata letak untuk 7 lawan. Berlaku untuk online, LAN, dan satu HP.

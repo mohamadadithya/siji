@@ -1,7 +1,7 @@
 import { defaultRules, playableCardIds, type Rules } from '@siji/engine';
 import type { ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createLocalTransport, handOverDelay, type LocalMatch } from './local';
+import { callTime, createLocalTransport, handOverDelay, type LocalMatch } from './local';
 import type { TransportMessage } from './transport';
 
 type StateMessage = Extract<ServerMessage, { type: 'state' }>;
@@ -103,21 +103,38 @@ describe('single-device transport', () => {
     expect(last().view.timeouts[last().view.turn === 0 ? 1 : 0]).toBe(1);
   });
 
-  test('a catch is accepted only 1 second after the opponent is down to one card', () => {
-    const { transport, act, messages, last } = start();
-    // Nobody calls Siji, so sooner or later someone can be caught by the other player.
+  // Nobody calls Siji, so sooner or later a player's turn ends with one card left.
+  function untilOneCardLeft({ act, last }: ReturnType<typeof start>) {
     for (let i = 0; i < 500; i++) {
       const { view } = last();
-      if (view.catchable !== null && view.catchable !== view.seat) break;
+      if (view.catchable === view.seat && view.turn !== view.seat) return;
       act(nextMove(last()));
     }
+    throw new Error('Nobody got down to one card');
+  }
+
+  test('a player down to one card has time to call Siji before the cards are covered', () => {
+    const game = start();
+    untilOneCardLeft(game);
+    const { transport, last } = game;
+    const { seat } = last().view;
+    transport.send({ type: 'call' });
+    expect(last().events).toEqual([{ type: 'called', seat }]);
+    expect(last().view.seat).toBe(seat);
+    expect(last().view.catchable).toBeNull();
+    vi.advanceTimersByTime(handOverDelay);
+    expect(last().covered).toBe(true);
+  });
+
+  test('a player who lets that time pass can be caught by the next one', () => {
+    const game = start();
+    untilOneCardLeft(game);
+    const { transport, last } = game;
+    expect(last().covered).toBeFalsy();
+    vi.advanceTimersByTime(callTime);
+    expect(last().covered).toBe(true);
     const { view } = last();
-    expect(view.catchable).not.toBeNull();
-    expect(view.catchable).not.toBe(view.seat);
-    if (last().covered) transport.send({ type: 'reveal' });
-    transport.send({ type: 'catch' });
-    expect(messages.at(-1)).toEqual({ type: 'error', code: 'illegal_action' });
-    vi.advanceTimersByTime(1_000);
+    transport.send({ type: 'reveal' });
     transport.send({ type: 'catch' });
     expect(last().view.catchable).toBeNull();
     expect(last().events).toContainEqual({ type: 'caught', seat: view.catchable });

@@ -182,7 +182,20 @@ describe('swapping hands on 7 and 0', () => {
     expect(ids(next.hands[1])).toEqual(['laut-1-a']);
   });
 
-  test('the Siji mark goes with the hand, and nobody can be caught for the swap', () => {
+  test('the Siji mark goes with the hand', () => {
+    const state = table({
+      hands: [['laut-7-b', 'laut-1-a', 'laut-2-a'], ['koral-3-a']],
+      top: 'laut-9-a',
+      rules: { sevenZero: true },
+    });
+    const next = play(state, [
+      [1, { type: 'call' }],
+      [0, { type: 'play', cardId: 'laut-7-b' }],
+    ]);
+    expect(next.called).toEqual([true, false]);
+  });
+
+  test('nobody can be caught for the swap', () => {
     const state = table({
       hands: [
         ['laut-7-b', 'laut-1-a'],
@@ -191,10 +204,6 @@ describe('swapping hands on 7 and 0', () => {
       top: 'laut-9-a',
       rules: { sevenZero: true },
     });
-    const called = play(state, [[0, { type: 'call' }]]);
-    const next = ok(apply(called, 0, { type: 'play', cardId: 'laut-7-b' }));
-    expect(next.called).toEqual([false, true]);
-    expect(next.catchable).toBeNull();
     const forgot = ok(apply(state, 0, { type: 'play', cardId: 'laut-7-b' }));
     expect(forgot.catchable).toBeNull();
     expect(apply(forgot, 0, { type: 'catch' })).toEqual({ ok: false, code: 'illegal_action' });

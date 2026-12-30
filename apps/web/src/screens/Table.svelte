@@ -333,8 +333,11 @@
     if (canKeep && Date.now() - keepShownAt >= keepDelay) client.decide('keep');
   }
 
+  const canCall = $derived(view.hand.length === 1);
+
   function rightAction() {
     if (catchable !== null) return client.signal('catch');
+    if (!canCall) return;
     shoutSiji();
     client.signal('call');
   }
@@ -671,6 +674,7 @@
       {:else}
         <button
           class={['button button-outline', { pulse: calledBy === view.seat }]}
+          disabled={!canCall}
           aria-keyshortcuts="S"
           onclick={rightAction}
         >

@@ -83,7 +83,7 @@ Dengan dua pemain, semua kartu aksi berakhir sama: giliran kembali ke orang yang
 | Liar +4 | Lawan ambil 4, pemain memilih warna lalu jalan lagi |
 | Syarat liar +4 | Ditolak kalau pemain masih punya warna aktif, kecuali opsi Tantang menyala (pilihan kita) |
 | Tidak bisa atau tidak mau main | Ambil 1; kalau kartu itu cocok, boleh langsung dimainkan |
-| Sisa satu kartu | Tekan “Siji!” sebelum atau sesudah memainkan kartu kedua terakhir. Lawan bisa menangkap mulai 1 detik setelahnya sampai langkah berikutnya; yang tertangkap ambil 2 (atau 4, lihat aturan lanjutan) |
+| Sisa satu kartu | Tekan “Siji!” setelah memainkan kartu kedua terakhir. Tombolnya mati selama kartu lebih dari satu. Lawan bisa menangkap mulai 1 detik setelahnya sampai langkah berikutnya; yang tertangkap ambil 2 (atau 4, lihat aturan lanjutan) |
 | Dek habis | Tumpukan buangan dikocok ulang, kartu teratas tetap |
 | Kartu terakhir +2 atau +4 | Lawan tetap mengambil kartu sebelum skor dihitung, dan tidak boleh menumpuk |
 | Skor | Hanya untuk match sampai target poin: angka sesuai nilainya, aksi 20, liar 50, dari kartu sisa lawan |
@@ -129,8 +129,8 @@ Pemain pertama dipilih acak. Pada ronde berikutnya, yang kalah jalan lebih dulu.
 
 - **Dek dan buangan habis bersamaan:** ambil sebanyak yang ada, lalu giliran pindah.
 - **Kartu terakhir adalah +4 dan opsi Tantang menyala:** lawan masih boleh menantang. Kalau terbukti curang, ronde berlanjut.
-- **“Siji!” ditekan saat kartu masih lebih dari dua:** diabaikan tanpa hukuman.
-- **Mode satu HP:** waktu baru berjalan setelah “Buka kartuku” ditekan, dan lawan bisa menangkap sebelum langkah pertamanya.
+- **“Siji!” ditekan saat kartu masih lebih dari satu:** diabaikan tanpa hukuman.
+- **Mode satu HP:** waktu baru berjalan setelah “Buka kartuku” ditekan. Pemain yang kartunya tinggal satu punya 3 detik untuk menekan “Siji!” sebelum layar oper muncul, dan lawan bisa menangkap sebelum langkah pertamanya.
 
 ## Tiga sampai empat pemain
 

@@ -1,6 +1,5 @@
 import { apply, createGame, viewFor } from '@siji/engine';
 import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
-import { catchDelay } from '@siji/protocol';
 import type { ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
 import type { Transport, TransportMessage } from './transport';
 
@@ -21,6 +20,10 @@ type LocalSetup = {
 // are covered for the hand-over.
 export const handOverDelay = 700;
 
+// A mover left with one card gets this long to say Siji before the cards are covered. It is
+// longer than the online head start before a catch, so the next player may catch right away.
+export const callTime = 3_000;
+
 // Single-device mode: the engine runs in this tab, and this adapter plays the server's role.
 export function createLocalTransport(setup: LocalSetup): Transport {
   const { rules, rngState, saved, onSave } = setup;
@@ -34,7 +37,6 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       names.length,
     );
   let shownSeat: Seat = saved?.shownSeat ?? 0;
-  let catchableSince = 0;
   let handOver: ReturnType<typeof setTimeout> | undefined;
   let deadline: number | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -89,22 +91,40 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     const wasOnTable = deciding() && !covered();
     const result = apply(state, seat, action);
     if (!result.ok) return fail(result.code);
-    const wasCatchable = state.catchable;
     state = result.state;
-    if (state.catchable !== null && state.catchable !== wasCatchable) catchableSince = Date.now();
     if (finished()) shownSeat = activeSeat();
     if (action.type !== 'call' && action.type !== 'catch') schedule();
     save();
     if (!wasOnTable || !covered()) return publish(result.events);
-    // The mover sees the result from their own seat first; nothing is taken until the cover.
-    publish(result.events, shownSeat);
-    handOver = setTimeout(() => {
-      handOver = undefined;
-      publish([]);
-    }, handOverDelay);
+    landThenCover(result.events);
+  }
+
+  // The mover sees the result from their own seat first; until the cover, only their "Siji!"
+  // is taken.
+  function landThenCover(events: GameEvent[]) {
+    publish(events, shownSeat);
+    clearTimeout(handOver);
+    handOver = setTimeout(
+      () => {
+        handOver = undefined;
+        publish([]);
+      },
+      state.catchable === shownSeat ? callTime : handOverDelay,
+    );
+  }
+
+  function callBeforeCover() {
+    const result = apply(state, shownSeat, { type: 'call' });
+    if (!result.ok) return fail(result.code);
+    state = result.state;
+    save();
+    landThenCover(result.events);
   }
 
   function send(input: ClientMessage) {
+    if (handOver && input.type === 'call' && state.catchable === shownSeat) {
+      return callBeforeCover();
+    }
     if (handOver && input.type !== 'leave') return fail('illegal_action');
     const seat = activeSeat();
     switch (input.type) {
@@ -123,9 +143,6 @@ export function createLocalTransport(setup: LocalSetup): Transport {
         return fail('illegal_action');
       case 'next':
         return run(seat, { type: 'nextRound' });
-      case 'catch':
-        if (Date.now() - catchableSince < catchDelay) return fail('illegal_action');
-        return run(seat, input);
       default:
         return run(seat, input);
     }

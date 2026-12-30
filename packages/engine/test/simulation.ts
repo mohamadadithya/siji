@@ -55,7 +55,7 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
   const extras: [Seat, Action][] = [];
   if (pick(10) === 0) extras.push([anyone(), { type: 'catch' }]);
   if (pick(400) === 0) extras.push([anyone(), { type: 'forfeit' }]);
-  if (pick(4) === 0) extras.push([me, { type: 'call' }]);
+  if (pick(4) === 0) extras.push([anyone(), { type: 'call' }]);
   if (pick(60) === 0) extras.push([me, { type: 'timeout' }]);
   if (pick(200) === 0) extras.push([me, { type: 'pause' }]);
 

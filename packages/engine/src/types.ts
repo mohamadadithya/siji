@@ -42,7 +42,7 @@ export type GameState = {
   drawnCardId: string | null;
   pending: Pending | null;
   catchable: Seat | null; // one card left, button not pressed yet
-  called: boolean[]; // pressed "Siji!" with two cards or fewer
+  called: boolean[]; // pressed "Siji!" with one card left
   timeouts: number[];
   scores: number[];
   round: number;

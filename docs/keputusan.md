@@ -17,7 +17,7 @@ Detail yang tidak dijawab dokumen desain, dipilih yang paling sederhana.
 Disetujui pemilik proyek:
 
 - **Fase `drawn`:** hanya kartu yang baru diambil yang boleh dimainkan.
-- **"Siji!" sebelum bermain:** disimpan di field baru `called`. Tanda itu hilang kalau kartunya kembali lebih dari dua.
+- **"Siji!" yang sudah diteriakkan:** disimpan di field `called`. Tanda itu hilang kalau kartunya kembali lebih dari satu.
 - **Ronde baru dan "Main lagi":** cukup satu pemain yang mengirim `nextRound`. "Main lagi" mereset skor, dan yang kalah jalan dulu.
 - **Keluar:** tiga kali habis waktu, atau `forfeit` setelah jeda 2 menit, langsung mengakhiri seluruh match dan lawan menang. Pemenang disimpan di field baru `winner`.
 - **"Ambil sampai dapat" satu per satu (dijawab 30 Desember 2026):** setiap ketukan mengambil satu kartu, dan setiap kartu memulai lagi batas waktu giliran, karena batas waktu dihitung per keputusan. Tombol Ambil berubah menjadi Simpan begitu kartu yang cocok datang, jadi Simpan mengabaikan ketukan selama 0,5 detik pertama supaya ketukan cepat tidak menyimpan kartu itu.
@@ -35,7 +35,7 @@ Dipilih sendiri:
 - **ID kartu tetap**, misalnya `laut-7-a`, `koral-draw2-b`, `wild-c`, dan `wild4-d`. Kartu teratas dek ada di akhir `drawPile`.
 - **+4 untuk menumpuk** tetap tunduk pada syarat liar +4. Kalau opsi Tantang mati dan pemain masih punya warna aktif, ia tidak bisa menumpuk +4.
 - **Kesempatan menangkap** tertutup oleh langkah apa pun dari siapa pun, termasuk langkah kedua pemain yang sama setelah Lewati.
-- **"Siji!" boleh ditekan kapan saja** selama kartu tinggal dua atau kurang, termasuk saat giliran lawan. Kalau kartu lebih dari dua, langkah itu diterima tanpa mengubah state.
+- **"Siji!" hanya boleh ditekan saat kartu tinggal satu (diubah 30 Desember 2026),** termasuk saat giliran lawan. Kalau kartu lebih dari satu, tombolnya mati, dan engine menerima langkah itu tanpa mengubah state. Sebelumnya boleh sejak kartu sisa dua.
 - **Hitungan waktu habis** direset setiap ronde baru, dan oleh langkah apa pun dari pemain itu sendiri.
 - **Jeda** tidak berlaku di fase `lobby` dan `matchOver`. Untuk `forfeit`, `seat` adalah kursi yang keluar.
 - **Aksi khusus server** (`timeout`, `pause`, `resume`, `forfeit`, dan `nextRound` di lobby) tidak dicek asalnya oleh engine. Server harus menyaring aksi itu dari pesan klien.
@@ -55,8 +55,8 @@ Dipilih sendiri:
 - **Tanda kartu tertutup dikirim server.** Saat HP harus dioper, pesan `state` membawa `covered: true`, lalu klien mengirim `reveal` setelah "Buka kartuku" ditekan. UI tidak perlu tahu sedang di mode apa. Di mode online, `covered` tidak pernah dikirim.
 - **Nama pemain** ikut di pesan `state` (`names`), karena `PlayerView` dari engine tidak menyimpannya.
 - **Di mode satu HP, ronde pertama langsung terbuka** untuk pemain yang jalan duluan, tanpa layar oper. Layar oper baru muncul saat giliran berpindah orang. Layar hasil ditampilkan dari sisi pemenang.
-- **Di mode satu HP, "Siji!" praktis hanya bisa ditekan sebelum memainkan kartu kedua terakhir,** karena layar oper langsung muncul setelahnya.
-- **Waktu giliran dan jeda 1 detik sebelum menangkap** dijaga adapter lokal, yang berperan sebagai server. Waktu berjalan per keputusan, dan baru mulai setelah kartu dibuka. "Siji!" dan "Tangkap" tidak mereset waktu.
+- **Di mode satu HP, layar oper menunggu 3 detik kalau kartu pemain tinggal satu,** supaya dia sempat menekan "Siji!". Begitu ditekan, layar oper muncul seperti biasa. Kalau 3 detik itu lewat, pemain berikutnya boleh langsung menangkap.
+- **Waktu giliran** dijaga adapter lokal, yang berperan sebagai server. Waktu berjalan per keputusan, dan baru mulai setelah kartu dibuka. "Siji!" dan "Tangkap" tidak mereset waktu.
 - **Beranda untuk sementara hanya punya "Main di satu HP".** "Buat room", kolom kode, dan "Cara main" ditambahkan di tahap 3 dan 4, supaya tidak ada tombol yang tidak berfungsi.
 - **Menu meja main** baru berisi "Lanjut main" dan "Keluar dari match". Cara main dan suara masuk di tahap 4.
 - **Layar oper hanya menyebut kartu terakhir yang dimainkan lawan.** Ringkasan kejadian lain, seperti hasil tantangan atau tangkapan, masuk di tahap 4 bersama gerak dan suara.

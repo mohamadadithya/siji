@@ -188,7 +188,7 @@ function play(
   s.activeColor = activeColor;
   s.drawnCardId = null;
   events.push({ type: 'played', seat, card, color: activeColor });
-  if (hand.length === 1 && !s.called[seat]) s.catchable = seat;
+  if (hand.length === 1) s.catchable = seat;
 
   if (s.pending) return stack(s, seat, card, events);
   const kind = card.face.kind;
@@ -366,7 +366,7 @@ function timeout(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
 
 function call(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const late = s.catchable === seat;
-  if (!late && (s.called[seat] || (s.hands[seat]?.length ?? 0) > 2)) return 'ignored';
+  if (!late && (s.called[seat] || s.hands[seat]?.length !== 1)) return 'ignored';
   s.called[seat] = true;
   s.catchable = null;
   events.push({ type: 'called', seat });
@@ -399,7 +399,7 @@ function drawOne(s: GameState, seat: Seat, events: GameEvent[]): Card | undefine
   const hand = s.hands[seat];
   if (!card || !hand) return undefined;
   hand.push(card);
-  if (hand.length > 2) s.called[seat] = false;
+  if (hand.length > 1) s.called[seat] = false;
   return card;
 }
 

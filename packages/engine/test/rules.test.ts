@@ -496,17 +496,15 @@ describe('Siji call and catch', () => {
     expect(apply(next, 1, { type: 'catch' })).toEqual({ ok: false, code: 'illegal_action' });
   });
 
-  test('Siji called before playing the second-to-last card: cannot be caught', () => {
+  test('Siji called with two cards: ignored, and the player can still be caught', () => {
     const state = table({
       hands: [['laut-1-a', 'laut-2-a'], ['koral-3-a']],
       top: 'laut-7-a',
     });
-    const next = play(state, [
-      [0, { type: 'call' }],
-      [0, { type: 'play', cardId: 'laut-1-a' }],
-    ]);
-    expect(next.catchable).toBeNull();
-    expect(apply(next, 1, { type: 'catch' })).toEqual({ ok: false, code: 'illegal_action' });
+    const result = apply(state, 0, { type: 'call' });
+    expect(result).toEqual({ ok: true, state, events: [] });
+    const next = ok(apply(ok(result), 0, { type: 'play', cardId: 'laut-1-a' }));
+    expect(next.catchable).toBe(0);
   });
 
   test('Siji called after playing the second-to-last card: escapes the catch', () => {
@@ -519,20 +517,12 @@ describe('Siji call and catch', () => {
       [0, { type: 'call' }],
     ]);
     expect(next.catchable).toBeNull();
+    expect(apply(next, 1, { type: 'catch' })).toEqual({ ok: false, code: 'illegal_action' });
   });
 
-  test('Siji called with more than two cards: ignored without penalty', () => {
+  test('the Siji mark clears when the hand grows past one', () => {
     const state = table({
-      hands: [['laut-1-a', 'laut-2-a', 'laut-3-a'], ['koral-3-a']],
-      top: 'laut-7-a',
-    });
-    const result = apply(state, 0, { type: 'call' });
-    expect(result).toEqual({ ok: true, state, events: [] });
-  });
-
-  test('the Siji mark clears when the hand grows past two', () => {
-    const state = table({
-      hands: [['laut-1-a', 'koral-2-a'], ['koral-3-a']],
+      hands: [['koral-2-a'], ['koral-3-a']],
       top: 'laut-7-a',
       drawPile: ['kunyit-1-a', 'kunyit-2-a'],
     });

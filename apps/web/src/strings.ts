@@ -80,7 +80,7 @@ export const strings = {
     },
     call: {
       title: '4. Teriak Siji!',
-      text: 'Saat kartumu akan tinggal satu, tekan tombol ini:',
+      text: 'Begitu kartumu tinggal satu, tekan tombol ini:',
       // Shown with the button name in bold.
       caught: ['Lupa? Lawan bisa menekan ', 'Tangkap!', ' dan kamu harus ambil 2 kartu.'],
     },
