@@ -125,7 +125,7 @@ public final class MainActivity extends Activity {
    * The page at the address the other phones open, so it shows the link and QR they can use:
    * the hotspot's address while it is on, with its name and password for the Wi-Fi QR, else the
    * Wi-Fi's. Without either the page gets 127.0.0.1 and offers the hotspot. A newer version on
-   * the release adds update=<version>, and the page offers it.
+   * the release adds update=<version>, and the page offers it; version=<version> is this one.
    */
   private String hostUrl() {
     String address = Hotspot.address != null ? Hotspot.address : HostService.wifiAddress(this);
@@ -136,6 +136,7 @@ public final class MainActivity extends Activity {
       url.appendQueryParameter("wifi", Hotspot.name).appendQueryParameter("security", Hotspot.security);
       if (Hotspot.password != null) url.appendQueryParameter("password", Hotspot.password);
     }
+    url.appendQueryParameter("version", Updater.installedVersion(this));
     if (Updater.version != null) url.appendQueryParameter("update", Updater.version);
     return url.build().toString();
   }

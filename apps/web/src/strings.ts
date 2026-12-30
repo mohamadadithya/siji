@@ -412,6 +412,7 @@ export const strings = {
     updateHint:
       'Unduh lewat internet, lalu pasang di atas versi ini. Room yang sedang jalan ikut tertutup.',
     updateButton: 'Perbarui',
+    version: (version: string) => `Versi ${version}`,
   },
 
   // Android resources of the Siji Host app, written to strings.xml by apps/android/build.sh.

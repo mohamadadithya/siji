@@ -30,6 +30,7 @@
   const stopHotspot = () => location.assign('siji-host:wifi');
   // The app adds the newer version it found on the release, and installs it on request.
   const update = params.get('update');
+  const version = params.get('version');
   const startUpdate = () => location.assign('siji-host:update');
   // shortcut: asks every 2 s instead of being told, fine for a few rooms; push over a
   // WebSocket if the list ever needs to be instant.
@@ -199,6 +200,7 @@
     <button class="button-primary" onclick={play}>{text.open}</button>
     <p class="note">{text.youToo}</p>
     <button class="button button-outline" onclick={stop}>{text.stop}</button>
+    {#if version !== null}<p class="version">{text.version(version)}</p>{/if}
   </div>
 </main>
 
@@ -517,6 +519,13 @@
     flex-direction: column;
     gap: 12px;
     margin-top: var(--push);
+  }
+
+  .version {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 14px;
+    line-height: 20px;
   }
 
   .note {
