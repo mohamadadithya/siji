@@ -218,11 +218,10 @@ Pilihan cadangan: "Pakai Wi-Fi atau hotspot yang sudah ada". Aplikasi hanya meny
 2. Bundel inti itu menjadi satu file JS tanpa API Node, lalu tes bundel itu dengan Vitest dalam mode tanpa `crypto` dan timer.
 3. Buat kerangka aplikasi Android: `WebView`, server NanoHTTPD, dan sandbox yang memuat bundel. Uji dengan Wi-Fi biasa.
 4. Tambahkan hotspot lokal, QR Wi-Fi, dan foreground service.
-5. Uji di beberapa merek HP, ukur ukuran APK, lalu putuskan cara distribusi.
+5. Uji di beberapa merek HP, ukur ukuran APK, lalu buat APK bertanda tangan untuk diunduh langsung.
 
-**Pertanyaan sebelum mulai:**
+**Keputusan (dijawab 30 Desember 2026):**
 
-1. Distribusi lewat Play Store (butuh akun developer dan review) atau file APK langsung (pengguna harus mengizinkan "sumber tidak dikenal")?
-2. Nama aplikasi dan ikon: memakai "Siji" dan ikon yang sudah ada?
-3. Batas versi Android: mulai Android 8 (hotspot lokal tersedia) atau Android 10 ke atas supaya lebih sederhana?
-
+- **Distribusi:** file APK langsung untuk saat ini, belum lewat Play Store. Pengguna perlu mengizinkan pemasangan dari sumber tidak dikenal, jadi halaman unduhan harus menjelaskan caranya. Kunci tanda tangan APK disimpan aman di luar repo. Pembaruan harus ditandatangani dengan kunci yang sama, karena kalau kunci hilang, pengguna harus menghapus aplikasi dulu.
+- **Nama dan ikon:** "Siji Host", dengan ikon Siji yang sudah ada.
+- **Versi Android:** mulai Android 8 (API 26), versi pertama yang punya `startLocalOnlyHotspot`. Nama dan sandi hotspot dibaca dari `SoftApConfiguration` di Android 11 ke atas, dan dari `WifiConfiguration` di Android 8–10. Uji minimal di satu HP Android 8–10 dan satu HP Android 13 ke atas.
