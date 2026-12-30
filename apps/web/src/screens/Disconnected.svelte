@@ -5,6 +5,7 @@
   import { fitHeight } from '../lib/fit';
   import { canShareRoom, shareRoom } from '../lib/room-link';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   // `goOn`: enough players are left to play on without whoever is away.
   let {
@@ -51,14 +52,19 @@
   <div class="actions">
     {#if waitedOut}
       <button class="button-primary" onclick={onEnd}>
+        <Icon name={goOn ? 'next' : 'check'} />
         {goOn ? strings.disconnected.goOn : strings.disconnected.endMatch}
       </button>
     {:else if canShareRoom()}
       <button class="button-primary" onclick={() => shareRoom(code)}>
+        <Icon name="share" />
         {strings.disconnected.resendLink}
       </button>
     {/if}
-    <button class="button button-outline" onclick={onExit}>{strings.disconnected.leave}</button>
+    <button class="button" onclick={onExit}>
+      <Icon name="exit" />
+      {strings.disconnected.leave}
+    </button>
   </div>
 </main>
 

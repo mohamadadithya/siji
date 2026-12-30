@@ -16,6 +16,10 @@ type Played = Extract<GameEvent, { type: 'played' }>;
 const pileDepth = 4;
 const incomingTime = 4_000;
 
+// It is this player's turn to act.
+const decides = ({ phase, turn, seat }: PlayerView) =>
+  turn === seat && (phase === 'turn' || phase === 'drawn' || phase === 'respond');
+
 // Keeps the latest view from the Transport and sends the player's intents.
 export class GameClient {
   view = $state<PlayerView | null>(null);
@@ -70,6 +74,8 @@ export class GameClient {
       const { view } = message;
       const responding = view.phase === 'respond' && view.turn === view.seat;
       this.cues = cuesFor(message.events, view.seat, previousColor, responding, view.teams);
+      const waited = this.view !== null && !decides(this.view);
+      if (waited && decides(view) && !message.covered) this.cues = [...this.cues, 'turn'];
       this.view = view;
       this.covered = message.covered ?? false;
     }

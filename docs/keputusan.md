@@ -198,6 +198,27 @@ Dipilih sendiri:
 - **60 kartu ditulis sendiri untuk semua umur:** tidak berbahaya, tidak mengeluarkan uang, dan tidak mengganggu orang di luar permainan. Isinya perlu ditinjau pemilik proyek sebelum dirilis.
 - **Dua orang yang kena tidak pernah mendapat kartu yang sama** di satu match.
 
+## Kartu jajanan pasar dan batik
+
+- **Dipilih pemilik proyek (31 Desember 2026)** dari tiga contoh: karakter jajanan pasar di atas motif batik. Gambar ini menggantikan kartu dari `referensi/` dan gambar layar di `docs/layar/`.
+- **Tiap warna tetap memakai bentuk lamanya,** jadi warna juga bisa dibedakan dari bentuk: koral tumpeng (segitiga), kunyit onde-onde (lingkaran), laut kue lapis bunga telang (kotak), plum wajik (belah ketupat). Punggung kartu bergambar klepon.
+- **Tiap warna punya motif sendiri:** koral parang, kunyit kawung, laut mega mendung, plum truntum. Kartu liar memakai truntum, punggung kartu kawung. Motifnya memudar di sekitar angka supaya angka tetap mudah dibaca. Warna dasar kartu dan warna teks tidak berubah, jadi tes kontras tetap berlaku.
+- **Motif digambar sebagai satu ubin SVG di latar CSS,** bukan sebagai elemen di setiap kartu, supaya browser cukup menggambarnya sekali walau ada puluhan kartu di layar.
+
+## Gaya UI warung tenda
+
+- **Dipilih pemilik proyek (31 Desember 2026)** dari enam contoh. Semua layar memakai dinding papan, atap terpal merah putih, dan tombol seperti papan nama berpaku. Beranda punya spanduk lukis dan etalase jajanan, meja memakai taplak kotak-kotak, dek di atas tampah, dan buangan di piring enamel. Layar hasil berupa nota yang disobek dengan stempel juara. Gambar di `docs/layar/` tidak berlaku lagi untuk gaya, hanya untuk susunan.
+- **Warna aktif tetap terlihat di dua tempat:** warna dinding meja dan bagian dalam piring.
+- **Atap terpal ada di satu komponen di atas semua layar** (`Awning.svelte`), dan tiap layar menyisakan ruang setinggi `--awning`. Tingginya 40 px, mengecil jadi 24 px (sampai 700 px) dan 12 px (sampai 640 px) di HP pendek supaya meja tetap muat.
+- **Tombol utama berwarna kunyit dengan teks gelap,** bukan gelap dengan teks putih. Warna baru ada di `tokens.css` dan di tes kontras.
+- **Tautan berupa label kertas krem bertepi gelap,** bukan teks bergaris bawah, dan warna dindingnya terang. Di percobaan pertama, teks gelap di atas dinding hijau sedang lulus angka kontras tetapi terasa kurang terbaca (masukan pemilik proyek).
+- **Semua teks UI ditulis ulang dengan nada santai (31 Desember 2026):** "kamu", "nggak", "bikin", "yuk". Aturan main dan langkah pemasangan tetap lengkap, hanya nadanya yang berubah. Teks baru mengikuti nada ini.
+- **Tidak ada komponen datar.** Pilihan seperti papan harga: timbul, lalu tertekan, kuning, dan bercentang saat dipilih. Sakelar digeser onde-onde yang tidur (mati) menjadi klepon yang bangun (nyala). Kolom isian cekung, panel aturan berupa papan menu berbingkai kayu, dan judul halaman berupa papan nama. Tepi, bayangan bawah, dan cekungannya memakai token `--edge`, `--lift`, dan `--sunk`.
+- **Teks di dalam tombol selalu satu baris.** Teksnya dibuat pendek, dan e2e memeriksanya di semua layar main dengan lebar 360 px. Tombol tangkap hanya bertuliskan "Tangkap!"; nama pemainnya dibacakan pembaca layar.
+- **Semua tombol bertulisan punya ikon** dari satu komponen, `Icon.svelte`: garis tebal bulat di petak 24 px, sama dengan ikon menu dan musik. Ikonnya hiasan, jadi nama tombol bagi pembaca layar tetap teksnya.
+- **Judul lobi menjadi "Pesan tempat".** Ajakannya pindah ke keterangan di bawah kode room.
+- **Dua bunyi baru:** denting sendok di gelas saat giliran datang, dan stempel saat match selesai. Di satu HP dentingnya tidak berbunyi, karena layar oper HP sudah memberi tahu.
+
 ## Chat
 
 - **Dijawab pemilik proyek (30 Desember 2026):** ketik bebas dan pesan cepat, penonton tidak boleh ikut, ada chat tim yang tidak pernah sampai ke tim lawan, dan riwayat disimpan selama room hidup.

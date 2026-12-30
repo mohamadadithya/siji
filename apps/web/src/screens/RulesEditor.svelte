@@ -2,6 +2,7 @@
   import { defaultRules, type Rules } from '@siji/engine';
   import { finalRules } from '../lib/rules';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
   import RulesForm from './RulesForm.svelte';
 
   // The host changes the room's rules for the next match.
@@ -42,13 +43,16 @@
           />
         </svg>
       </button>
-      <h1>{strings.rulesEditor.title}</h1>
+      <h1 class="sign">{strings.rulesEditor.title}</h1>
     </div>
     <p class="note">{strings.rulesEditor.note}</p>
 
     <RulesForm bind:rules {players} />
 
-    <button type="submit" class="button-primary save">{strings.rulesEditor.save}</button>
+    <button type="submit" class="button-primary save">
+      <Icon name="check" />
+      {strings.rulesEditor.save}
+    </button>
   </form>
 </main>
 
@@ -65,13 +69,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-  }
-
-  h1 {
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 32px;
-    line-height: 36px;
   }
 
   .note {

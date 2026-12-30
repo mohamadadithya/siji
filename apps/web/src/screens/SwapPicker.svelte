@@ -2,6 +2,7 @@
   import type { Seat } from '@siji/engine';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import Icon from './Icon.svelte';
 
   // A 7 with the 7-0 rule and three or more players: the player picks who to swap hands with.
   let {
@@ -35,7 +36,7 @@
       </button>
     {/each}
   </div>
-  <button class="button button-outline" onclick={onCancel}>{text.cancel}</button>
+  <button class="button" onclick={onCancel}><Icon name="close" /> {text.cancel}</button>
 </main>
 
 <style>
@@ -76,9 +77,10 @@
     gap: 14px;
     min-height: 76px;
     padding: 12px 20px;
-    border: 0;
-    border-radius: 28px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 14px;
+    background: var(--cloth);
+    box-shadow: var(--lift);
     text-align: left;
   }
 

@@ -2,6 +2,7 @@
   import { canTeamUp, type Rules } from '@siji/engine';
   import { seatCounts } from '@siji/protocol';
   import { strings } from '../strings';
+  import Toggle from './Toggle.svelte';
 
   // The rule choices, for creating a room or a match on one device, and for changing a room's
   // rules between matches. `seats` shows the seat picker, for creating a room only.
@@ -51,7 +52,7 @@
     {#each matches as match (match)}
       <button
         type="button"
-        class="choice tall"
+        class="choice"
         aria-pressed={rules.match === match}
         onclick={() => (rules.match = match)}
       >
@@ -79,7 +80,7 @@
           <span class="name">{strings.houseRules[rule].name}</span>
           <span>{strings.houseRules[rule].note}</span>
         </span>
-        <span class="toggle"><span></span></span>
+        <Toggle on={rules[rule]} />
       </button>
     {/each}
     {@render toggle('teams', !canTeamUp(players))}
@@ -148,7 +149,7 @@
       <span class="name">{strings.houseRules[rule].name}</span>
       <span>{strings.houseRules[rule].note}</span>
     </span>
-    <span class="toggle"><span></span></span>
+    <Toggle on={rules[rule] && !disabled} />
   </button>
 {/snippet}
 
@@ -161,68 +162,97 @@
   }
 
   legend {
-    padding: 0 0 6px;
-    font-weight: 600;
-    font-size: 15px;
-    line-height: 20px;
+    padding: 0 0 8px;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 19px;
+    line-height: 22px;
   }
 
   .row {
     display: flex;
-    gap: 8px;
+    gap: 10px;
+    padding-bottom: 4px;
   }
 
   .row.seats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 14px;
   }
 
+  /* A price tag: raised until it is chosen, then pressed in, painted and ticked. */
   .choice {
+    position: relative;
     flex: 1 1 0;
     height: 52px;
-    border: 0;
-    border-radius: 18px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 12px;
+    background: var(--cloth);
+    box-shadow: var(--lift);
     font-family: var(--font-heading);
     font-weight: 700;
-    font-size: 18px;
+    font-size: 17px;
     line-height: 20px;
-    white-space: pre-line;
+    white-space: nowrap;
     transition:
       background-color 180ms,
-      color 180ms,
-      scale 120ms ease-out;
+      translate 120ms ease-out,
+      box-shadow 120ms ease-out;
   }
 
-  .choice:active {
-    scale: 0.96;
-  }
-
-  .choice.tall {
-    height: 68px;
+  .choice:active,
+  .choice[aria-pressed='true'] {
+    translate: 0 4px;
+    box-shadow: var(--sunk);
   }
 
   .choice[aria-pressed='true'] {
+    background: var(--kunyit);
+  }
+
+  .choice[aria-pressed='true']::after {
+    content: '✓' / '';
+    position: absolute;
+    top: -10px;
+    right: -6px;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--white);
+    border-radius: 50%;
     background: var(--ink);
     color: var(--white);
+    font-size: 14px;
+    line-height: 21px;
+    text-align: center;
+  }
+
+  .choice:focus-visible {
+    box-shadow: 0 0 0 2px var(--white);
   }
 
   .rules {
     display: flex;
     flex-direction: column;
-    padding: 4px 16px;
-    border-radius: 22px;
-    background: var(--white);
+    padding: 2px 14px;
+    border: 5px solid var(--wood-dark);
+    border-radius: 14px;
+    background: var(--cloth);
   }
 
   [role='switch'] {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 11px 0;
+    gap: 16px;
+    padding: 12px 4px 12px 0;
     border: 0;
     background: transparent;
     text-align: left;
+  }
+
+  /* The rules are lines on the menu board. */
+  [role='switch'] + [role='switch'] {
+    border-top: 2px dashed color-mix(in srgb, var(--ink) 25%, transparent);
   }
 
   .description {
@@ -239,34 +269,6 @@
     line-height: 22px;
   }
 
-  .toggle {
-    display: flex;
-    flex: none;
-    width: 56px;
-    height: 34px;
-    padding: 4px;
-    border-radius: 17px;
-    background: var(--ink-muted);
-    transition: background-color 200ms;
-  }
-
-  /* The knob slides across and overshoots a little, like the other springy controls. */
-  .toggle span {
-    width: 26px;
-    height: 26px;
-    border-radius: 13px;
-    background: var(--white);
-    transition: translate 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  [aria-checked='true'] .toggle {
-    background: var(--card-back);
-  }
-
-  [aria-checked='true'] .toggle span {
-    translate: 22px;
-  }
-
   [role='switch']:disabled {
     opacity: 0.55;
   }
@@ -274,7 +276,12 @@
   .advanced summary {
     display: flex;
     align-items: center;
+    width: fit-content;
     min-height: 44px;
+    padding: 0 18px 0 14px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--cloth);
     font-weight: 700;
     font-size: 16px;
     cursor: pointer;

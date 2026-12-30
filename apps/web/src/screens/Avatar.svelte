@@ -17,10 +17,12 @@
     justify-content: center;
     width: var(--size);
     height: var(--size);
+    border: 2.5px solid var(--ink);
     border-radius: 50%;
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: calc(var(--size) / 2);
+    line-height: 1;
   }
 
   .seat-0 {

@@ -57,7 +57,7 @@ public final class MainActivity extends Activity {
       requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 0);
     }
     page = new WebView(this);
-    page.setBackgroundColor(getColor(R.color.kunyit));
+    page.setBackgroundColor(getColor(R.color.warung));
     page.setVerticalScrollBarEnabled(false);
     page.getSettings().setJavaScriptEnabled(true);
     page.getSettings().setDomStorageEnabled(true); // the web app reads its settings at load

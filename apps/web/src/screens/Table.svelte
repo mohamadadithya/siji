@@ -33,7 +33,9 @@
   import { setSound, shoutSiji, sound } from '../lib/sound.svelte';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import Icon from './Icon.svelte';
   import ScrollFade from './ScrollFade.svelte';
+  import Toggle from './Toggle.svelte';
 
   let {
     view,
@@ -693,24 +695,32 @@
 
     <div class="actions">
       <button
-        class="button"
+        class="button draw"
         disabled={!canDraw && !canKeep}
         aria-keyshortcuts="D"
         onclick={leftAction}
       >
+        <Icon name={canKeep ? 'keep' : 'draw'} />
         {canKeep ? strings.table.keep : strings.table.draw}<span class="key">(D)</span>
       </button>
       {#if catchable !== null}
-        <button class="button catch" aria-keyshortcuts="S" onclick={rightAction}>
-          {strings.table.catch(client.nameOf(catchable))}<span class="key">(S)</span>
+        <button
+          class="button catch"
+          aria-label={strings.table.catchPlayer(client.nameOf(catchable))}
+          aria-keyshortcuts="S"
+          onclick={rightAction}
+        >
+          <Icon name="catch" />
+          {strings.table.catch}<span class="key">(S)</span>
         </button>
       {:else}
         <button
-          class={['button button-outline', { pulse: calledBy === view.seat }]}
+          class={['button', { pulse: calledBy === view.seat }]}
           disabled={!canCall}
           aria-keyshortcuts="S"
           onclick={rightAction}
         >
+          <Icon name="call" />
           {strings.table.call}<span class="key">(S)</span>
         </button>
       {/if}
@@ -724,7 +734,10 @@
         {#if client.spectators > 0}
           <p class="spectators">{strings.watch.count(client.spectators)}</p>
         {/if}
-        <button class="button-primary" onclick={() => menu.close()}>{strings.menu.resume}</button>
+        <button class="button-primary" onclick={() => menu.close()}>
+          <Icon name="play" />
+          {strings.menu.resume}
+        </button>
         <button
           class="button"
           onclick={() => {
@@ -732,6 +745,7 @@
             onHelp();
           }}
         >
+          <Icon name="help" />
           {strings.menu.howToPlay}
         </button>
         <button
@@ -740,8 +754,8 @@
           aria-checked={sound.on}
           onclick={() => setSound(!sound.on)}
         >
-          <span>{strings.menu.sound}</span>
-          <span class="toggle"><span></span></span>
+          <span class="switch-name"><Icon name="call" /> {strings.menu.sound}</span>
+          <Toggle on={sound.on} />
         </button>
         <button
           class="button sound"
@@ -749,10 +763,10 @@
           aria-checked={music.on}
           onclick={() => setMusic(!music.on)}
         >
-          <span>{strings.menu.music}</span>
-          <span class="toggle"><span></span></span>
+          <span class="switch-name"><Icon name="music" /> {strings.menu.music}</span>
+          <Toggle on={music.on} />
         </button>
-        <button class="button button-outline" onclick={onExit}>{strings.menu.leave}</button>
+        <button class="button" onclick={onExit}><Icon name="exit" /> {strings.menu.leave}</button>
       </div>
     </ScrollFade>
   </dialog>
@@ -1032,22 +1046,13 @@
     min-height: 110px;
   }
 
-  /* The cards lie on a long wooden board: two planks with a seam, fine grain, darker edges. */
+  /* The cards lie on a wooden table under a checked oilcloth. */
   .center::before {
     content: '';
     position: absolute;
     inset: 4px 0;
-    border-block: 6px solid var(--wood-edge);
-    background:
-      linear-gradient(var(--wood-edge), var(--wood-edge)) center / 100% 3px no-repeat,
-      repeating-linear-gradient(
-        178deg,
-        transparent 0 17px,
-        color-mix(in srgb, var(--wood-grain) 70%, transparent) 17px 19px,
-        transparent 19px 31px,
-        color-mix(in srgb, var(--wood-grain) 45%, transparent) 31px 32px
-      ),
-      var(--wood);
+    border-block: 8px solid var(--wood-dark);
+    background: var(--taplak);
     box-shadow: 0 6px 0 color-mix(in srgb, var(--ink) 14%, transparent);
   }
 
@@ -1080,14 +1085,32 @@
     zoom: var(--fit, 1);
   }
 
+  /* A woven tray holds the deck. */
+  .board::before {
+    content: '';
+    position: absolute;
+    left: -2px;
+    top: 34px;
+    width: 188px;
+    height: 188px;
+    border: 7px solid var(--wood-edge);
+    border-radius: 50%;
+    background:
+      repeating-linear-gradient(178deg, transparent 0 12px, var(--wood-grain) 12px 14px),
+      var(--wood);
+  }
+
+  /* The discards go on an enamel plate, painted in the active color. */
   .color-field {
     position: absolute;
-    left: 140px;
-    top: 0;
-    width: 260px;
-    height: 260px;
-    border-radius: 28px;
-    rotate: -8deg;
+    left: 150px;
+    top: -4px;
+    width: 258px;
+    height: 258px;
+    border: 14px solid var(--white);
+    border-radius: 50%;
+    outline: 5px solid var(--laut);
+    outline-offset: -5px;
   }
 
   .deck {
@@ -1255,8 +1278,12 @@
   .deck-count {
     position: absolute;
     left: 34px;
-    top: 222px;
-    font-weight: 600;
+    top: 220px;
+    padding: 1px 8px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--kunyit);
+    font-weight: 700;
     font-size: 14px;
     line-height: 20px;
   }
@@ -1276,9 +1303,10 @@
     padding: 18px 20px 0;
   }
 
-  /* A long hint wraps beside the timer rather than pushing it to a row of its own. */
+  /* A long hint wraps beside the timer rather than pushing it to a row of its own. The base
+     width leaves room for the timer, but not for the error line, which goes below. */
   .message {
-    flex: 1 1 0;
+    flex: 1 1 60%;
     min-width: 0;
   }
 
@@ -1441,8 +1469,12 @@
     flex: 1 1 0;
   }
 
+  .draw {
+    background-color: var(--kunyit);
+  }
+
   .catch {
-    background: var(--koral);
+    background-color: var(--koral);
   }
 
   .key,
@@ -1457,8 +1489,8 @@
     display: flex;
     flex-direction: column;
     width: min(350px, calc(100% - 40px));
-    border: 0;
-    border-radius: 28px;
+    border: 5px solid var(--wood-dark);
+    border-radius: 20px;
     padding: 0;
     overflow: hidden;
     background: var(--table);
@@ -1481,38 +1513,15 @@
     text-align: center;
   }
 
-  .sound {
+  .switch-name {
     display: flex;
     align-items: center;
+    gap: 8px;
+  }
+
+  .sound {
     justify-content: space-between;
     padding: 0 16px 0 20px;
-  }
-
-  .toggle {
-    display: flex;
-    width: 56px;
-    height: 34px;
-    padding: 4px;
-    border-radius: 17px;
-    background: var(--ink-muted);
-    transition: background-color 200ms;
-  }
-
-  /* The knob slides across and overshoots a little, like the other springy controls. */
-  .toggle span {
-    width: 26px;
-    height: 26px;
-    border-radius: 13px;
-    background: var(--white);
-    transition: translate 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  [aria-checked='true'] .toggle {
-    background: var(--card-back);
-  }
-
-  [aria-checked='true'] .toggle span {
-    translate: 22px;
   }
 
   /* A phone's browser toolbars leave less than the 844 px design height: the spacing tightens,
@@ -1545,6 +1554,12 @@
     .timer svg {
       width: 100%;
       height: 100%;
+    }
+  }
+
+  @media (max-height: 599px) {
+    .table {
+      padding: 4px 0 8px;
     }
   }
 
@@ -1591,8 +1606,8 @@
 
     .center::before {
       inset: 12px 0;
-      border: 6px solid var(--wood-edge);
-      border-radius: 28px;
+      border: 8px solid var(--wood-dark);
+      border-radius: 20px;
     }
 
     .board {
@@ -1601,11 +1616,17 @@
     }
 
     .color-field {
-      left: 184px;
-      width: 320px;
-      height: 300px;
-      border-radius: 36px;
-      rotate: -6deg;
+      left: 178px;
+      top: -14px;
+      width: 344px;
+      height: 344px;
+    }
+
+    .board::before {
+      left: -52px;
+      top: 18px;
+      width: 254px;
+      height: 254px;
     }
 
     .deck {
@@ -1710,7 +1731,6 @@
 
     .key {
       display: inline;
-      margin-left: 0.25em;
     }
 
     .keyboard-hint {

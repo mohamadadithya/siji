@@ -3,6 +3,7 @@
   import { isRules, nameMaxLength, seatCounts } from '@siji/protocol';
   import { strings } from '../strings';
   import { finalRules } from '../lib/rules';
+  import Icon from './Icon.svelte';
   import RulesForm from './RulesForm.svelte';
 
   // Single-device play names every player, two to ten. Creating an online room names only the
@@ -81,7 +82,7 @@
           />
         </svg>
       </button>
-      <h1>{text.title}</h1>
+      <h1 class="sign">{text.title}</h1>
     </div>
 
     <fieldset>
@@ -90,6 +91,7 @@
         {#each names.keys() as index (index)}
           <div class="name-field">
             <input
+              class="field"
               aria-label={local ? strings.setup.player(index + 1) : text.names}
               placeholder={strings.setup.player(index + 1)}
               maxlength={nameMaxLength}
@@ -118,6 +120,7 @@
       </div>
       {#if local && names.length < maxPlayers}
         <button type="button" class="add" onclick={() => (names = [...names, ''])}>
+          <Icon name="add" />
           {strings.setup.addPlayer}
         </button>
       {/if}
@@ -131,7 +134,10 @@
     />
 
     <p class="error" aria-live="assertive">{error ?? ''}</p>
-    <button type="submit" class="button-primary" disabled={busy}>{text.start}</button>
+    <button type="submit" class="button-primary" disabled={busy}>
+      <Icon name={local ? 'play' : 'add'} />
+      {text.start}
+    </button>
   </form>
 </main>
 
@@ -150,13 +156,6 @@
     gap: 12px;
   }
 
-  h1 {
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 32px;
-    line-height: 36px;
-  }
-
   fieldset {
     min-width: 0;
     margin: 0;
@@ -166,9 +165,10 @@
 
   legend {
     padding: 0 0 6px;
-    font-weight: 600;
-    font-size: 15px;
-    line-height: 20px;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 19px;
+    line-height: 22px;
   }
 
   .names {
@@ -195,12 +195,16 @@
     justify-content: center;
     width: 44px;
     height: 52px;
-    border: 0;
-    border-radius: 16px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 12px;
+    background: var(--cloth);
   }
 
   .add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     width: 100%;
     height: 48px;
     margin-top: 8px;
@@ -216,9 +220,6 @@
     flex: 1 1 0;
     min-width: 0;
     height: 52px;
-    border: 2px solid var(--ink-muted);
-    border-radius: 16px;
-    background: var(--white);
     padding: 0 14px;
     font-family: var(--font-heading);
     font-weight: 700;

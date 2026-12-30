@@ -1,10 +1,12 @@
 <script lang="ts">
   import { hostRoomsPath, type RoomSummary } from '@siji/protocol';
+  import Awning from './Awning.svelte';
   import Character from '../cards/Character.svelte';
   import { qrPath, wifiQrText } from '../lib/qr';
   import { strings } from '../strings';
   import { watchPath } from '../lib/routes';
   import Avatar from './Avatar.svelte';
+  import Icon from './Icon.svelte';
 
   // The app opens this page at the phone's network address, which the other phones open too.
   const text = strings.host;
@@ -56,6 +58,7 @@
   }
 </script>
 
+<Awning />
 <main class="screen host">
   <div class="decoration" aria-hidden="true">
     <span class="koral"><Character suit="koral" size={84} /></span>
@@ -64,14 +67,17 @@
 
   <div class="heading">
     <p class="status"><span class="dot"></span>{text.running}</p>
-    <h1>{text.title}</h1>
+    <h1 class="painted">{text.title}</h1>
   </div>
 
   {#if update !== null}
     <div class="update" role="status">
       <h2>{text.update(update)}</h2>
       <p>{text.updateHint}</p>
-      <button class="button-primary" onclick={startUpdate}>{text.updateButton}</button>
+      <button class="button-primary" onclick={startUpdate}>
+        <Icon name="download" />
+        {text.updateButton}
+      </button>
     </div>
   {/if}
 
@@ -95,7 +101,8 @@
       {/if}
       <p>{text.wifiHint}</p>
       <p>{text.noInternet}</p>
-      <button class="button button-outline hotspot" onclick={stopHotspot}>
+      <button class="button hotspot" onclick={stopHotspot}>
+        <Icon name="wifi" />
         {text.stopHotspot}
       </button>
     </div>
@@ -157,7 +164,8 @@
     {/if}
     <!-- The app gives the page 127.0.0.1 when this phone has not joined a Wi-Fi. -->
     {#if wifi === null && !online}
-      <button class="button button-outline hotspot" onclick={startHotspot}>
+      <button class="button hotspot" onclick={startHotspot}>
+        <Icon name="wifi" />
         {text.startHotspot}
       </button>
     {/if}
@@ -187,6 +195,7 @@
             aria-label={text.watchRoom(room.code)}
             onclick={() => watch(room.code)}
           >
+            <Icon name="eye" />
             {text.watch}
           </button>
         {/if}
@@ -197,9 +206,9 @@
   </section>
 
   <div class="actions">
-    <button class="button-primary" onclick={play}>{text.open}</button>
+    <button class="button-primary" onclick={play}><Icon name="play" /> {text.open}</button>
     <p class="note">{text.youToo}</p>
-    <button class="button button-outline" onclick={stop}>{text.stop}</button>
+    <button class="button" onclick={stop}><Icon name="power" /> {text.stop}</button>
     {#if version !== null}<p class="version">{text.version(version)}</p>{/if}
   </div>
 </main>
@@ -208,7 +217,7 @@
   .host {
     gap: 16px;
     padding: 24px 20px;
-    --screen-bg: var(--kunyit);
+    --screen-bg: var(--warung);
   }
 
   .decoration span {
@@ -257,8 +266,9 @@
     gap: 8px;
     margin: 0;
     padding: 6px 14px;
+    border: var(--edge);
     border-radius: 999px;
-    background: var(--white);
+    background: var(--cloth);
     font-weight: 700;
     font-size: 15px;
     line-height: 20px;
@@ -300,8 +310,10 @@
     align-items: center;
     gap: 4px;
     padding: 18px 24px 24px;
-    border-radius: 36px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 16px;
+    background: var(--cloth);
+    box-shadow: var(--lift);
     text-align: center;
     font-size: 15px;
     line-height: 20px;
@@ -312,8 +324,10 @@
     flex-direction: column;
     gap: 10px;
     padding: 20px 24px 24px;
-    border-radius: 36px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 16px;
+    background: var(--cloth);
+    box-shadow: var(--lift);
   }
 
   .update h2 {
@@ -362,6 +376,7 @@
   }
 
   .hotspot {
+    padding-inline: 16px;
     min-height: 48px;
     margin-top: 8px;
   }
@@ -384,9 +399,10 @@
     min-height: 48px;
     margin-bottom: 8px;
     padding: 0 24px;
-    border: 0;
-    border-radius: 24px;
+    border: var(--edge);
+    border-radius: 14px;
     background: var(--kunyit);
+    box-shadow: var(--lift);
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 18px;
@@ -431,8 +447,9 @@
 
   .room {
     padding: 14px 18px;
-    border-radius: 24px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 14px;
+    background: var(--cloth);
   }
 
   .room-head {

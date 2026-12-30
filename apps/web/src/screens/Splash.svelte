@@ -2,6 +2,7 @@
   import Card from '../cards/Card.svelte';
   import { playSplash } from '../lib/music.svelte';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   let { onDone }: { onDone: () => void } = $props();
 
@@ -50,7 +51,7 @@
         ></span>
       {/each}
     </div>
-    <h1 aria-label={strings.title}>
+    <h1 class="painted" aria-label={strings.title}>
       {#each letters as letter, index (index)}
         <span aria-hidden="true" style:--i={index}>{letter}</span>
       {/each}
@@ -58,13 +59,14 @@
   </div>
   <!-- svelte-ignore a11y_autofocus -->
   <button class="button-primary" autofocus disabled={started} onclick={start}>
+    <Icon name="play" />
     {strings.splash.start}
   </button>
 </main>
 
 <style>
   .splash {
-    --screen-bg: var(--kunyit);
+    --screen-bg: var(--warung);
     --chord: 730ms;
     align-items: center;
     padding: 0 24px 48px;
@@ -88,7 +90,7 @@
     width: var(--size);
     height: var(--size);
     margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
-    background: repeating-conic-gradient(var(--kunyit-light) 0deg 9deg, transparent 9deg 24deg);
+    background: repeating-conic-gradient(var(--warung-light) 0deg 9deg, transparent 9deg 24deg);
     mask: radial-gradient(circle, black 15%, transparent 62%);
     animation:
       fade-in 900ms ease-out both,
@@ -147,7 +149,7 @@
     font-weight: 800;
     font-size: 128px;
     line-height: 112px;
-    letter-spacing: -3px;
+    letter-spacing: 1px;
   }
 
   h1 span {

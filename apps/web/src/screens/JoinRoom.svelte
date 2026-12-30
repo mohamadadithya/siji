@@ -1,6 +1,7 @@
 <script lang="ts">
   import { nameMaxLength } from '@siji/protocol';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   // `full`: the room has no seat left, so watching is the only way in.
   let {
@@ -43,7 +44,7 @@
           />
         </svg>
       </button>
-      <h1>{strings.joinRoom.title(code)}</h1>
+      <h1 class="sign">{strings.joinRoom.title(code)}</h1>
     </div>
     {#if full}
       <p class="full" role="alert">{strings.errors.room_full}</p>
@@ -51,6 +52,7 @@
       <label>
         <span>{strings.joinRoom.name}</span>
         <input
+          class="field"
           placeholder={strings.setup.player(2)}
           maxlength={nameMaxLength}
           autocomplete="off"
@@ -60,13 +62,13 @@
     {/if}
     <div class="actions">
       {#if !full}
-        <button type="submit" class="button-primary">{strings.joinRoom.start}</button>
+        <button type="submit" class="button-primary">
+          <Icon name="door" />
+          {strings.joinRoom.start}
+        </button>
       {/if}
-      <button
-        type="button"
-        class={full ? 'button-primary' : 'button button-outline'}
-        onclick={onWatch}
-      >
+      <button type="button" class={full ? 'button-primary' : 'button'} onclick={onWatch}>
+        <Icon name="eye" />
         {strings.joinRoom.watch}
       </button>
       <p class="note">{strings.joinRoom.watchNote}</p>
@@ -89,27 +91,18 @@
     gap: 12px;
   }
 
-  h1 {
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 32px;
-    line-height: 36px;
-  }
-
   label {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    font-weight: 600;
-    font-size: 15px;
-    line-height: 20px;
+    gap: 8px;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 19px;
+    line-height: 22px;
   }
 
   input {
     height: 52px;
-    border: 2px solid var(--ink-muted);
-    border-radius: 16px;
-    background: var(--white);
     padding: 0 14px;
     font-family: var(--font-heading);
     font-weight: 700;

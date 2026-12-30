@@ -3,6 +3,7 @@
   import Character from '../cards/Character.svelte';
   import { popIn } from '../lib/motion';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   // The last place, or the losing team, picks honest or brave and gets a card everyone can read.
   // `onPick` and `onSwap` are missing for those who only watch.
@@ -36,12 +37,15 @@
       </div>
     {/key}
     {#if onSwap && !punishment.swapped}
-      <button class="link" onclick={onSwap}>{text.swap}</button>
+      <button class="link" onclick={onSwap}><Icon name="swap" /> {text.swap}</button>
     {/if}
   {:else if onPick}
     <div class="kinds">
       {#each kinds as kind (kind)}
-        <button class={kind} onclick={() => onPick(kind)}>{text.kinds[kind]}</button>
+        <button class={kind} onclick={() => onPick(kind)}>
+          <Icon name={kind} size={26} />
+          {text.kinds[kind]}
+        </button>
       {/each}
     </div>
   {:else}
@@ -56,8 +60,10 @@
     flex-direction: column;
     gap: 10px;
     padding: 16px 20px;
-    border-radius: 32px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 16px;
+    background: var(--cloth);
+    box-shadow: var(--lift);
     font-size: 16px;
     line-height: 22px;
   }
@@ -76,10 +82,15 @@
   }
 
   .kinds button {
+    display: flex;
     flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     height: 60px;
-    border: 0;
-    border-radius: 20px;
+    border: var(--edge);
+    border-radius: 14px;
+    box-shadow: var(--lift);
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 22px;
@@ -100,7 +111,8 @@
     align-items: center;
     gap: 14px;
     padding: 16px;
-    border-radius: 22px;
+    border: var(--edge);
+    border-radius: 14px;
   }
 
   .card > :global(svg) {
@@ -121,6 +133,5 @@
 
   .link {
     align-self: center;
-    margin: -6px 0;
   }
 </style>

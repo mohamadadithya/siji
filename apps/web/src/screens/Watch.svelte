@@ -193,9 +193,9 @@
     gap: 10px;
     min-height: 64px;
     padding: 10px 12px;
-    border: 3px solid transparent;
-    border-radius: 20px;
-    background: var(--white);
+    border: 3px solid color-mix(in srgb, var(--ink) 25%, transparent);
+    border-radius: 14px;
+    background: var(--cloth);
   }
 
   .player.moving {
@@ -236,7 +236,7 @@
     font-size: 22px;
   }
 
-  /* The same wooden board as the table, with the deck and the top card. */
+  /* The same oilcloth as the table, with the deck and the top card. */
   .board {
     display: flex;
     flex: 1 1 auto;
@@ -245,16 +245,22 @@
     justify-content: center;
     gap: 32px;
     padding: 28px 16px;
-    border-block: 6px solid var(--wood-edge);
+    border-block: 8px solid var(--wood-dark);
     margin-inline: calc(var(--screen-edge) * -1);
-    background:
-      repeating-linear-gradient(
-        178deg,
-        transparent 0 17px,
-        color-mix(in srgb, var(--wood-grain) 70%, transparent) 17px 19px,
-        transparent 19px 31px
-      ),
-      var(--wood);
+    background: var(--taplak);
+  }
+
+  .deck span {
+    padding: 1px 8px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--kunyit);
+  }
+
+  .top {
+    padding: 5px;
+    border-radius: 24px;
+    background: var(--white);
   }
 
   .deck {
@@ -279,8 +285,9 @@
 
   .ranking {
     padding: 12px;
-    border-radius: 24px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 14px;
+    background: var(--cloth);
   }
 
   .loser {

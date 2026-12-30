@@ -50,6 +50,10 @@ describe('cues for player 0', () => {
     expect(cuesFor([over], 1, 'laut', false, [0, 1, 0, 1])).toEqual(['lose']);
   });
 
+  test('the end of the match also stamps the bill', () => {
+    expect(cuesFor([{ type: 'matchOver', winner: 0 }], 0, 'laut')).toEqual(['stamp', 'win']);
+  });
+
   test('each cue is given once per update', () => {
     const drew: GameEvent = { type: 'drew', seat: 0, count: 1 };
     expect(cuesFor([drew, drew], 0, 'laut')).toEqual(['draw']);

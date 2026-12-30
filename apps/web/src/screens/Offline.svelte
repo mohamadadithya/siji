@@ -1,6 +1,7 @@
 <script lang="ts">
   import Character from '../cards/Character.svelte';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   let { onExit }: { onExit: () => void } = $props();
 </script>
@@ -11,7 +12,7 @@
     <h1>{strings.offline.title}</h1>
     <p>{strings.offline.body}</p>
   </div>
-  <button class="button button-outline" onclick={onExit}>{strings.disconnected.leave}</button>
+  <button class="button" onclick={onExit}><Icon name="exit" /> {strings.disconnected.leave}</button>
 </main>
 
 <style>

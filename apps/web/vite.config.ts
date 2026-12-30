@@ -13,13 +13,13 @@ const room = 'http://localhost:8787';
 function site(): Plugin {
   const icon = cardSvg('koral', '1');
   const tokens = readFileSync(new URL('./src/tokens.css', import.meta.url), 'utf8');
-  const kunyit = /--kunyit:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1] ?? '';
+  const wall = /--warung:\s*(#[0-9a-f]{6})/i.exec(tokens)?.[1] ?? '';
   const values: Record<string, string> = {
     '%TITLE%': strings.title,
     '%DESCRIPTION%': strings.tagline,
     '%SHARE_TITLE%': strings.share.title,
     '%SHARE_DESCRIPTION%': strings.share.description,
-    '%THEME_COLOR%': kunyit,
+    '%THEME_COLOR%': wall,
     '%SITE_URL%': process.env.SITE_URL ?? '',
   };
   return {

@@ -36,5 +36,5 @@ writeFileSync(
 );
 writeFileSync(
   join(folder, 'colors.xml'),
-  xml(['kunyit', 'ink'].map((name) => `  <color name="${name}">${token(name)}</color>`)),
+  xml(['warung', 'ink'].map((name) => `  <color name="${name}">${token(name)}</color>`)),
 );

@@ -1,6 +1,7 @@
 <script lang="ts">
   import Character from '../cards/Character.svelte';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   let { onBack }: { onBack: () => void } = $props();
 
@@ -24,7 +25,7 @@
         />
       </svg>
     </button>
-    <h1>{text.title}</h1>
+    <h1 class="sign">{text.title}</h1>
   </div>
 
   <div class="hero">
@@ -33,7 +34,7 @@
   </div>
 
   <div class="get">
-    <a class="button-primary" href={apkUrl} download>{text.button}</a>
+    <a class="button-primary" href={apkUrl} download><Icon name="download" /> {text.button}</a>
     <p class="note">{text.size}</p>
   </div>
 
@@ -62,13 +63,6 @@
     display: flex;
     align-items: center;
     gap: 12px;
-  }
-
-  h1 {
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 32px;
-    line-height: 36px;
   }
 
   .hero {
@@ -105,8 +99,9 @@
     flex-direction: column;
     gap: 12px;
     padding: 20px;
-    border-radius: 28px;
-    background: var(--white);
+    border: 5px solid var(--wood-dark);
+    border-radius: 14px;
+    background: var(--cloth);
   }
 
   h2 {

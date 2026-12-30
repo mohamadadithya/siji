@@ -99,8 +99,7 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 - [x] **P4. Chat antar pemain di room.** Aturannya di bagian "Chat" di `desain-teknis.md`.
 - [x] **P5. Main secara tim.** Dua tim, aturannya di bagian "Main tim" di `desain-teknis.md`.
 - [x] **P6. Hukuman untuk yang kalah: Jujur atau Berani.** Aturannya di bagian "Jujur atau Berani" di `desain-teknis.md`. Isi 60 kartu di `strings.ts` masih perlu ditinjau pemilik proyek.
-- [ ] **P7. Tampilan dan karakter kartu yang lebih Indonesia.**
-  - Mengganti gambar kartu dari `referensi/`, jadi aturan "jangan menggambar ulang kartu" di `CLAUDE.md` perlu diperbarui. Buat beberapa kandidat untuk dipilih dulu. Kontras warna tetap lulus `contrast.test.ts`.
+- [x] **P7. Tampilan dan karakter kartu yang lebih Indonesia.** Karakter jajanan pasar di atas motif batik, lihat `keputusan.md`.
 - [ ] **P8. Durasi permainan.** Kalau waktu habis, pemenang ditentukan dari total poin sisa kartu tiap pemain.
   - Poin: kartu angka sesuai angkanya, Lewati dan Balik arah 20, +2 40, +4 60.
   - Sekarang: +2 bernilai 20, +4 dan Liar 50 (`cardPoints`). Engine tidak punya jam, jadi server yang mengirim tanda waktu habis.
@@ -113,3 +112,4 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 - [ ] **P12. Ikon aplikasi Siji Host yang lebih bagus.** Sebaiknya setelah P7, supaya karakternya sama.
   - Sekarang: `build.sh` menyalin `apple-touch-icon.png` dari web, tanpa ikon adaptif Android.
 - [x] **P13. Peringkat saat game selesai: juara 1, 2, 3, dan seterusnya.** Aturannya di bagian "Peringkat" di `desain-teknis.md`.
+- [x] **P14. Gaya UI/UX yang bernuansa Indonesia.** Warung tenda, lihat `keputusan.md`.

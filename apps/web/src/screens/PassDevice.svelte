@@ -2,6 +2,7 @@
   import Card from '../cards/Card.svelte';
   import { fitHeight } from '../lib/fit';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   let {
     name,
@@ -35,7 +36,10 @@
     {/if}
     {#if lastMove}<p class="last-move">{lastMove}</p>{/if}
   </div>
-  <button class="button-primary reveal" onclick={onReveal}>{strings.passDevice.reveal}</button>
+  <button class="button-primary reveal" onclick={onReveal}>
+    <Icon name="eye" />
+    {strings.passDevice.reveal}
+  </button>
 </main>
 
 <style>
@@ -98,9 +102,6 @@
   .reveal {
     min-height: 72px;
     margin-top: var(--push);
-    border-radius: 26px;
-    background: var(--kunyit);
-    color: var(--ink);
     font-size: 24px;
   }
 

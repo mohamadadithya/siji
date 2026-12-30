@@ -28,7 +28,7 @@ for (const [match, label] of [
     await page.getByRole('button', { name: strings.playOnOneDevice }).click();
     await page.getByRole('textbox', { name: strings.setup.player(1) }).fill('Adit');
     await page.getByRole('textbox', { name: strings.setup.player(2) }).fill('Rani');
-    await page.getByRole('button', { name: label.replace('\n', ' ') }).click();
+    await page.getByRole('button', { name: label }).click();
     // The longest match: the smallest target, and room to run when every test runs at once.
     test.slow(match === 'points', 'plays several rounds');
     if (match === 'points') await page.getByRole('button', { name: '200', exact: true }).click();
@@ -96,9 +96,7 @@ test('the last place takes a card after the match, and a new match clears it', a
   await playMatch(page);
   const text = strings.punishment;
   const punishment = page.getByRole('region', { name: text.title });
-  await expect(
-    punishment.getByRole('heading', { name: /^Hukuman untuk (Adit|Rani)$/ }),
-  ).toBeVisible();
+  await expect(punishment.getByRole('heading', { name: /(Adit|Rani) kena hukuman/ })).toBeVisible();
   await punishment.getByRole('button', { name: text.kinds.brave }).click();
   const card = punishment.getByRole('paragraph');
   const first = await card.innerText();
@@ -225,6 +223,15 @@ for (const [height, players] of [
         const buttons = [...document.querySelectorAll('.stage .layer:last-child button')].filter(
           (button) => button.checkVisibility(),
         );
+        const wraps = (button: Element) => {
+          const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          while (texts.nextNode()) {
+            range.selectNodeContents(texts.currentNode);
+            if (new Set([...range.getClientRects()].map(({ top }) => top)).size > 1) return true;
+          }
+          return false;
+        };
         const name = (button: Element) =>
           button.textContent?.trim() || button.getAttribute('aria-label');
         return {
@@ -232,6 +239,8 @@ for (const [height, players] of [
           cutOff: buttons
             .filter((button) => button.getBoundingClientRect().bottom > innerHeight + 1)
             .map(name),
+          // Every text in a button stays on one line.
+          wrapped: buttons.filter(wraps).map(name),
           // The deck's stacked edges show past it on purpose, as the thickness of the pile.
           spills: buttons
             .filter((button) => !button.classList.contains('deck'))
@@ -244,9 +253,10 @@ for (const [height, players] of [
         };
       });
       expect(fit.spills, `step ${step}`).toEqual([]);
+      expect(fit.wrapped, `step ${step}`).toEqual([]);
       const choices = await page.locator('.penalty .option').count();
       if (height > 540 || choices <= 3) {
-        expect(fit, `step ${step}`).toEqual({ overflow: 0, cutOff: [], spills: [] });
+        expect(fit, `step ${step}`).toEqual({ overflow: 0, cutOff: [], spills: [], wrapped: [] });
       }
     }
   });

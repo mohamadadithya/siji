@@ -48,18 +48,19 @@ await preview.evaluate(async (siteUrl) => {
     .join('');
   const host = siteUrl ? new URL(siteUrl).host : '';
   document.body.innerHTML = `
-    <div style="position:fixed;inset:0;overflow:hidden;background:var(--kunyit);font-family:var(--font-body);color:var(--ink)">
-      <div style="position:absolute;left:900px;top:330px;width:2400px;height:2400px;translate:-50% -50%;background:repeating-conic-gradient(var(--kunyit-light) 0deg 9deg, transparent 9deg 24deg);mask:radial-gradient(closest-side, #000 20%, transparent 70%)"></div>
-      <div style="position:absolute;left:64px;top:56px;width:560px;display:flex;flex-direction:column;gap:18px">
-        <div style="font-family:var(--font-heading);font-weight:800;font-size:132px;line-height:110px;letter-spacing:-2px">${strings.title}</div>
+    <div style="position:fixed;inset:0;overflow:hidden;background:repeating-linear-gradient(90deg,var(--warung) 0 106px,color-mix(in srgb,var(--warung) 93%,var(--ink)) 106px 112px);font-family:var(--font-body);color:var(--ink)">
+      <div style="position:absolute;left:900px;top:330px;width:2400px;height:2400px;translate:-50% -50%;background:repeating-conic-gradient(var(--warung-light) 0deg 9deg, transparent 9deg 24deg);mask:radial-gradient(closest-side, #000 20%, transparent 70%)"></div>
+      <div style="position:absolute;inset:0 0 auto;height:60px;background:repeating-linear-gradient(90deg,var(--terpal) 0 60px,var(--white) 60px 120px);mask:linear-gradient(#000 0 0) top/100% 30px no-repeat,radial-gradient(circle at 50% 0,#000 30px,transparent 0) bottom left/60px 30px repeat-x"></div>
+      <div style="position:absolute;left:64px;top:84px;width:560px;display:flex;flex-direction:column;gap:18px">
+        <div class="painted" style="font-family:var(--font-heading);font-weight:800;font-size:132px;line-height:110px">${strings.title}</div>
         <div style="font-family:var(--font-heading);font-weight:800;font-size:54px;line-height:58px">${text.headline}</div>
         <ul style="margin:4px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-weight:600;font-size:28px;line-height:36px">${points}</ul>
         <div style="margin-top:14px;display:flex;align-items:center;gap:20px">
-          <span style="display:inline-flex;align-items:center;height:76px;padding:0 40px;border-radius:24px;white-space:nowrap;background:var(--ink);color:var(--white);font-family:var(--font-heading);font-weight:800;font-size:34px">${text.action}</span>
+          <span style="display:inline-flex;align-items:center;height:76px;padding:0 40px;border:4px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);white-space:nowrap;background:var(--kunyit);font-family:var(--font-heading);font-weight:800;font-size:34px">${text.action}</span>
           <span style="font-weight:700;font-size:24px">${host}</span>
         </div>
       </div>
-      <div style="position:absolute;left:600px;top:20px;width:600px;height:610px">${fan}</div>
+      <div style="position:absolute;left:600px;top:44px;width:600px;height:610px">${fan}</div>
     </div>`;
   await document.fonts.ready;
 }, process.env.SITE_URL ?? '');

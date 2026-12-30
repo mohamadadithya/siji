@@ -24,7 +24,7 @@ body {
 /* Until the app mounts, the page already has the color of its first screens. */
 html:has(#app:empty),
 html:has(#app:empty) body {
-  background: var(--kunyit);
+  background: var(--warung);
 }
 
 button,
@@ -37,17 +37,24 @@ button {
   cursor: pointer;
 }
 
-/* Buttons give a little under the finger. */
+/* Buttons press down under the finger. */
 .button,
 .button-primary,
 .icon-button,
 .link {
   transition:
     scale 120ms ease-out,
+    translate 90ms ease-out,
+    box-shadow 90ms ease-out,
     opacity 150ms;
 }
 
-:is(.button, .button-primary, .icon-button, .link):active:not(:disabled) {
+:is(.button, .button-primary, .icon-button):active:not(:disabled) {
+  translate: 0 4px;
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.link:active {
   scale: 0.96;
 }
 
@@ -107,6 +114,29 @@ p {
   margin: 0;
 }
 
+/* A screen's title: a small signboard, hung a little crooked. */
+.sign {
+  width: fit-content;
+  padding: 5px 16px 3px;
+  border: var(--edge);
+  border-radius: 10px;
+  background: var(--cloth);
+  box-shadow: var(--lift);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 32px;
+  rotate: -1.2deg;
+}
+
+/* A field to write in, as if cut into the board. */
+.field {
+  border: var(--edge);
+  border-radius: 12px;
+  background: var(--cloth);
+  box-shadow: var(--sunk);
+}
+
 /* Screens in transition overlap in one grid cell. Each sits at the top of the cell, so when the
    other one leaves and the cell shrinks, nothing moves. */
 .stage {
@@ -132,6 +162,9 @@ p {
    reaches both edges through an outset border image. */
 .screen {
   --screen-bg: var(--table);
+  /* Upright planks in the screen's color. */
+  --plank: color-mix(in srgb, var(--screen-bg) 93%, var(--ink));
+  --wall: repeating-linear-gradient(90deg, var(--screen-bg) 0 53px, var(--plank) 53px 56px);
   /* Space above a screen's last block: on a phone it goes to the bottom edge. */
   --push: auto;
   position: relative;
@@ -142,8 +175,10 @@ p {
   min-height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
+  /* Room for the awning. */
+  border-top: var(--awning) solid transparent;
   /* Opaque, so a screen sliding over another hides it. Screens with a color set their own. */
-  background: var(--screen-bg);
+  background: var(--wall);
 }
 
 /* A game screen is as tall as the phone: a region of it shrinks with the height (see
@@ -176,7 +211,7 @@ p {
    such fill, and there it would paint over the screen sliding in beside this one. */
 @media (min-width: 481px) {
   .screen {
-    border-image: conic-gradient(var(--screen-bg) 0 0) fill 0 / 0 / 0 100vw;
+    border-image: var(--wall) fill 0 / 0 / 0 100vw;
   }
 }
 
@@ -198,9 +233,28 @@ p {
   }
 }
 
+/* An icon and a label side by side, always on one line: keep button texts short. */
+.button,
+.button-primary,
+.link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+/* Buttons are painted signboards: an ink edge and a thick lower side. The main one is nailed
+   up at both ends. */
+.button,
+.button-primary,
+.icon-button {
+  border: var(--edge);
+  box-shadow: var(--lift);
+}
+
 .button {
   min-height: var(--button-height);
-  border: 0;
   border-radius: var(--button-radius);
   background: var(--white);
   font-family: var(--font-heading);
@@ -210,18 +264,16 @@ p {
 
 .button-primary {
   min-height: var(--button-height-primary);
-  border: 0;
+  --nail: radial-gradient(circle, var(--ink) 2.5px, transparent 3px);
   border-radius: var(--button-radius-primary);
-  background: var(--ink);
-  color: var(--white);
+  background:
+    var(--nail) 10px 50% / 8px 8px no-repeat,
+    var(--nail) calc(100% - 10px) 50% / 8px 8px no-repeat,
+    var(--kunyit);
+  color: var(--ink);
   font-family: var(--font-heading);
   font-weight: 700;
   font-size: 22px;
-}
-
-.button-outline {
-  border: 3px solid var(--ink);
-  background: transparent;
 }
 
 .button:disabled,
@@ -237,19 +289,35 @@ p {
   justify-content: center;
   width: 48px;
   height: 48px;
-  border: 0;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--white);
 }
 
+/* A quieter action: a small paper label, so it stands out from the wall it hangs on. */
 .link {
-  padding: 12px 4px;
-  border: 0;
-  background: none;
-  font-weight: 600;
-  font-size: 16px;
+  min-height: var(--touch-min);
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--cloth);
+  font-weight: 700;
+  font-size: 15px;
   line-height: 20px;
-  text-decoration: underline;
+}
+
+/* Painted lettering: a dark outline and an offset shadow in a second color. */
+.painted {
+  color: var(--koral);
+  text-shadow:
+    3px 0 var(--ink),
+    -3px 0 var(--ink),
+    0 3px var(--ink),
+    0 -3px var(--ink),
+    2px 2px var(--ink),
+    -2px 2px var(--ink),
+    2px -2px var(--ink),
+    -2px -2px var(--ink),
+    6px 5px 0 var(--kunyit);
 }
 
 .visually-hidden {

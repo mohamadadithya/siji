@@ -6,6 +6,7 @@
   import { cardProps } from '../cards/fromEngine';
   import { fitHeight } from '../lib/fit';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
   import ScrollFade from './ScrollFade.svelte';
 
   let {
@@ -50,7 +51,10 @@
       </div>
     </ScrollFade>
   </div>
-  <button class="button button-outline" onclick={onCancel}>{strings.colorPicker.cancel}</button>
+  <button class="button" onclick={onCancel}>
+    <Icon name="close" />
+    {strings.colorPicker.cancel}
+  </button>
 </main>
 
 <style>
@@ -87,7 +91,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: minmax(0, 1fr);
     gap: 12px;
-    min-height: 212px;
+    min-height: 200px;
     max-height: 380px;
   }
 
@@ -102,8 +106,9 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    border: 0;
-    border-radius: 36px;
+    border: 4px solid var(--ink);
+    border-radius: 20px;
+    box-shadow: 0 5px 0 var(--ink);
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 22px;
@@ -168,7 +173,7 @@
       height: 220px;
     }
 
-    .button-outline {
+    .button {
       align-self: center;
       width: 360px;
     }

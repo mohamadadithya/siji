@@ -2,6 +2,7 @@
   import { chatMaxLength } from '@siji/protocol';
   import type { GameClient } from '../lib/game-client.svelte';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
   import ScrollFade from './ScrollFade.svelte';
 
   // The chat of an online room, over any of its screens. In a match with teams the server sends
@@ -82,6 +83,7 @@
     {/if}
     <form onsubmit={submit}>
       <input
+        class="field"
         aria-label={text.input}
         placeholder={text.input}
         maxlength={chatMaxLength}
@@ -89,7 +91,7 @@
         enterkeyhint="send"
         bind:value={draft}
       />
-      <button class="send" disabled={!canSend}>{text.send}</button>
+      <button class="send" disabled={!canSend}><Icon name="send" /> {text.send}</button>
     </form>
   </div>
 </dialog>
@@ -102,8 +104,8 @@
     height: min(520px, 100dvh - 24px, max(62dvh, 400px));
     margin: 12px auto auto;
     padding: 0;
-    border: 0;
-    border-radius: 28px;
+    border: 5px solid var(--wood-dark);
+    border-radius: 20px;
     background: var(--table);
     color: var(--ink);
   }
@@ -197,9 +199,9 @@
     min-width: 44px;
     height: 44px;
     padding: 0 14px;
-    border: 0;
-    border-radius: 22px;
-    background: var(--white);
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--cloth);
     font-weight: 600;
     font-size: 15px;
     white-space: nowrap;
@@ -221,19 +223,18 @@
     min-width: 0;
     height: 48px;
     padding: 0 14px;
-    border: 2px solid var(--ink-muted);
-    border-radius: 16px;
-    background: var(--white);
     font-size: 16px;
   }
 
   .send {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     height: 48px;
-    padding: 0 18px;
-    border: 0;
-    border-radius: 16px;
-    background: var(--ink);
-    color: var(--white);
+    padding: 0 12px;
+    border: var(--edge);
+    border-radius: 12px;
+    background: var(--kunyit);
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 17px;

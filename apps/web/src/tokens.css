@@ -29,7 +29,14 @@
   --table-plum: #c5b4d4;
   --white: #ffffff;
 
-  /* Table board: two planks of light wood with darker grain and edges */
+  /* The warung: a painted plank wall, a striped awning, cloth and paper */
+  --warung: #66cbb9;
+  --warung-light: #93ddcf;
+  --terpal: #d63a2e;
+  --cloth: #fffaf0;
+  --wood-dark: #8a5a34;
+
+  /* Woven tray under the deck: light wood with darker grain and edges */
   --wood: #e8b47a;
   --wood-grain: #d29a5e;
   --wood-edge: #a96d3c;
@@ -38,13 +45,41 @@
   --font-heading: 'Baloo 2', sans-serif; /* 700 and 800 */
   --font-body: 'Figtree', sans-serif; /* 400 to 700, smallest 14px */
 
+  /* The checked oilcloth on the table, as a background */
+  --taplak:
+    linear-gradient(90deg, color-mix(in srgb, var(--terpal) 30%, transparent) 50%, transparent 0) 0
+      0 / 36px 36px,
+    linear-gradient(color-mix(in srgb, var(--terpal) 30%, transparent) 50%, transparent 0) 0 0 /
+      36px 36px,
+    var(--cloth);
+
   /* Sizes */
   --screen-edge: 20px;
+  --awning: 40px;
+
+  /* Things on the wall and the table have an ink edge and a thick lower side. */
+  --edge: 3px solid var(--ink);
+  --lift: 0 4px 0 var(--ink);
+  /* Fields and grooves are sunk in instead. */
+  --sunk: inset 0 3px 0 color-mix(in srgb, var(--ink) 14%, transparent);
   --touch-min: 44px;
   --button-height: 56px;
   --button-height-primary: 64px;
-  --button-radius: 20px;
-  --button-radius-primary: 22px;
+  --button-radius: 14px;
+  --button-radius-primary: 14px;
   --card-ratio: 1.45;
   --card-radius: 13%;
+}
+
+/* A short phone needs the height for the game. */
+@media (max-height: 700px) {
+  :root {
+    --awning: 24px;
+  }
+}
+
+@media (max-height: 640px) {
+  :root {
+    --awning: 12px;
+  }
 }

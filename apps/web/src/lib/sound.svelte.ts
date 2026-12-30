@@ -80,6 +80,12 @@ const sounds: Record<Cue, () => void> = {
   color: () => tone(660, 660, 0, 0.09, 'sine'),
   hit: () => tone(520, 200, 0, 0.32, 'triangle'),
   call: () => tone(440, 880, 0, 0.2, 'triangle'),
+  // A spoon against a glass: your turn.
+  turn: () => {
+    tone(2_300, 2_250, 0.12, 0.22, 'sine');
+    tone(2_900, 2_850, 0.24, 0.3, 'sine');
+  },
+  stamp: () => tone(150, 45, 0.3, 0.2, 'sine'), // the rubber stamp on the bill
   win: () => clip('win'),
   lose: () => clip('lose'),
 };

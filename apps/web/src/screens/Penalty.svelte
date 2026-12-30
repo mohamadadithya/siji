@@ -8,6 +8,7 @@
   import { fitHeight } from '../lib/fit';
   import { motion } from '../lib/motion';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   let {
     view,
@@ -68,20 +69,20 @@
   <div class="sheet">
     {#if view.pending?.canChallenge}
       <button class="option challenge" onclick={() => client.decide('challenge')}>
-        <span class="label">{strings.penalty.challenge}</span>
+        <span class="label"><Icon name="bolt" /> {strings.penalty.challenge}</span>
         <span>{strings.penalty.challengeNote(fromName, total)}</span>
       </button>
     {/if}
     {#each stackable as card (card.id)}
       <button class="option stack" onclick={() => stack(card)}>
-        <span class="label">{strings.penalty.stack(stackLabel(card))}</span>
+        <span class="label"><Icon name="stack" /> {strings.penalty.stack(stackLabel(card))}</span>
         <span>
           {strings.penalty.stackNote(fromName, total + stackAmount[view.pending?.kind ?? 'draw2'])}
         </span>
       </button>
     {/each}
     <button class="option accept" onclick={() => client.decide('accept')}>
-      <span class="label">{strings.penalty.accept(total)}</span>
+      <span class="label"><Icon name="draw" /> {strings.penalty.accept(total)}</span>
       <span>{strings.penalty.acceptNote}</span>
     </button>
     {#if timer.value !== null}
@@ -122,7 +123,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100px;
+    min-height: 72px;
   }
 
   .card > :global(svg) {
@@ -137,8 +138,8 @@
     flex-direction: column;
     gap: 12px;
     padding: 24px 20px;
-    border-radius: 36px 36px 0 0;
-    background: var(--white);
+    border-top: 8px solid var(--wood-dark);
+    background: var(--taplak);
     color: var(--ink);
   }
 
@@ -148,14 +149,18 @@
     justify-content: center;
     min-height: 76px;
     padding: 10px 18px;
-    border: 0;
-    border-radius: 22px;
+    border: var(--edge);
+    border-radius: 14px;
+    box-shadow: var(--lift);
     text-align: left;
     font-size: 14px;
     line-height: 20px;
   }
 
   .label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 22px;
@@ -197,7 +202,8 @@
   @media (min-width: 900px) {
     .sheet {
       margin-top: 24px;
-      border-radius: 36px;
+      border: 8px solid var(--wood-dark);
+      border-radius: 20px;
     }
   }
 </style>

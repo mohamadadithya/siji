@@ -5,6 +5,7 @@
   import { setTrack } from './lib/music.svelte';
   import { screenIn, screenOut, type ScreenMotion } from './lib/motion';
   import { localGamePath, pathOf, roomPath, routeOf, type Page } from './lib/routes';
+  import Awning from './screens/Awning.svelte';
   import Game from './screens/Game.svelte';
   import Download from './screens/Download.svelte';
   import Home from './screens/Home.svelte';
@@ -229,6 +230,7 @@
 
 <svelte:window onpopstate={onPopState} />
 
+<Awning />
 <div class="stage">
   {#key shown}
     <div class="layer" in:screenIn={{ kind: screenMotion }} out:screenOut={{ kind: screenMotion }}>

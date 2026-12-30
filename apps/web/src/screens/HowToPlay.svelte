@@ -2,6 +2,7 @@
   import Card from '../cards/Card.svelte';
   import type { CardFace, CardSuit } from '../cards/cards';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   // Opened from home with both buttons, or from a match with only the back button.
   let {
@@ -52,7 +53,7 @@
         />
       </svg>
     </button>
-    <h1>{text.title}</h1>
+    <h1 class="sign">{text.title}</h1>
   </div>
   <p class="intro">{text.intro}</p>
 
@@ -119,7 +120,7 @@
   <section class="call">
     <h2>{text.call.title}</h2>
     <p>{text.call.text}</p>
-    <div class="fake-button" aria-hidden="true">{strings.table.call}</div>
+    <div class="fake-button" aria-hidden="true"><Icon name="call" /> {strings.table.call}</div>
     <p>{c0}<strong>{c1}</strong>{c2}</p>
   </section>
 
@@ -141,8 +142,12 @@
 
   {#if onTryLocal && onCreateRoom}
     <div class="actions">
-      <button class="button-primary" onclick={onTryLocal}>{text.tryLocal}</button>
-      <button class="button button-outline" onclick={onCreateRoom}>
+      <button class="button-primary" onclick={onTryLocal}>
+        <Icon name="phone" />
+        {text.tryLocal}
+      </button>
+      <button class="button" onclick={onCreateRoom}>
+        <Icon name="add" />
         {strings.home.createRoom}
       </button>
     </div>
@@ -162,13 +167,6 @@
     gap: 12px;
   }
 
-  h1 {
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 32px;
-    line-height: 36px;
-  }
-
   .intro {
     font-family: var(--font-heading);
     font-weight: 700;
@@ -181,8 +179,9 @@
     flex-direction: column;
     gap: 14px;
     padding: 20px;
-    border-radius: 28px;
-    background: var(--white);
+    border: 5px solid var(--wood-dark);
+    border-radius: var(--button-radius);
+    background: var(--cloth);
     font-size: 16px;
     line-height: 24px;
   }
@@ -225,7 +224,8 @@
     align-items: center;
     gap: 14px;
     padding: 14px;
-    border-radius: 20px;
+    border: var(--edge);
+    border-radius: 12px;
     background: var(--laut);
     color: var(--white);
     font-family: var(--font-heading);
@@ -280,12 +280,14 @@
 
   .fake-button {
     display: flex;
+    gap: 8px;
     align-items: center;
     justify-content: center;
     min-height: var(--button-height-primary);
+    border: 3px solid var(--ink);
     border-radius: var(--button-radius-primary);
-    background: var(--ink);
-    color: var(--white);
+    background: var(--white);
+    box-shadow: 0 4px 0 var(--ink);
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 22px;

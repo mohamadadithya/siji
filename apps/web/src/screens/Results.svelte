@@ -15,10 +15,12 @@
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { Tween } from 'svelte/motion';
   import { MediaQuery } from 'svelte/reactivity';
-  import { motion, popIn } from '../lib/motion';
+  import { motion, popIn, stampIn } from '../lib/motion';
   import { rulesSummary } from '../lib/rules';
   import { teamNames } from '../lib/teams';
   import { strings } from '../strings';
+  import Banner from './Banner.svelte';
+  import Icon from './Icon.svelte';
   import Punishment from './Punishment.svelte';
   import Ranking from './Ranking.svelte';
   import ScrollFade from './ScrollFade.svelte';
@@ -96,11 +98,16 @@
   );
   // The match is over and everyone played alone: the final places take over from the scores.
   const ranked = $derived(view.phase === 'matchOver' && !view.teams);
+  const place = $derived(
+    ranked
+      ? rankingOf({ ...view, hands }).find(({ seat }) => seat === view.seat)?.place
+      : undefined,
+  );
+  const stamp = $derived(place === undefined ? null : strings.ranking.place(place));
   const subtitle = $derived.by(() => {
     if (view.phase !== 'matchOver') return strings.results.roundOver(view.round);
-    if (won || !ranked) return strings.results.matchOver;
-    const own = rankingOf({ ...view, hands }).find(({ seat }) => seat === view.seat);
-    return own ? strings.ranking.yours(own.place) : strings.results.matchOver;
+    if (won || place === undefined) return strings.results.matchOver;
+    return strings.ranking.yours(place);
   });
   const cardWidth = $derived(losers.length > 1 ? 52 : 68);
 
@@ -130,24 +137,21 @@
 <main class="screen results">
   <!-- On a win the four characters jump in from the screen edges. -->
   <div class={['decoration', { jump: won }]} aria-hidden="true" style:--win="{motion.win}ms">
-    <span style:left="8px" style:top="16px" style:--from-x="-160px">
-      <Character suit="koral" size={92} />
+    <span style:left="10px" style:top="6px" style:--from-x="-160px">
+      <Character suit="koral" size={72} />
     </span>
-    <span style:right="8px" style:top="24px" style:rotate="14deg" style:--from-x="160px">
-      <Character suit="laut" size={82} />
+    <span style:right="12px" style:top="10px" style:rotate="14deg" style:--from-x="160px">
+      <Character suit="laut" size={64} />
     </span>
-    <span style:right="2px" style:top="226px" style:--from-x="160px">
-      <Character suit="plum" size={76} />
+    <span style:right="84px" style:top="14px" style:--from-x="160px">
+      <Character suit="plum" size={62} />
     </span>
-    <span style:left="-6px" style:top="206px" style:--from-x="-160px">
-      <Character suit="kunyit" size={78} />
+    <span style:left="88px" style:top="14px" style:--from-x="-160px">
+      <Character suit="kunyit" size={62} />
     </span>
   </div>
   <div class="chat-place">{@render chat?.()}</div>
-  <div class="heading">
-    <h1>{title}</h1>
-    <p>{subtitle}</p>
-  </div>
+  <Banner><h1 class="painted">{title}</h1></Banner>
 
   {#each view.punishments ?? [] as punishment, index (index)}
     <Punishment
@@ -159,6 +163,13 @@
   {/each}
 
   <div class="panel">
+    <div class="nota">
+      <div>
+        <h2>{strings.results.nota}</h2>
+        <p>{subtitle}</p>
+      </div>
+      {#if stamp}<span class="rubber-stamp" in:stampIn|global>{stamp}</span>{/if}
+    </div>
     {#if ranked}
       <Ranking table={view} {hands} {names} seat={view.seat} />
     {:else if view.rules.match !== 'one'}
@@ -212,22 +223,26 @@
         {rulesSummary(nextRules)}
       </p>
       {#if onEditRules}
-        <button class="link edit" onclick={onEditRules}>{strings.lobby.editRules}</button>
+        <button class="link" onclick={onEditRules}>
+          <Icon name="edit" />
+          {strings.lobby.editRules}
+        </button>
       {/if}
     {/if}
     {#if unevenTeams}<p class="next-rules">{strings.teams.needEven}</p>{/if}
     <button class="button-primary" disabled={unevenTeams} onclick={onNext}>
+      <Icon name={view.phase === 'matchOver' ? 'again' : 'next'} />
       {view.phase === 'matchOver' ? strings.results.playAgain : strings.results.nextRound}
     </button>
-    <button class="link" onclick={onExit}>{strings.results.quit}</button>
+    <button class="link" onclick={onExit}><Icon name="exit" /> {strings.results.quit}</button>
   </div>
 </main>
 
 <style>
   .results {
     gap: 20px;
-    padding: 108px 20px 28px;
-    --screen-bg: var(--kunyit);
+    padding: 98px 20px 20px;
+    --screen-bg: var(--warung);
   }
 
   .decoration span {
@@ -254,33 +269,20 @@
   /* Between the two characters at the top. */
   .chat-place {
     position: absolute;
-    top: 28px;
+    top: 20px;
     left: 50%;
     z-index: 2;
     translate: -50% 0;
     --toast-right: -96px;
   }
 
-  .heading {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    text-align: center;
-  }
-
   h1 {
     font-family: var(--font-heading);
     font-weight: 800;
-    font-size: 64px;
-    line-height: 60px;
+    font-size: 54px;
+    line-height: 50px;
+    letter-spacing: 1px;
     white-space: pre-line;
-  }
-
-  .heading p {
-    font-size: 17px;
-    line-height: 24px;
   }
 
   .panel {
@@ -288,11 +290,45 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding: 20px;
-    border-radius: 32px;
-    background: var(--white);
+    padding: 18px 20px 34px;
+    border-radius: 6px 6px 0 0;
+    background: var(--cloth);
     font-size: 14px;
     line-height: 20px;
+    /* A bill torn off the pad: a zigzag along the bottom. */
+    mask: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg)
+      50% / 24px 100%;
+  }
+
+  .nota {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 2px dashed var(--ink-muted);
+    font-size: 15px;
+  }
+
+  h2 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 24px;
+    line-height: 28px;
+  }
+
+  .rubber-stamp {
+    flex: none;
+    padding: 2px 12px;
+    border: 3px solid var(--terpal);
+    border-radius: 8px;
+    color: var(--terpal);
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 24px;
+    line-height: 30px;
+    rotate: -8deg;
   }
 
   .scores {
@@ -314,7 +350,8 @@
   .score {
     flex: 1 1 0;
     padding: 14px 16px;
-    border-radius: 22px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
     background: var(--koral-pale);
   }
 
@@ -357,11 +394,8 @@
 
   .next-rules {
     margin: 0;
+    font-weight: 500;
     font-size: 15px;
     line-height: 22px;
-  }
-
-  .edit {
-    margin: -8px 0 4px;
   }
 </style>

@@ -39,7 +39,10 @@ const textPairs = [
   ['white', 'avatar-brown'],
   ['ink', 'avatar-cyan'],
   ['white', 'avatar-slate'],
-  ['ink', 'wood'], // deck count and notices on the table board
+  ['ink', 'warung'],
+  ['ink', 'cloth'],
+  ['ink', 'warung-light'],
+  ['white', 'terpal'],
   // The table takes a tint of the active color.
   ['ink', 'table-koral'],
   ['ink', 'table-kunyit'],
@@ -65,7 +68,9 @@ const backgrounds = [
   'table-plum',
   'white',
   'ink',
-  'wood',
+  'warung',
+  'cloth',
+  'terpal',
 ] as const;
 
 test.each(textPairs)('text %s on %s reaches 4.5:1', (foreground, background) => {

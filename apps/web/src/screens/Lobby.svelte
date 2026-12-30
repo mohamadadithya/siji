@@ -6,6 +6,7 @@
   import { canShareRoom, roomLink, shareRoom } from '../lib/room-link';
   import { rulesSummary } from '../lib/rules';
   import { strings } from '../strings';
+  import Icon from './Icon.svelte';
 
   let {
     view,
@@ -70,7 +71,8 @@
         />
       </svg>
     </button>
-    <h1>{strings.lobby.title}</h1>
+    <h1 class="sign">{strings.lobby.title}</h1>
+    <span class="spacer"></span>
     {@render chat?.()}
   </div>
 
@@ -89,7 +91,7 @@
   </div>
 
   {#if canShareRoom()}
-    <button class="share" onclick={share}>{strings.lobby.share}</button>
+    <button class="share" onclick={share}><Icon name="share" /> {strings.lobby.share}</button>
     <p class="copied" aria-live="polite">{copied ? strings.lobby.copied : ''}</p>
   {/if}
 
@@ -114,7 +116,10 @@
 
     <p class="rules"><strong>{strings.lobby.rulesLabel}</strong> {rulesText}</p>
     {#if hosting}
-      <button class="link edit" onclick={onEditRules}>{strings.lobby.editRules}</button>
+      <button class="link edit" onclick={onEditRules}>
+        <Icon name="edit" />
+        {strings.lobby.editRules}
+      </button>
     {/if}
     {#if spectators > 0}
       <p class="rules">{strings.watch.count(spectators)}</p>
@@ -124,6 +129,7 @@
     {:else if hosting}
       <div class="start">
         <button class="button-primary" disabled={missing !== null} onclick={onStart}>
+          <Icon name="play" />
           {strings.lobby.start}
         </button>
         {#if missing}<p>{missing}</p>{/if}
@@ -137,7 +143,7 @@
 <style>
   .lobby {
     gap: 16px;
-    --screen-bg: var(--koral);
+    --screen-bg: var(--warung);
     padding: 24px 20px 28px;
   }
 
@@ -147,12 +153,8 @@
     gap: 12px;
   }
 
-  h1 {
-    flex: 1 1 auto;
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 32px;
-    line-height: 36px;
+  .spacer {
+    flex: 1;
   }
 
   .invite {
@@ -161,8 +163,10 @@
     align-items: center;
     gap: 4px;
     padding: 18px 24px 24px;
-    border-radius: 36px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 16px;
+    background: var(--cloth);
+    box-shadow: var(--lift);
     text-align: center;
     font-size: 15px;
     line-height: 20px;
@@ -182,10 +186,15 @@
   }
 
   .share {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     height: 56px;
-    border: 0;
-    border-radius: 28px;
-    background: var(--kunyit);
+    border: 3px solid var(--ink);
+    border-radius: var(--button-radius);
+    background: var(--white);
+    box-shadow: 0 4px 0 var(--ink);
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 18px;
@@ -229,16 +238,18 @@
     flex: 1 1 0;
     min-width: 0;
     padding: 12px 16px;
-    border: 3px solid var(--white);
-    border-radius: 24px;
-    background: var(--white);
+    border: var(--edge);
+    border-radius: 14px;
+    background: var(--cloth);
+    box-shadow: var(--lift);
     font-size: 14px;
     line-height: 20px;
   }
 
   .seat.empty {
-    border: 3px dashed var(--ink);
+    border-style: dashed;
     background: transparent;
+    box-shadow: none;
   }
 
   .name {
@@ -251,14 +262,18 @@
     white-space: nowrap;
   }
 
+  /* Notes pinned to the wall. */
   .rules {
+    padding: 10px 14px;
+    border: 2px dashed var(--ink);
+    border-radius: 10px;
+    background: var(--cloth);
     font-size: 15px;
     line-height: 22px;
   }
 
   .edit {
     align-self: flex-start;
-    margin: -12px 0 -8px;
   }
 
   .auto-start {

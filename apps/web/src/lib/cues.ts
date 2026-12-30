@@ -1,7 +1,7 @@
 import { sameTeam, type Color, type GameEvent, type Seat } from '@siji/engine';
 
 // What the player should see, hear and feel for one state update.
-export type Cue = 'play' | 'draw' | 'color' | 'hit' | 'call' | 'win' | 'lose';
+export type Cue = 'play' | 'draw' | 'color' | 'hit' | 'call' | 'turn' | 'stamp' | 'win' | 'lose';
 
 // `responding`: the update leaves this player to answer a +2 or +4.
 export function cuesFor(
@@ -33,6 +33,7 @@ export function cuesFor(
         break;
       case 'roundOver':
       case 'matchOver':
+        if (event.type === 'matchOver') cues.add('stamp');
         cues.add(sameTeam({ teams }, event.winner, seat) ? 'win' : 'lose');
         break;
     }
