@@ -191,15 +191,30 @@ Logika di `apps/lan/src/server.ts` (kursi tiap sambungan, `publish`, urutan peme
 
 Server Node LAN dan aplikasi Android hanya menjadi adapter tipis di atas inti yang sama, dan tes `apps/lan` ikut menjaga keduanya. Kode acak (kode room, token, seed) diberikan dari luar. Kalau tidak, aturannya harus memakai `crypto.getRandomValues` yang mungkin tidak ada di sandbox.
 
-### Alur host
+### Alur host dan pemain
 
-1. Buka aplikasi, lalu tekan "Buat hotspot".
-2. Aplikasi memanggil `WifiManager.startLocalOnlyHotspot`, yang memberi nama dan sandi acak tanpa membagikan kuota.
-3. Layar menampilkan QR Wi-Fi (`WIFI:T:WPA;S:<nama>;P:<sandi>;;`). Kamera Android dan iPhone bisa langsung menyambung tanpa mengetik sandi.
-4. Setelah pemain tersambung, layar berikutnya menampilkan QR alamat game, misalnya `http://192.168.43.1:PORT`.
-5. Host membuat room dan bermain seperti biasa di `WebView`.
+Pemain tetap butuh dua langkah: sambung ke Wi-Fi host, lalu membuka game. Keduanya lewat scan QR, jadi tidak ada yang perlu diketik selain nama.
 
-Pilihan cadangan: "Pakai Wi-Fi atau hotspot yang sudah ada". Aplikasi hanya menyalakan server dan menampilkan alamatnya, untuk HP yang menolak hotspot lokal atau kalau semua orang sudah di satu Wi-Fi.
+**Host:**
+
+1. Buka aplikasi, lalu tekan "Main". Aplikasi menyalakan hotspot lewat `WifiManager.startLocalOnlyHotspot` (nama dan sandi acak, tanpa membagikan kuota), lalu membuat room.
+2. Layar "Ajak teman" menampilkan dua QR berurutan dengan nomor langkah: Wi-Fi di atas, room di bawah. QR room baru muncul setelah room dibuat.
+3. Host main seperti biasa di `WebView`.
+
+**Pemain:**
+
+1. **Scan QR Wi-Fi** (`WIFI:T:WPA;S:<nama>;P:<sandi>;;`). Kamera iPhone dan kamera Android 10 ke atas langsung menawarkan sambungan tanpa mengetik sandi. Nama dan sandi juga ditulis besar sebagai teks, untuk HP Android 8–9 yang kameranya tidak membaca QR Wi-Fi.
+2. **Scan QR room.** Ini QR lobi yang sudah ada, berisi `http://<IP host>:<port>/?room=KODE`, jadi pemain langsung sampai di layar isi nama tanpa mengetik kode. `WebView` host membuka `127.0.0.1`, jadi tautan di QR harus memakai IP hotspot, seperti pengalihan `localhost` di `apps/lan`.
+3. Isi nama, lalu main.
+
+Layar harus jelas soal urutan: kalau QR room di-scan sebelum tersambung ke Wi-Fi host, halamannya tidak terbuka. Layar bantuan pemain juga menyebut "tetap sambungkan walau tanpa internet", karena beberapa HP menawarkan pindah ke data seluler.
+
+**Kalau semua orang sudah di satu Wi-Fi:** pilihan "Pakai Wi-Fi yang sudah ada" melewati hotspot dan QR Wi-Fi, jadi cukup QR room. Pilihan ini juga menjadi cadangan untuk HP yang menolak hotspot lokal.
+
+**Kenapa tidak bisa satu scan:**
+
+- **Portal masuk ala Wi-Fi hotel** (halaman terbuka otomatis setelah tersambung) butuh kendali atas DNS dan port 80. Aplikasi tanpa root tidak bisa mengaturnya di hotspot lokal. Jendela portal juga berupa browser mini yang bisa tertutup sendiri dan tidak menyimpan data, jadi buruk untuk game.
+- **Alamat tetap seperti `siji.local`** tidak andal. Android 11 ke atas mengacak rentang IP hotspot lokal, dan dukungan `.local` di HP tidak merata. Jadi alamat dan port (di atas 1024, misalnya 3000) selalu dibawa lewat QR.
 
 ### Batasan dan risiko
 
@@ -207,7 +222,11 @@ Pilihan cadangan: "Pakai Wi-Fi atau hotspot yang sudah ada". Aplikasi hanya meny
 - **Wi-Fi host terputus:** di sebagian HP, Wi-Fi host terputus selama hotspot lokal menyala. Itu tidak masalah, karena mode ini memang tanpa internet.
 - **Hotspot tanpa internet:** beberapa HP pemain otomatis pindah ke data seluler. Biasanya alamat lokal tetap lewat Wi-Fi, tapi harus diuji di beberapa merek. Layar bantuan perlu menyebut "tetap sambungkan walau tanpa internet".
 - **Server terhenti di latar belakang:** sebagian merek (Xiaomi, Oppo, Vivo) mematikan aplikasi di latar belakang. Server berjalan di foreground service dengan notifikasi tetap, dan host diminta tidak menutup aplikasi.
-- **Dukungan perangkat:** `JavaScriptSandbox.isSupported()` bergantung pada versi Android System WebView. Kalau tidak didukung, aplikasi meminta pengguna memperbarui WebView lewat Play Store.
+- **Dukungan perangkat (dicek di kode sumber AndroidX, 30 Desember 2026):**
+  - `androidx.javascriptengine` mendukung mulai Android 8 (`minSdk` 26).
+  - Sandbox dibuat dengan `createConnectedInstanceAsync`, yang bisa dipakai di Android 8. `createSharedSandboxAsync` dan `createDedicatedSandboxAsync` baru ada di Android 10, tapi aplikasi hanya butuh satu sandbox.
+  - `isSupported()` hanya memeriksa versi WebView di HP, dan butuh WebView versi 104 ke atas (pertengahan 2022). Kalau versinya terlalu lama, aplikasi meminta pengguna memperbarui Android System WebView lewat Play Store.
+  - Belum terbukti: di Android 8–9, WebView di banyak HP disediakan oleh aplikasi Chrome. Perlu diuji apakah sandbox juga jalan lewat Chrome di sana.
 - **Fitur yang hilang di `http://`:** pasang PWA dan tombol salin tidak tersedia (sudah tercatat di bagian LAN).
 - **Teks UI:** layar host dan QR berada di web app, jadi teksnya tetap di `strings.ts`. Teks notifikasi foreground service ada di sisi Kotlin. Supaya tetap satu sumber, `strings.xml` dibuat dari `strings.ts` saat build.
 - **Paket baru:** `apps/android` (Gradle dan Kotlin) menambah toolchain kedua di repo. Tes Vitest tetap menjaga aturannya. Tes Android cukup satu tes instrumentasi: sandbox memuat bundel, dua sambungan masuk, lalu match dimulai.
