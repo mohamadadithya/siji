@@ -24,6 +24,7 @@
     stampIn,
   } from '../lib/motion';
   import { noticeFor } from '../lib/notices';
+  import { music, setMusic } from '../lib/music.svelte';
   import { setSound, shoutSiji, sound } from '../lib/sound.svelte';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
@@ -545,6 +546,15 @@
       onclick={() => setSound(!sound.on)}
     >
       <span>{strings.menu.sound}</span>
+      <span class="toggle"><span></span></span>
+    </button>
+    <button
+      class="button sound"
+      role="switch"
+      aria-checked={music.on}
+      onclick={() => setMusic(!music.on)}
+    >
+      <span>{strings.menu.music}</span>
       <span class="toggle"><span></span></span>
     </button>
     <button class="button button-outline" onclick={onExit}>{strings.menu.leave}</button>

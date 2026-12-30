@@ -2,6 +2,7 @@
   import type { Rules } from '@siji/engine';
   import { isRules, type CreateRoomResponse } from '@siji/protocol';
   import { GameClient } from './lib/game-client.svelte';
+  import { allowMusic } from './lib/music.svelte';
   import { screenIn, screenOut, type ScreenMotion } from './lib/motion';
   import { localGamePath, pathOf, roomPath, routeOf, type Page } from './lib/routes';
   import Game from './screens/Game.svelte';
@@ -187,6 +188,11 @@
     const refusals = ['room_not_found', 'rate_limited', 'spectators_full'] as const;
     const refusal = refusals.find((reason) => reason === failure);
     if (refusal) exit(strings.errors[refusal]);
+  });
+
+  // Outside a match the music plays; inside one, the game screen decides.
+  $effect(() => {
+    if (!client) allowMusic(true);
   });
 
   showAddress();

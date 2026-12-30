@@ -1,6 +1,7 @@
 <script lang="ts">
   import { roomCodeLength, roomCodePattern } from '@siji/protocol';
   import Card from '../cards/Card.svelte';
+  import { music, setMusic } from '../lib/music.svelte';
   import { strings } from '../strings';
 
   let {
@@ -36,6 +37,22 @@
 </script>
 
 <main class="screen home">
+  <button
+    class="icon-button music"
+    role="switch"
+    aria-checked={music.on}
+    aria-label={strings.home.music}
+    onclick={() => setMusic(!music.on)}
+  >
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 18 V5 L19 3 V16" fill="none" stroke="currentColor" stroke-width="2.5" />
+      <circle cx="6.5" cy="18" r="3" fill="currentColor" />
+      <circle cx="16.5" cy="16" r="3" fill="currentColor" />
+      {#if !music.on}
+        <path d="M3 3 L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+      {/if}
+    </svg>
+  </button>
   <div class="decoration" aria-hidden="true">
     <div style:left="-28px" style:top="40px" style:rotate="-14deg">
       <Card suit="laut" face="reverse" width={150} />
@@ -80,6 +97,13 @@
   .home {
     --screen-bg: var(--kunyit);
     padding: 0 24px 32px;
+  }
+
+  .music {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 1;
   }
 
   .decoration {

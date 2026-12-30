@@ -8,6 +8,7 @@
   import Lobby from './Lobby.svelte';
   import Offline from './Offline.svelte';
   import { screenIn, screenOut, type ScreenMotion } from '../lib/motion';
+  import { allowMusic } from '../lib/music.svelte';
   import { playCues } from '../lib/sound.svelte';
   import HowToPlay from './HowToPlay.svelte';
   import PassDevice from './PassDevice.svelte';
@@ -76,6 +77,9 @@
     if (view.phase === 'respond' && view.turn === view.seat) return 'penalty';
     return 'table';
   });
+
+  // Music plays in the lobby, but not during the match itself.
+  $effect(() => allowMusic(screen === 'lobby' || screen === 'waiting'));
 
   // How the screen changes depends on where it comes from. The last screen is kept outside the
   // reactive graph; this is read once per change, by the transitions.

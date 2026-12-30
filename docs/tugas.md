@@ -78,3 +78,12 @@ Rencana dan keputusannya ada di `rencana-fitur.md`.
 - [x] Masuk sebagai penonton lewat tautan room atau saat room penuh, maksimal 20 per room
 - [x] Meja tanpa tangan dan aksi, jumlah penonton di lobi dan menu
 - [ ] Ditinjau
+
+## 10. Musik latar
+
+Rencana dan keputusannya ada di `rencana-fitur.md`.
+
+- [x] Lagu pendek disintesis dengan Web Audio, diputar berulang, lebih pelan dari bunyi efek
+- [x] Menyala secara bawaan setelah sentuhan atau tombol pertama, berhenti saat tab tersembunyi dan selama match (meja, oper HP, menonton, hasil)
+- [x] Saklar "Musik" di menu meja dan di Beranda, disimpan di perangkat
+- [ ] Ditinjau

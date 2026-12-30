@@ -194,3 +194,11 @@ Dipilih sendiri:
 - **Tombol "Bagikan tautan" di halaman `http://` tidak melakukan apa-apa** karena browser tidak menyediakan menu bagikan maupun papan klip. Kode dan QR tetap terlihat di lobi.
 - **`pnpm lan` dijalankan dengan `tsx`,** karena paket engine dan protokol diekspor sebagai TypeScript tanpa langkah build.
 
+
+## Musik latar
+
+- **Satu lagu empat birama, 132 ketukan per menit, diputar berulang.** Melodi gelombang kotak dan bas gelombang segitiga, disintesis di `apps/web/src/lib/music.svelte.ts` tanpa file audio. Motifnya lima nada, G C E D C ("Si-ji, Si-ji!"), membuka birama pertama dan ketiga. Jingle menang dan kalah tetap klip yang sudah ada, belum memakai motif ini.
+- **Volume musik 0,04, bunyi efek 0,18,** jadi musik tidak menutupi bunyi kartu.
+- **Saklar di Beranda berupa tombol ikon not balok di pojok kanan atas,** dicoret saat mati. Di menu meja, saklar "Musik" berada di bawah "Suara dan getar". Keduanya memakai `siji:music` di `localStorage`, terpisah dari `siji:sound`.
+- **Musik menyala di lobi online, tapi tidak di layar menonton,** termasuk penonton yang menunggu di lobi. Cara main yang dibuka dari menu meja juga tanpa musik, karena match tetap berjalan di belakangnya.
+- **Musik mulai dari awal lagu setiap kali menyala lagi.**

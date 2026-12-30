@@ -19,6 +19,7 @@ export const strings = {
     join: 'Gabung',
     invalidCode: 'Kode room terdiri dari 5 huruf dan angka.',
     howToPlay: 'Cara main',
+    music: 'Musik',
   },
 
   howToPlay: {
@@ -262,6 +263,7 @@ export const strings = {
     resume: 'Lanjut main',
     howToPlay: 'Cara main',
     sound: 'Suara dan getar',
+    music: 'Musik',
     leave: 'Keluar dari match',
   },
 
