@@ -8,8 +8,8 @@ import type { HostEvent } from './sandbox';
 
 let dispatch: (event: HostEvent) => unknown;
 
-// A bare V8 context, like Android's JavaScriptSandbox: no `crypto`, timers or Node APIs. The
-// clock and Math.random throw, so the bundle can only use what the events carry.
+// A bare V8 context: no `crypto`, timers or Node APIs. The clock and Math.random throw, so the
+// bundle can only use what the events carry, whatever engine runs it.
 beforeAll(async () => {
   const context = createContext({});
   runInContext(

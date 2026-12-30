@@ -1,6 +1,6 @@
-// The entry of the room host bundle for a JavaScript sandbox without timers, network or
-// `crypto`, such as Android's JavaScriptSandbox. The app calls `sijiHost.dispatch(event)` with
-// an event object and gets the result back as JSON text.
+// The entry of the room host bundle for the Android app's hidden WebView. It needs no timers,
+// network or `crypto`, so it runs in any bare JavaScript engine. The app calls
+// `sijiHost.dispatch(event)` with an event object and gets the result back as JSON text.
 import { createRoomHost, type ConnectionId } from './host';
 
 export type HostEvent =
