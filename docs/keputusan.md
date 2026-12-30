@@ -232,6 +232,8 @@ Dipilih sendiri:
 - **Port tetap 3000.** Kalau terpakai, aplikasi menampilkan pesan gagal dan menutup.
 - **Tombol kembali di meja membuka Menu, dan menutupnya lagi.** Ini berlaku di semua browser. Di match online, Menu tidak menghentikan batas waktu giliran.
 - **Tombol "Bagikan tautan" dan "Kirim ulang tautan" disembunyikan kalau browser tidak punya share maupun clipboard,** yaitu di halaman `http://` mode LAN dan Siji Host.
+- **Hotspot lokal dinyalakan dari layar Siji Host, bukan otomatis.** Kalau HP host belum tersambung ke Wi-Fi, kartu alamat punya tombol "Nyalakan hotspot" (`siji-host:hotspot`). Selama HP host tersambung ke Wi-Fi, tombol itu disembunyikan. Aplikasi membaca alamat Wi-Fi dari `ConnectivityManager`, bukan dari daftar antarmuka, supaya alamat data seluler (sering `10.x`) tidak terpakai. Halaman dibuka ulang begitu Wi-Fi tersambung atau terputus. Aplikasi meminta izin perangkat sekitar (Android 13 ke atas) atau lokasi (Android 8–12) saat tombol itu ditekan, bukan saat dibuka, jadi yang sudah satu Wi-Fi tidak ditanya izin. Selama hotspot menyala, layar menampilkan dua langkah bernomor: QR Wi-Fi beserta nama dan sandi yang ditulis besar, lalu QR alamat Siji. Tombol "Pakai Wi-Fi yang sudah ada" (`siji-host:wifi`) mematikan hotspot.
+- **Aplikasi memberi tahu halaman lewat alamatnya:** saat hotspot menyala, `/host` dibuka ulang di alamat hotspot dengan `?wifi=<nama>&password=<sandi>&security=<WPA|SAE>`, dan halaman menyusun teks QR Wi-Fi (`wifiQrText`). Alamat hotspot adalah alamat IPv4 privat yang baru muncul setelah hotspot menyala, karena nama antarmukanya berbeda di tiap merek. Hotspot ikut mati bersama server.
 
 ## Perbaikan dari uji Siji Host
 

@@ -8,6 +8,11 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.IBinder;
 import java.io.ByteArrayOutputStream;
@@ -18,7 +23,9 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * Keeps the room server running while the host plays in the browser: a foreground service with
@@ -55,21 +62,44 @@ public final class HostService extends Service {
     context.stopService(new Intent(context, HostService.class));
   }
 
-  /** The address the other phones open: the phone's private IPv4 address on the Wi-Fi. */
+  /** The phone's IPv4 address on the Wi-Fi it joined, or null when it has not joined one. */
+  @SuppressWarnings("deprecation") // getAllNetworks is the one call that lists them right now
+  static String wifiAddress(Context context) {
+    ConnectivityManager connectivity = context.getSystemService(ConnectivityManager.class);
+    for (Network network : connectivity.getAllNetworks()) {
+      NetworkCapabilities capabilities = connectivity.getNetworkCapabilities(network);
+      LinkProperties link = connectivity.getLinkProperties(network);
+      if (capabilities == null || link == null) continue;
+      if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) continue;
+      for (LinkAddress address : link.getLinkAddresses()) {
+        if (address.getAddress() instanceof Inet4Address) return address.getAddress().getHostAddress();
+      }
+    }
+    return null;
+  }
+
+  /** The first private IPv4 address of the phone, on any network. */
   static String networkAddress() {
+    List<String> addresses = networkAddresses();
+    return addresses.isEmpty() ? null : addresses.get(0);
+  }
+
+  /** Every private IPv4 address of the phone: its Wi-Fi, and its hotspot while that is on. */
+  static List<String> networkAddresses() {
+    List<String> found = new ArrayList<>();
     try {
       for (NetworkInterface network : Collections.list(NetworkInterface.getNetworkInterfaces())) {
         if (!network.isUp() || network.isLoopback()) continue;
         for (InetAddress address : Collections.list(network.getInetAddresses())) {
           if (address instanceof Inet4Address && address.isSiteLocalAddress()) {
-            return address.getHostAddress();
+            found.add(address.getHostAddress());
           }
         }
       }
     } catch (SocketException ignored) {
       // No network.
     }
-    return null;
+    return found;
   }
 
   @Override
@@ -106,6 +136,7 @@ public final class HostService extends Service {
 
   @Override
   public void onDestroy() {
+    Hotspot.stop();
     if (server != null) server.stopServing();
     if (engine != null) engine.destroy();
     if (status != Status.FAILED) setStatus(Status.STOPPED);
@@ -119,6 +150,11 @@ public final class HostService extends Service {
 
   private static void setStatus(Status next) {
     status = next;
+    changed();
+  }
+
+  /** Tells the open screen that the server or the hotspot changed. */
+  static void changed() {
     if (onChange != null) onChange.run();
   }
 

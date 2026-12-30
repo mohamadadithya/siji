@@ -243,7 +243,7 @@ Layar harus jelas soal urutan: kalau QR room di-scan sebelum tersambung ke Wi-Fi
 1. Pisahkan inti room dari `apps/lan/src/server.ts`, dengan tes yang sudah ada tetap hijau.
 2. Bundel inti itu menjadi satu file JS tanpa API Node, lalu tes bundel itu dengan Vitest dalam mode tanpa `crypto` dan timer.
 3. Buat kerangka aplikasi Android: `WebView` untuk tampilan, server NanoHTTPD, dan `WebView` tersembunyi yang memuat bundel. Uji dengan Wi-Fi biasa.
-4. Tambahkan hotspot lokal dan QR Wi-Fi di halaman `/host`.
+4. Tambahkan hotspot lokal dan QR Wi-Fi di halaman `/host`. Selesai 30 Desember 2026, lihat `docs/keputusan.md`.
 5. Uji di beberapa merek HP, ukur ukuran APK, lalu buat APK bertanda tangan untuk diunduh langsung.
 
 **Keputusan (dijawab 30 Desember 2026):**

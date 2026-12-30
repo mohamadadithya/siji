@@ -14,3 +14,11 @@ export function qrPath(text: string): { size: number; path: string } {
   }
   return { size, path };
 }
+
+// The Wi-Fi QR that phone cameras offer to join. Special characters in the name and password
+// are escaped with a backslash.
+export function wifiQrText(name: string, password: string | null, security = 'WPA'): string {
+  const escape = (text: string) => text.replace(/[\\;,:"]/g, '\\$&');
+  if (password === null) return `WIFI:T:nopass;S:${escape(name)};;`;
+  return `WIFI:T:${security};S:${escape(name)};P:${escape(password)};;`;
+}

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { hostRoomsPath, type RoomSummary } from '@siji/protocol';
   import Character from '../cards/Character.svelte';
-  import { qrPath } from '../lib/qr';
+  import { qrPath, wifiQrText } from '../lib/qr';
   import { strings } from '../strings';
   import { watchPath } from '../lib/routes';
   import Avatar from './Avatar.svelte';
@@ -11,6 +11,14 @@
   const address = location.host;
   const online = location.hostname !== '127.0.0.1' && location.hostname !== 'localhost';
   const qr = qrPath(location.origin);
+  // The app adds its hotspot's name and password to the address while the hotspot is on.
+  const params = new URLSearchParams(location.search);
+  const wifi = params.get('wifi');
+  const wifiPassword = params.get('password');
+  const wifiQr =
+    wifi === null
+      ? null
+      : qrPath(wifiQrText(wifi, wifiPassword, params.get('security') ?? undefined));
 
   // The app catches these addresses: the game opens in the browser, the app copies the address
   // (a plain http:// page has no clipboard), and the server stops.
@@ -18,6 +26,8 @@
   const play = () => location.assign(`${location.origin}/`);
   const watch = (code: string) => location.assign(`${location.origin}${watchPath(code)}`);
   const stop = () => location.assign('siji-host:stop');
+  const startHotspot = () => location.assign('siji-host:hotspot');
+  const stopHotspot = () => location.assign('siji-host:wifi');
   // shortcut: asks every 2 s instead of being told, fine for a few rooms; push over a
   // WebSocket if the list ever needs to be instant.
   let rooms = $state<RoomSummary[]>([]);
@@ -53,7 +63,36 @@
     <h1>{text.title}</h1>
   </div>
 
+  {#if wifi !== null && wifiQr !== null}
+    <div class="invite">
+      <h2 class="step"><span class="number" aria-hidden="true">1</span>{text.wifiStep}</h2>
+      <svg
+        class="qr"
+        viewBox="-2 -2 {wifiQr.size + 4} {wifiQr.size + 4}"
+        role="img"
+        aria-label={text.wifiQr(wifi)}
+        shape-rendering="crispEdges"
+      >
+        <path d={wifiQr.path} fill="var(--ink)" />
+      </svg>
+      <p class="label">{text.wifiName}</p>
+      <p class="address">{wifi}</p>
+      {#if wifiPassword !== null}
+        <p class="label">{text.wifiPassword}</p>
+        <p class="address">{wifiPassword}</p>
+      {/if}
+      <p>{text.wifiHint}</p>
+      <p>{text.noInternet}</p>
+      <button class="button button-outline hotspot" onclick={stopHotspot}>
+        {text.stopHotspot}
+      </button>
+    </div>
+  {/if}
+
   <div class="invite">
+    {#if wifi !== null}
+      <h2 class="step"><span class="number" aria-hidden="true">2</span>{text.openStep}</h2>
+    {/if}
     {#if online}
       <svg
         class="qr"
@@ -99,10 +138,16 @@
         </svg>
         <span>{copied ? text.copied : text.copy}</span>
       </button>
-      <p>{text.scanHint}</p>
-      <p>{text.sameWifi}</p>
+      <p>{wifi === null ? text.scanHint : text.scanAfterWifi}</p>
+      {#if wifi === null}<p>{text.sameWifi}</p>{/if}
     {:else}
       <p>{text.noNetwork}</p>
+    {/if}
+    <!-- The app gives the page 127.0.0.1 when this phone has not joined a Wi-Fi. -->
+    {#if wifi === null && !online}
+      <button class="button button-outline hotspot" onclick={startHotspot}>
+        {text.startHotspot}
+      </button>
     {/if}
   </div>
 
@@ -260,6 +305,29 @@
 
   .label {
     font-weight: 600;
+  }
+
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .number {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--white);
+    font-size: 18px;
+  }
+
+  .hotspot {
+    min-height: 48px;
+    margin-top: 8px;
   }
 
   .invite .address {

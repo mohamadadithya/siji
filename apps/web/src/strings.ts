@@ -349,7 +349,18 @@ export const strings = {
     copy: 'Salin alamat',
     copied: 'Alamat disalin',
     sameWifi: 'Semua HP harus tersambung ke Wi-Fi yang sama.',
-    noNetwork: 'HP ini belum tersambung ke Wi-Fi. Sambungkan dulu, lalu buka lagi Siji Host.',
+    noNetwork:
+      'HP ini belum tersambung ke Wi-Fi. Sambungkan dulu, atau jadikan HP ini hotspot untuk teman-teman, tanpa memakai kuota.',
+    startHotspot: 'Nyalakan hotspot',
+    stopHotspot: 'Pakai Wi-Fi yang sudah ada',
+    wifiStep: 'Sambung ke Wi-Fi ini',
+    wifiQr: (name: string) => `QR Wi-Fi ${name}`,
+    wifiName: 'Nama Wi-Fi',
+    wifiPassword: 'Sandi',
+    wifiHint: 'Scan dengan kamera, atau pilih nama ini di pengaturan Wi-Fi dan ketik sandinya.',
+    noInternet: 'Kalau HP bilang Wi-Fi ini tanpa internet, tetap sambungkan.',
+    openStep: 'Buka Siji',
+    scanAfterWifi: 'Scan QR ini setelah tersambung ke Wi-Fi di atas.',
     open: 'Main di browser',
     youToo: 'Kamu juga main dari browser, sama seperti teman-temanmu.',
     stop: 'Matikan server',
@@ -379,6 +390,9 @@ export const strings = {
       'Server tidak bisa dinyalakan. Tutup aplikasi lain yang memakai port 3000, lalu buka lagi.',
     notificationChannel: 'Server Siji',
     notificationText: 'Server menyala. Ketuk untuk melihat alamatnya.',
+    hotspotFailed:
+      'Hotspot tidak bisa dinyalakan. Matikan hotspot biasa dan nyalakan lokasi, lalu coba lagi. Atau pakai Wi-Fi yang sudah ada.',
+    hotspotPermission: 'Siji Host butuh izin perangkat sekitar untuk menyalakan hotspot.',
   },
 
   errors: {
