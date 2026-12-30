@@ -8,7 +8,7 @@
   import Lobby from './Lobby.svelte';
   import Offline from './Offline.svelte';
   import { screenIn, screenOut, type ScreenMotion } from '../lib/motion';
-  import { allowMusic } from '../lib/music.svelte';
+  import { setTrack, type Track } from '../lib/music.svelte';
   import { playCues } from '../lib/sound.svelte';
   import HowToPlay from './HowToPlay.svelte';
   import PassDevice from './PassDevice.svelte';
@@ -78,8 +78,15 @@
     return 'table';
   });
 
-  // Music plays in the lobby, but not during the match itself.
-  $effect(() => allowMusic(screen === 'lobby' || screen === 'waiting'));
+  // The menu tune plays in the lobby and the game tune during the match. The results are left
+  // to the win and lose jingles.
+  const track = $derived.by((): Track | null => {
+    const phase = (client.watching ?? view)?.phase ?? 'lobby';
+    if (phase === 'lobby') return 'menu';
+    if (phase === 'roundOver' || phase === 'matchOver') return null;
+    return 'game';
+  });
+  $effect(() => setTrack(track));
 
   // How the screen changes depends on where it comes from. The last screen is kept outside the
   // reactive graph; this is read once per change, by the transitions.

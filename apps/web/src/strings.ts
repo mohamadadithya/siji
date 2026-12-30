@@ -13,6 +13,11 @@ export const strings = {
   playOnOneDevice: 'Main di satu HP',
   back: 'Kembali',
 
+  // Before the home screen, once per tab; the tap plays the Siji jingle.
+  splash: {
+    start: 'Ketuk untuk mulai',
+  },
+
   home: {
     createRoom: 'Buat room',
     roomCode: 'Kode room',

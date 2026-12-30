@@ -83,7 +83,8 @@ Rencana dan keputusannya ada di `rencana-fitur.md`.
 
 Rencana dan keputusannya ada di `rencana-fitur.md`.
 
-- [x] Lagu pendek disintesis dengan Web Audio, diputar berulang, lebih pelan dari bunyi efek
-- [x] Menyala secara bawaan setelah sentuhan atau tombol pertama, berhenti saat tab tersembunyi dan selama match (meja, oper HP, menonton, hasil)
+- [x] Lagu menu dan lagu game dirender dari `apps/web/scripts/music.mjs`, diputar berulang tanpa jeda, lebih pelan dari bunyi efek
+- [x] Menyala secara bawaan setelah sentuhan atau tombol pertama, dijeda saat tab tersembunyi, tanpa musik latar di layar hasil
+- [x] Jingle menang dan kalah baru, dan splash "Ketuk untuk mulai" dengan jingle Siji
 - [x] Saklar "Musik" di menu meja dan di Beranda, disimpan di perangkat
 - [ ] Ditinjau

@@ -2,7 +2,7 @@
   import type { Rules } from '@siji/engine';
   import { isRules, type CreateRoomResponse } from '@siji/protocol';
   import { GameClient } from './lib/game-client.svelte';
-  import { allowMusic } from './lib/music.svelte';
+  import { setTrack } from './lib/music.svelte';
   import { screenIn, screenOut, type ScreenMotion } from './lib/motion';
   import { localGamePath, pathOf, roomPath, routeOf, type Page } from './lib/routes';
   import Game from './screens/Game.svelte';
@@ -10,6 +10,7 @@
   import HowToPlay from './screens/HowToPlay.svelte';
   import JoinRoom from './screens/JoinRoom.svelte';
   import Setup from './screens/Setup.svelte';
+  import Splash from './screens/Splash.svelte';
   import { strings } from './strings';
   import { createLocalTransport, type LocalMatch } from './transport/local';
   import { createOnlineTransport, hasToken, isWatching } from './transport/online';
@@ -18,12 +19,23 @@
   const nameKey = 'siji:name';
   // The match on one device, saved after every change so a reload picks it up again.
   const localMatchKey = 'siji:local-match';
+  // The splash shows once per tab, and only when the app opens at its home address.
+  const splashKey = 'siji:splash';
   // Marks the history entries this app pushed, so a back button knows it can go back to one.
   const inApp = { inApp: true };
   // Deeper screens push in from the right; going back to a shallower one slides the other way.
-  const depth = { home: 0, howToPlay: 1, localSetup: 1, createRoom: 1, joinRoom: 1, game: 2 };
+  const depth = {
+    splash: 0,
+    home: 0,
+    howToPlay: 1,
+    localSetup: 1,
+    createRoom: 1,
+    joinRoom: 1,
+    game: 2,
+  };
 
   let screen = $state<Screen>('home');
+  let splash = $state(location.pathname === '/' && !sessionStorage.getItem(splashKey));
   let client = $state.raw<GameClient | null>(null);
   let code = $state('');
   let homeError = $state<string | null>(null);
@@ -32,7 +44,11 @@
   let createError = $state<string | null>(null);
   let creating = $state(false);
 
-  const shown = $derived<keyof typeof depth>(client ? 'game' : screen);
+  const shown = $derived.by((): keyof typeof depth => {
+    if (client) return 'game';
+    if (splash) return 'splash';
+    return screen;
+  });
   // Read once per change, by the transitions; the last screen stays outside the reactive graph.
   let lastShown: keyof typeof depth = 'home';
   const screenMotion = $derived.by((): ScreenMotion => {
@@ -190,9 +206,14 @@
     if (refusal) exit(strings.errors[refusal]);
   });
 
-  // Outside a match the music plays; inside one, the game screen decides.
+  function leaveSplash() {
+    sessionStorage.setItem(splashKey, 'shown');
+    splash = false;
+  }
+
+  // Outside a match the menu tune plays, after the splash; inside one, the game screen decides.
   $effect(() => {
-    if (!client) allowMusic(true);
+    if (!client) setTrack(splash ? null : 'menu');
   });
 
   showAddress();
@@ -203,7 +224,9 @@
 <div class="stage">
   {#key shown}
     <div class="layer" in:screenIn={{ kind: screenMotion }} out:screenOut={{ kind: screenMotion }}>
-      {#if client}
+      {#if shown === 'splash'}
+        <Splash onDone={leaveSplash} />
+      {:else if client}
         <Game {client} {code} onExit={() => exit()} />
       {:else if screen === 'howToPlay'}
         <HowToPlay

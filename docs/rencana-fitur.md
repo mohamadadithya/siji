@@ -148,7 +148,14 @@ Dicatat 30 Desember 2026. Tujuannya satu lagu pendek yang khas dan mudah diingat
 **Jawaban (30 Desember 2026):**
 
 - **Musik menyala secara bawaan.** Browser baru mengizinkan suara setelah sentuhan atau tombol pertama, jadi musik mulai saat itu. Pemain yang mematikannya tetap mati di kunjungan berikutnya.
-- **Musik diputar di semua halaman kecuali saat bermain.** Musik berhenti selama sedang dalam game, yaitu di meja main, layar oper HP, layar menonton, dan layar hasil. Di layar hasil hanya jingle menang atau kalah yang diputar. Di lobi, beranda, cara main, dan layar lain di luar game, musik menyala.
+- ~~**Musik diputar di semua halaman kecuali saat bermain.**~~ Diganti keputusan di bawah.
+
+**Keputusan baru (30 Desember 2026):** musik memakai file rekaman, bukan sintesis langsung di browser. File-file itu tetap dibuat sendiri dengan skrip `apps/web/scripts/music.mjs` (sintesis yang dirender ke file), tanpa Magnific atau layanan AI lain. Pemilik proyek memilih dari enam kandidat:
+
+- **"Pasar Ceria"** (marimba, ukulele, 120 bpm) diputar di semua halaman di luar game, termasuk lobi.
+- **"Santai Sore"** (electric piano, swing, 92 bpm) diputar di dalam game.
+- **Layar hasil tanpa musik latar,** hanya jingle menang atau kalah, yang juga diganti dengan jingle baru.
+- **Jingle "Siji!"** diputar di layar splash baru: logo Siji dan tombol "Ketuk untuk mulai". Ketukan itu memutar jingle, lalu Beranda muncul. Splash tampil setiap kali aplikasi dibuka di alamat utama, sekali per tab. Tautan room langsung masuk tanpa splash.
 
 ## 7. Aplikasi Android: HP jadi server lewat hotspot
 

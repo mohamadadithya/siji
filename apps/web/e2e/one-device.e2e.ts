@@ -21,6 +21,9 @@ for (const [match, label] of [
   test(`a ${match} match on one device can be played to the end`, async ({ page }) => {
     await page.clock.install();
     await page.goto('/');
+    await capture(page, 'splash');
+    await page.getByRole('button', { name: strings.splash.start }).click();
+    await expect(page.getByRole('button', { name: strings.home.createRoom })).toBeVisible();
     await capture(page, 'home');
     await page.getByRole('button', { name: strings.playOnOneDevice }).click();
     await page.getByRole('textbox', { name: strings.setup.player(1) }).fill('Adit');

@@ -28,6 +28,7 @@ Jalankan dari akar proyek. Butuh Node 24 dan pnpm 12.
 - `pnpm test:e2e`: Playwright memainkan ketiga panjang match di satu HP dan satu match online di dua browser, di layar 390 × 844, sekitar 6 menit. Web disajikan dari hasil build lewat `vite preview`. Tangkapan layar tiap layar: tambahkan `SCREENSHOT_DIR=<folder>`
 - `pnpm format`: rapikan semua file
 - `pnpm --filter @siji/web site-images`: buat ulang ikon layar utama dan gambar pratinjau tautan di `apps/web/public/` dari aplikasi yang berjalan. Nyalakan `pnpm dev` dulu
+- `pnpm --filter @siji/web music`: render ulang musik dan jingle di `apps/web/src/assets/music/` dari `apps/web/scripts/music.mjs`. Butuh ffmpeg dengan libopus dan libmp3lame
 - `pnpm --filter @siji/room types`: buat ulang tipe `Env` setelah `wrangler.jsonc` berubah
 
 ## Aturan yang tidak boleh dilanggar

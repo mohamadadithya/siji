@@ -10,6 +10,7 @@ async function phone(browser: Browser) {
 test('two browsers finish a match online, with one drop and reconnect', async ({ browser }) => {
   const adit = await phone(browser);
   await adit.page.goto('/');
+  await adit.page.getByRole('button', { name: strings.splash.start }).click();
   await adit.page.getByRole('button', { name: strings.home.createRoom }).click();
   await adit.page.getByRole('textbox', { name: strings.createRoom.names }).fill('Adit');
   await capture(adit.page, 'create-room');
@@ -123,6 +124,7 @@ test('someone with the link can watch, and is offered to watch when the room is 
 
 test('a code without a room shows an error on the home screen', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: strings.splash.start }).click();
   await page.getByRole('textbox', { name: strings.home.roomCode }).fill('zzzzz');
   await page.getByRole('button', { name: strings.home.join }).click();
   await page.getByRole('textbox').fill('Budi');

@@ -1,108 +1,112 @@
+import gameMp3 from '../assets/music/game.mp3';
+import gameOgg from '../assets/music/game.ogg';
+import menuMp3 from '../assets/music/menu.mp3';
+import menuOgg from '../assets/music/menu.ogg';
+import splashJingle from '../assets/music/splash.mp3';
+
+// The tunes are rendered by scripts/music.mjs.
+// One tune outside a match, another during it; none on the results, where the jingles play.
+export type Track = 'menu' | 'game';
+
 const storageKey = 'siji:music';
+// The loops play under the sound effects.
+const volume = 0.2;
 
 // Background music is on by default; a player who switches it off keeps it off on later visits.
 export const music = $state({ on: localStorage.getItem(storageKey) !== 'off' });
 
-// The tune, one MIDI note per eighth note, 0 for a rest. The motif G C E D C ("Si-ji, Si-ji!")
-// opens the first and third bars.
-const lead = [
-  67, 72, 76, 0, 74, 72, 0, 0, 69, 72, 77, 0, 76, 74, 0, 0, 67, 72, 76, 0, 74, 72, 0, 79, 77, 76,
-  74, 0, 72, 0, 0, 0,
-];
-const bass = [
-  48, 0, 43, 0, 48, 0, 43, 0, 41, 0, 48, 0, 41, 0, 48, 0, 48, 0, 43, 0, 48, 0, 43, 0, 43, 0, 50, 0,
-  43, 0, 48, 0,
-];
-const eighth = 60 / 132 / 2;
-const lookahead = 0.15;
+// Ogg Opus loops without a gap; browsers that cannot play it get MP3.
+const opus = new Audio().canPlayType('audio/ogg; codecs=opus') !== '';
+const sources: Record<Track, string> = {
+  menu: opus ? menuOgg : menuMp3,
+  game: opus ? gameOgg : gameMp3,
+};
+const buffers: Partial<Record<Track, Promise<AudioBuffer | null>>> = {};
 
 let context: AudioContext | null = null;
-let output: GainNode | null = null;
-let timer: ReturnType<typeof setInterval> | undefined;
-let step = 0;
-let nextTime = 0;
+let playing: { track: Track; source: AudioBufferSourceNode; gain: GainNode } | null = null;
+// Each start or stop bumps this, so a tune that finishes loading late does not start.
+let generation = 0;
+let wanted: Track | null = null;
 // Browsers allow audio only after the first tap or key press.
 let unlocked = false;
-// Off during a match: on the table, the pass-device screen, watching, and the results.
-let allowed = true;
 
-const frequency = (note: number) => 440 * 2 ** ((note - 69) / 12);
-
-function note(
-  audio: AudioContext,
-  into: GainNode,
-  midi: number,
-  time: number,
-  type: OscillatorType,
-) {
-  const oscillator = audio.createOscillator();
-  const gain = audio.createGain();
-  const length = eighth * 0.9;
-  oscillator.type = type;
-  oscillator.frequency.value = frequency(midi);
-  gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.exponentialRampToValueAtTime(1, time + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
-  oscillator.connect(gain).connect(into);
-  oscillator.start(time);
-  oscillator.stop(time + length);
+function load(audio: AudioContext, track: Track) {
+  buffers[track] ??= fetch(sources[track])
+    .then((response) => response.arrayBuffer())
+    .then((data) => audio.decodeAudioData(data))
+    .catch(() => null);
+  return buffers[track];
 }
 
-function schedule() {
-  if (!context || !output) return;
-  while (nextTime < context.currentTime + lookahead) {
-    const [high, low] = [lead[step], bass[step]];
-    if (high) note(context, output, high, nextTime, 'square');
-    if (low) note(context, output, low, nextTime, 'triangle');
-    step = (step + 1) % lead.length;
-    nextTime += eighth;
-  }
+function stopPlaying() {
+  generation++;
+  if (!context || !playing) return;
+  const { source, gain } = playing;
+  const now = context.currentTime;
+  gain.gain.setValueAtTime(gain.gain.value, now);
+  gain.gain.linearRampToValueAtTime(0, now + 0.3);
+  source.stop(now + 0.3);
+  playing = null;
 }
 
-function start() {
+async function update() {
+  const track = music.on && unlocked ? wanted : null;
+  if (playing?.track === track) return;
+  stopPlaying();
+  if (!track) return;
   context ??= new AudioContext();
-  if (context.state === 'suspended') void context.resume();
-  // Quieter than the sound effects, which play at 0.18.
-  output = context.createGain();
-  output.gain.value = 0.04;
-  output.connect(context.destination);
-  step = 0;
-  nextTime = context.currentTime + 0.05;
-  timer = setInterval(schedule, 25);
-}
-
-function stop() {
-  clearInterval(timer);
-  timer = undefined;
-  // Notes already scheduled go silent with their own output.
-  output?.disconnect();
-  output = null;
-}
-
-function update() {
-  const shouldPlay = music.on && allowed && unlocked && !document.hidden;
-  if (shouldPlay && !timer) start();
-  if (!shouldPlay && timer) stop();
+  if (context.state === 'suspended' && !document.hidden) void context.resume();
+  const audio = context;
+  const request = generation;
+  const buffer = await load(audio, track);
+  if (!buffer || request !== generation) return;
+  const source = audio.createBufferSource();
+  const gain = audio.createGain();
+  source.buffer = buffer;
+  source.loop = true;
+  gain.gain.setValueAtTime(0, audio.currentTime);
+  gain.gain.linearRampToValueAtTime(volume, audio.currentTime + 0.5);
+  source.connect(gain).connect(audio.destination);
+  source.start();
+  playing = { track, source, gain };
 }
 
 export function setMusic(on: boolean) {
   music.on = on;
   localStorage.setItem(storageKey, on ? 'on' : 'off');
-  update();
+  void update();
 }
 
-export function allowMusic(on: boolean) {
-  allowed = on;
-  update();
+export function setTrack(track: Track | null) {
+  wanted = track;
+  void update();
+}
+
+// The splash jingle, played from the tap that leaves the splash screen. Resolves when it ends,
+// at once when the music is off.
+const splash = new Audio(splashJingle);
+splash.preload = 'auto';
+
+export function playSplash(): Promise<void> {
+  if (!music.on) return Promise.resolve();
+  return new Promise((resolve) => {
+    splash.onended = () => resolve();
+    splash.play().catch(() => resolve());
+  });
 }
 
 function unlock() {
   unlocked = true;
-  update();
+  void update();
   removeEventListener('pointerdown', unlock);
   removeEventListener('keydown', unlock);
 }
 
 addEventListener('pointerdown', unlock);
 addEventListener('keydown', unlock);
-document.addEventListener('visibilitychange', update);
+// The music pauses while the page is hidden and picks up where it was.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) void context?.suspend();
+  else void context?.resume();
+});

@@ -174,7 +174,7 @@ Dipilih sendiri:
 
 - **Tombol Siji! memutar teriakan "Siji!" yang direkam, bukan suara bawaan browser.** Suara bawaan browser (`speechSynthesis`) sudah dicoba, tapi terdengar datar, berbeda di tiap HP, dan tanpa suara bahasa Indonesia membaca "Siji" ala Inggris. Klipnya dibuat dengan AI (Magnific, model ElevenLabs v3, suara Indonesia "Rizky Pratama", diarahkan sebagai teriakan), lalu dipotong, dipadatkan, dan dikeraskan dengan ffmpeg. Hasilnya `apps/web/src/assets/siji.mp3`, sekitar 0,8 detik dan 7 KB.
 - **Klip diputar langsung dari klik atau tombol S,** karena HP hanya mau memulai suara sebagai jawaban atas sentuhan. Klip dimuat di awal supaya sentuhan pertama tidak terlambat, dan ikut mati bersama pengaturan "Suara dan getar".
-- **Pemain yang menekan Siji! tidak lagi mendengar nada "Siji",** supaya tidak bertumpuk dengan suaranya sendiri. Pemain lain tetap mendengar nadanya.- **Jingle menang dan kalah juga klip buatan AI** (Magnific, efek bunyi ElevenLabs): fanfare ceria 1,6 detik (`win.mp3`) dan nada turun lucu 0,8 detik (`lose.mp3`), dipotong dengan ffmpeg. Diputar saat ronde atau match selesai: pemenang mendengar jingle menang, pemain lain jingle kalah. Keduanya datang bersama pembaruan state, bukan sentuhan, jadi diputar lewat konteks Web Audio yang sama dengan bunyi lain, dan didekode saat bunyi pertama dimainkan.
+- **Pemain yang menekan Siji! tidak lagi mendengar nada "Siji",** supaya tidak bertumpuk dengan suaranya sendiri. Pemain lain tetap mendengar nadanya.- **Jingle menang dan kalah dibuat dengan `apps/web/scripts/music.mjs`,** sama seperti musik latar (lihat bagian Musik latar). Sebelumnya keduanya klip buatan Magnific. Diputar saat ronde atau match selesai: pemenang mendengar jingle menang, pemain lain jingle kalah. Keduanya datang bersama pembaruan state, bukan sentuhan, jadi diputar lewat konteks Web Audio yang sama dengan bunyi lain, dan didekode saat bunyi pertama dimainkan.
 
 ## Penonton
 
@@ -197,8 +197,12 @@ Dipilih sendiri:
 
 ## Musik latar
 
-- **Satu lagu empat birama, 132 ketukan per menit, diputar berulang.** Melodi gelombang kotak dan bas gelombang segitiga, disintesis di `apps/web/src/lib/music.svelte.ts` tanpa file audio. Motifnya lima nada, G C E D C ("Si-ji, Si-ji!"), membuka birama pertama dan ketiga. Jingle menang dan kalah tetap klip yang sudah ada, belum memakai motif ini.
-- **Volume musik 0,04, bunyi efek 0,18,** jadi musik tidak menutupi bunyi kartu.
-- **Saklar di Beranda berupa tombol ikon not balok di pojok kanan atas,** dicoret saat mati. Di menu meja, saklar "Musik" berada di bawah "Suara dan getar". Keduanya memakai `siji:music` di `localStorage`, terpisah dari `siji:sound`.
-- **Musik menyala di lobi online, tapi tidak di layar menonton,** termasuk penonton yang menunggu di lobi. Cara main yang dibuka dari menu meja juga tanpa musik, karena match tetap berjalan di belakangnya.
-- **Musik mulai dari awal lagu setiap kali menyala lagi.**
+- **Musik berupa file yang dirender sendiri dari kode.** `apps/web/scripts/music.mjs` menyintesis marimba, lonceng FM, ukulele (Karplus-Strong), electric piano, bas, drum, dan reverb tanpa dependensi, lalu ffmpeg menyimpannya ke `apps/web/src/assets/music/`. Untuk mengubah lagu, ubah skripnya lalu jalankan `pnpm --filter @siji/web music`. Hasilnya selalu sama karena acaknya memakai benih tetap.
+- **Semua lagu dibuka dengan motif lima nada G C E D C ("Si-ji, Si-ji!").** Lagu menu: "Pasar Ceria", 120 bpm, 32 detik. Lagu game: "Santai Sore", 92 bpm swing, 42 detik. Ditambah jingle splash, menang, dan kalah.
+- **Lagu yang diputar berulang ada dalam Ogg Opus dan MP3.** Opus bisa diulang tanpa jeda. MP3 punya jeda kecil di awal dan akhir file dari encoder, jadi hanya dipakai di browser yang tidak bisa memutar Opus. Jingle cukup MP3. Opus 64 kbps: lagu menu 345 KB, lagu game 496 KB. Lagu baru diunduh saat pertama dibutuhkan.
+- **Lagu yang diputar:** lagu menu di splash (setelah jingle), Beranda, layar pengaturan, Cara main, dan lobi. Lagu game di meja, oper HP, pemilih, jeda, menonton, dan Cara main yang dibuka dari menu meja. Layar hasil tanpa musik latar. Penonton mengikuti fase room yang sama.
+- **Lagu berganti dengan memudar 0,3 detik keluar dan 0,5 detik masuk,** dan selalu mulai dari awal.
+- **Saat halaman tersembunyi, musik dijeda dan lanjut dari posisi yang sama** saat halaman terlihat lagi.
+- **Volume musik 0,2** dari file yang dinormalkan, di bawah bunyi efek.
+- **Saklar Musik di Beranda berupa tombol ikon not balok di pojok kanan atas,** dicoret saat mati. Di menu meja, saklar "Musik" ada di bawah "Suara dan getar". Keduanya memakai `siji:music` di `localStorage`, terpisah dari `siji:sound`. Jingle splash ikut saklar Musik. Jingle menang dan kalah ikut saklar Suara.
+- **Splash memakai kartu koral 1, sama dengan ikon situs, dan judul Siji.** Tombolnya langsung mendapat fokus, jadi Enter juga bisa. Setelah diketuk, tombol meredup sampai jingle selesai (sekitar 3,3 detik), lalu Beranda muncul. Kalau musik mati, Beranda langsung muncul. Tanda `siji:splash` di `sessionStorage` mencegah splash muncul lagi di tab yang sama.

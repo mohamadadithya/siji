@@ -1,6 +1,6 @@
-import loseJingle from '../assets/lose.mp3';
+import loseJingle from '../assets/music/lose.mp3';
 import sijiVoice from '../assets/siji.mp3';
-import winJingle from '../assets/win.mp3';
+import winJingle from '../assets/music/win.mp3';
 import type { Cue } from './cues';
 
 const storageKey = 'siji:sound';
@@ -48,7 +48,7 @@ function noise(length: number, frequency: number) {
   source.start();
 }
 
-// The win and lose jingles are recorded clips, decoded once the audio starts. They come with a
+// The win and lose jingles are clips rendered by scripts/music.mjs, decoded once the audio starts. They come with a
 // state update rather than a tap, so they play through the same audio context as the tones.
 const clips: Partial<Record<Cue, AudioBuffer>> = {};
 
