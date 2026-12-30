@@ -158,6 +158,16 @@ Pilihan "Main tim" membagi pemain menjadi dua tim sama besar, untuk 4, 6, 8, ata
 - **Pemain keluar:** timnya main terus dengan anggota yang tersisa. Kalau satu tim habis, tim lain memenangkan match.
 - Tukar tangan 7-0 berlaku untuk siapa saja, termasuk teman setim.
 
+## Chat
+
+Hanya di room (online, LAN, Siji Host), tidak di satu HP.
+
+- **Siapa yang menerima:** semua pemain. Selama match dengan tim, dan sampai match berikutnya mulai, pesan hanya dikirim ke tim pengirim. Server tidak pernah mengirimnya ke tim lawan.
+- **Penonton** tidak bisa membaca maupun menulis.
+- **Riwayat** disimpan bersama room, 200 pesan terakhir, dan hilang saat room tutup. Pemain yang tersambung ulang mendapat semua pesan yang boleh dibacanya.
+- **Batas:** 120 karakter per pesan, dan 5 pesan per 10 detik untuk tiap pemain. Selebihnya ditolak `chat_too_fast`.
+- Chat tidak mengubah state permainan dan tidak mereset batas waktu giliran.
+
 ## State dan alur giliran
 
 Engine adalah satu fungsi: state lama dan aksi masuk, state baru dan daftar kejadian keluar. Tidak ada waktu, jaringan, atau angka acak dari luar di dalamnya.
@@ -257,10 +267,12 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `next` |  | Ronde berikutnya atau main lagi |
 | Klien ke server | `leave` |  | Keluar dari room |
 | Klien ke server | `rules` | `rules` | Host mengubah aturan match berikutnya, di lobi atau setelah match |
+| Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
 | Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `spectators?`, `host?` | Setiap perubahan |
 | Server ke klien | `spectate` | sama dengan `state`, dengan `view` milik penonton | Setiap perubahan, ke penonton |
 | Server ke klien | `error` | `code` | Langkah ditolak, room penuh, atau room tidak ada |
+| Server ke klien | `chat` | `messages` | Semua pesan yang boleh dibaca pemain, tepat setelah `join`; sesudah itu hanya pesan baru |
 
 - `rev` adalah nomor versi state. Server menolak langkah dengan `rev` lama, jadi ketukan ganda tidak memainkan dua kartu.
 - `events[]` hanya untuk animasi, misalnya “lawan mengambil 2”. Klien yang melewatkannya tetap benar karena `view` lengkap.
@@ -380,7 +392,7 @@ Mulai dari engine, karena bug aturan jauh lebih murah dicari sebelum ada jaringa
 - [ ] Ketersediaan nama Siji di pangkalan data merek DJKI, toko aplikasi, dan domain
 - [x] Tidak ada nama, logo, atau gambar kartu UNO di game maupun materi promosinya, karena UNO adalah merek Mattel. Kode, teks UI, metadata, ikon, dan gambar pratinjau sudah diperiksa; materi promosi yang dibuat nanti perlu dicek lagi.
 
-**Tidak masuk rilis pertama:** akun, chat, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Aturan lanjutan, tiga sampai sepuluh pemain, dan penonton sudah dikerjakan sesudahnya (tahap 7 sampai 9, rencananya di [`rencana-fitur.md`](rencana-fitur.md)). Karena tidak ada akun, data yang disimpan hanya nama panggilan dan state room, dan keduanya ikut terhapus bersama room.
+**Tidak masuk rilis pertama:** akun, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Aturan lanjutan, tiga sampai sepuluh pemain, penonton, main tim, dan chat sudah dikerjakan sesudahnya (tahap 7 sampai 11 di `tugas.md`, sebagian rencananya di [`rencana-fitur.md`](rencana-fitur.md)). Karena tidak ada akun, data yang disimpan hanya nama panggilan, chat, dan state room, dan semuanya ikut terhapus bersama room.
 
 ## Sumber
 

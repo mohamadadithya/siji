@@ -7,12 +7,14 @@ import { clientMessageSchema, createRoomSchema } from '@siji/protocol';
 import type { ErrorCode, RoomStatus, RoomSummary, ServerMessage } from '@siji/protocol';
 import {
   canWatch,
+  chatFor,
   createRoom,
   expired,
   handle,
   join,
   nextAlarm,
   presence,
+  say,
   spectatorStateFor,
   stateFor,
   wake,
@@ -69,6 +71,15 @@ export function createRoomHost() {
       if (seating && 'spectator' in seating) {
         send(commands, connection, spectatorStateFor(room.record, events, people));
       }
+    }
+  }
+
+  // One new message, to the players who may read it.
+  function publishChat(commands: Command[], room: Room, id: number) {
+    for (const [connection, seating] of room.seating) {
+      if (!seating || !('seat' in seating)) continue;
+      const messages = chatFor(room.record, seating.seat, id - 1);
+      if (messages.length > 0) send(commands, connection, { type: 'chat', messages });
     }
   }
 
@@ -167,11 +178,22 @@ export function createRoomHost() {
       commit(commands, code, room);
       send(commands, connection, { type: 'welcome', token: joined.token, seat: joined.seat });
       publish(commands, room, events);
+      send(commands, connection, { type: 'chat', messages: chatFor(room.record, joined.seat) });
       return commands;
     }
 
     if (!seating) {
       send(commands, connection, { type: 'error', code: 'illegal_action' });
+      return commands;
+    }
+    if (message.type === 'chat') {
+      const said = say(room.record, seating.seat, message.text, now);
+      if (!said.ok) {
+        send(commands, connection, { type: 'error', code: said.code });
+        return commands;
+      }
+      commit(commands, code, room);
+      publishChat(commands, room, said.id);
       return commands;
     }
     const change = handle(room.record, seating.seat, message, now, audience(room).online);

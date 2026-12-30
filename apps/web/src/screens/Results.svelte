@@ -7,6 +7,7 @@
     type Rules,
     type Seat,
   } from '@siji/engine';
+  import type { Snippet } from 'svelte';
   import Card from '../cards/Card.svelte';
   import Character from '../cards/Character.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
@@ -21,6 +22,7 @@
   let {
     view,
     names,
+    chat,
     onNext,
     onExit,
     nextRules = null,
@@ -28,6 +30,7 @@
   }: {
     view: PlayerView;
     names: string[];
+    chat?: Snippet;
     onNext: () => void;
     onExit: () => void;
     // In a room after the match: the rules of the next one, which the host may change.
@@ -115,6 +118,7 @@
       <Character suit="kunyit" size={78} />
     </span>
   </div>
+  <div class="chat-place">{@render chat?.()}</div>
   <div class="heading">
     <h1>{title}</h1>
     <p>
@@ -213,6 +217,16 @@
 
   .jump span:nth-child(4) {
     animation-delay: calc(var(--win) * 0.4);
+  }
+
+  /* Between the two characters at the top. */
+  .chat-place {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    z-index: 2;
+    translate: -50% 0;
+    --toast-right: -96px;
   }
 
   .heading {

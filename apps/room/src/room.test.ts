@@ -1,7 +1,8 @@
 import { defaultRules, type Rules, type Seat } from '@siji/engine';
-import { catchDelay, pauseLimit } from '@siji/protocol';
+import { catchDelay, chatLimit, pauseLimit } from '@siji/protocol';
 import { describe, expect, test } from 'vitest';
 import {
+  chatFor,
   cleanupDelay,
   createRoom,
   expired,
@@ -9,6 +10,7 @@ import {
   join,
   nextAlarm,
   presence,
+  say,
   stateFor,
   wake,
   type RoomRecord,
@@ -298,5 +300,69 @@ describe('a room with teams', () => {
     join(room, { name: 'Sari' }, start);
     expect(handle(room, 0, { type: 'start' }, start, [0, 1, 2, 3]).ok).toBe(true);
     expect(room.game.teams?.slice(0, 4)).toEqual([0, 1, 0, 1]);
+  });
+});
+
+describe('chat', () => {
+  const names = ['Adit', 'Rani', 'Budi', 'Sari'];
+  function fourPlayers(teams: boolean) {
+    const room = createRoom({ ...rules, teams }, seed, start, 4);
+    for (const name of names) join(room, { name }, start);
+    return room;
+  }
+  const texts = (room: RoomRecord, seat: Seat) => chatFor(room, seat).map(({ text }) => text);
+
+  test('without teams, every player gets the message, with who said it', () => {
+    const room = fourPlayers(false);
+    handle(room, 0, { type: 'start' }, start, [0, 1, 2, 3]);
+    expect(say(room, 1, 'Ayo!', start)).toEqual({ ok: true, id: 1 });
+    for (const seat of [0, 1, 2, 3] as const) {
+      expect(chatFor(room, seat)).toEqual([
+        { id: 1, seat: 1, name: 'Rani', text: 'Ayo!', team: false },
+      ]);
+    }
+  });
+
+  test('in a match with teams, only the own team gets the message, also after the match', () => {
+    const room = fourPlayers(true);
+    say(room, 0, 'Halo semua', start);
+    handle(room, 0, { type: 'start' }, start, [0, 1, 2, 3]);
+    say(room, 0, 'Aku punya +4', start);
+    room.game = { ...room.game, phase: 'matchOver', winner: 0 };
+    say(room, 1, 'Yah, kalah', start);
+    expect(texts(room, 0)).toEqual(['Halo semua', 'Aku punya +4']);
+    expect(texts(room, 2)).toEqual(['Halo semua', 'Aku punya +4']);
+    expect(texts(room, 1)).toEqual(['Halo semua', 'Yah, kalah']);
+    expect(texts(room, 3)).toEqual(['Halo semua', 'Yah, kalah']);
+    expect(chatFor(room, 2).at(-1)?.team).toBe(true);
+  });
+
+  test('someone new in the seat of a player who left does not get the old team messages', () => {
+    const room = fourPlayers(true);
+    handle(room, 0, { type: 'start' }, start, [0, 1, 2, 3]);
+    say(room, 0, 'Rahasia tim', start);
+    room.game = { ...room.game, phase: 'matchOver', winner: 0 };
+    handle(room, 2, { type: 'leave' }, start, [0, 1, 2, 3]);
+    join(room, { name: 'Eko' }, start);
+    expect(room.names[2]).toBe('Eko');
+    expect(texts(room, 2)).toEqual([]);
+  });
+
+  test('five messages in ten seconds is the limit for one player', () => {
+    const room = fourPlayers(false);
+    for (let count = 0; count < 5; count++) expect(say(room, 0, 'Hai', start).ok).toBe(true);
+    expect(say(room, 0, 'Hai', start + 9_999)).toEqual({ ok: false, code: 'chat_too_fast' });
+    expect(say(room, 1, 'Hai', start).ok).toBe(true);
+    expect(say(room, 0, 'Hai', start + 10_000).ok).toBe(true);
+  });
+
+  test('the room keeps the latest messages, and gives only those after an id', () => {
+    const room = fourPlayers(false);
+    for (let count = 1; count <= chatLimit + 5; count++) {
+      say(room, 0, `Pesan ${count}`, start + count * 10_000);
+    }
+    expect(texts(room, 1)).toHaveLength(chatLimit);
+    expect(texts(room, 1)[0]).toBe('Pesan 6');
+    expect(chatFor(room, 1, chatLimit + 4).map(({ id }) => id)).toEqual([chatLimit + 5]);
   });
 });

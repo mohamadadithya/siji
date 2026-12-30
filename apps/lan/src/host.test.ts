@@ -105,3 +105,35 @@ test('every change is saved before anything is sent, and a saved room can be bro
     message: { type: 'welcome', token: '0123456789abcdef0123456789abcdef', seat: 0 },
   });
 });
+
+test('a team message reaches the team only, and a spectator can neither read nor write', () => {
+  const host = createRoomHost();
+  const teams = JSON.stringify({ rules: { ...defaultRules, teams: true }, seats: 4 });
+  host.create(teams, { code: 'ABCDE', seed, now: 0 });
+  const receive = (connection: number, message: object) =>
+    host.receive(connection, JSON.stringify(message), {
+      now: 10,
+      token: String(connection).repeat(32),
+    });
+  for (const connection of [1, 2, 3, 4]) {
+    host.open(connection, 'ABCDE');
+    receive(connection, { type: 'join', name: `Pemain ${connection}` });
+  }
+  host.open(5, 'ABCDE');
+  receive(5, { type: 'watch' });
+  receive(1, { type: 'start' });
+
+  const said = receive(1, { type: 'chat', text: '  Aku punya +4  ' });
+  expect(said.map((command) => command.type)).toEqual(['save', 'alarm', 'send', 'send']);
+  const message = { id: 1, seat: 0, name: 'Pemain 1', text: 'Aku punya +4', team: true };
+  for (const connection of [1, 3]) {
+    expect(said).toContainEqual({
+      type: 'send',
+      connection,
+      message: { type: 'chat', messages: [message] },
+    });
+  }
+  expect(receive(5, { type: 'chat', text: 'Halo' })).toEqual([
+    { type: 'send', connection: 5, message: { type: 'error', code: 'illegal_action' } },
+  ]);
+});

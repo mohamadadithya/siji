@@ -21,6 +21,10 @@ export const pauseLimit = 120_000;
 // Spectators cost a connection each, so a room takes this many at most.
 export const spectatorLimit = 20;
 
+export const chatMaxLength = 120;
+// A room keeps this many messages, the latest ones, for as long as it lives.
+export const chatLimit = 200;
+
 const rev = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
@@ -83,6 +87,11 @@ export const clientMessageSchema = v.variant('type', [
   v.strictObject({ type: v.picklist(['next', 'leave', 'end', 'start']) }),
   // The host changes the rules of the next match, in the lobby or after a match.
   v.strictObject({ type: v.literal('rules'), rules: rulesSchema }),
+  // Rooms only. In a match with teams, only the sender's team gets it.
+  v.strictObject({
+    type: v.literal('chat'),
+    text: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(chatMaxLength)),
+  }),
   // Single-device mode: the next player's cards open and the turn timer starts.
   v.strictObject({ type: v.literal('reveal') }),
 ]);
@@ -94,7 +103,8 @@ export type ErrorCode =
   | 'room_full'
   | 'room_not_found'
   | 'rate_limited'
-  | 'spectators_full';
+  | 'spectators_full'
+  | 'chat_too_fast';
 
 // What a room sends with every view, to players and spectators alike.
 type TableNews = {
@@ -107,6 +117,14 @@ type TableNews = {
   host?: Seat; // rooms only: the seated player who starts matches and sets the rules
 };
 
+export type ChatMessage = {
+  id: number; // counts up within a room
+  seat: Seat;
+  name: string; // when it was sent; the player may have left since
+  text: string;
+  team: boolean; // only the sender's team got it
+};
+
 // Sent by the trusted server, so only typed, not validated.
 export type ServerMessage =
   | { type: 'welcome'; token: string; seat: Seat }
@@ -116,4 +134,6 @@ export type ServerMessage =
       covered?: boolean; // the device must be handed over first; a reveal message opens the cards
     })
   | (TableNews & { type: 'spectate'; view: SpectatorView })
+  // Everything the player may read right after joining, even if nothing yet; then what is new.
+  | { type: 'chat'; messages: ChatMessage[] }
   | { type: 'error'; code: ErrorCode };

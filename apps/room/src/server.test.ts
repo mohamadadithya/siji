@@ -239,3 +239,23 @@ test('a room takes twenty spectators at most', async () => {
     code: 'spectators_full',
   });
 });
+
+test('a chat message reaches both players, and a player who reconnects gets it again', async () => {
+  const code = await createRoom();
+  const adit = await connect(code);
+  adit.send({ type: 'join', name: 'Adit' });
+  expect(await adit.next((m) => m.type === 'chat')).toEqual({ type: 'chat', messages: [] });
+  const rani = await connect(code);
+  rani.send({ type: 'join', name: 'Rani' });
+  const welcome = await rani.next((m) => m.type === 'welcome');
+  await rani.next((m) => m.type === 'chat');
+  adit.send({ type: 'chat', text: 'Ayo main!' });
+  const messages = [{ id: 1, seat: 0, name: 'Adit', text: 'Ayo main!', team: false }];
+  expect(await rani.next((m) => m.type === 'chat')).toEqual({ type: 'chat', messages });
+  expect(await adit.next((m) => m.type === 'chat')).toEqual({ type: 'chat', messages });
+
+  rani.close();
+  const back = await connect(code);
+  back.send({ type: 'join', name: 'Rani', token: welcome.type === 'welcome' && welcome.token });
+  expect(await back.next((m) => m.type === 'chat')).toEqual({ type: 'chat', messages });
+});

@@ -96,10 +96,7 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 - [x] **P1. Ambil sampai dapat, satu per satu.** Setiap ketukan mengambil satu kartu, sampai ada yang cocok. Keputusannya ada di `keputusan.md`.
 - [x] **P2. Tombol Siji! hanya bisa ditekan saat kartu sisa satu.** Di satu HP, layar oper menunggu 3 detik supaya tombolnya sempat ditekan.
 - [x] **P3. Kursi sampai 10 pemain.** Awalnya diminta 8, lalu dinaikkan. Berlaku untuk online, LAN, Siji Host, dan satu HP. Tata letaknya ada di `keputusan.md`.
-- [ ] **P4. Chat antar pemain di room.** Untuk room online, LAN, dan Siji Host. Tidak perlu di satu HP.
-  - Pesan lewat server: panjangnya dibatasi, jumlah per menit dibatasi, dan ditampilkan sebagai teks biasa. `desain-teknis.md` menyebut chat di luar rilis pertama, jadi catatan itu ikut diperbarui.
-  - Tempatnya di meja HP harus dirancang, karena layar main tidak boleh bergulir dan tombolnya minimal 44 px.
-  - Tanya: ketik bebas, pesan cepat dan emoji, atau keduanya? Penonton boleh ikut chat? Saat main tim, apakah ada chat khusus tim (teman setim bisa saling memberi tahu kartunya)? Riwayat disimpan selama room hidup, atau hanya muncul sebentar?
+- [x] **P4. Chat antar pemain di room.** Aturannya di bagian "Chat" di `desain-teknis.md`.
 - [x] **P5. Main secara tim.** Dua tim, aturannya di bagian "Main tim" di `desain-teknis.md`.
 - [ ] **P6. Hukuman untuk yang kalah: kartu truth or dare.** Pilihan di pengaturan main.
   - Berdekatan dengan Siji WANI! di `rencana-fitur.md`. Batas di sana juga berlaku: teks tantangan ditulis sendiri, aman untuk semua umur, dan "Dare" tidak dipakai sebagai nama di aplikasi.
@@ -117,3 +114,7 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
   - Sekarang: notifikasi di `HostService.java` hanya membuka aplikasi. Teksnya ditambahkan di bagian `android` di `strings.ts`.
 - [ ] **P12. Ikon aplikasi Siji Host yang lebih bagus.** Sebaiknya setelah P7, supaya karakternya sama.
   - Sekarang: `build.sh` menyalin `apple-touch-icon.png` dari web, tanpa ikon adaptif Android.
+- [ ] **P13. Peringkat saat game selesai: juara 1, 2, 3, dan seterusnya.** Ditambahkan belakangan. Tampil di layar Hasil setelah match selesai.
+  - Sekarang: hanya pemenang yang disebut. Ronde berhenti begitu satu pemain kehabisan kartu, jadi urutan pemain lain belum ada.
+  - Berkaitan dengan P6 (siapa yang kena hukuman) dan P8 (urutan menurut poin sisa kartu), jadi sebaiknya dikerjakan sebelum keduanya.
+  - Tanya: juara 2 dan seterusnya ditentukan dari poin sisa kartu (paling sedikit lebih tinggi), atau permainan dilanjutkan sampai pemain lain ikut habis kartunya? Untuk match dengan target poin dan menang 2 dari 3, apakah urutannya menurut skor match? Bagaimana kalau seri, dan apakah main tim cukup menampilkan tim menang dan kalah?

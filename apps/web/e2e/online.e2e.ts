@@ -132,3 +132,55 @@ test('a code without a room shows an error on the home screen', async ({ page })
   await expect(page.getByText(strings.errors.room_not_found)).toBeVisible();
   await capture(page, 'home-wrong-code');
 });
+
+test('players chat: everyone in the lobby, only the own team in a match', async ({ browser }) => {
+  const adit = await phone(browser);
+  await adit.page.goto('/buat-room');
+  await adit.page.getByRole('textbox', { name: strings.createRoom.names }).fill('Adit');
+  await adit.page.getByRole('button', { name: strings.createRoom.people(4) }).click();
+  await adit.page.getByRole('switch', { name: strings.houseRules.teams.name }).click();
+  await adit.page.getByRole('button', { name: strings.createRoom.start }).click();
+  const start = adit.page.getByRole('button', { name: strings.lobby.start });
+  await expect(start).toBeDisabled();
+
+  const guests: Page[] = [];
+  for (const name of ['Rani', 'Budi', 'Sari']) {
+    const guest = await phone(browser);
+    await guest.page.goto(adit.page.url());
+    await guest.page.getByRole('textbox').fill(name);
+    await guest.page.getByRole('button', { name: strings.joinRoom.start }).click();
+    await expect(guest.page.getByText(strings.lobby.waitForHost('Adit'))).toBeVisible();
+    guests.push(guest.page);
+  }
+  const [rani, budi, sari] = guests as [Page, Page, Page];
+
+  await adit.page.getByRole('button', { name: strings.chat.open }).click();
+  await adit.page.getByRole('button', { name: 'Mantap!' }).click();
+  await adit.page.getByRole('button', { name: strings.chat.close }).click();
+  for (const page of guests) {
+    await expect(page.getByRole('button', { name: strings.chat.openNew(1) })).toBeVisible();
+  }
+
+  await start.click();
+  await expect(rani.getByRole('group', { name: strings.table.yourHand })).toBeVisible();
+  await expect(rani.getByRole('main')).toHaveCount(1);
+  const cards = await rani.getByRole('group', { name: strings.table.yourHand }).innerHTML();
+  await rani.getByRole('button', { name: strings.chat.openNew(1) }).click();
+  // The letters of the table's shortcuts stay in the text field.
+  await rani.getByRole('textbox', { name: strings.chat.input }).pressSequentially('ds rahasia');
+  await rani.keyboard.press('Enter');
+  const log = (page: Page) => page.getByRole('log', { name: strings.chat.messages });
+  await expect(log(rani).getByText('ds rahasia')).toBeVisible();
+  await capture(rani, 'chat');
+  expect(await rani.getByRole('group', { name: strings.table.yourHand }).innerHTML()).toBe(cards);
+
+  // Sari is on Rani's team; Adit and Budi are not.
+  await expect(sari.getByRole('button', { name: strings.chat.openNew(2) })).toBeVisible();
+  await budi.getByRole('button', { name: strings.chat.openNew(1) }).click();
+  await expect(log(budi).getByRole('listitem')).toHaveCount(1);
+
+  // A reload brings the messages back.
+  await sari.reload();
+  await sari.getByRole('button', { name: strings.chat.open }).click();
+  await expect(log(sari).getByRole('listitem')).toHaveCount(2);
+});

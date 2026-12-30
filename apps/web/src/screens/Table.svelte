@@ -6,6 +6,7 @@
     type PlayerView,
     type Seat,
   } from '@siji/engine';
+  import type { Snippet } from 'svelte';
   import { flip } from 'svelte/animate';
   import { MediaQuery } from 'svelte/reactivity';
   import { innerHeight } from 'svelte/reactivity/window';
@@ -37,6 +38,7 @@
   let {
     view,
     client,
+    chat,
     onWild,
     onSwap,
     onHelp,
@@ -44,6 +46,7 @@
   }: {
     view: PlayerView;
     client: GameClient;
+    chat?: Snippet;
     onWild: (cardId: string) => void;
     onSwap: (cardId: string) => void;
     onHelp: () => void;
@@ -77,6 +80,8 @@
   // More than three others are drawn smaller on a phone, and more than four take two rows.
   const crowd = $derived(others.length > 3 && !wide.current);
   const crowdColumns = $derived(others.length > 4 ? Math.ceil(others.length / 2) : 4);
+  // The chat button next to the menu leaves four others less room.
+  const packed = $derived(crowdColumns > 4 || (chat !== undefined && others.length === 4));
   const opponent = $derived(others[0] ?? view.seat);
   const opponentName = $derived(client.nameOf(opponent));
   const playing = $derived(view.out.filter((out) => !out).length);
@@ -363,7 +368,8 @@
 
   // Arrows choose among the playable cards, Enter plays, D draws or keeps, S says Siji.
   function shortcut(event: KeyboardEvent) {
-    if (event.metaKey || event.ctrlKey || event.altKey || menu.open) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector('dialog[open]'))
+      return;
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, button, a') && event.key === 'Enter') return;
     const key = event.key.toLowerCase();
@@ -416,7 +422,7 @@
   <header>
     {#if many}
       <ul
-        class={['players', { reversed: view.direction === -1, crowd, packed: crowdColumns > 4 }]}
+        class={['players', { reversed: view.direction === -1, crowd, packed }]}
         style:--columns={crowdColumns}
         aria-label={strings.table.players(strings.table.directions[view.direction])}
       >
@@ -458,20 +464,23 @@
         <div>{strings.table.cardCount(view.handCounts[opponent] ?? 0)}</div>
       </div>
     {/if}
-    <button
-      class="icon-button"
-      aria-label={strings.table.openMenu}
-      onclick={() => menu.showModal()}
-    >
-      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
-        <path
-          d="M3 6 H19 M3 11 H19 M3 16 H19"
-          stroke="currentColor"
-          stroke-width="3"
-          stroke-linecap="round"
-        />
-      </svg>
-    </button>
+    <div class={['tools', { stacked: crowd && others.length > 4 }]}>
+      <button
+        class="icon-button"
+        aria-label={strings.table.openMenu}
+        onclick={() => menu.showModal()}
+      >
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+          <path
+            d="M3 6 H19 M3 11 H19 M3 16 H19"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+      {@render chat?.()}
+    </div>
   </header>
 
   <div class={['opponent-cards', { dealing, thinking: !myTurn, hidden: many }]} aria-hidden="true">
@@ -767,6 +776,18 @@
     padding: 0 20px;
   }
 
+  .tools {
+    display: flex;
+    flex: none;
+    gap: 8px;
+  }
+
+  /* Beside two rows of players. */
+  .tools.stacked {
+    flex-direction: column;
+    gap: 6px;
+  }
+
   /* Three players or more: the others in a row, in seat order, with arrows for the turn order. */
   .players {
     display: flex;
@@ -893,7 +914,7 @@
     background: var(--koral);
   }
 
-  /* Nine or ten players: five to a row, so the card laps over the initial. */
+  /* Little room for each player, as with five to a row: the card laps over the initial. */
   .players.crowd.packed {
     column-gap: 8px;
   }
@@ -1543,7 +1564,8 @@
       line-height: 28px;
     }
 
-    .icon-button {
+    .icon-button,
+    .tools :global(.icon-button) {
       width: 56px;
       height: 56px;
       border-radius: 18px;

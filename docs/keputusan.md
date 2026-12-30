@@ -185,6 +185,15 @@ Dipilih sendiri:
 - **Saklar "Main tim" mati kalau jumlah pemainnya tidak cocok,** seperti "+4 di atas +2". Di lobi, tombol Mulai menunggu sampai pemain yang masuk berjumlah 4, 6, 8, atau 10. Kalau ada yang keluar setelah match, "Main lagi" juga menunggu, atau host mematikan Main tim di Ubah aturan.
 - **Nama tim: Tim A dan Tim B.** Di meja, nama teman setim ditulis putih di atas kotak gelap, dan awal ronde menampilkan "Kamu setim dengan …". Di satu HP, layar oper HP menyebutnya juga. Layar hasil menampilkan skor per tim dan sisa kartu tim yang kalah saja.
 
+## Chat
+
+- **Dijawab pemilik proyek (30 Desember 2026):** ketik bebas dan pesan cepat, penonton tidak boleh ikut, ada chat tim yang tidak pernah sampai ke tim lawan, dan riwayat disimpan selama room hidup.
+- **Saat main tim tidak ada pilihan tujuan pesan.** Semua pesan hanya ke tim sendiri, juga di layar hasil. Di lobi sebelum match pertama, tim belum terbentuk, jadi pesan dibaca semua pemain.
+- **Penerima dicatat dengan token pemain, bukan nomor kursi,** supaya pemain baru yang menempati kursi bekas tidak bisa membaca pesan tim sebelumnya.
+- **Riwayat dibatasi 200 pesan terakhir,** karena seluruh room ditulis ulang ke SQLite di setiap perubahan.
+- **Tombol chat ada di lobi, meja, jeda, dan hasil,** di sebelah menu. Di meja dengan dua baris pemain, tombolnya di bawah menu. Pesan baru muncul sebagai balon satu baris selama 4 detik, dan jumlah yang belum dibaca tampil di tombol. Panel chat tetap terbuka saat layar berganti, dan dibuka dari atas supaya tidak tertutup keyboard HP.
+- **Pesan cepat dikirim sebagai teks biasa** dari daftar di `strings.ts`.
+
 ## Suara "Siji!"
 
 - **Tombol Siji! memutar teriakan "Siji!" yang direkam, bukan suara bawaan browser.** Suara bawaan browser (`speechSynthesis`) sudah dicoba, tapi terdengar datar, berbeda di tiap HP, dan tanpa suara bahasa Indonesia membaca "Siji" ala Inggris. Klipnya dibuat dengan AI (Magnific, model ElevenLabs v3, suara Indonesia "Rizky Pratama", diarahkan sebagai teriakan), lalu dipotong, dipadatkan, dan dikeraskan dengan ffmpeg. Hasilnya `apps/web/src/assets/siji.mp3`, sekitar 0,8 detik dan 7 KB.

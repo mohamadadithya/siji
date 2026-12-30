@@ -7,6 +7,7 @@ import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
 import * as v from 'valibot';
 import {
   canWatch,
+  chatFor,
   createRoom,
   expired,
   handle,
@@ -14,6 +15,7 @@ import {
   nextAlarm,
   presence,
   randomCode,
+  say,
   spectatorStateFor,
   stateFor,
   wake,
@@ -94,10 +96,17 @@ export class RoomServer extends Server<Env> {
       const events = [...joined.events, ...presence(room, this.audience().online, now)];
       await this.save();
       send(connection, { type: 'welcome', token: joined.token, seat: joined.seat });
-      return this.publish(events);
+      this.publish(events);
+      return send(connection, { type: 'chat', messages: chatFor(room, joined.seat) });
     }
 
     if (!seating) return send(connection, { type: 'error', code: 'illegal_action' });
+    if (message.type === 'chat') {
+      const said = say(room, seating.seat, message.text, now);
+      if (!said.ok) return send(connection, { type: 'error', code: said.code });
+      await this.save();
+      return this.publishChat(said.id);
+    }
     const change = handle(room, seating.seat, message, now, this.audience().online);
     if (!change.ok) return send(connection, { type: 'error', code: change.code });
     await this.save();
@@ -153,6 +162,18 @@ export class RoomServer extends Server<Env> {
       if (state && 'spectator' in state) {
         send(connection, spectatorStateFor(room, events, audience));
       }
+    }
+  }
+
+  // One new message, to the players who may read it.
+  publishChat(id: number) {
+    const room = this.room;
+    if (!room) return;
+    for (const connection of this.connected()) {
+      const { state } = connection;
+      if (!state || !('seat' in state)) continue;
+      const messages = chatFor(room, state.seat, id - 1);
+      if (messages.length > 0) send(connection, { type: 'chat', messages });
     }
   }
 

@@ -1,10 +1,11 @@
 import type { Card, Color, GameEvent, PlayerView, Rules, Seat, SpectatorView } from '@siji/engine';
-import type { ErrorCode } from '@siji/protocol';
+import type { ChatMessage, ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
 
 type Played = Extract<GameEvent, { type: 'played' }>;
 const pileDepth = 4;
+const incomingTime = 4_000;
 
 // Keeps the latest view from the Transport and sends the player's intents.
 export class GameClient {
@@ -26,6 +27,14 @@ export class GameClient {
   cues = $state.raw<Cue[]>([]);
   // The last few cards on the discard pile, top last, so the table can draw them stacked.
   pile = $state.raw<Card[]>([]);
+  // The messages this player may read, oldest first.
+  chat = $state.raw<ChatMessage[]>([]);
+  chatOpen = $state(false);
+  // The newest message from someone else, for a moment, while the chat is closed.
+  incoming = $state.raw<ChatMessage | null>(null);
+  #chatSeen = $state(0);
+  #chatLoaded = false;
+  #incomingTimer: ReturnType<typeof setTimeout> | undefined;
   readonly #transport: Transport;
   readonly #unsubscribe: () => void;
 
@@ -45,6 +54,7 @@ export class GameClient {
       return;
     }
     this.error = null;
+    if (message.type === 'chat') return this.#receiveChat(message.messages);
     if (message.type === 'spectate') this.watching = message.view;
     else {
       const previousColor = this.view?.activeColor ?? message.view.activeColor;
@@ -68,6 +78,43 @@ export class GameClient {
       if (event.type === 'roundStarted') this.lastPlayed = null;
       if (event.type === 'played') this.lastPlayed = event;
     }
+  }
+
+  // The first list after joining is what was said before; it does not count as new. A list after
+  // a reconnect repeats messages already here.
+  #receiveChat(messages: ChatMessage[]) {
+    const last = this.chat.at(-1)?.id ?? 0;
+    const fresh = messages.filter((message) => message.id > last);
+    this.chat = [...this.chat, ...fresh];
+    if (!this.#chatLoaded || this.chatOpen) this.#chatSeen = this.chat.at(-1)?.id ?? 0;
+    else this.#announce(fresh.findLast((message) => message.seat !== this.view?.seat));
+    this.#chatLoaded = true;
+  }
+
+  #announce(message: ChatMessage | undefined) {
+    if (!message) return;
+    this.incoming = message;
+    clearTimeout(this.#incomingTimer);
+    this.#incomingTimer = setTimeout(() => (this.incoming = null), incomingTime);
+  }
+
+  get unread() {
+    return this.chat.filter(({ id, seat }) => id > this.#chatSeen && seat !== this.view?.seat)
+      .length;
+  }
+
+  openChat() {
+    this.chatOpen = true;
+    this.#chatSeen = this.chat.at(-1)?.id ?? 0;
+    this.incoming = null;
+  }
+
+  closeChat() {
+    this.chatOpen = false;
+  }
+
+  say(text: string) {
+    this.#transport.send({ type: 'chat', text });
   }
 
   get #rev() {
@@ -97,6 +144,7 @@ export class GameClient {
 
   // Leaving tells the server first: mid-match that forfeits it, in the lobby it frees the seat.
   leave() {
+    clearTimeout(this.#incomingTimer);
     this.#transport.send({ type: 'leave' });
     this.#unsubscribe();
     this.#transport.close();

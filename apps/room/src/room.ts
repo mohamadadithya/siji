@@ -1,13 +1,14 @@
-import { apply, createGame, spectatorView, viewFor } from '@siji/engine';
+import { apply, createGame, sameTeam, spectatorView, viewFor } from '@siji/engine';
 import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
 import {
   catchDelay,
+  chatLimit,
   pauseLimit,
   roomCodeAlphabet,
   roomCodeLength,
   spectatorLimit,
 } from '@siji/protocol';
-import type { ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
+import type { ChatMessage, ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
 
 // The online room's rules, without I/O: the PartyServer adapter stores the record and calls these.
 export type RoomRecord = {
@@ -19,10 +20,15 @@ export type RoomRecord = {
   pauseEnds: number | null; // from then on the player still here may end the match
   catchableSince: number;
   emptySince: number | null; // nobody connected since then
+  chat?: ChatLine[]; // missing until the first message
 };
 
+// `to`: the tokens of the players who may read it, null for everyone in the room. Tokens rather
+// than seats, so whoever takes over a seat cannot read what a team said before.
+type ChatLine = Omit<ChatMessage, 'team'> & { at: number; to: string[] | null };
+
 export type Change = { ok: true; events: GameEvent[] } | { ok: false; code: ErrorCode };
-type Move = Exclude<ClientMessage, { type: 'join' | 'watch' }>;
+type Move = Exclude<ClientMessage, { type: 'join' | 'watch' | 'chat' }>;
 
 export const cleanupDelay = 30 * 60_000;
 const seatsOf = (room: RoomRecord) => room.tokens.map((_, index) => index as Seat);
@@ -185,6 +191,39 @@ function removeFromMatch(room: RoomRecord, seat: Seat, now: number): Change {
 function freeSeat(room: RoomRecord, seat: Seat) {
   room.tokens[seat] = null;
   room.names[seat] = null;
+}
+
+const chatBurst = 5;
+const chatWindow = 10_000;
+
+// In a match with teams, a message goes to the sender's team only: the other team never gets it.
+export function say(
+  room: RoomRecord,
+  seat: Seat,
+  text: string,
+  now: number,
+): { ok: true; id: number } | { ok: false; code: 'chat_too_fast' } {
+  const chat = room.chat ?? [];
+  const recent = chat.filter((line) => line.seat === seat && now - line.at < chatWindow);
+  if (recent.length >= chatBurst) return { ok: false, code: 'chat_too_fast' };
+  const to = room.game.teams
+    ? room.tokens.flatMap((token, other) =>
+        token !== null && sameTeam(room.game, seat, other as Seat) ? [token] : [],
+      )
+    : null;
+  const id = (chat.at(-1)?.id ?? 0) + 1;
+  const line = { id, seat, name: room.names[seat] ?? '', text, at: now, to };
+  room.chat = [...chat, line].slice(-chatLimit);
+  return { ok: true, id };
+}
+
+// What the player in this seat may read, from after the message with id `after`.
+export function chatFor(room: RoomRecord, seat: Seat, after = 0): ChatMessage[] {
+  const token = room.tokens[seat];
+  if (!token) return [];
+  return (room.chat ?? [])
+    .filter((line) => line.id > after && (line.to === null || line.to.includes(token)))
+    .map(({ id, seat, name, text, to }) => ({ id, seat, name, text, team: to !== null }));
 }
 
 // Called after a connection opens or closes: a seated player who is away pauses the game.

@@ -3,6 +3,8 @@
   import { cardLabel } from '../cards/fromEngine';
   import type { GameClient } from '../lib/game-client.svelte';
   import { strings } from '../strings';
+  import Chat from './Chat.svelte';
+  import ChatButton from './ChatButton.svelte';
   import ColorPicker from './ColorPicker.svelte';
   import Disconnected from './Disconnected.svelte';
   import Lobby from './Lobby.svelte';
@@ -63,6 +65,9 @@
     if (!played || !view || played.seat === view.seat) return null;
     return strings.passDevice.lastMove(client.nameOf(played.seat), cardLabel(played.card));
   });
+
+  // Only the players of a room chat: not on one device, and not as a spectator.
+  const chat = $derived(code && !client.watching ? chatButton : undefined);
 
   // The guide covers the table while the match goes on underneath.
   let helping = $state(false);
@@ -134,6 +139,13 @@
   }
 </script>
 
+{#snippet chatButton()}
+  <ChatButton {client} />
+{/snippet}
+
+<!-- Outside the screens, so a new screen does not close it. -->
+{#if chat}<Chat {client} />{/if}
+
 <div class="stage">
   {#key screen}
     <div class="layer" in:screenIn={{ kind: screenMotion }} out:screenOut={{ kind: screenMotion }}>
@@ -162,6 +174,7 @@
           spectators={client.spectators}
           {code}
           host={client.host ?? view.seat}
+          {chat}
           onStart={() => client.signal('start')}
           onEditRules={() => (editingRules = true)}
           {onExit}
@@ -172,6 +185,7 @@
           {goOn}
           {code}
           deadline={client.deadline}
+          {chat}
           onEnd={() => client.signal('end')}
           {onExit}
         />
@@ -179,6 +193,7 @@
         <Results
           {view}
           names={client.names}
+          {chat}
           onNext={() => client.signal('next')}
           {onExit}
           nextRules={client.host !== undefined && view.phase === 'matchOver' ? view.rules : null}
@@ -206,6 +221,7 @@
         <Table
           {view}
           {client}
+          {chat}
           onWild={pickWild}
           onSwap={pickSwap}
           onHelp={() => (helping = true)}

@@ -279,6 +279,35 @@ export const strings = {
     keyboardHint: 'Panah untuk memilih, Enter untuk memainkan',
   },
 
+  // Online rooms only.
+  chat: {
+    title: 'Chat',
+    open: 'Buka chat',
+    openNew: (count: number) => `Buka chat, ${count} pesan baru`,
+    close: 'Tutup chat',
+    everyone: 'Dibaca semua pemain di room',
+    teamOnly: 'Hanya dibaca timmu, bukan tim lawan',
+    team: 'Tim',
+    messages: 'Pesan',
+    empty: 'Belum ada pesan. Sapa duluan!',
+    input: 'Tulis pesan',
+    send: 'Kirim',
+    quickLabel: 'Pesan cepat',
+    quick: [
+      '👍',
+      '😂',
+      '😭',
+      '🔥',
+      '🙏',
+      'Ayo, giliranmu!',
+      'Cepat dong!',
+      'Mantap!',
+      'Aduh, kena!',
+      'Ampun!',
+      'Seru nih!',
+    ],
+  },
+
   // Short lines that pop up on the table for events the cards alone do not show.
   notices: {
     drew: (name: string, count: number) => `${name} mengambil ${count} kartu`,
@@ -471,5 +500,6 @@ export const strings = {
       'Room tidak ditemukan atau sudah ditutup. Room tutup sendiri setelah 30 menit kosong, atau saat servernya mati. Cek lagi kodenya, atau buat room baru.',
     rate_limited: 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',
     spectators_full: 'Penonton room itu sudah penuh.',
+    chat_too_fast: 'Pelan-pelan. Tunggu sebentar, lalu kirim lagi.',
   } satisfies Record<ErrorCode, string>,
 } as const;

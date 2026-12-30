@@ -1,5 +1,6 @@
 <script lang="ts">
   import { canTeamUp, teamsFor, type PlayerView, type Seat } from '@siji/engine';
+  import type { Snippet } from 'svelte';
   import { popIn } from '../lib/motion';
   import { qrPath } from '../lib/qr';
   import { canShareRoom, roomLink, shareRoom } from '../lib/room-link';
@@ -12,6 +13,7 @@
     spectators,
     code,
     host,
+    chat,
     onStart,
     onEditRules,
     onExit,
@@ -21,6 +23,7 @@
     spectators: number;
     code: string;
     host: Seat;
+    chat?: Snippet;
     onStart: () => void;
     onEditRules: () => void;
     onExit: () => void;
@@ -68,6 +71,7 @@
       </svg>
     </button>
     <h1>{strings.lobby.title}</h1>
+    {@render chat?.()}
   </div>
 
   <div class="invite">
@@ -144,6 +148,7 @@
   }
 
   h1 {
+    flex: 1 1 auto;
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 32px;

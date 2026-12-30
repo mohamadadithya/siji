@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import Character from '../cards/Character.svelte';
   import { secondsLeft } from '../lib/countdown.svelte';
   import { fitHeight } from '../lib/fit';
@@ -11,6 +12,7 @@
     goOn = false,
     code,
     deadline,
+    chat,
     onEnd,
     onExit,
   }: {
@@ -18,6 +20,7 @@
     goOn?: boolean;
     code: string;
     deadline: number | undefined;
+    chat?: Snippet;
     onEnd: () => void;
     onExit: () => void;
   } = $props();
@@ -34,6 +37,7 @@
 </script>
 
 <main class="screen fit disconnected">
+  <div class="corner">{@render chat?.()}</div>
   <div class="characters fit-region" aria-hidden="true" {@attach fitHeight(128)}>
     <Character suit="koral" size={128} />
     <Character suit="laut" size={104} />
@@ -62,6 +66,13 @@
   .disconnected {
     gap: 24px;
     padding: 24px 20px 28px;
+  }
+
+  .corner {
+    position: absolute;
+    top: 24px;
+    right: 20px;
+    z-index: 1;
   }
 
   .characters {
