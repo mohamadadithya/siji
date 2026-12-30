@@ -210,6 +210,6 @@ Dipilih sendiri:
 
 ## Beranda yang hidup
 
-- **Beranda dibuat lebih hidup tanpa mengubah susunan atau teksnya.** Saat muncul: tiga kartu dibagikan satu per satu dan memantul, huruf "Siji" muncul bergantian, lalu tagline, tombol, dan saklar musik naik. Setelah itu: kartu melayang naik turun dengan irama berbeda, judul bergelombang kecil setiap 6 detik, kilau menyapu tombol "Buat room" setiap 5 detik, dan bentuk-bentuk kecil (lingkaran, kotak, segitiga) berwarna koral, laut, plum, dan putih naik pelan di latar.
+- **Beranda dibuat lebih hidup tanpa mengubah susunan atau teksnya.** Saat muncul: tiga kartu dibagikan satu per satu dan memantul, huruf "Siji" muncul bergantian, lalu tagline, tombol, dan saklar musik naik. Setelah itu: kartu melayang naik turun dengan irama berbeda, judul bergelombang kecil setiap 6 detik, kilau menyapu tombol "Buat room" setiap 5 detik, dan bentuk-bentuk kecil (lingkaran, kotak, segitiga) berwarna koral, laut, plum, dan putih naik pelan di latar. Sinar matahari seperti di splash berputar pelan di belakang kartu, di bawah teks, dan melebar melewati kolom di layar lebar.
 - **Kartu dekorasi melompat dan berputar saat disentuh.** Ini hanya hiasan: kartunya tetap tersembunyi dari pembaca layar dan bukan aksi, jadi tidak perlu keyboard.
 - **Dengan `prefers-reduced-motion`, semua langsung tampil di posisi akhirnya** dan tidak ada gerakan berulang.

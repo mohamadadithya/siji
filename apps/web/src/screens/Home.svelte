@@ -87,6 +87,7 @@
     {/each}
   </div>
   <div class="decoration" aria-hidden="true">
+    <div class="rays"></div>
     {#each decorationCards as card, index (index)}
       <div
         class="deal"
@@ -191,6 +192,23 @@
     margin: 0 -24px;
   }
 
+  /* Slow sun rays behind the cards, fading out toward the edges; below the text, like the shapes. */
+  .rays {
+    --size: 760px;
+    position: absolute;
+    top: 150px;
+    left: 50%;
+    z-index: -1;
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    background: repeating-conic-gradient(var(--kunyit-light) 0deg 9deg, transparent 9deg 24deg);
+    mask: radial-gradient(circle, black 15%, transparent 62%);
+    animation:
+      fade-in 900ms ease-out both,
+      spin 40s linear infinite;
+  }
+
   /* The cards are dealt in one after another, then float, each on its own beat. */
   .deal {
     position: absolute;
@@ -272,6 +290,18 @@
 
   .music {
     animation: rise 500ms 900ms ease-out both;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
   }
 
   @keyframes drift {
@@ -425,6 +455,10 @@
   @media (min-width: 600px) {
     .home {
       overflow: visible;
+    }
+
+    .rays {
+      --size: 1200px;
     }
   }
 
