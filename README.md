@@ -1,5 +1,6 @@
 # Siji
 
+[![CI](https://github.com/mohamadadithya/siji/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamadadithya/siji/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/mohamadadithya/siji?label=Siji%20Host)](https://github.com/mohamadadithya/siji/releases/latest)
 [![Release Siji Host](https://github.com/mohamadadithya/siji/actions/workflows/release-android.yml/badge.svg)](https://github.com/mohamadadithya/siji/actions/workflows/release-android.yml)
 [![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white)](https://github.com/mohamadadithya/siji/releases/latest/download/siji-host.apk)
@@ -89,7 +90,7 @@ The `release-android.yml` workflow builds the APK, signs it with the release key
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the rules the code keeps, tests, and pull requests.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the rules the code keeps, tests, and pull requests. Report security problems privately, as [SECURITY.md](SECURITY.md) explains.
 
 ## Credits
 
