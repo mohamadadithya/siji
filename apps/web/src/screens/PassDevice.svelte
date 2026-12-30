@@ -1,5 +1,6 @@
 <script lang="ts">
   import Card from '../cards/Card.svelte';
+  import { fitHeight } from '../lib/fit';
   import { strings } from '../strings';
 
   let {
@@ -9,13 +10,15 @@
   }: { name: string; lastMove: string | null; onReveal: () => void } = $props();
 </script>
 
-<main class="screen pass">
-  <div class="cards" aria-hidden="true">
-    <div style:left="62px" style:top="120px" style:rotate="-10deg">
-      <Card suit="back" width={150} />
-    </div>
-    <div class="second" style:left="172px" style:top="132px" style:rotate="9deg">
-      <Card suit="back" width={150} />
+<main class="screen fit pass">
+  <div class="cards fit-region" aria-hidden="true" {@attach fitHeight(400)}>
+    <div class="pile">
+      <div style:left="62px" style:top="120px" style:rotate="-10deg">
+        <Card suit="back" width={150} />
+      </div>
+      <div class="second" style:left="172px" style:top="132px" style:rotate="9deg">
+        <Card suit="back" width={150} />
+      </div>
     </div>
   </div>
   <div class="content">
@@ -30,17 +33,24 @@
   .pass {
     --screen-bg: var(--laut);
     color: var(--white);
+    gap: 16px;
     padding: 0 20px 32px;
   }
 
   .cards {
-    position: relative;
-    flex: none;
-    height: 400px;
+    min-height: 200px;
     margin: 0 -20px;
   }
 
-  .cards div {
+  .pile {
+    position: relative;
+    width: 390px;
+    height: 400px;
+    margin: 0 auto;
+    zoom: var(--fit, 1);
+  }
+
+  .pile > div {
     position: absolute;
   }
 

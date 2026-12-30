@@ -7,6 +7,7 @@
   } from '@siji/engine';
   import { flip } from 'svelte/animate';
   import { MediaQuery } from 'svelte/reactivity';
+  import { innerHeight } from 'svelte/reactivity/window';
   import { fade } from 'svelte/transition';
   import Card from '../cards/Card.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
@@ -23,6 +24,7 @@
     sendCard,
     stampIn,
   } from '../lib/motion';
+  import { fitHeight } from '../lib/fit';
   import { noticeFor } from '../lib/notices';
   import { music, setMusic } from '../lib/music.svelte';
   import { setSound, shoutSiji, sound } from '../lib/sound.svelte';
@@ -49,10 +51,16 @@
   const ringLength = 145; // circumference of the timer ring, r = 23
   const wide = new MediaQuery('(min-width: 900px) and (min-height: 600px)');
   const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
+  // On a phone shorter than 640 px the hand shrinks with the height, down to 60 px wide cards
+  // at 540 px, so the table still fits and its buttons need no scrolling. The overlap shrinks
+  // with it (--card-scale), so 44 px of each card stays visible to tap.
+  const phoneHand = $derived(
+    Math.round(Math.min(82, Math.max(60, 82 - (640 - (innerHeight.current ?? 844)) * 0.22))),
+  );
   const size = $derived(
     wide.current
       ? { back: 60, deck: 150, top: 160, hand: 124 }
-      : { back: 40, deck: 112, top: 124, hand: 82 },
+      : { back: 40, deck: 112, top: 124, hand: phoneHand },
   );
   // The other players in seat order after this one. A player who left gives up the seat, so only
   // players with a name show; one who timed out stays, marked as out.
@@ -375,7 +383,7 @@
 <svelte:window onkeydown={shortcut} onpopstate={toggleMenu} />
 
 <main
-  class={['screen table', { shake: client.cues.includes('hit') }]}
+  class={['screen fit table', { shake: client.cues.includes('hit') }]}
   style:--screen-bg="var(--table-{view.activeColor})"
   style:--hit="{motion.hit}ms"
   style:--flip="{motion.flip}ms"
@@ -445,7 +453,10 @@
     {/each}
   </div>
 
-  <div class={['center', { tense: lastCard.mine || lastCard.theirs }]}>
+  <div
+    class={['center fit-region', { tense: lastCard.mine || lastCard.theirs }]}
+    {@attach fitHeight(270)}
+  >
     <div class={['board', { target: overTable }]}>
       {#key view.activeColor}
         <div
@@ -585,6 +596,7 @@
     <ScrollFade class="hand-area">
       <div
         class={['hand', { dealing, 'my-turn': myTurn, last: lastCard.mine }]}
+        style:--card-scale={size.hand / 82}
         role="group"
         aria-label={strings.table.yourHand}
         bind:this={hand}
@@ -866,9 +878,8 @@
   .center {
     position: relative;
     display: flex;
-    flex: 1;
     align-items: center;
-    min-height: 270px;
+    min-height: 130px;
   }
 
   /* The cards lie on a long wooden board: two planks with a seam, fine grain, darker edges. */
@@ -916,6 +927,7 @@
     width: 390px;
     height: 250px;
     margin: 0 auto;
+    zoom: var(--fit, 1);
   }
 
   .color-field {
@@ -1160,19 +1172,20 @@
   .hand {
     display: flex;
     justify-content: safe center;
-    height: 176px;
+    height: calc(10px + 166px * var(--card-scale, 1));
     padding: 10px 20px 0;
   }
 
+  /* 82 px wide at full size, with 8 px of border: 44 px stays out from under the next card. */
   .card {
     flex: none;
     align-self: flex-start;
-    margin-left: -46px;
+    margin-left: calc(36px - 82px * var(--card-scale, 1));
     padding: 0;
     border: 4px solid var(--screen-bg);
     border-radius: 16px;
     background: transparent;
-    translate: 0 32px;
+    translate: 0 calc(32px * var(--card-scale, 1));
     transition: translate 150ms;
   }
 
@@ -1346,9 +1359,9 @@
     translate: 22px;
   }
 
-  /* A phone's browser toolbars leave less than the 844 px design height: the board in the
-     middle shrinks as a whole and the spacing tightens, so the hand and its buttons fit without
-     scrolling. The hand keeps its size, so every card still shows 44 px to tap. */
+  /* A phone's browser toolbars leave less than the 844 px design height: the spacing tightens,
+     and the board in the middle shrinks with the height left (fitHeight), so the hand and its
+     buttons fit without scrolling. The hand keeps its size, so every card still shows 44 px. */
   @media (max-width: 899px) and (max-height: 800px), (max-height: 599px) {
     .table {
       padding: 12px 0;
@@ -1356,14 +1369,6 @@
 
     .opponent-cards {
       margin-top: 8px;
-      zoom: 0.8;
-    }
-
-    .center {
-      min-height: 0;
-    }
-
-    .board {
       zoom: 0.8;
     }
 

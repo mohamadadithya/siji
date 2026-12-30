@@ -5,6 +5,7 @@
   import { cardProps } from '../cards/fromEngine';
   import { secondsLeft } from '../lib/countdown.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
+  import { fitHeight } from '../lib/fit';
   import { motion } from '../lib/motion';
   import { strings } from '../strings';
 
@@ -50,7 +51,7 @@
 </script>
 
 <main
-  class="screen penalty"
+  class="screen fit penalty"
   style:--screen-bg="var(--{view.activeColor})"
   style:color={looks[view.activeColor].fg}
   style:--hit="{motion.hit}ms"
@@ -60,7 +61,7 @@
     <p>{message}</p>
   </div>
   {#if view.topCard}
-    <div class="card">
+    <div class="card fit-region" {@attach fitHeight(300)}>
       <Card {...cardProps(view.topCard)} width={168} />
     </div>
   {/if}
@@ -118,12 +119,14 @@
   }
 
   .card {
-    align-self: center;
-    margin: auto 0;
-    padding: 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100px;
   }
 
   .card > :global(svg) {
+    zoom: var(--fit, 1);
     border: 6px solid var(--white);
     border-radius: 32px !important;
     rotate: -6deg;
@@ -179,6 +182,18 @@
   }
 
   /* Wide: the sheet floats in the middle instead of resting on the bottom edge. */
+  /* A short phone: tighter spacing, so three choices fit with the card above them. */
+  @media (max-width: 899px) and (max-height: 640px) {
+    .heading {
+      padding-top: 24px;
+    }
+
+    .sheet {
+      gap: 10px;
+      padding: 16px 20px;
+    }
+  }
+
   @media (min-width: 900px) {
     .sheet {
       margin-top: 24px;

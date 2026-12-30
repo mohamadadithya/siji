@@ -104,3 +104,69 @@ test('a card dragged up onto the table is played, and one let go low goes back',
   await expect(page.getByRole('img', { name: strings.table.topCard(label) })).toBeVisible();
   await expect(hand.getByRole('button')).toHaveCount(count - 1);
 });
+
+// Phone heights left after the browser's toolbars. Every screen of the game fills the height
+// exactly: the page does not scroll, no button is cut off, and nothing spills out of a button.
+// A phone shorter than 540 px may scroll instead, and so may a penalty with more than three
+// choices (several cards to stack) on the shortest one.
+for (const height of [540, 600, 700]) {
+  test(`every game screen fits a phone ${height} px tall`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height });
+    await page.clock.install();
+    await page.goto('/satu-hp');
+    await page.getByRole('textbox', { name: strings.setup.player(1) }).fill('Adit');
+    await page.getByRole('textbox', { name: strings.setup.player(2) }).fill('Rani');
+    for (const rule of ['stack', 'challenge'] as const) {
+      const toggle = page.getByRole('switch', { name: strings.houseRules[rule].name });
+      if ((await toggle.getAttribute('aria-checked')) === 'false') await toggle.click();
+    }
+    await page.getByRole('button', { name: strings.setup.start }).click();
+    for (let step = 0; step < 150; step++) {
+      const result = await takeStep(page);
+      if (result === 'finished') break;
+      if (result === 'waiting') await page.clock.fastForward(handOverDelay);
+      // The screen change settles: one screen in each stage.
+      await page.clock.runFor(500);
+      await page.waitForFunction(
+        () =>
+          [...document.querySelectorAll('.stage')].every(
+            (stage) => stage.querySelectorAll(':scope > .layer').length === 1,
+          ),
+        undefined,
+        { polling: 100 },
+      );
+      // The results screen lists every hand, so it is a page that may scroll, not the game.
+      const results = page.getByRole('button', {
+        name: new RegExp(`^(${strings.results.nextRound}|${strings.results.playAgain})$`),
+      });
+      if (await results.isVisible()) continue;
+      const fit = await page.evaluate(() => {
+        const buttons = [...document.querySelectorAll('.stage .layer:last-child button')].filter(
+          (button) => button.checkVisibility(),
+        );
+        const name = (button: Element) =>
+          button.textContent?.trim() || button.getAttribute('aria-label');
+        return {
+          overflow: document.documentElement.scrollHeight - innerHeight,
+          cutOff: buttons
+            .filter((button) => button.getBoundingClientRect().bottom > innerHeight + 1)
+            .map(name),
+          // The deck's stacked edges show past it on purpose, as the thickness of the pile.
+          spills: buttons
+            .filter((button) => !button.classList.contains('deck'))
+            .filter(
+              (button) =>
+                button.scrollHeight > button.clientHeight + 1 ||
+                button.scrollWidth > button.clientWidth + 1,
+            )
+            .map(name),
+        };
+      });
+      expect(fit.spills, `step ${step}`).toEqual([]);
+      const choices = await page.locator('.penalty .option').count();
+      if (height > 540 || choices <= 3) {
+        expect(fit, `step ${step}`).toEqual({ overflow: 0, cutOff: [], spills: [] });
+      }
+    }
+  });
+}

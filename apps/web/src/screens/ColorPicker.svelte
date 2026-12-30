@@ -4,6 +4,7 @@
   import { looks } from '../cards/cards';
   import Character from '../cards/Character.svelte';
   import { cardProps } from '../cards/fromEngine';
+  import { fitHeight } from '../lib/fit';
   import { strings } from '../strings';
   import ScrollFade from './ScrollFade.svelte';
 
@@ -22,19 +23,19 @@
   const colors: Color[] = ['koral', 'kunyit', 'laut', 'plum'];
 </script>
 
-<main class="screen picker">
+<main class="screen fit picker">
   <div class="heading">
     <h1>{strings.colorPicker.title}</h1>
     <p>{strings.colorPicker.opponentFollows(opponentName)}</p>
   </div>
-  <div class="colors">
+  <div class="colors fit-region" {@attach fitHeight(380, 132)}>
     {#each colors as color (color)}
       <button
         style:background="var(--{color})"
         style:color={looks[color].fg}
         onclick={() => onPick(color)}
       >
-        <Character suit={color} />
+        <span class="character"><Character suit={color} /></span>
         {strings.colors[color]}
       </button>
     {/each}
@@ -78,10 +79,21 @@
     line-height: 22px;
   }
 
+  /* The colors take the height the rest leaves, between 2 × 100 px and the design's
+     2 × 184 px. The character shrinks with them; its label and the space around it do not
+     (132 px of the 380: two labels, two gaps and the room above and below). */
   .colors {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
     gap: 12px;
+    min-height: 212px;
+    max-height: 380px;
+  }
+
+  .character {
+    display: flex;
+    zoom: var(--fit, 1);
   }
 
   .colors button {
@@ -90,7 +102,6 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    height: clamp(140px, 22dvh, 184px);
     border: 0;
     border-radius: 36px;
     font-family: var(--font-heading);
@@ -120,6 +131,25 @@
 
   .button {
     margin-top: var(--push);
+  }
+
+  /* A short phone: tighter spacing and a smaller look at the hand, so the colors keep room
+     and the cancel button needs no scrolling. */
+  @media (max-width: 899px) and (max-height: 640px) {
+    .picker {
+      gap: 16px;
+      padding: 24px 20px 16px;
+    }
+
+    .cards {
+      zoom: 0.75;
+    }
+  }
+
+  @media (max-width: 899px) and (max-height: 580px) {
+    .cards {
+      zoom: 0.6;
+    }
   }
 
   /* Wide: the four colors in one row. */

@@ -1,6 +1,7 @@
 <script lang="ts">
   import Character from '../cards/Character.svelte';
   import { secondsLeft } from '../lib/countdown.svelte';
+  import { fitHeight } from '../lib/fit';
   import { canShareRoom, shareRoom } from '../lib/room-link';
   import { strings } from '../strings';
 
@@ -32,8 +33,8 @@
   });
 </script>
 
-<main class="screen disconnected">
-  <div class="characters" aria-hidden="true">
+<main class="screen fit disconnected">
+  <div class="characters fit-region" aria-hidden="true" {@attach fitHeight(128)}>
     <Character suit="koral" size={128} />
     <Character suit="laut" size={104} />
   </div>
@@ -68,7 +69,11 @@
     align-items: flex-end;
     justify-content: center;
     gap: 16px;
-    margin-top: var(--push);
+    min-height: 80px;
+  }
+
+  .characters > :global(svg) {
+    zoom: var(--fit, 1);
   }
 
   .message {

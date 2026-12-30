@@ -17,7 +17,7 @@
   const text = strings.swapPicker;
 </script>
 
-<main class="screen picker">
+<main class="screen fit picker">
   <div class="heading">
     <h1>{text.title}</h1>
     <p>{text.note}</p>

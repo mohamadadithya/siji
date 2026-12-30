@@ -146,6 +146,32 @@ p {
   background: var(--screen-bg);
 }
 
+/* A game screen is as tall as the phone: a region of it shrinks with the height (see
+   lib/fit.ts), down to its min-height. On a phone too short even for that, the screen grows
+   and scrolls, so nothing gets cramped or cut off. The wide layouts set their own height. */
+@media (max-width: 899px), (max-height: 599px) {
+  .screen.fit {
+    height: 100dvh;
+    min-height: min-content;
+  }
+}
+
+/* Sized by the screen, not by its picture, so the screen's min-content counts only the
+   region's min-height. */
+.fit-region {
+  flex: 1 1 0;
+  contain: size;
+}
+
+/* The wide layouts are as tall as their content: nothing shrinks there. */
+@media (min-width: 900px) and (min-height: 600px) {
+  .fit-region {
+    --fit: 1 !important;
+    flex-basis: auto;
+    contain: none;
+  }
+}
+
 /* Wider than the column: the screen's color fills the window on both sides. A phone needs no
    such fill, and there it would paint over the screen sliding in beside this one. */
 @media (min-width: 481px) {
