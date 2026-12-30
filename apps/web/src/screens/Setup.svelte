@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Rules } from '@siji/engine';
-  import { nameMaxLength } from '@siji/protocol';
+  import { defaultRules, type Rules } from '@siji/engine';
+  import { isRules, nameMaxLength } from '@siji/protocol';
   import { strings } from '../strings';
 
   // Two names for single-device play, one for creating an online room.
@@ -21,41 +21,32 @@
   const text = $derived(players === 2 ? strings.setup : strings.createRoom);
   const storageKey = $derived(players === 2 ? 'siji:local-setup' : 'siji:room-setup');
   const seats = $derived(Array.from({ length: players }, (_, index) => index));
-  const defaults: Rules = {
-    match: 'one',
-    stack: false,
-    challenge: false,
-    drawUntil: false,
-    timer: 0,
-  };
-  const matches: Rules['match'][] = ['one', 'bestOf3', 'points500'];
+  const matches: Rules['match'][] = ['one', 'bestOf3', 'points'];
+  const numberChoices = {
+    pointsTarget: [200, 500, 1000],
+    handSize: [5, 7, 10],
+    callPenalty: [2, 4],
+  } as const satisfies { [K in keyof Rules]?: readonly Rules[K][] };
   const timers: Rules['timer'][] = [0, 20, 30];
   const houseRules = ['stack', 'challenge', 'drawUntil'] as const;
 
-  // The last choices are remembered. Each stored field is checked, since storage can hold anything.
+  // The last choices are remembered. Storage can hold anything, so the rules are checked whole;
+  // fields added since they were saved take their usual value.
   function remembered(): { names: string[]; rules: Rules } {
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
       if (typeof saved !== 'object' || saved === null) throw new Error('nothing saved');
-      const { names, rules } = saved as {
-        names?: unknown;
-        rules?: Partial<Record<keyof Rules, unknown>>;
-      };
+      const { names, rules } = saved as { names?: unknown; rules?: object };
       const name = (value: unknown) =>
         typeof value === 'string' ? value.slice(0, nameMaxLength) : '';
       const list: unknown[] = Array.isArray(names) ? names : [];
+      const merged = { ...defaultRules, ...rules };
       return {
         names: seats.map((index) => name(list[index])),
-        rules: {
-          match: matches.find((m) => m === rules?.match) ?? defaults.match,
-          timer: timers.find((t) => t === rules?.timer) ?? defaults.timer,
-          stack: rules?.stack === true,
-          challenge: rules?.challenge === true,
-          drawUntil: rules?.drawUntil === true,
-        },
+        rules: isRules(merged) ? merged : defaultRules,
       };
     } catch {
-      return { names: seats.map(() => ''), rules: defaults };
+      return { names: seats.map(() => ''), rules: defaultRules };
     }
   }
 
@@ -68,7 +59,7 @@
     localStorage.setItem(storageKey, JSON.stringify({ names, rules }));
     onStart(
       names.map((name, index) => name.trim() || strings.setup.player(index + 1)),
-      { ...rules },
+      { ...rules, wild4OnDraw2: rules.stack && rules.wild4OnDraw2 },
     );
   }
 </script>
@@ -122,6 +113,10 @@
       </div>
     </fieldset>
 
+    {#if rules.match === 'points'}
+      {@render choices(strings.setup.pointsTarget, 'pointsTarget', String)}
+    {/if}
+
     <fieldset>
       <legend>{strings.setup.houseRules}</legend>
       <div class="rules">
@@ -142,6 +137,18 @@
       </div>
     </fieldset>
 
+    <details class="advanced">
+      <summary>{strings.setup.advanced}</summary>
+      <div class="advanced-rules">
+        {@render choices(strings.setup.handSize, 'handSize', strings.setup.cards)}
+        {@render choices(strings.setup.callPenalty, 'callPenalty', strings.setup.cards)}
+        <div class="rules">
+          {@render toggle('wild4OnDraw2', !rules.stack)}
+          {@render toggle('sevenZero', false)}
+        </div>
+      </div>
+    </details>
+
     <fieldset>
       <legend>{strings.setup.turnTimer}</legend>
       <div class="row">
@@ -157,6 +164,44 @@
         {/each}
       </div>
     </fieldset>
+
+    {#snippet choices(
+      legend: string,
+      key: keyof typeof numberChoices,
+      label: (value: number) => string,
+    )}
+      <fieldset>
+        <legend>{legend}</legend>
+        <div class="row">
+          {#each numberChoices[key] as value (value)}
+            <button
+              type="button"
+              class="choice"
+              aria-pressed={rules[key] === value}
+              onclick={() => (rules = { ...rules, [key]: value })}
+            >
+              {label(value)}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+    {/snippet}
+
+    {#snippet toggle(rule: 'wild4OnDraw2' | 'sevenZero', disabled: boolean)}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={rules[rule] && !disabled}
+        {disabled}
+        onclick={() => (rules[rule] = !rules[rule])}
+      >
+        <span class="description">
+          <span class="name">{strings.houseRules[rule].name}</span>
+          <span>{strings.houseRules[rule].note}</span>
+        </span>
+        <span class="toggle"><span></span></span>
+      </button>
+    {/snippet}
 
     <p class="error" aria-live="assertive">{error ?? ''}</p>
     <button type="submit" class="button-primary" disabled={busy}>{text.start}</button>
@@ -291,6 +336,41 @@
   [aria-checked='true'] .toggle {
     justify-content: flex-end;
     background: var(--card-back);
+  }
+
+  [role='switch']:disabled {
+    opacity: 0.55;
+  }
+
+  .advanced summary {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .advanced summary::after {
+    width: 9px;
+    height: 9px;
+    margin: -4px 0 0 12px;
+    border-right: 3px solid currentColor;
+    border-bottom: 3px solid currentColor;
+    transform: rotate(45deg);
+    content: '';
+  }
+
+  .advanced[open] summary::after {
+    margin-top: 4px;
+    transform: rotate(-135deg);
+  }
+
+  .advanced-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 8px;
   }
 
   .error {

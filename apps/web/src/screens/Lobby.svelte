@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PlayerView, Rules } from '@siji/engine';
+  import { defaultRules, type PlayerView, type Rules } from '@siji/engine';
   import { qrPath } from '../lib/qr';
   import { roomLink, shareRoom } from '../lib/room-link';
   import { strings } from '../strings';
@@ -17,13 +17,17 @@
   const rulesText = $derived.by(() => {
     const rules: Rules = view.rules;
     const summary = strings.rulesSummary;
+    const switches = ['stack', 'wild4OnDraw2', 'challenge', 'drawUntil', 'sevenZero'] as const;
+    // Choices left at their usual value are not listed.
     const parts = [
-      summary.match[rules.match],
-      ...(['stack', 'challenge', 'drawUntil'] as const)
-        .filter((rule) => rules[rule])
-        .map((rule) => summary[rule]),
+      rules.match === 'points' ? summary.points(rules.pointsTarget) : summary.match[rules.match],
+      rules.handSize === defaultRules.handSize ? null : summary.handSize(rules.handSize),
+      ...switches.filter((rule) => rules[rule]).map((rule) => summary[rule]),
+      rules.callPenalty === defaultRules.callPenalty
+        ? null
+        : summary.callPenalty(rules.callPenalty),
       summary.timer(rules.timer),
-    ];
+    ].filter((part) => part !== null);
     return `${parts.join(', ')}.`;
   });
 

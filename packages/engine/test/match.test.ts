@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { apply, buildDeck, cardPoints, createGame } from '../src/index';
+import { apply, buildDeck, cardPoints, createGame, defaultRules } from '../src/index';
 import type { GameState, Rules } from '../src/index';
 import { card, ok, play, table } from './helpers';
 
-const rules: Rules = { match: 'one', stack: false, challenge: false, drawUntil: false, timer: 0 };
+const rules: Rules = defaultRules;
 const seed = [11, 22, 33, 44];
 const total = (state: GameState) =>
   state.hands[0].length + state.hands[1].length + state.drawPile.length + state.discard.length;
@@ -135,7 +135,7 @@ describe('match length', () => {
   });
 
   test("to 500 points: round winner scores the opponent's remaining cards", () => {
-    const state = lastCard('points500');
+    const state = lastCard('points');
     const expected = state.hands[1].reduce((sum, c) => sum + cardPoints(c), 0);
     const next = winRound(state);
     expect(next.phase).toBe('roundOver');
@@ -143,7 +143,7 @@ describe('match length', () => {
   });
 
   test('to 500 points: match is over when the total reaches 500', () => {
-    const next = winRound(lastCard('points500', [499, 0]));
+    const next = winRound(lastCard('points', [499, 0]));
     expect(next.phase).toBe('matchOver');
     expect(next.winner).toBe(0);
   });

@@ -23,8 +23,16 @@ describe('notices for player 0 against Rani', () => {
       { type: 'caught', seat: 0 },
       { type: 'drew', seat: 0, count: 2 },
     ];
-    expect(notice(caughtMe)).toBe(text.caughtYou);
-    expect(notice([{ type: 'caught', seat: 1 }])).toBe(text.caught('Rani'));
+    expect(notice(caughtMe)).toBe(text.caughtYou(2));
+    const caughtRani: GameEvent[] = [
+      { type: 'caught', seat: 1 },
+      { type: 'drew', seat: 1, count: 4 },
+    ];
+    expect(notice(caughtRani)).toBe(text.caught('Rani', 4));
+  });
+
+  test('swapped hands are announced to both players', () => {
+    expect(notice([{ type: 'swapped', seats: [0, 1] }])).toBe(text.swapped);
   });
 
   test('a challenge says whether it was a bluff, ahead of the draw it causes', () => {

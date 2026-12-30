@@ -1,4 +1,4 @@
-import type { Rules, Seat } from '@siji/engine';
+import { defaultRules, type Rules, type Seat } from '@siji/engine';
 import { catchDelay, pauseLimit } from '@siji/protocol';
 import { describe, expect, test } from 'vitest';
 import {
@@ -14,7 +14,7 @@ import {
   type RoomRecord,
 } from './room';
 
-const rules: Rules = { match: 'one', stack: false, challenge: false, drawUntil: false, timer: 0 };
+const rules: Rules = defaultRules;
 const seed = [1, 2, 3, 4];
 const start = 1_000_000;
 

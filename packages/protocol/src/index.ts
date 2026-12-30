@@ -21,12 +21,20 @@ export const pauseLimit = 120_000;
 const rev = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
-  match: v.picklist(['one', 'bestOf3', 'points500']),
+  match: v.picklist(['one', 'bestOf3', 'points']),
+  pointsTarget: v.picklist([200, 500, 1000]),
+  handSize: v.picklist([5, 7, 10]),
   stack: v.boolean(),
+  wild4OnDraw2: v.boolean(),
   challenge: v.boolean(),
   drawUntil: v.boolean(),
+  callPenalty: v.picklist([2, 4]),
+  sevenZero: v.boolean(),
   timer: v.picklist([0, 20, 30]),
 });
+
+// For rules read back from browser storage, which can hold anything.
+export const isRules = (value: unknown): value is Rules => v.is(rulesSchema, value);
 
 export const createRoomSchema = v.strictObject({ rules: rulesSchema });
 export type CreateRoomRequest = v.InferOutput<typeof createRoomSchema>;

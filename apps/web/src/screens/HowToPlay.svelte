@@ -28,6 +28,8 @@
     { name: strings.houseRules.stack.name, note: text.houseRules.stack },
     { name: strings.houseRules.challenge.name, note: text.houseRules.challenge },
     { name: strings.houseRules.drawUntil.name, note: text.houseRules.drawUntil },
+    { name: strings.houseRules.wild4OnDraw2.name, note: text.houseRules.wild4OnDraw2 },
+    { name: strings.houseRules.sevenZero.name, note: text.houseRules.sevenZero },
     { name: strings.setup.turnTimer, note: text.houseRules.timer },
   ];
   const [m0, m1, m2, m3, m4] = text.match.text;

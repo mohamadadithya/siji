@@ -7,6 +7,9 @@ Fitur:
 1. Aturan main buatan pembuat room.
 2. Tiga sampai empat pemain.
 3. Penonton: hanya melihat jalannya permainan.
+4. Game baru: Siji Tumpuk (menara balok).
+5. Game baru: Siji WANI! (kartu tantangan).
+6. Musik latar yang khas, bisa dimatikan.
 
 ## Urutan yang disarankan
 
@@ -78,19 +81,69 @@ Engine sekarang menganggap dua kursi di banyak tempat: `Seat = 0 | 1`, tuple `[x
 - **UI:** meja tanpa tangan dan tombol aksi, dengan label "Kamu menonton". Pemain bisa melihat jumlah penonton di lobi dan menu.
 - **Satu HP:** tidak berlaku.
 
-## Pertanyaan yang perlu dijawab sebelum mulai
+## Keputusan (dijawab 30 Desember 2026)
 
-Semua pertanyaan ini mengubah aturan main, jadi sesuai `CLAUDE.md` perlu jawaban dulu:
-
-1. Aturan mana dari katalog di atas yang masuk? Apakah "main di luar giliran" ikut, mengingat biayanya?
-2. Dengan 3–4 pemain, kalau satu pemain keluar atau tiga kali habis waktu: apakah dia dikeluarkan dan sisanya lanjut (kartunya kembali ke dek), atau match selesai?
-3. Room 3–4 kursi: mulai otomatis saat penuh, atau pembuat room menekan "Mulai" begitu minimal dua orang masuk?
-4. Untuk ronde berikutnya dengan 3–4 pemain: siapa yang mulai? (Usul: pemain setelah pemenang ronde, mengikuti arah.)
-5. Bolehkah penonton mengambil kursi yang kosong (misalnya pemain yang keluar)? Apakah pemain diberi tahu ada yang menonton?
-6. Apakah penonton juga boleh ada di match satu HP lewat perangkat lain? (Usul: tidak, karena satu HP tidak memakai server.)
+1. **Aturan yang masuk katalog:** kartu awal 5/7/10, target poin 200/500/1000, +4 boleh di atas +2, hukuman lupa Siji 2 atau 4 kartu, dan tukar tangan 7-0. "Main di luar giliran" tidak masuk.
+2. **Pemain keluar atau tiga kali habis waktu dengan 3–4 pemain:** dia dikeluarkan, kartunya dikocok kembali ke dek, dan match berlanjut selama masih ada minimal dua pemain.
+3. **Room 3–4 kursi:** pembuat room menekan Mulai begitu minimal dua orang masuk. Kursi yang kosong tidak dipakai.
+4. **Ronde berikutnya dengan 3–4 pemain:** pemain setelah pemenang ronde, mengikuti arah giliran, jalan lebih dulu. Dengan dua pemain hasilnya sama dengan aturan sekarang (yang kalah jalan lebih dulu).
+5. **Penonton tidak pernah mengambil kursi.** Hanya menonton.
+6. **Penonton hanya untuk room online,** tidak untuk match satu HP.
 
 ## Risiko
 
 - **Ukuran layar HP:** tiga kipas lawan dan tangan sendiri di layar 390 px butuh desain ulang meja yang hati-hati, termasuk target sentuh 44 px.
 - **Engine:** perubahan dari tuple dua kursi menyentuh hampir semua fungsi. Tes skenario dua pemain yang ada menjadi jaring pengaman utama, jadi semuanya harus tetap lulus tanpa diubah.
 - **Waktu e2e:** match empat pemain jauh lebih panjang, jadi e2e-nya memakai target poin kecil atau satu ronde.
+
+## 4 dan 5. Game baru: Siji Tumpuk dan Siji WANI!
+
+Keduanya dicatat 30 Desember 2026, belum dirancang rinci. Keduanya dikerjakan setelah fitur 1–3, karena butuh 3–4 pemain dan room yang sudah matang.
+
+**Batas yang berlaku untuk keduanya:** yang diambil hanya jenis permainannya, yaitu menara balok bergiliran dan kartu tantangan. Nama, aturan tertulis, gambar, dan tampilan produk aslinya tidak dipakai. Aturan `CLAUDE.md` tentang nama dan gambar UNO juga berlaku untuk "Stacko" dan "Dare". Keduanya juga merek dagang Mattel, jadi tidak muncul di kode, UI, metadata, aset, maupun materi promosi. Mekaniknya dirancang sendiri dengan tokoh dan warna Siji, lalu dicek ulang di daftar "sebelum rilis publik".
+
+### Siji Tumpuk: menara balok
+
+Ide dasar: pemain bergiliran menarik satu balok dari menara dan menaruhnya di puncak. Warna balok yang boleh ditarik ditentukan oleh dadu atau kartu. Yang merobohkan menara kalah.
+
+- **Ini game yang sama sekali berbeda dari Siji kartu.** Inti permainannya fisika (menara bisa goyah dan roboh) dan keterampilan jari, bukan aturan kartu. Engine kartu sekarang tidak bisa dipakai ulang. Yang bisa dipakai ulang: room, kursi, sambung ulang, lobi, penonton, dan gaya visual.
+- **Masalah teknis terbesar: server harus memutuskan hasil.** Kalau fisika dihitung di browser, pemain bisa curang. Ada dua pilihan, dan ini harus diputuskan dulu:
+  - **Fisika di server.** Server menjalankan simulasi deterministik, klien hanya mengirim "tarik balok X dengan gerakan Y". Adil, tapi berat untuk Durable Object, dan butuh pustaka fisika yang deterministik.
+  - **Tanpa fisika sungguhan.** Setiap balok yang ditarik menambah "goyangan" menurut aturan dan rngState. Server memutuskan kapan menara roboh. Mudah dan tetap adil, tapi terasa seperti game peluang, bukan keterampilan.
+- **Tampilan:** menara 3D atau isometrik di layar HP, dengan gerakan tarik yang bisa dipakai dengan satu jari dan juga lewat keyboard. Ini butuh desain layar baru di `docs/layar/`.
+
+### Siji WANI!: kartu tantangan
+
+Ide dasar: permainan Siji biasa, ditambah kartu tantangan. Saat kartu tertentu dimainkan, pemain berikutnya memilih: mengerjakan tantangan, atau menolak dan menerima hukuman kartu.
+
+- **Bisa dibangun di atas engine sekarang,** sebagai mode atau set aturan baru, sama seperti katalog aturan di fitur 1.
+- **Masalah utama: server tidak bisa menilai tantangan sungguhan** (bernyanyi, menirukan sesuatu). Pilihannya:
+  - Pemain lain memilih "berhasil/gagal" lewat tombol, dan suara terbanyak menang. Butuh 3–4 pemain supaya adil.
+  - Hanya tantangan yang bisa dinilai engine. Contoh: "mainkan dua kartu sekaligus", atau "tebak warna kartu teratas dek". Adil dan otomatis, tapi kurang lucu.
+- **Teks tantangan** ditulis sendiri dalam bahasa Indonesia, di `strings.ts`, aman untuk semua umur, dan tidak meminta pemain melakukan hal berbahaya.
+- **Tambahan kartu:** kartu baru (wajah, warna, poin) harus digambar dengan gaya `referensi/`. Menambah kartu ke dek juga mengubah `buildDeck` dan tes jumlah kartu.
+
+### Pertanyaan sebelum merancang
+
+1. **Siji Tumpuk:** fisika di server atau goyangan menurut aturan?
+2. **Siji Tumpuk:** satu HP saja, online, atau keduanya?
+3. **Siji WANI!:** tantangan dinilai oleh suara pemain lain, atau hanya tantangan yang bisa dinilai engine?
+4. **Nama:** "Tumpuk" sudah dipakai untuk aturan "Tumpuk +2 dan +4". Tetap "Siji Tumpuk", atau nama lain (misalnya "Siji Menara")?
+
+## 6. Musik latar
+
+Dicatat 30 Desember 2026. Tujuannya satu lagu pendek yang khas dan mudah diingat, menjadi "suara" Siji, dan bisa dimatikan.
+
+- **Lagunya dibuat sendiri,** tidak meniru lagu yang sudah ada. Gayanya ceria dan memantul seperti gaya visual Siji, dengan satu motif nada pendek (4–6 nada) yang diulang. Motif yang sama bisa dipakai di bunyi menang dan di layar Beranda, supaya mudah diingat.
+- **Dua cara membuatnya:**
+  - **Disintesis dengan Web Audio,** seperti bunyi efek sekarang. Tanpa file audio, ukurannya hanya beberapa KB, tapi suaranya sederhana, seperti chiptune.
+  - **File audio rekaman** (OGG/MP3, diputar berulang). Suaranya lebih kaya, tapi menambah ratusan KB unduhan, dan butuh komposer atau musik bebas lisensi dengan izin yang jelas.
+- **Pengaturan:** saklar "Musik" terpisah dari saklar "Suara dan getar" di menu meja, dan juga ada di Beranda. Pilihannya disimpan di perangkat. Teksnya di `strings.ts`.
+- **Aturan browser:** musik baru bisa mulai setelah pemain menyentuh layar sekali. Musik berhenti saat tab disembunyikan atau HP terkunci, dan volumenya lebih pelan daripada bunyi efek.
+- **Aksesibilitas:** musik tidak boleh menjadi satu-satunya penanda apa pun, dan bisa dimatikan dengan satu ketukan atau tombol keyboard.
+
+**Pertanyaan sebelum mulai:**
+
+1. Musik menyala secara bawaan, atau mati sampai pemain menyalakannya?
+2. Musik diputar di semua layar, atau hanya di meja main?
+3. Disintesis (ringan, gaya chiptune) atau file rekaman (lebih kaya, lebih berat)?

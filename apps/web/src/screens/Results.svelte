@@ -39,7 +39,8 @@
 
   function scoreNote(seat: Seat) {
     if (view.rules.match === 'bestOf3') return strings.results.roundsWon;
-    return seat === winner ? strings.results.roundPoints(points) : strings.results.target;
+    if (seat === winner) return strings.results.roundPoints(points);
+    return strings.results.target(view.rules.pointsTarget);
   }
 </script>
 
@@ -93,7 +94,7 @@
           </div>
         {/each}
       </div>
-      {#if view.rules.match === 'points500'}
+      {#if view.rules.match === 'points'}
         <p>
           {loserCards
             .map((card) => strings.results.cardValue(cardLabel(card), cardPoints(card)))

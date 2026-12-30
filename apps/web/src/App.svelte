@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Rules } from '@siji/engine';
-  import type { CreateRoomResponse } from '@siji/protocol';
+  import { isRules, type CreateRoomResponse } from '@siji/protocol';
   import { GameClient } from './lib/game-client.svelte';
   import { screenIn, screenOut, type ScreenMotion } from './lib/motion';
   import { localGamePath, pathOf, roomPath, routeOf, type Page } from './lib/routes';
@@ -93,7 +93,9 @@
   // to the setup screen, and an edited one plays on as edited. Validate it if that ever matters.
   function readLocalMatch(): LocalMatch | null {
     try {
-      return JSON.parse(localStorage.getItem(localMatchKey) ?? 'null') as LocalMatch | null;
+      const saved = JSON.parse(localStorage.getItem(localMatchKey) ?? 'null') as LocalMatch | null;
+      // A match saved by an older version can lack rules added since.
+      return saved && isRules(saved.state?.rules) ? saved : null;
     } catch {
       return null;
     }

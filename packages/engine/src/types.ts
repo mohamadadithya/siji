@@ -5,10 +5,15 @@ export type Card = { id: string; color: Color | null; face: Face };
 export type Seat = 0 | 1;
 
 export type Rules = {
-  match: 'one' | 'bestOf3' | 'points500';
+  match: 'one' | 'bestOf3' | 'points';
+  pointsTarget: 200 | 500 | 1000; // used when match is 'points'
+  handSize: 5 | 7 | 10;
   stack: boolean;
+  wild4OnDraw2: boolean; // with stack: a +4 may answer a +2
   challenge: boolean;
   drawUntil: boolean;
+  callPenalty: 2 | 4; // cards drawn when caught without "Siji!"
+  sevenZero: boolean; // 7 swaps hands with another player, 0 passes every hand along
   timer: 0 | 20 | 30; // seconds, 0 = off
 };
 
@@ -59,6 +64,7 @@ export type GameEvent =
   | { type: 'reshuffled' }
   | { type: 'called'; seat: Seat }
   | { type: 'caught'; seat: Seat }
+  | { type: 'swapped'; seats: Seat[] }
   | { type: 'challenged'; seat: Seat; bluff: boolean }
   | { type: 'roundStarted'; round: number; turn: Seat }
   | { type: 'roundOver'; winner: Seat; points: number }

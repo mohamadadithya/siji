@@ -83,10 +83,10 @@ Dengan dua pemain, semua kartu aksi berakhir sama: giliran kembali ke orang yang
 | Liar +4 | Lawan ambil 4, pemain memilih warna lalu jalan lagi |
 | Syarat liar +4 | Ditolak kalau pemain masih punya warna aktif, kecuali opsi Tantang menyala (pilihan kita) |
 | Tidak bisa atau tidak mau main | Ambil 1; kalau kartu itu cocok, boleh langsung dimainkan |
-| Sisa satu kartu | Tekan “Siji!” sebelum atau sesudah memainkan kartu kedua terakhir. Lawan bisa menangkap mulai 1 detik setelahnya sampai langkah berikutnya; yang tertangkap ambil 2 |
+| Sisa satu kartu | Tekan “Siji!” sebelum atau sesudah memainkan kartu kedua terakhir. Lawan bisa menangkap mulai 1 detik setelahnya sampai langkah berikutnya; yang tertangkap ambil 2 (atau 4, lihat aturan lanjutan) |
 | Dek habis | Tumpukan buangan dikocok ulang, kartu teratas tetap |
 | Kartu terakhir +2 atau +4 | Lawan tetap mengambil kartu sebelum skor dihitung, dan tidak boleh menumpuk |
-| Skor | Hanya untuk match 500 poin: angka sesuai nilainya, aksi 20, liar 50, dari kartu sisa lawan |
+| Skor | Hanya untuk match sampai target poin: angka sesuai nilainya, aksi 20, liar 50, dari kartu sisa lawan |
 
 ### Aturan rumah
 
@@ -99,6 +99,18 @@ Empat opsi ini dipilih saat membuat room, semuanya mati secara bawaan, dan tidak
 | Ambil sampai dapat | Tanpa kartu yang cocok, pemain mengambil terus sampai dapat | Kalau masih punya kartu yang cocok, tetap ambil 1 |
 | Batas waktu giliran | 20 atau 30 detik per keputusan | Tiga kali berturut-turut habis waktu dianggap keluar |
 
+### Aturan lanjutan
+
+Ditambahkan setelah rilis pertama. Pilihan ini ada di bagian "Aturan lanjutan" yang tertutup secara bawaan di layar Buat room dan Main di satu HP. Nilai bawaannya sama dengan aturan rilis pertama, dan tidak bisa diubah setelah match mulai.
+
+| Opsi | Pilihan (bawaan dicetak tebal) | Aturannya |
+| --- | --- | --- |
+| Kartu awal | 5, **7**, 10 | Jumlah kartu tiap pemain saat ronde dibagi |
+| Target poin | 200, **500**, 1000 | Hanya untuk panjang match "Sampai target poin" |
+| Hukuman lupa Siji | **2**, 4 | Jumlah kartu yang diambil saat tertangkap |
+| +4 di atas +2 | ya, **tidak** | Hanya berlaku kalau Tumpuk menyala. +2 boleh dibalas +4, lalu tumpukan menjadi +4 dan hanya bisa dibalas +4. Syarat liar +4 tetap berlaku |
+| Tukar tangan 7-0 | ya, **tidak** | Main 7: tukar tangan dengan lawan. Main 0: semua tangan bergeser searah giliran; dengan dua pemain sama dengan bertukar. Tanda "Siji!" ikut pindah bersama tangannya, dan pertukaran tidak bisa ditangkap. Kalau 7 atau 0 adalah kartu terakhir, ronde selesai tanpa pertukaran |
+
 **Hasil tantangan.** Curang berarti pemain masih memegang warna aktif saat memainkan +4. Kalau curang, ia sendiri yang mengambil 4 dan giliran pindah ke penantang. Kalau jujur, penantang mengambil 6 dan gilirannya dilewati. Server yang memeriksa, jadi isi tangan tidak perlu ditunjukkan.
 
 **Saat waktu habis.** Giliran biasa: ambil 1 lalu lewat. Kartu ambilan: disimpan. Kena +2 atau +4: ambil semuanya.
@@ -109,7 +121,7 @@ Empat opsi ini dipilih saat membuat room, semuanya mati secara bawaan, dan tidak
 | --- | --- | --- |
 | Satu ronde (bawaan) | Satu pemain kehabisan kartu | Tidak dihitung |
 | Menang 2 dari 3 | Satu pemain menang dua ronde | Jumlah ronde |
-| Sampai 500 poin | Total poin mencapai 500 | Poin dari kartu sisa lawan |
+| Sampai target poin | Total poin mencapai target (bawaan 500) | Poin dari kartu sisa lawan |
 
 Pemain pertama dipilih acak. Pada ronde berikutnya, yang kalah jalan lebih dulu.
 
@@ -329,7 +341,7 @@ Mulai dari engine, karena bug aturan jauh lebih murah dicari sebelum ada jaringa
 - [ ] Ketersediaan nama Siji di pangkalan data merek DJKI, toko aplikasi, dan domain
 - [x] Tidak ada nama, logo, atau gambar kartu UNO di game maupun materi promosinya, karena UNO adalah merek Mattel. Kode, teks UI, metadata, ikon, dan gambar pratinjau sudah diperiksa; materi promosi yang dibuat nanti perlu dicek lagi.
 
-**Tidak masuk rilis pertama:** akun, chat, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Karena tidak ada akun, data yang disimpan hanya nama panggilan dan state room, dan keduanya ikut terhapus bersama room.
+**Tidak masuk rilis pertama:** akun, chat, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Penonton, tiga sampai empat pemain, dan aturan lanjutan direncanakan untuk rilis berikutnya di [`rencana-fitur.md`](rencana-fitur.md). Karena tidak ada akun, data yang disimpan hanya nama panggilan dan state room, dan keduanya ikut terhapus bersama room.
 
 ## Sumber
 

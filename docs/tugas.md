@@ -52,3 +52,26 @@ Kerjakan berurutan. Setiap tahap selesai kalau semua kotaknya tercentang dan tes
 
 - [ ] `apps/lan`: satu perintah menyalakan server, menampilkan alamat dan QR
 - [ ] Dua HP bisa main dengan internet dimatikan
+
+## 7. Aturan lanjutan
+
+Rencana dan keputusannya ada di `rencana-fitur.md`.
+
+- [x] Tes skenario untuk tiap aturan: kartu awal, target poin, +4 di atas +2, hukuman lupa Siji, tukar tangan 7-0
+- [x] Engine, skema protokol, dan tes acak dengan kombinasi aturan acak
+- [x] Bagian "Aturan lanjutan" di layar Buat room dan Main di satu HP, ringkasan aturan di Lobi, dan penjelasan di Cara main
+- [x] Ditinjau
+
+## 8. Tiga sampai empat pemain
+
+- [ ] Tes skenario arah giliran, lewati, balik arah, tumpuk, dan pemain yang dikeluarkan, dengan 3 dan 4 pemain
+- [ ] Engine dan `PlayerView` untuk banyak lawan; tes 10.000 match dengan 2, 3, dan 4 pemain
+- [ ] Room dengan jumlah kursi pilihan dan tombol Mulai; satu HP untuk 3–4 orang
+- [ ] Gambar layar meja baru, lalu meja, lobi, dan hasil untuk banyak lawan
+- [ ] E2E: match online empat browser dan match empat orang di satu HP
+
+## 9. Penonton
+
+- [ ] `SpectatorView` tanpa kartu tangan siapa pun, dengan tes invarian
+- [ ] Masuk sebagai penonton lewat tautan room atau saat room penuh, maksimal 20 per room
+- [ ] Meja tanpa tangan dan aksi, jumlah penonton di lobi dan menu

@@ -16,7 +16,7 @@ async function playMatch(page: Page) {
 for (const [match, label] of [
   ['one', strings.matchLengths.one],
   ['bestOf3', strings.matchLengths.bestOf3],
-  ['points500', strings.matchLengths.points500],
+  ['points', strings.matchLengths.points],
 ] as const) {
   test(`a ${match} match on one device can be played to the end`, async ({ page }) => {
     await page.clock.install();

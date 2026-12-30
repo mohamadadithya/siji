@@ -3,10 +3,15 @@ import { apply, createGame } from '../src/index';
 import type { Action, Color, GameEvent, GameState, Rules, Seat } from '../src/index';
 
 export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
-  match: fc.constantFrom('one', 'bestOf3', 'points500'),
+  match: fc.constantFrom('one', 'bestOf3', 'points'),
+  pointsTarget: fc.constantFrom(200, 500, 1000),
+  handSize: fc.constantFrom(5, 7, 10),
   stack: fc.boolean(),
+  wild4OnDraw2: fc.boolean(),
   challenge: fc.boolean(),
   drawUntil: fc.boolean(),
+  callPenalty: fc.constantFrom(2, 4),
+  sevenZero: fc.boolean(),
   timer: fc.constantFrom(0, 20, 30),
 });
 

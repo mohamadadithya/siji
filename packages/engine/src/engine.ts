@@ -19,7 +19,25 @@ type Outcome = ErrorCode | 'ignored' | null;
 
 const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
 const hitAmount = { draw2: 2, wild4: 4 } as const;
-const matchTarget = { one: 0, bestOf3: 2, points500: 500 } as const;
+
+export const defaultRules: Rules = {
+  match: 'one',
+  pointsTarget: 500,
+  handSize: 7,
+  stack: false,
+  wild4OnDraw2: false,
+  challenge: false,
+  drawUntil: false,
+  callPenalty: 2,
+  sevenZero: false,
+  timer: 0,
+};
+
+function matchTarget(rules: Rules): number {
+  if (rules.match === 'points') return rules.pointsTarget;
+  if (rules.match === 'bestOf3') return 2;
+  return 0;
+}
 
 export function createGame(rules: Rules, rngState: number[]): GameState {
   const valid = rngState.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff);
@@ -156,7 +174,18 @@ function play(
   s.phase = 'turn';
   s.turn = kind === 'skip' || kind === 'reverse' ? seat : other(seat);
   if (hand.length === 0) endRound(s, seat, events);
+  else if (s.rules.sevenZero && card.face.kind === 'number') swapHands(s, card.face.value, events);
   return null;
+}
+
+// With two players, a 7 (swap with another player) and a 0 (every hand moves along) both
+// swap the two hands. The Siji mark moves with its hand, and the swap itself is never caught.
+function swapHands(s: GameState, value: number, events: GameEvent[]): void {
+  if (value !== 7 && value !== 0) return;
+  s.hands = [s.hands[1], s.hands[0]];
+  s.called = [s.called[1], s.called[0]];
+  s.catchable = null;
+  events.push({ type: 'swapped', seats: [0, 1] });
 }
 
 function tableOf(s: GameState, seat: Seat): Table {
@@ -193,6 +222,7 @@ function hit(
 function stack(s: GameState, seat: Seat, card: Card, events: GameEvent[]): Outcome {
   const pending = s.pending;
   if (!pending || (card.face.kind !== 'draw2' && card.face.kind !== 'wild4')) return 'illegal_card';
+  pending.kind = card.face.kind;
   pending.total += hitAmount[card.face.kind];
   pending.canChallenge = false;
   pending.bluff = false;
@@ -283,7 +313,7 @@ function catchOpponent(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   if (s.catchable !== opponent) return 'illegal_action';
   s.catchable = null;
   events.push({ type: 'caught', seat: opponent });
-  drawCards(s, opponent, 2, events);
+  drawCards(s, opponent, s.rules.callPenalty, events);
   return null;
 }
 
@@ -310,7 +340,7 @@ function drawOne(s: GameState, seat: Seat, events: GameEvent[]): Card | undefine
 
 function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
   const points = s.hands[other(winner)].reduce((sum, card) => sum + cardPoints(card), 0);
-  if (s.rules.match === 'points500') s.scores[winner] += points;
+  if (s.rules.match === 'points') s.scores[winner] += points;
   if (s.rules.match === 'bestOf3') s.scores[winner] += 1;
   s.winner = winner;
   s.pending = null;
@@ -318,7 +348,7 @@ function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
   s.drawnCardId = null;
   s.phase = 'roundOver';
   events.push({ type: 'roundOver', winner, points });
-  if (s.scores[winner] >= matchTarget[s.rules.match]) endMatch(s, winner, events);
+  if (s.scores[winner] >= matchTarget(s.rules)) endMatch(s, winner, events);
 }
 
 function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
@@ -350,7 +380,7 @@ function nextRound(s: GameState, events: GameEvent[]): Outcome {
 function deal(s: GameState, first: Seat): void {
   const cards = [...s.hands[0], ...s.hands[1], ...s.drawPile, ...s.discard];
   shuffle(s.rngState, cards);
-  s.hands = [cards.splice(-7), cards.splice(-7)];
+  s.hands = [cards.splice(-s.rules.handSize), cards.splice(-s.rules.handSize)];
   // Redraw the opening card until it is a number; others go back and are reshuffled.
   let top = cards.pop();
   while (top && top.face.kind !== 'number') {

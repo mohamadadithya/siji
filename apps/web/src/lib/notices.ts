@@ -10,7 +10,12 @@ export function noticeFor(events: GameEvent[], seat: Seat, opponentName: string)
     events.find((event): event is Extract<GameEvent, { type: T }> => event.type === type);
 
   const caught = find('caught');
-  if (caught) return caught.seat === seat ? text.caughtYou : text.caught(opponentName);
+  if (caught) {
+    const penalty = events.find((event) => event.type === 'drew' && event.seat === caught.seat);
+    const count = penalty?.type === 'drew' ? penalty.count : 0;
+    return caught.seat === seat ? text.caughtYou(count) : text.caught(opponentName, count);
+  }
+  if (find('swapped')) return text.swapped;
   const challenged = find('challenged');
   if (challenged) return challenged.bluff ? text.bluff : text.noBluff;
   if (find('reshuffled')) return text.reshuffled;

@@ -1,8 +1,9 @@
+import { defaultRules } from '@siji/engine';
 import type { ServerMessage } from '@siji/protocol';
 import { exports } from 'cloudflare:workers';
 import { expect, test } from 'vitest';
 
-const rules = { match: 'one', stack: false, challenge: false, drawUntil: false, timer: 0 };
+const rules = defaultRules;
 
 // Each test client comes from an address of its own, unless a test shares one on purpose, so
 // the per-address limits of one test do not reach another.

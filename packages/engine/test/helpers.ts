@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { apply, buildDeck } from '../src/index';
+import { apply, buildDeck, defaultRules } from '../src/index';
 import type { Action, Card, Color, GameState, Result, Rules, Seat } from '../src/index';
 
 const deck = new Map(buildDeck().map((card) => [card.id, card]));
@@ -29,14 +29,7 @@ export function table(setup: Setup): GameState {
   if (!activeColor) throw new Error('A wild top card needs activeColor');
   return {
     rev: 1,
-    rules: {
-      match: 'one',
-      stack: false,
-      challenge: false,
-      drawUntil: false,
-      timer: 0,
-      ...setup.rules,
-    },
+    rules: { ...defaultRules, ...setup.rules },
     phase: 'turn',
     pausedFrom: null,
     turn: setup.turn ?? 0,

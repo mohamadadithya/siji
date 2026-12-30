@@ -14,15 +14,18 @@ export function canPlay(table: Table, card: Card): boolean {
   return top.kind !== 'number' || (card.face.kind === 'number' && card.face.value === top.value);
 }
 
-// Stack only the same kind of card, and never on top of the opponent's last card.
+// Stack the same kind of card (or, if chosen, a +4 on a +2), never on the opponent's last card.
 export function canStack(
   table: Table,
   pending: Pending['kind'] | undefined,
   opponentCount: number,
   card: Card,
 ): boolean {
-  if (!table.rules.stack || card.face.kind !== pending || opponentCount === 0) return false;
-  return card.face.kind !== 'wild4' || canPlay(table, card);
+  if (!table.rules.stack || opponentCount === 0) return false;
+  const kind = card.face.kind;
+  const wild4OnDraw2 = table.rules.wild4OnDraw2 && pending === 'draw2' && kind === 'wild4';
+  if (kind !== pending && !wild4OnDraw2) return false;
+  return kind !== 'wild4' || canPlay(table, card);
 }
 
 export function playableCardIds(view: PlayerView): string[] {

@@ -503,7 +503,7 @@ describe('end of round', () => {
 
   test('last card +2: opponent still draws 2 even with stacking on', () => {
     const state = table({
-      rules: { stack: true, match: 'points500' },
+      rules: { stack: true, match: 'points' },
       hands: [['laut-draw2-a'], ['koral-draw2-a']],
       top: 'laut-7-a',
       drawPile: ['kunyit-1-a', 'kunyit-2-a'],

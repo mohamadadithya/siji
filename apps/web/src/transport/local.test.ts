@@ -1,11 +1,11 @@
-import { playableCardIds, type Rules } from '@siji/engine';
+import { defaultRules, playableCardIds, type Rules } from '@siji/engine';
 import type { ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createLocalTransport, handOverDelay, type LocalMatch } from './local';
 import type { TransportMessage } from './transport';
 
 type StateMessage = Extract<ServerMessage, { type: 'state' }>;
-const rules: Rules = { match: 'one', stack: false, challenge: false, drawUntil: false, timer: 0 };
+const rules: Rules = defaultRules;
 const names: [string, string] = ['Adit', 'Rani'];
 
 function start(overrides: Partial<Rules> = {}, rngState = [1, 2, 3, 4]) {
@@ -150,7 +150,7 @@ describe('single-device transport', () => {
     expect(after[0]).toEqual({ ...lastBefore, events: [] });
   });
 
-  test.each(['one', 'bestOf3', 'points500'] as const)(
+  test.each(['one', 'bestOf3', 'points'] as const)(
     'a %s match can be played to the end',
     (match) => {
       const { act, last } = start({ match, stack: true, challenge: true });
