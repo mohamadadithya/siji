@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in Siji does not work as it should.
+labels: [bug]
+body:
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Online room
+        - One device
+        - LAN (pnpm lan)
+        - Siji Host (Android)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Create a room with stacking on
+        2. Play a +2 on a +2
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or browser
+      placeholder: Redmi Note 11, Android 13, Chrome 143
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Siji Host version
+      description: Shown at the bottom of the Siji Host screen. Leave empty for the other modes.
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or logs

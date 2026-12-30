@@ -1,0 +1,25 @@
+name: Feature or rule idea
+description: Suggest a new feature or a change to the rules.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would it make better?
+      description: The situation in a match where this is missing.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: For a rule change, describe how a turn plays out with it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: original
+    attributes:
+      label: Originality
+      options:
+        - label: The idea does not copy the name, written rules, or art of another game.
+          required: true
