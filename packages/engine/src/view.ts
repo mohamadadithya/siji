@@ -28,6 +28,7 @@ function tableView(state: GameState): TableView {
     scores: state.scores,
     round: state.round,
     winner: state.winner,
+    punishments: state.punishments,
   };
 }
 

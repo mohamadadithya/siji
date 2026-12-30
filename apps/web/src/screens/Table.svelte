@@ -1029,7 +1029,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-height: 130px;
+    min-height: 110px;
   }
 
   /* The cards lie on a long wooden board: two planks with a seam, fine grain, darker edges. */
@@ -1274,6 +1274,12 @@
     gap: 12px;
     /* Clear of the board's edge and its shadow below. */
     padding: 18px 20px 0;
+  }
+
+  /* A long hint wraps beside the timer rather than pushing it to a row of its own. */
+  .message {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .turn {
@@ -1651,6 +1657,10 @@
       flex: 0 0 200px;
       align-self: center;
       padding: 0;
+    }
+
+    .message {
+      flex-basis: 100%;
     }
 
     .turn {

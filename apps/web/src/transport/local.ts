@@ -142,6 +142,10 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       case 'rules':
       case 'chat':
         return fail('illegal_action');
+      // The phone is passed around, so whoever holds it answers for the punished player.
+      case 'punish':
+      case 'swapCard':
+        return run(state.punishments?.[input.index]?.seats[0] ?? seat, input);
       case 'next':
         return run(seat, { type: 'nextRound' });
       default:

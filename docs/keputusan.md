@@ -191,6 +191,13 @@ Dipilih sendiri:
 - **Peringkat dihitung dari skor dan sisa kartu, bukan dari aturan yang aktif,** karena host bisa mengubah aturan sebelum match berikutnya selagi layar hasil masih tampil.
 - **Pemain yang bukan pemenang membaca peringkatnya di bawah judul,** misalnya "Match selesai, kamu juara 3". Kalau skor dua pemain sama, sisa poinnya ikut ditampilkan. Pemain yang meninggalkan room setelah match tidak lagi tampil, tetapi peringkat yang lain tidak bergeser. Penonton melihat daftar yang sama.
 
+## Jujur atau Berani
+
+- **Dijawab pemilik proyek (30 Desember 2026):** hukuman di akhir match untuk juara terakhir, pemain memilih jujur atau berani lalu mendapat kartu acak yang terlihat semua orang, boleh ganti sekali, tanpa penilaian. Namanya "Jujur atau Berani".
+- **Nama di kode:** `punishment`, dengan jenis `honest` dan `brave`, sesuai batas merek di `rencana-fitur.md`.
+- **60 kartu ditulis sendiri untuk semua umur:** tidak berbahaya, tidak mengeluarkan uang, dan tidak mengganggu orang di luar permainan. Isinya perlu ditinjau pemilik proyek sebelum dirilis.
+- **Dua orang yang kena tidak pernah mendapat kartu yang sama** di satu match.
+
 ## Chat
 
 - **Dijawab pemilik proyek (30 Desember 2026):** ketik bebas dan pesan cepat, penonton tidak boleh ikut, ada chat tim yang tidak pernah sampai ke tim lawan, dan riwayat disimpan selama room hidup.

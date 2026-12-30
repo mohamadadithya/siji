@@ -366,3 +366,13 @@ describe('chat', () => {
     expect(chatFor(room, 1, chatLimit + 4).map(({ id }) => id)).toEqual([chatLimit + 5]);
   });
 });
+
+test('after the match only the punished player may take a card, and everyone sees it', () => {
+  const room = fullRoom({ punishment: true });
+  handle(room, 0, { type: 'leave' }, start, [0, 1]);
+  expect(room.game.phase).toBe('matchOver');
+  const pick = { type: 'punish', index: 0, kind: 'brave' } as const;
+  expect(handle(room, 1, pick, start, [0, 1])).toEqual({ ok: false, code: 'illegal_action' });
+  expect(handle(room, 0, pick, start, [0, 1]).ok).toBe(true);
+  expect(stateFor(room, 1, []).view.punishments?.[0]).toMatchObject({ seats: [0], kind: 'brave' });
+});

@@ -19,6 +19,7 @@ export function rulesSummary(rules: Rules): string {
     'challenge',
     'drawUntil',
     'sevenZero',
+    'punishment',
   ] as const;
   const parts = [
     rules.match === 'points' ? summary.points(rules.pointsTarget) : summary.match[rules.match],

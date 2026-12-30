@@ -86,6 +86,34 @@ test('two teams of two play a match on one device', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /^Timmu/ })).toBeVisible();
 });
 
+test('the last place takes a card after the match, and a new match clears it', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/satu-hp');
+  await page.getByRole('textbox', { name: strings.setup.player(1) }).fill('Adit');
+  await page.getByRole('textbox', { name: strings.setup.player(2) }).fill('Rani');
+  await page.getByRole('switch', { name: strings.houseRules.punishment.name }).click();
+  await page.getByRole('button', { name: strings.setup.start }).click();
+  await playMatch(page);
+  const text = strings.punishment;
+  const punishment = page.getByRole('region', { name: text.title });
+  await expect(
+    punishment.getByRole('heading', { name: /^Hukuman untuk (Adit|Rani)$/ }),
+  ).toBeVisible();
+  await punishment.getByRole('button', { name: text.kinds.brave }).click();
+  const card = punishment.getByRole('paragraph');
+  const first = await card.innerText();
+  expect(text.cards.brave).toContain(first);
+  await capture(page, 'punishment');
+  await punishment.getByRole('button', { name: text.swap }).click();
+  await expect(card).not.toHaveText(first);
+  await expect(punishment.getByRole('button')).toHaveCount(0);
+
+  await page.getByRole('button', { name: strings.results.playAgain }).click();
+  await page.clock.fastForward(handOverDelay);
+  await expect(punishment).toHaveCount(0);
+  await expect(page.getByRole('main')).toHaveCount(1);
+});
+
 test('a card dragged up onto the table is played, and one let go low goes back', async ({
   page,
 }) => {
@@ -162,6 +190,10 @@ for (const [height, players] of [
     for (const rule of ['stack', 'challenge'] as const) {
       const toggle = page.getByRole('switch', { name: strings.houseRules[rule].name });
       if ((await toggle.getAttribute('aria-checked')) === 'false') await toggle.click();
+    }
+    // The turn timer takes room beside the hint; two players show the table without it.
+    if (players > 2) {
+      await page.getByRole('button', { name: strings.turnTimers[30] }).click();
     }
     // A 7 then opens the screen that lists every other player, and the hand-over names the team.
     if (players > 2) {

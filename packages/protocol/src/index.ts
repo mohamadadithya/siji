@@ -36,6 +36,7 @@ export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
   challenge: v.boolean(),
   drawUntil: v.boolean(),
   teams: v.boolean(),
+  punishment: v.boolean(),
   callPenalty: v.picklist([2, 4]),
   sevenZero: v.boolean(),
   timer: v.picklist([0, 20, 30]),
@@ -65,6 +66,9 @@ export type RoomSummary = {
   spectators: number;
 };
 
+// Which of the table's punishments; the engine rejects one that is not there.
+const index = v.pipe(v.number(), v.integer(), v.minValue(0));
+
 export const clientMessageSchema = v.variant('type', [
   v.strictObject({
     type: v.literal('join'),
@@ -87,6 +91,9 @@ export const clientMessageSchema = v.variant('type', [
   v.strictObject({ type: v.picklist(['next', 'leave', 'end', 'start']) }),
   // The host changes the rules of the next match, in the lobby or after a match.
   v.strictObject({ type: v.literal('rules'), rules: rulesSchema }),
+  // After the match: the punished player, or their team, takes a card and may swap it once.
+  v.strictObject({ type: v.literal('punish'), index, kind: v.picklist(['honest', 'brave']) }),
+  v.strictObject({ type: v.literal('swapCard'), index }),
   // Rooms only. In a match with teams, only the sender's team gets it.
   v.strictObject({
     type: v.literal('chat'),

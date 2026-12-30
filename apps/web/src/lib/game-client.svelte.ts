@@ -1,4 +1,13 @@
-import type { Card, Color, GameEvent, PlayerView, Rules, Seat, SpectatorView } from '@siji/engine';
+import type {
+  Card,
+  Color,
+  GameEvent,
+  PlayerView,
+  PunishmentKind,
+  Rules,
+  Seat,
+  SpectatorView,
+} from '@siji/engine';
 import type { ChatMessage, ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
@@ -136,6 +145,15 @@ export class GameClient {
 
   signal(type: 'call' | 'catch' | 'next' | 'reveal' | 'end' | 'start') {
     this.#transport.send({ type });
+  }
+
+  // `index`: which of the punishments in the view.
+  punish(index: number, kind: PunishmentKind) {
+    this.#transport.send({ type: 'punish', index, kind });
+  }
+
+  swapCard(index: number) {
+    this.#transport.send({ type: 'swapCard', index });
   }
 
   setRules(rules: Rules) {

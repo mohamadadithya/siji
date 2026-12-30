@@ -5,6 +5,7 @@
     rankingOf,
     sameTeam,
     type PlayerView,
+    type PunishmentKind,
     type Rules,
     type Seat,
   } from '@siji/engine';
@@ -18,6 +19,7 @@
   import { rulesSummary } from '../lib/rules';
   import { teamNames } from '../lib/teams';
   import { strings } from '../strings';
+  import Punishment from './Punishment.svelte';
   import Ranking from './Ranking.svelte';
   import ScrollFade from './ScrollFade.svelte';
 
@@ -25,7 +27,10 @@
     view,
     names,
     chat,
+    oneDevice,
     onNext,
+    onPunish,
+    onSwapCard,
     onExit,
     nextRules = null,
     onEditRules = null,
@@ -33,7 +38,10 @@
     view: PlayerView;
     names: string[];
     chat?: Snippet;
+    oneDevice: boolean; // whoever holds the phone answers for every player
     onNext: () => void;
+    onPunish: (index: number, kind: PunishmentKind) => void;
+    onSwapCard: (index: number) => void;
     onExit: () => void;
     // In a room after the match: the rules of the next one, which the host may change.
     nextRules?: Rules | null;
@@ -110,6 +118,8 @@
     return tween;
   });
 
+  const answersFor = (punished: Seat[]) => oneDevice || punished.includes(view.seat);
+
   function scoreNote(seat: Seat) {
     if (view.rules.match === 'bestOf3') return strings.results.roundsWon;
     if (sameTeam(view, seat, winner)) return strings.results.roundPoints(points);
@@ -138,6 +148,15 @@
     <h1>{title}</h1>
     <p>{subtitle}</p>
   </div>
+
+  {#each view.punishments ?? [] as punishment, index (index)}
+    <Punishment
+      {punishment}
+      who={strings.joinNames(punishment.seats.map(nameOf))}
+      onPick={answersFor(punishment.seats) ? (kind) => onPunish(index, kind) : undefined}
+      onSwap={answersFor(punishment.seats) ? () => onSwapCard(index) : undefined}
+    />
+  {/each}
 
   <div class="panel">
     {#if ranked}

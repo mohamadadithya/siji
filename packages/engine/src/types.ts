@@ -13,9 +13,19 @@ export type Rules = {
   challenge: boolean;
   drawUntil: boolean;
   teams: boolean; // two teams; needs an even number of players, four or more
+  punishment: boolean; // the last place takes a card, honest or brave, after the match
   callPenalty: 2 | 4; // cards drawn when caught without "Siji!"
   sevenZero: boolean; // 7 swaps hands with another player, 0 passes every hand along
   timer: 0 | 20 | 30; // seconds, 0 = off
+};
+
+// `seats`: one player, or a whole team. They pick the kind, get a card and may swap it once.
+export type PunishmentKind = 'honest' | 'brave';
+export type Punishment = {
+  seats: Seat[];
+  kind: PunishmentKind | null;
+  card: number | null;
+  swapped: boolean;
 };
 
 export type Phase = 'lobby' | 'turn' | 'drawn' | 'respond' | 'paused' | 'roundOver' | 'matchOver';
@@ -49,6 +59,7 @@ export type GameState = {
   scores: number[]; // per seat; teammates have the same score
   round: number;
   winner: Seat | null; // last round winner, or match winner in matchOver
+  punishments: Punishment[] | null; // in matchOver, with the punishment rule
   rngState: number[]; // set by the server when the room is created
 };
 
@@ -57,6 +68,8 @@ export type Action =
   | { type: 'play'; cardId: string; color?: Color; target?: Seat; rev?: number } // target: a 7 swaps with them
   | { type: 'draw' | 'keep' | 'accept' | 'challenge'; rev?: number }
   | { type: 'call' | 'catch' | 'nextRound' }
+  | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
+  | { type: 'swapCard'; index: number }
   | { type: 'timeout' | 'pause' | 'resume' | 'forfeit' } // server only
   | { type: 'start'; seats: Seat[] } // server only: a new match with only these seats
   | { type: 'setRules'; rules: Rules }; // server only: the rules of the next match
@@ -105,6 +118,7 @@ export type TableView = {
   scores: number[];
   round: number;
   winner: Seat | null;
+  punishments: Punishment[] | null;
 };
 
 export type PlayerView = TableView & {

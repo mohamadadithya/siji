@@ -51,6 +51,7 @@ export function table(setup: Setup): GameState {
     scores: setup.hands.map(() => 0),
     round: 1,
     winner: null,
+    punishments: null,
     rngState: [1, 2, 3, 4],
   };
 }

@@ -1,4 +1,5 @@
 import { buildDeck, cardPoints } from './deck';
+import { drawPunishment, punishmentsFor } from './punishment';
 import { canTeamUp, sameTeam, teamsFor } from './teams';
 import { canPlay, canStack, nextSeat, type Table } from './legal';
 import { randomInt, shuffle } from './rng';
@@ -10,6 +11,7 @@ import type {
   GameEvent,
   GameState,
   Pending,
+  PunishmentKind,
   Result,
   Rules,
   Seat,
@@ -29,6 +31,7 @@ export const defaultRules: Rules = {
   challenge: false,
   drawUntil: false,
   teams: false,
+  punishment: false,
   callPenalty: 2,
   sevenZero: false,
   timer: 0,
@@ -71,6 +74,7 @@ export function createGame(rules: Rules, rngState: number[], players = minPlayer
     scores: perSeat(() => 0),
     round: 0,
     winner: null,
+    punishments: null,
     rngState: warmUp(rngState),
   };
 }
@@ -108,6 +112,8 @@ function copy(state: GameState): GameState {
     called: [...state.called],
     timeouts: [...state.timeouts],
     scores: [...state.scores],
+    // Absent from a room saved before the rule existed.
+    punishments: state.punishments?.map((one) => ({ ...one })) ?? null,
     rngState: [...state.rngState],
   };
 }
@@ -125,6 +131,10 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
       return start(s, action.seats, events);
     case 'setRules':
       return setRules(s, action.rules, events);
+    case 'punish':
+      return punish(s, seat, action.index, action.kind);
+    case 'swapCard':
+      return swapCard(s, seat, action.index);
     case 'pause':
       return pause(s, events);
     case 'resume':
@@ -430,7 +440,26 @@ function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
   s.pending = null;
   s.catchable = null;
   s.drawnCardId = null;
+  s.punishments = s.rules.punishment ? punishmentsFor(s, winner) : null;
   events.push({ type: 'matchOver', winner });
+  return null;
+}
+
+function punish(s: GameState, seat: Seat, index: number, kind: PunishmentKind): Outcome {
+  const punishment = s.punishments?.[index];
+  if (!punishment?.seats.includes(seat) || punishment.kind) return 'illegal_action';
+  punishment.card = drawPunishment(s, kind);
+  punishment.kind = kind;
+  return null;
+}
+
+function swapCard(s: GameState, seat: Seat, index: number): Outcome {
+  const punishment = s.punishments?.[index];
+  if (!punishment?.seats.includes(seat) || !punishment.kind || punishment.swapped) {
+    return 'illegal_action';
+  }
+  punishment.card = drawPunishment(s, punishment.kind);
+  punishment.swapped = true;
   return null;
 }
 
@@ -466,6 +495,7 @@ function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
   s.teams = s.rules.teams ? teamsFor(s.hands.length, seats) : null;
   s.scores = s.scores.map(() => 0);
   s.round = 0;
+  s.punishments = null;
   return beginRound(s, events);
 }
 

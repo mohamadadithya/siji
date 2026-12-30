@@ -169,6 +169,16 @@ Setelah match selesai, layar Hasil menampilkan juara 1, 2, 3, dan seterusnya. Ur
 
 Pemain yang dikeluarkan dari match selalu paling bawah. Main tim tidak memakai peringkat, hanya tim yang menang dan kalah. Di antara ronde, layar Hasil tetap menampilkan skor.
 
+## Jujur atau Berani
+
+Pilihan "Jujur atau Berani" memberi hukuman kepada yang kalah setelah match selesai.
+
+- **Yang kena:** juara terakhir. Kalau seri di posisi terakhir, semuanya kena, masing-masing satu kartu. Saat main tim, seluruh tim yang kalah mendapat satu kartu bersama. Pemain yang sudah dikeluarkan sebelum match selesai tidak dihitung.
+- **Caranya:** yang kena memilih jujur atau berani, lalu server mengambil satu kartu acak dari 30 kartu jenis itu. Semua pemain dan penonton membacanya. Kartu boleh diganti sekali, jenisnya tetap.
+- **Tidak ada penilaian,** dan "Main lagi" tidak menunggu hukuman selesai. Match baru menghapusnya.
+- **State:** `punishments` di `GameState` dan `PlayerView`, berisi kursi yang kena, jenis, nomor kartu, dan apakah sudah diganti. Teks kartunya ada di `strings.ts`, engine hanya tahu nomornya.
+- **Pesan:** `punish` (`index`, `kind`) dan `swapCard` (`index`). Server menolak pemain lain dengan `illegal_action`. Di satu HP, siapa pun yang memegang HP bisa memilih.
+
 ## Chat
 
 Hanya di room (online, LAN, Siji Host), tidak di satu HP.
@@ -278,6 +288,8 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `next` |  | Ronde berikutnya atau main lagi |
 | Klien ke server | `leave` |  | Keluar dari room |
 | Klien ke server | `rules` | `rules` | Host mengubah aturan match berikutnya, di lobi atau setelah match |
+| Klien ke server | `punish` | `index`, `kind` | Yang kalah memilih jujur atau berani, setelah match |
+| Klien ke server | `swapCard` | `index` | Mengganti kartu hukuman, sekali |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
 | Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `spectators?`, `host?` | Setiap perubahan |

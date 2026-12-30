@@ -4,6 +4,7 @@
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import Punishment from './Punishment.svelte';
   import Ranking from './Ranking.svelte';
 
   // A spectator's whole room: who is in, the table, whose turn it is, and the result. No hand,
@@ -127,6 +128,10 @@
   {/if}
 
   <p class="status" role="status">{status}</p>
+
+  {#each view.punishments ?? [] as punishment, index (index)}
+    <Punishment {punishment} who={strings.joinNames(punishment.seats.map(nameOf))} />
+  {/each}
 
   {#if view.phase === 'matchOver' && !view.teams && view.revealed}
     <div class="ranking"><Ranking table={view} hands={view.revealed} {names} /></div>

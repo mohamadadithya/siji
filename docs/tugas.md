@@ -98,9 +98,7 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 - [x] **P3. Kursi sampai 10 pemain.** Awalnya diminta 8, lalu dinaikkan. Berlaku untuk online, LAN, Siji Host, dan satu HP. Tata letaknya ada di `keputusan.md`.
 - [x] **P4. Chat antar pemain di room.** Aturannya di bagian "Chat" di `desain-teknis.md`.
 - [x] **P5. Main secara tim.** Dua tim, aturannya di bagian "Main tim" di `desain-teknis.md`.
-- [ ] **P6. Hukuman untuk yang kalah: kartu truth or dare.** Pilihan di pengaturan main.
-  - Berdekatan dengan Siji WANI! di `rencana-fitur.md`. Batas di sana juga berlaku: teks tantangan ditulis sendiri, aman untuk semua umur, dan "Dare" tidak dipakai sebagai nama di aplikasi.
-  - Tanya: hukuman muncul tiap ronde atau di akhir match? Siapa yang kena kalau pemainnya lebih dari dua? Nama Indonesianya apa, misalnya "Jujur atau Berani"?
+- [x] **P6. Hukuman untuk yang kalah: Jujur atau Berani.** Aturannya di bagian "Jujur atau Berani" di `desain-teknis.md`. Isi 60 kartu di `strings.ts` masih perlu ditinjau pemilik proyek.
 - [ ] **P7. Tampilan dan karakter kartu yang lebih Indonesia.**
   - Mengganti gambar kartu dari `referensi/`, jadi aturan "jangan menggambar ulang kartu" di `CLAUDE.md` perlu diperbarui. Buat beberapa kandidat untuk dipilih dulu. Kontras warna tetap lulus `contrast.test.ts`.
 - [ ] **P8. Durasi permainan.** Kalau waktu habis, pemenang ditentukan dari total poin sisa kartu tiap pemain.

@@ -24,7 +24,7 @@
     callPenalty: [2, 4],
   } as const satisfies { [K in keyof Rules]?: readonly Rules[K][] };
   const timers: Rules['timer'][] = [0, 20, 30];
-  const houseRules = ['stack', 'challenge', 'drawUntil'] as const;
+  const houseRules = ['stack', 'challenge', 'drawUntil', 'punishment'] as const;
 </script>
 
 {#if seats !== undefined}

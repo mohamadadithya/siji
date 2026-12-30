@@ -195,6 +195,9 @@
           names={client.names}
           {chat}
           onNext={() => client.signal('next')}
+          oneDevice={!code}
+          onPunish={(index, kind) => client.punish(index, kind)}
+          onSwapCard={(index) => client.swapCard(index)}
           {onExit}
           nextRules={client.host !== undefined && view.phase === 'matchOver' ? view.rules : null}
           onEditRules={hosting && view.phase === 'matchOver' ? () => (editingRules = true) : null}

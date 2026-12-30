@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Rules } from '@siji/engine';
+  import { defaultRules, type Rules } from '@siji/engine';
   import { finalRules } from '../lib/rules';
   import { strings } from '../strings';
   import RulesForm from './RulesForm.svelte';
@@ -17,8 +17,9 @@
     onBack: () => void;
   } = $props();
 
+  // A room made before a rule was added lacks it.
   // svelte-ignore state_referenced_locally
-  let rules = $state({ ...current });
+  let rules = $state({ ...defaultRules, ...current });
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
