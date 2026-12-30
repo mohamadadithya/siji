@@ -19,7 +19,7 @@
   const nameKey = 'siji:name';
   // The match on one device, saved after every change so a reload picks it up again.
   const localMatchKey = 'siji:local-match';
-  // The splash shows once per tab, and only when the app opens at its home address.
+  // The splash shows once per browser, and only when the app opens at its home address.
   const splashKey = 'siji:splash';
   // Marks the history entries this app pushed, so a back button knows it can go back to one.
   const inApp = { inApp: true };
@@ -35,7 +35,7 @@
   };
 
   let screen = $state<Screen>('home');
-  let splash = $state(location.pathname === '/' && !sessionStorage.getItem(splashKey));
+  let splash = $state(location.pathname === '/' && !localStorage.getItem(splashKey));
   let client = $state.raw<GameClient | null>(null);
   let code = $state('');
   let homeError = $state<string | null>(null);
@@ -213,7 +213,7 @@
   });
 
   function leaveSplash() {
-    sessionStorage.setItem(splashKey, 'shown');
+    localStorage.setItem(splashKey, 'shown');
     splash = false;
   }
 
