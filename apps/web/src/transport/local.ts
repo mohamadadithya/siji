@@ -116,6 +116,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       case 'leave':
         return close();
       case 'join':
+      case 'watch':
       case 'end':
       case 'start':
         return fail('illegal_action');

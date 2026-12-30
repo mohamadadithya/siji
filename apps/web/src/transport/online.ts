@@ -3,14 +3,29 @@ import { PartySocket } from 'partysocket';
 import type { Transport, TransportMessage } from './transport';
 
 const tokenKey = (code: string) => `siji:token:${code}`;
+const watchKey = (code: string) => `siji:watch:${code}`;
 
 export function hasToken(code: string) {
   return localStorage.getItem(tokenKey(code)) !== null;
 }
 
+// Whether this device was watching the room, so a reload watches again.
+export function isWatching(code: string) {
+  return localStorage.getItem(watchKey(code)) !== null;
+}
+
 // Online room: the engine runs on the server. PartySocket reconnects by itself, and every new
 // connection joins again with the stored token, which brings the player back to their seat.
-export function createOnlineTransport({ code, name }: { code: string; name: string }): Transport {
+// Without a name, the connection watches instead.
+export function createOnlineTransport({
+  code,
+  name,
+}: {
+  code: string;
+  name: string | null;
+}): Transport {
+  if (name === null) localStorage.setItem(watchKey(code), '1');
+  else localStorage.removeItem(watchKey(code));
   const listeners = new Set<(message: TransportMessage) => void>();
   const socket = new PartySocket({ host: location.host, party: 'room', room: code });
 
@@ -20,6 +35,7 @@ export function createOnlineTransport({ code, name }: { code: string; name: stri
 
   socket.addEventListener('open', () => {
     emit({ type: 'connection', online: true });
+    if (name === null) return socket.send(JSON.stringify({ type: 'watch' }));
     const token = localStorage.getItem(tokenKey(code));
     socket.send(JSON.stringify({ type: 'join', name, ...(token ? { token } : {}) }));
   });
@@ -29,11 +45,10 @@ export function createOnlineTransport({ code, name }: { code: string; name: stri
     if (message.type === 'welcome') localStorage.setItem(tokenKey(code), message.token);
     // The room is gone or taken: stop reconnecting. Too many tries: stop too, but keep the seat.
     if (message.type === 'error' && message.code === 'rate_limited') socket.close();
-    if (
-      message.type === 'error' &&
-      (message.code === 'room_full' || message.code === 'room_not_found')
-    ) {
+    const refused = ['room_full', 'room_not_found', 'spectators_full'] as const;
+    if (message.type === 'error' && refused.some((refusal) => refusal === message.code)) {
       localStorage.removeItem(tokenKey(code));
+      localStorage.removeItem(watchKey(code));
       socket.close();
     }
     emit(message);
@@ -53,6 +68,7 @@ export function createOnlineTransport({ code, name }: { code: string; name: stri
       return () => listeners.delete(listener);
     },
     close() {
+      localStorage.removeItem(watchKey(code));
       window.removeEventListener('offline', dropped);
       listeners.clear();
       socket.close();

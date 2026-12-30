@@ -15,6 +15,7 @@
   import Results from './Results.svelte';
   import SwapPicker from './SwapPicker.svelte';
   import Table from './Table.svelte';
+  import Watch from './Watch.svelte';
 
   // `code` is set for an online room, for the lobby and the invite link.
   let {
@@ -64,6 +65,7 @@
   const screen = $derived.by(() => {
     if (helping) return 'help';
     if (!client.online) return 'offline';
+    if (client.watching) return 'watch';
     if (!view) return 'waiting';
     if (view.phase === 'lobby') return 'lobby';
     if (view.phase === 'paused') return 'paused';
@@ -116,10 +118,19 @@
         <HowToPlay onBack={() => (helping = false)} />
       {:else if screen === 'offline'}
         <Offline {onExit} />
+      {:else if screen === 'watch' && client.watching}
+        <Watch view={client.watching} names={client.names} away={client.away} {code} {onExit} />
       {:else if !view}
         <!-- Waiting for the first state. -->
       {:else if screen === 'lobby'}
-        <Lobby {view} names={client.names} {code} onStart={() => client.signal('start')} {onExit} />
+        <Lobby
+          {view}
+          names={client.names}
+          spectators={client.spectators}
+          {code}
+          onStart={() => client.signal('start')}
+          {onExit}
+        />
       {:else if screen === 'paused'}
         <Disconnected
           name={awayNames}

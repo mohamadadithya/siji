@@ -123,6 +123,22 @@ export const strings = {
     title: (code: string) => `Gabung room ${code}`,
     name: 'Namamu',
     start: 'Masuk room',
+    watch: 'Tonton saja',
+    watchNote: 'Lihat jalannya permainan tanpa ikut main.',
+  },
+
+  // Someone watching an online room without a seat.
+  watch: {
+    label: 'Kamu menonton',
+    leave: 'Berhenti menonton',
+    waiting: 'Menunggu pemain memulai',
+    paused: (names: string) => `Menunggu ${names} tersambung lagi`,
+    turnOf: (name: string) => `Giliran ${name}`,
+    roundWinner: (name: string) => `${name} menang ronde ini!`,
+    matchWinner: (name: string) => `${name} menang!`,
+    scores: 'Skor',
+    // Shown to players in the lobby and menu.
+    count: (count: number) => `${count} penonton`,
   },
   lobby: {
     title: 'Ajak temanmu',
@@ -314,5 +330,6 @@ export const strings = {
     room_full: 'Room itu sudah penuh.',
     room_not_found: 'Kode room tidak ditemukan.',
     rate_limited: 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',
+    spectators_full: 'Penonton room itu sudah penuh.',
   } satisfies Record<ErrorCode, string>,
 } as const;

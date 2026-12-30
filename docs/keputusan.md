@@ -176,3 +176,11 @@ Dipilih sendiri:
 - **Klip diputar langsung dari klik atau tombol S,** karena HP hanya mau memulai suara sebagai jawaban atas sentuhan. Klip dimuat di awal supaya sentuhan pertama tidak terlambat, dan ikut mati bersama pengaturan "Suara dan getar".
 - **Pemain yang menekan Siji! tidak lagi mendengar nada "Siji",** supaya tidak bertumpuk dengan suaranya sendiri. Pemain lain tetap mendengar nadanya.- **Jingle menang dan kalah juga klip buatan AI** (Magnific, efek bunyi ElevenLabs): fanfare ceria 1,6 detik (`win.mp3`) dan nada turun lucu 0,8 detik (`lose.mp3`), dipotong dengan ffmpeg. Diputar saat ronde atau match selesai: pemenang mendengar jingle menang, pemain lain jingle kalah. Keduanya datang bersama pembaruan state, bukan sentuhan, jadi diputar lewat konteks Web Audio yang sama dengan bunyi lain, dan didekode saat bunyi pertama dimainkan.
 
+## Penonton
+
+- **Penonton punya layar sendiri, "Kamu menonton", bukan meja pemain tanpa tangan.** Meja pemain dibangun di sekitar kursi pemain itu (kipas lawan, tombol, giliranmu), jadi lebih sederhana membuat layar baru. Isinya: daftar pemain dengan jumlah kartu (dan skor kalau panjang match bukan satu ronde), papan kayu dengan dek dan kartu teratas, status giliran atau jeda, lalu pemenang dan sisa kartu semua pemain saat ronde selesai. Satu-satunya tombol adalah berhenti menonton. Layar ini juga dipakai di lobi.
+- **Penonton tidak perlu nama.** Mereka tidak tampil di mana pun selain sebagai jumlah.
+- **Reload tetap menonton.** Perangkat yang menonton menyimpan tanda `siji:watch:KODE` di `localStorage`. Tanda dihapus saat berhenti menonton atau saat room menolak.
+- **Penonton tidak mendengar bunyi game dan tidak melihat pemberitahuan singkat.** Bunyi dan pemberitahuan ditulis dari sudut pandang satu kursi.
+- **Room penuh membuka layar Gabung dengan pesan "Room itu sudah penuh." dan tombol "Tonton saja",** bukan kembali ke Beranda.
+

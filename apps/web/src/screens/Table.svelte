@@ -525,6 +525,9 @@
   </div>
 
   <dialog bind:this={menu} aria-label={strings.menu.title}>
+    {#if client.spectators > 0}
+      <p class="spectators">{strings.watch.count(client.spectators)}</p>
+    {/if}
     <button class="button-primary" onclick={() => menu.close()}>{strings.menu.resume}</button>
     <button
       class="button"
@@ -1130,6 +1133,12 @@
 
   dialog:not([open]) {
     display: none;
+  }
+
+  .spectators {
+    font-weight: 600;
+    font-size: 15px;
+    text-align: center;
   }
 
   .sound {

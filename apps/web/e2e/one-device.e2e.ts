@@ -26,6 +26,9 @@ for (const [match, label] of [
     await page.getByRole('textbox', { name: strings.setup.player(1) }).fill('Adit');
     await page.getByRole('textbox', { name: strings.setup.player(2) }).fill('Rani');
     await page.getByRole('button', { name: label.replace('\n', ' ') }).click();
+    // The longest match: the smallest target, and room to run when every test runs at once.
+    test.slow(match === 'points', 'plays several rounds');
+    if (match === 'points') await page.getByRole('button', { name: '200', exact: true }).click();
     for (const rule of ['stack', 'challenge'] as const) {
       const toggle = page.getByRole('switch', { name: strings.houseRules[rule].name });
       if ((await toggle.getAttribute('aria-checked')) === 'false') await toggle.click();

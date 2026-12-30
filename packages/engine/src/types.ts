@@ -80,21 +80,19 @@ export type GameEvent =
 export type Result =
   { ok: true; state: GameState; events: GameEvent[] } | { ok: false; code: ErrorCode };
 
-export type PlayerView = {
+// What everyone at the table may see: no card in anyone's hand.
+export type TableView = {
   rev: number;
   rules: Rules;
   phase: Phase;
   pausedFrom: Phase | null;
-  seat: Seat;
   turn: Seat;
   direction: 1 | -1;
   activeColor: Color;
-  hand: Card[];
-  handCounts: number[]; // every seat, this one included
+  handCounts: number[]; // every seat
   out: boolean[];
   drawCount: number;
   topCard: Card | null;
-  drawnCardId: string | null;
   pending: Omit<Pending, 'bluff'> | null;
   catchable: Seat | null;
   called: boolean[];
@@ -102,5 +100,16 @@ export type PlayerView = {
   scores: number[];
   round: number;
   winner: Seat | null;
+};
+
+export type PlayerView = TableView & {
+  seat: Seat;
+  hand: Card[];
+  drawnCardId: string | null;
   revealed: Card[][] | null; // others' remaining cards per seat (own seat empty), once the round or match is over
+};
+
+// Someone watching an online room without a seat.
+export type SpectatorView = TableView & {
+  revealed: Card[][] | null; // every seat's remaining cards, once the round or match is over
 };

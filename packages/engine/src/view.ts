@@ -1,22 +1,20 @@
-import type { GameState, PlayerView, Seat } from './types';
+import type { GameState, PlayerView, Seat, SpectatorView, TableView } from './types';
 
-export function viewFor(state: GameState, seat: Seat): PlayerView {
-  const finished = state.phase === 'roundOver' || state.phase === 'matchOver';
+const finished = (state: GameState) => state.phase === 'roundOver' || state.phase === 'matchOver';
+
+function tableView(state: GameState): TableView {
   return {
     rev: state.rev,
     rules: state.rules,
     phase: state.phase,
     pausedFrom: state.pausedFrom,
-    seat,
     turn: state.turn,
     direction: state.direction,
     activeColor: state.activeColor,
-    hand: state.hands[seat] ?? [],
     handCounts: state.hands.map((hand) => hand.length),
     out: state.out,
     drawCount: state.drawPile.length,
     topCard: state.discard.at(-1) ?? null,
-    drawnCardId: state.turn === seat ? state.drawnCardId : null,
     pending: state.pending && {
       kind: state.pending.kind,
       total: state.pending.total,
@@ -29,7 +27,22 @@ export function viewFor(state: GameState, seat: Seat): PlayerView {
     scores: state.scores,
     round: state.round,
     winner: state.winner,
-    // The remaining cards no longer affect play, so they are safe to reveal on the result screen.
-    revealed: finished ? state.hands.map((hand, other) => (other === seat ? [] : hand)) : null,
   };
+}
+
+export function viewFor(state: GameState, seat: Seat): PlayerView {
+  return {
+    ...tableView(state),
+    seat,
+    hand: state.hands[seat] ?? [],
+    drawnCardId: state.turn === seat ? state.drawnCardId : null,
+    // The remaining cards no longer affect play, so they are safe to reveal on the result screen.
+    revealed: finished(state)
+      ? state.hands.map((hand, other) => (other === seat ? [] : hand))
+      : null,
+  };
+}
+
+export function spectatorView(state: GameState): SpectatorView {
+  return { ...tableView(state), revealed: finished(state) ? state.hands : null };
 }

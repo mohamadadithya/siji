@@ -1,6 +1,6 @@
-import { apply, createGame, viewFor } from '@siji/engine';
+import { apply, createGame, spectatorView, viewFor } from '@siji/engine';
 import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
-import { catchDelay, pauseLimit } from '@siji/protocol';
+import { catchDelay, pauseLimit, spectatorLimit } from '@siji/protocol';
 import type { ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
 
 // The online room's rules, without I/O: the PartyServer adapter stores the record and calls these.
@@ -16,7 +16,7 @@ export type RoomRecord = {
 };
 
 export type Change = { ok: true; events: GameEvent[] } | { ok: false; code: ErrorCode };
-type Move = Exclude<ClientMessage, { type: 'join' }>;
+type Move = Exclude<ClientMessage, { type: 'join' | 'watch' }>;
 
 export const cleanupDelay = 30 * 60_000;
 const seatsOf = (room: RoomRecord) => room.tokens.map((_, index) => index as Seat);
@@ -203,21 +203,38 @@ export function expired(room: RoomRecord, now: number) {
   return room.emptySince !== null && now >= room.emptySince + cleanupDelay;
 }
 
-export function stateFor(
-  room: RoomRecord,
-  seat: Seat,
-  events: GameEvent[],
-  online: Seat[] = seatsOf(room),
-): Extract<ServerMessage, { type: 'state' }> {
+// Spectators never take a seat, so the limit is the only thing that turns one away.
+export const canWatch = (spectators: number) => spectators < spectatorLimit;
+
+// Who is connected: the seats with a player online, and how many people watch.
+export type Audience = { online: Seat[]; spectators: number };
+
+function news(room: RoomRecord, events: GameEvent[], { online, spectators }: Audience) {
   const deadline = room.game.phase === 'paused' ? room.pauseEnds : room.deadline;
   const away = playing(room).filter((player) => !online.includes(player));
   return {
-    type: 'state',
     rev: room.game.rev,
-    view: viewFor(room.game, seat),
     events,
     names: room.names.map((name) => name ?? ''),
     ...(away.length === 0 ? {} : { away }),
     ...(deadline === null ? {} : { deadline }),
+    ...(spectators === 0 ? {} : { spectators }),
   };
+}
+
+export function stateFor(
+  room: RoomRecord,
+  seat: Seat,
+  events: GameEvent[],
+  audience: Audience = { online: seatsOf(room), spectators: 0 },
+): Extract<ServerMessage, { type: 'state' }> {
+  return { type: 'state', view: viewFor(room.game, seat), ...news(room, events, audience) };
+}
+
+export function spectatorStateFor(
+  room: RoomRecord,
+  events: GameEvent[],
+  audience: Audience,
+): Extract<ServerMessage, { type: 'spectate' }> {
+  return { type: 'spectate', view: spectatorView(room.game), ...news(room, events, audience) };
 }

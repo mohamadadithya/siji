@@ -1,0 +1,281 @@
+<script lang="ts">
+  import type { Seat, SpectatorView } from '@siji/engine';
+  import Card from '../cards/Card.svelte';
+  import { cardLabel, cardProps } from '../cards/fromEngine';
+  import { strings } from '../strings';
+  import Avatar from './Avatar.svelte';
+
+  // A spectator's whole room: who is in, the table, whose turn it is, and the result. No hand,
+  // no actions; the only way out is to stop watching.
+  let {
+    view,
+    names,
+    away,
+    code,
+    onExit,
+  }: {
+    view: SpectatorView;
+    names: string[];
+    away: Seat[];
+    code: string;
+    onExit: () => void;
+  } = $props();
+
+  const text = strings.watch;
+  const nameOf = (seat: Seat) => names[seat] ?? '';
+  const seats = $derived(view.handCounts.map((_, index) => index as Seat));
+  // In the lobby every seat shows, empty ones too; in a match only the players.
+  const lobby = $derived(view.phase === 'lobby');
+  const players = $derived(lobby ? seats : seats.filter((seat) => nameOf(seat) !== ''));
+  const finished = $derived(view.phase === 'roundOver' || view.phase === 'matchOver');
+  const showScores = $derived(view.rules.match !== 'one');
+  const losers = $derived(
+    finished
+      ? players
+          .filter((seat) => seat !== view.winner && !view.out[seat])
+          .map((seat) => ({ seat, cards: view.revealed?.[seat] ?? [] }))
+      : [],
+  );
+
+  const status = $derived.by(() => {
+    const winner = view.winner === null ? '' : nameOf(view.winner);
+    if (lobby) return text.waiting;
+    if (view.phase === 'paused') return text.paused(strings.joinNames(away.map(nameOf)));
+    if (view.phase === 'roundOver') return text.roundWinner(winner);
+    if (view.phase === 'matchOver') return text.matchWinner(winner);
+    return text.turnOf(nameOf(view.turn));
+  });
+</script>
+
+<main class="screen watch" style:--screen-bg="var(--table-{view.activeColor})">
+  <header>
+    <div class="label">
+      <span>{text.label}</span>
+      <span class="code">{code}</span>
+    </div>
+    <button class="icon-button" aria-label={text.leave} onclick={onExit}>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path
+          d="M4 4 L16 16 M16 4 L4 16"
+          stroke="currentColor"
+          stroke-width="3.5"
+          stroke-linecap="round"
+        />
+      </svg>
+    </button>
+  </header>
+
+  <ul class="players">
+    {#each players as seat (seat)}
+      <li
+        class={[
+          'player',
+          {
+            moving: !lobby && !finished && view.turn === seat,
+            out: view.out[seat] && !lobby,
+            empty: nameOf(seat) === '',
+          },
+        ]}
+      >
+        {#if nameOf(seat)}
+          <Avatar name={nameOf(seat)} {seat} size={40} />
+          <div class="who">
+            <span class="name">{nameOf(seat)}</span>
+            <span class="detail">
+              {#if lobby}
+                {strings.lobby.ready}
+              {:else if view.out[seat]}
+                {strings.table.out}
+              {:else}
+                {strings.table.cardCount(view.handCounts[seat] ?? 0)}
+              {/if}
+            </span>
+          </div>
+          {#if showScores && !lobby}
+            <span class="score" aria-label="{text.scores} {view.scores[seat] ?? 0}">
+              {view.scores[seat] ?? 0}
+            </span>
+          {/if}
+        {:else}
+          <span class="name">{strings.lobby.emptySeat}</span>
+        {/if}
+      </li>
+    {/each}
+  </ul>
+
+  {#if !lobby}
+    <div class="board">
+      <div class="deck">
+        <Card suit="back" width={96} />
+        <span>{strings.table.deckLeft(view.drawCount)}</span>
+      </div>
+      {#if view.topCard}
+        <div class="top" role="img" aria-label={strings.table.topCard(cardLabel(view.topCard))}>
+          <Card {...cardProps(view.topCard)} width={136} />
+        </div>
+      {/if}
+    </div>
+  {/if}
+
+  <p class="status" role="status">{status}</p>
+
+  {#each losers as loser (loser.seat)}
+    <div class="loser">
+      <span>{strings.results.cardsOf(nameOf(loser.seat))}</span>
+      <div class="cards">
+        {#each loser.cards as card (card.id)}
+          <Card {...cardProps(card)} width={48} />
+        {/each}
+      </div>
+    </div>
+  {/each}
+</main>
+
+<style>
+  .watch {
+    gap: 20px;
+    padding: 24px var(--screen-edge);
+    transition: --screen-bg 600ms ease;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .label {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 26px;
+    line-height: 30px;
+  }
+
+  .code {
+    font-size: 16px;
+    letter-spacing: 0.12em;
+  }
+
+  .players {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .player {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 10px 12px;
+    border: 3px solid transparent;
+    border-radius: 20px;
+    background: var(--white);
+  }
+
+  .player.moving {
+    border-color: var(--ink);
+  }
+
+  .player.out {
+    opacity: 0.55;
+  }
+
+  .player.empty {
+    border: 3px dashed var(--ink);
+    background: transparent;
+  }
+
+  .who {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .name {
+    overflow: hidden;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 17px;
+    line-height: 22px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .score {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 22px;
+  }
+
+  /* The same wooden board as the table, with the deck and the top card. */
+  .board {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    max-height: 420px;
+    justify-content: center;
+    gap: 32px;
+    padding: 28px 16px;
+    border-block: 6px solid var(--wood-edge);
+    margin-inline: calc(var(--screen-edge) * -1);
+    background:
+      repeating-linear-gradient(
+        178deg,
+        transparent 0 17px,
+        color-mix(in srgb, var(--wood-grain) 70%, transparent) 17px 19px,
+        transparent 19px 31px
+      ),
+      var(--wood);
+  }
+
+  .deck {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .top {
+    rotate: -4deg;
+  }
+
+  .status {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 30px;
+    line-height: 34px;
+  }
+
+  .loser {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  @media (min-width: 900px) {
+    .watch {
+      --screen-width: 720px;
+    }
+  }
+</style>

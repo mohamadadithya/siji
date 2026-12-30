@@ -221,6 +221,7 @@ type Result =
 
 function apply(state: GameState, seat: Seat, action: Action): Result;
 function viewFor(state: GameState, seat: Seat): PlayerView; // tanpa kartu lawan
+function spectatorView(state: GameState): SpectatorView; // tanpa kartu siapa pun
 ```
 
 Penghitung waktu ada di server, bukan di engine. Saat waktu habis, server mengirim aksi `timeout`, sehingga engine tetap bisa diuji tanpa menunggu.
@@ -233,6 +234,7 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | --- | --- | --- | --- |
 | HTTP | `POST /api/rooms` | `rules` | Membuat room; balasannya kode 5 karakter |
 | Klien ke server | `join` | `token?`, `name` | Masuk atau sambung ulang |
+| Klien ke server | `watch` |  | Menonton tanpa kursi |
 | Klien ke server | `play` | `cardId`, `color?`, `rev` | Memainkan kartu, termasuk menumpuk |
 | Klien ke server | `draw` | `rev` | Mengambil kartu |
 | Klien ke server | `keep` | `rev` | Menyimpan kartu yang baru diambil |
@@ -243,12 +245,21 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `next` |  | Ronde berikutnya atau main lagi |
 | Klien ke server | `leave` |  | Keluar dari room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
-| Server ke klien | `state` | `rev`, `view`, `events[]`, `deadline?` | Setiap perubahan |
+| Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `spectators?` | Setiap perubahan |
+| Server ke klien | `spectate` | sama dengan `state`, dengan `view` milik penonton | Setiap perubahan, ke penonton |
 | Server ke klien | `error` | `code` | Langkah ditolak, room penuh, atau room tidak ada |
 
 - `rev` adalah nomor versi state. Server menolak langkah dengan `rev` lama, jadi ketukan ganda tidak memainkan dua kartu.
 - `events[]` hanya untuk animasi, misalnya “lawan mengambil 2”. Klien yang melewatkannya tetap benar karena `view` lengkap.
 - `view` berisi kartu sendiri, jumlah kartu lawan, kartu teratas, warna aktif, dan giliran.
+
+### Penonton
+
+- **Masuk:** tautan room menawarkan "Tonton saja" di bawah tombol masuk. Kalau room penuh, layar itu hanya menawarkan menonton. Penonton tidak perlu nama.
+- **Yang dilihat:** `SpectatorView` berisi jumlah kartu tiap pemain, kartu teratas, warna aktif, giliran, dan skor. Tidak ada kartu di tangan siapa pun, kecuali `revealed` (sisa kartu semua pemain) di `roundOver` dan `matchOver`. Ini dites seperti invarian `PlayerView`.
+- **Yang bisa dilakukan:** hanya berhenti menonton. Server menolak semua pesan lain dari penonton, termasuk `join`, karena penonton tidak pernah mengambil kursi.
+- **Server:** penonton tidak punya kursi dan tidak disimpan di SQLite, hanya koneksinya. Penonton yang terputus tidak menjeda game. Satu room menerima paling banyak 20 penonton; penonton ke-21 mendapat `spectators_full`.
+- **Pemain** melihat jumlah penonton di lobi dan menu meja.
 
 ## Koneksi putus dan kecurangan
 
@@ -355,7 +366,7 @@ Mulai dari engine, karena bug aturan jauh lebih murah dicari sebelum ada jaringa
 - [ ] Ketersediaan nama Siji di pangkalan data merek DJKI, toko aplikasi, dan domain
 - [x] Tidak ada nama, logo, atau gambar kartu UNO di game maupun materi promosinya, karena UNO adalah merek Mattel. Kode, teks UI, metadata, ikon, dan gambar pratinjau sudah diperiksa; materi promosi yang dibuat nanti perlu dicek lagi.
 
-**Tidak masuk rilis pertama:** akun, chat, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Aturan lanjutan dan tiga sampai empat pemain sudah dikerjakan (tahap 7 dan 8). Penonton direncanakan di [`rencana-fitur.md`](rencana-fitur.md). Karena tidak ada akun, data yang disimpan hanya nama panggilan dan state room, dan keduanya ikut terhapus bersama room.
+**Tidak masuk rilis pertama:** akun, chat, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Aturan lanjutan, tiga sampai empat pemain, dan penonton sudah dikerjakan sesudahnya (tahap 7 sampai 9, rencananya di [`rencana-fitur.md`](rencana-fitur.md)). Karena tidak ada akun, data yang disimpan hanya nama panggilan dan state room, dan keduanya ikut terhapus bersama room.
 
 ## Sumber
 

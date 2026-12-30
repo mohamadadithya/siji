@@ -5,6 +5,7 @@ import type {
   PlayerView,
   Rules,
   Seat,
+  SpectatorView,
 } from '@siji/engine';
 import * as v from 'valibot';
 
@@ -17,6 +18,8 @@ export const nameMaxLength = 12;
 // Server timing rules, shared by the online room and the single-device adapter.
 export const catchDelay = 1_000;
 export const pauseLimit = 120_000;
+// Spectators cost a connection each, so a room takes this many at most.
+export const spectatorLimit = 20;
 
 const rev = v.pipe(v.number(), v.integer(), v.minValue(0));
 
@@ -52,6 +55,8 @@ export const clientMessageSchema = v.variant('type', [
     token: v.optional(v.pipe(v.string(), v.regex(/^[0-9a-f]{32}$/))),
     name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(nameMaxLength)),
   }),
+  // Watch without a seat. A spectator can only leave after this.
+  v.strictObject({ type: v.literal('watch') }),
   v.strictObject({
     type: v.literal('play'),
     cardId: v.pipe(v.string(), v.maxLength(16)),
@@ -70,19 +75,30 @@ export const clientMessageSchema = v.variant('type', [
 export type ClientMessage = v.InferOutput<typeof clientMessageSchema>;
 
 export type ErrorCode =
-  EngineErrorCode | 'bad_message' | 'room_full' | 'room_not_found' | 'rate_limited';
+  | EngineErrorCode
+  | 'bad_message'
+  | 'room_full'
+  | 'room_not_found'
+  | 'rate_limited'
+  | 'spectators_full';
+
+// What a room sends with every view, to players and spectators alike.
+type TableNews = {
+  rev: number;
+  events: GameEvent[];
+  names: string[]; // one per seat; an empty name is an empty seat
+  away?: Seat[]; // seated players in the match who are not connected
+  deadline?: number; // epoch milliseconds: the turn timer, or the end of a pause
+  spectators?: number; // people watching, when there are any
+};
 
 // Sent by the trusted server, so only typed, not validated.
 export type ServerMessage =
   | { type: 'welcome'; token: string; seat: Seat }
-  | {
+  | (TableNews & {
       type: 'state';
-      rev: number;
       view: PlayerView;
-      events: GameEvent[];
-      names: string[]; // one per seat; an empty name is an empty seat
-      away?: Seat[]; // seated players in the match who are not connected
-      deadline?: number; // epoch milliseconds: the turn timer, or the end of a pause
       covered?: boolean; // the device must be handed over first; a reveal message opens the cards
-    }
+    })
+  | (TableNews & { type: 'spectate'; view: SpectatorView })
   | { type: 'error'; code: ErrorCode };

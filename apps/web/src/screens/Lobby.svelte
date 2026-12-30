@@ -7,12 +7,14 @@
   let {
     view,
     names,
+    spectators,
     code,
     onStart,
     onExit,
   }: {
     view: PlayerView;
     names: string[];
+    spectators: number;
     code: string;
     onStart: () => void;
     onExit: () => void;
@@ -98,6 +100,9 @@
     </div>
 
     <p class="rules"><strong>{strings.lobby.rulesLabel}</strong> {rulesText}</p>
+    {#if spectators > 0}
+      <p class="rules">{strings.watch.count(spectators)}</p>
+    {/if}
     {#if names.length === 2}
       <p class="auto-start">{strings.lobby.autoStart}</p>
     {:else if host === view.seat}

@@ -87,6 +87,40 @@ test('four browsers fill a room of four, and the creator starts the match', asyn
   await capture(adit.page, 'results-online-four');
 });
 
+test('someone with the link can watch, and is offered to watch when the room is full', async ({
+  browser,
+}) => {
+  const adit = await phone(browser);
+  await adit.page.goto('/buat-room');
+  await adit.page.getByRole('textbox', { name: strings.createRoom.names }).fill('Adit');
+  await adit.page.getByRole('button', { name: strings.createRoom.start }).click();
+  await expect(adit.page.getByText(strings.lobby.autoStart)).toBeVisible();
+  const link = adit.page.url();
+
+  const budi = await phone(browser);
+  await budi.page.goto(link);
+  await budi.page.getByRole('button', { name: strings.joinRoom.watch }).click();
+  await expect(budi.page.getByText(strings.watch.waiting)).toBeVisible();
+  await expect(adit.page.getByText(strings.watch.count(1))).toBeVisible();
+
+  const rani = await phone(browser);
+  await rani.page.goto(link);
+  await rani.page.getByRole('textbox').fill('Rani');
+  await rani.page.getByRole('button', { name: strings.joinRoom.start }).click();
+  await expect(budi.page.getByText(/^Giliran (Adit|Rani)$/)).toBeVisible();
+  await capture(budi.page, 'watch');
+  await expect(budi.page.getByRole('group', { name: strings.table.yourHand })).toHaveCount(0);
+
+  const sari = await phone(browser);
+  await sari.page.goto(link);
+  await sari.page.getByRole('textbox').fill('Sari');
+  await sari.page.getByRole('button', { name: strings.joinRoom.start }).click();
+  await expect(sari.page.getByText(strings.errors.room_full)).toBeVisible();
+  await capture(sari.page, 'join-full');
+  await sari.page.getByRole('button', { name: strings.joinRoom.watch }).click();
+  await expect(sari.page.getByText(strings.watch.label)).toBeVisible();
+});
+
 test('a code without a room shows an error on the home screen', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('textbox', { name: strings.home.roomCode }).fill('zzzzz');

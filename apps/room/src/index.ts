@@ -12,18 +12,22 @@ import { getServerByName, routePartykitRequest, Server } from 'partyserver';
 import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
 import * as v from 'valibot';
 import {
+  canWatch,
   createRoom,
   expired,
   handle,
   join,
   nextAlarm,
   presence,
+  spectatorStateFor,
   stateFor,
   wake,
+  type Audience,
   type RoomRecord,
 } from './room';
 
-type Seating = { seat: Seat };
+// A connection is a seated player or a spectator; before joining or watching it is neither.
+type Seating = { seat: Seat } | { spectator: true };
 
 export class RoomServer extends Server<Env> {
   static override options = { hibernate: true };
@@ -72,20 +76,34 @@ export class RoomServer extends Server<Env> {
     if (!parsed.success) return send(connection, { type: 'error', code: 'bad_message' });
     const message = parsed.output;
     const now = Date.now();
+    const seating = connection.state;
+
+    // Spectators never take a seat and may only leave.
+    if (seating && 'spectator' in seating) {
+      if (message.type === 'leave') return connection.close(1000, 'left');
+      return send(connection, { type: 'error', code: 'illegal_action' });
+    }
+
+    if (message.type === 'watch') {
+      if (seating) return send(connection, { type: 'error', code: 'illegal_action' });
+      if (!canWatch(this.audience().spectators)) return this.refuse(connection, 'spectators_full');
+      connection.setState({ spectator: true });
+      return this.publish([]);
+    }
 
     if (message.type === 'join') {
+      if (seating) return send(connection, { type: 'error', code: 'illegal_action' });
       const joined = join(room, message, now);
       if (!joined.ok) return this.refuse(connection, joined.code);
       connection.setState({ seat: joined.seat });
-      const events = [...joined.events, ...presence(room, this.onlineSeats(), now)];
+      const events = [...joined.events, ...presence(room, this.audience().online, now)];
       await this.save();
       send(connection, { type: 'welcome', token: joined.token, seat: joined.seat });
       return this.publish(events);
     }
 
-    const seat = connection.state?.seat;
-    if (seat === undefined) return send(connection, { type: 'error', code: 'illegal_action' });
-    const change = handle(room, seat, message, now, this.onlineSeats());
+    if (!seating) return send(connection, { type: 'error', code: 'illegal_action' });
+    const change = handle(room, seating.seat, message, now, this.audience().online);
     if (!change.ok) return send(connection, { type: 'error', code: change.code });
     await this.save();
     this.publish(change.events);
@@ -97,9 +115,9 @@ export class RoomServer extends Server<Env> {
 
   override async onClose(connection: Connection) {
     if (!this.room) return;
-    const events = presence(this.room, this.onlineSeats(connection.id), Date.now());
+    const events = presence(this.room, this.audience(connection.id).online, Date.now());
     await this.save();
-    this.publish(events);
+    this.publish(events, connection.id);
   }
 
   override async onAlarm() {
@@ -115,21 +133,31 @@ export class RoomServer extends Server<Env> {
     if (events.length > 0) this.publish(events);
   }
 
-  onlineSeats(leaving?: string): Seat[] {
-    const seats = new Set<Seat>();
-    for (const connection of this.getConnections<Seating>()) {
-      const seat = connection.state?.seat;
-      if (connection.id !== leaving && seat !== undefined) seats.add(seat);
-    }
-    return [...seats];
+  // `leaving`: a connection that is closing but still listed.
+  connected(leaving?: string) {
+    return [...this.getConnections<Seating>()].filter((connection) => connection.id !== leaving);
   }
 
-  publish(events: Parameters<typeof stateFor>[2]) {
-    if (!this.room) return;
-    const online = this.onlineSeats();
-    for (const connection of this.getConnections<Seating>()) {
-      const seat = connection.state?.seat;
-      if (seat !== undefined) send(connection, stateFor(this.room, seat, events, online));
+  audience(leaving?: string): Audience {
+    const online = new Set<Seat>();
+    let spectators = 0;
+    for (const { state } of this.connected(leaving)) {
+      if (state && 'seat' in state) online.add(state.seat);
+      if (state && 'spectator' in state) spectators++;
+    }
+    return { online: [...online], spectators };
+  }
+
+  publish(events: Parameters<typeof stateFor>[2], leaving?: string) {
+    const room = this.room;
+    if (!room) return;
+    const audience = this.audience(leaving);
+    for (const connection of this.connected(leaving)) {
+      const { state } = connection;
+      if (state && 'seat' in state) send(connection, stateFor(room, state.seat, events, audience));
+      if (state && 'spectator' in state) {
+        send(connection, spectatorStateFor(room, events, audience));
+      }
     }
   }
 

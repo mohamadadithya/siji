@@ -1,4 +1,4 @@
-import type { Card, Color, GameEvent, PlayerView, Seat } from '@siji/engine';
+import type { Card, Color, GameEvent, PlayerView, Seat, SpectatorView } from '@siji/engine';
 import type { ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
@@ -9,6 +9,9 @@ const pileDepth = 4;
 // Keeps the latest view from the Transport and sends the player's intents.
 export class GameClient {
   view = $state<PlayerView | null>(null);
+  // Set instead of `view` when watching a room without a seat.
+  watching = $state<SpectatorView | null>(null);
+  spectators = $state(0);
   names = $state<string[]>([]);
   away = $state<Seat[]>([]);
   deadline = $state<number | undefined>(undefined);
@@ -40,16 +43,20 @@ export class GameClient {
       return;
     }
     this.error = null;
-    const previousColor = this.view?.activeColor ?? message.view.activeColor;
-    const { view } = message;
-    const responding = view.phase === 'respond' && view.turn === view.seat;
-    this.cues = cuesFor(message.events, view.seat, previousColor, responding);
+    if (message.type === 'spectate') this.watching = message.view;
+    else {
+      const previousColor = this.view?.activeColor ?? message.view.activeColor;
+      const { view } = message;
+      const responding = view.phase === 'respond' && view.turn === view.seat;
+      this.cues = cuesFor(message.events, view.seat, previousColor, responding);
+      this.view = view;
+      this.covered = message.covered ?? false;
+    }
     this.events = message.events;
-    this.view = message.view;
     this.names = message.names;
     this.away = message.away ?? [];
     this.deadline = message.deadline;
-    this.covered = message.covered ?? false;
+    this.spectators = message.spectators ?? 0;
     const top = message.view.topCard;
     const restarted = message.events.some((event) => event.type === 'roundStarted');
     const pile = restarted ? [] : this.pile;

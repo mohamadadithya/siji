@@ -2,12 +2,22 @@
   import { nameMaxLength } from '@siji/protocol';
   import { strings } from '../strings';
 
+  // `full`: the room has no seat left, so watching is the only way in.
   let {
     code,
     name: initialName,
+    full = false,
     onJoin,
+    onWatch,
     onBack,
-  }: { code: string; name: string; onJoin: (name: string) => void; onBack: () => void } = $props();
+  }: {
+    code: string;
+    name: string;
+    full?: boolean;
+    onJoin: (name: string) => void;
+    onWatch: () => void;
+    onBack: () => void;
+  } = $props();
 
   // svelte-ignore state_referenced_locally
   let name = $state(initialName);
@@ -35,16 +45,32 @@
       </button>
       <h1>{strings.joinRoom.title(code)}</h1>
     </div>
-    <label>
-      <span>{strings.joinRoom.name}</span>
-      <input
-        placeholder={strings.setup.player(2)}
-        maxlength={nameMaxLength}
-        autocomplete="off"
-        bind:value={name}
-      />
-    </label>
-    <button type="submit" class="button-primary">{strings.joinRoom.start}</button>
+    {#if full}
+      <p class="full" role="alert">{strings.errors.room_full}</p>
+    {:else}
+      <label>
+        <span>{strings.joinRoom.name}</span>
+        <input
+          placeholder={strings.setup.player(2)}
+          maxlength={nameMaxLength}
+          autocomplete="off"
+          bind:value={name}
+        />
+      </label>
+    {/if}
+    <div class="actions">
+      {#if !full}
+        <button type="submit" class="button-primary">{strings.joinRoom.start}</button>
+      {/if}
+      <button
+        type="button"
+        class={full ? 'button-primary' : 'button button-outline'}
+        onclick={onWatch}
+      >
+        {strings.joinRoom.watch}
+      </button>
+      <p class="note">{strings.joinRoom.watchNote}</p>
+    </div>
   </form>
 </main>
 
@@ -90,7 +116,22 @@
     font-size: 20px;
   }
 
-  .button-primary {
+  .full {
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 24px;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     margin-top: var(--push);
+  }
+
+  .note {
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
   }
 </style>

@@ -177,3 +177,65 @@ test('invalid rules are refused before any room exists', async () => {
   });
   expect(response.status).toBe(400);
 });
+
+async function startedRoom() {
+  const code = await createRoom();
+  const adit = await connect(code);
+  adit.send({ type: 'join', name: 'Adit' });
+  await adit.next(isState('lobby'));
+  const rani = await connect(code);
+  rani.send({ type: 'join', name: 'Rani' });
+  await adit.next(isState('turn'));
+  return { code, adit, rani };
+}
+
+const isSpectate = (message: ServerMessage) => message.type === 'spectate';
+
+test('a full room can be watched, without any hand, and players see the count', async () => {
+  const { code, adit } = await startedRoom();
+  const budi = await connect(code);
+  budi.send({ type: 'watch' });
+  const watched = await budi.next(isSpectate);
+  expect(watched).toMatchObject({ names: ['Adit', 'Rani'], view: { phase: 'turn' } });
+  if (watched.type !== 'spectate') throw new Error('Not a spectator state');
+  expect(watched.view.handCounts).toEqual([7, 7]);
+  expect(watched.view).not.toHaveProperty('hand');
+  expect(await adit.next((m) => m.type === 'state' && m.spectators === 1)).toBeTruthy();
+});
+
+test('a spectator cannot move, and leaving does not pause the game', async () => {
+  const { code, adit } = await startedRoom();
+  const budi = await connect(code);
+  budi.send({ type: 'watch' });
+  const watched = await budi.next(isSpectate);
+  if (watched.type !== 'spectate') throw new Error('Not a spectator state');
+  budi.send({ type: 'draw', rev: watched.rev });
+  expect(await budi.next((m) => m.type === 'error')).toEqual({
+    type: 'error',
+    code: 'illegal_action',
+  });
+  budi.send({ type: 'join', name: 'Budi' });
+  expect(await budi.next((m) => m.type === 'error')).toEqual({
+    type: 'error',
+    code: 'illegal_action',
+  });
+  await adit.next((m) => m.type === 'state' && m.spectators === 1);
+  budi.close();
+  const after = await adit.next((m) => m.type === 'state' && m.spectators === undefined);
+  expect(after).toMatchObject({ view: { phase: 'turn' } });
+});
+
+test('a room takes twenty spectators at most', async () => {
+  const { code } = await startedRoom();
+  for (let count = 0; count < 20; count++) {
+    const spectator = await connect(code);
+    spectator.send({ type: 'watch' });
+    await spectator.next(isSpectate);
+  }
+  const late = await connect(code);
+  late.send({ type: 'watch' });
+  expect(await late.next((m) => m.type === 'error')).toEqual({
+    type: 'error',
+    code: 'spectators_full',
+  });
+});

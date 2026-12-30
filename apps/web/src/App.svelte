@@ -11,7 +11,7 @@
   import Setup from './screens/Setup.svelte';
   import { strings } from './strings';
   import { createLocalTransport, type LocalMatch } from './transport/local';
-  import { createOnlineTransport, hasToken } from './transport/online';
+  import { createOnlineTransport, hasToken, isWatching } from './transport/online';
 
   type Screen = Page | 'joinRoom';
   const nameKey = 'siji:name';
@@ -26,6 +26,8 @@
   let client = $state.raw<GameClient | null>(null);
   let code = $state('');
   let homeError = $state<string | null>(null);
+  // The room just turned this player away as full; the join screen offers to watch.
+  let roomFull = $state(false);
   let createError = $state<string | null>(null);
   let creating = $state(false);
 
@@ -117,8 +119,10 @@
     );
   }
 
-  function connect(roomCode: string, name: string) {
-    localStorage.setItem(nameKey, name);
+  // Without a name, the room is watched rather than joined.
+  function connect(roomCode: string, name: string | null) {
+    if (name !== null) localStorage.setItem(nameKey, name);
+    roomFull = false;
     code = roomCode;
     // The room code stays in the address, so reloading or reopening the link rejoins the seat.
     enterGame(roomPath(roomCode));
@@ -153,6 +157,7 @@
     homeError = null;
     const name = localStorage.getItem(nameKey);
     if (name && hasToken(roomCode)) return connect(roomCode, name);
+    if (isWatching(roomCode)) return connect(roomCode, null);
     goTo(roomPath(roomCode));
     screen = 'joinRoom';
   }
@@ -162,16 +167,26 @@
     client = null;
     localStorage.removeItem(localMatchKey);
     homeError = error;
+    roomFull = false;
     history.replaceState(null, '', '/');
     screen = 'home';
   }
 
-  // A room that is gone or full sends the player home, with the reason under the code field.
+  // A full room offers to watch instead. A room that is gone, or refused for another reason,
+  // sends the player home with the reason under the code field.
   $effect(() => {
     const failure = client?.error;
-    if (failure === 'room_not_found' || failure === 'room_full' || failure === 'rate_limited') {
-      exit(strings.errors[failure]);
+    if (failure === 'room_full') {
+      client?.leave();
+      client = null;
+      roomFull = true;
+      goTo(roomPath(code));
+      screen = 'joinRoom';
+      return;
     }
+    const refusals = ['room_not_found', 'rate_limited', 'spectators_full'] as const;
+    const refusal = refusals.find((reason) => reason === failure);
+    if (refusal) exit(strings.errors[refusal]);
   });
 
   showAddress();
@@ -198,7 +213,9 @@
         <JoinRoom
           {code}
           name={localStorage.getItem(nameKey) ?? ''}
+          full={roomFull}
           onJoin={(name) => connect(code, name)}
+          onWatch={() => connect(code, null)}
           onBack={() => exit()}
         />
       {:else}

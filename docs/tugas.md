@@ -73,6 +73,7 @@ Rencana dan keputusannya ada di `rencana-fitur.md`.
 
 ## 9. Penonton
 
-- [ ] `SpectatorView` tanpa kartu tangan siapa pun, dengan tes invarian
-- [ ] Masuk sebagai penonton lewat tautan room atau saat room penuh, maksimal 20 per room
-- [ ] Meja tanpa tangan dan aksi, jumlah penonton di lobi dan menu
+- [x] `SpectatorView` tanpa kartu tangan siapa pun, dengan tes invarian
+- [x] Masuk sebagai penonton lewat tautan room atau saat room penuh, maksimal 20 per room
+- [x] Meja tanpa tangan dan aksi, jumlah penonton di lobi dan menu
+- [ ] Ditinjau

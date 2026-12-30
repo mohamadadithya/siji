@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { apply, viewFor } from '../src/index';
+import { apply, spectatorView, viewFor } from '../src/index';
 import type { GameState, Seat } from '../src/index';
 import { ok, table } from './helpers';
 import {
@@ -24,6 +24,21 @@ function expectNoSecrets(state: GameState, seat: Seat) {
   check(!visible.has('bluff'), 'bluff leaked');
   const expected = JSON.stringify(finished ? others : null);
   check(JSON.stringify(revealed) === expected, 'wrong revealed');
+}
+
+// A spectator sees no card in anyone's hand until the round or match is over, then all of them.
+function expectNoSecretsForSpectator(state: GameState) {
+  const { revealed, ...view } = spectatorView(state);
+  const finished = state.phase === 'roundOver' || state.phase === 'matchOver';
+  const visible = quotedTokens(view);
+  for (const card of [...state.hands.flat(), ...state.drawPile]) {
+    check(!visible.has(card.id), `Card ${card.id} leaked to a spectator`);
+  }
+  check(!visible.has('bluff'), 'bluff leaked to a spectator');
+  check(
+    JSON.stringify(revealed) === JSON.stringify(finished ? state.hands : null),
+    'wrong revealed',
+  );
 }
 
 describe('PlayerView', () => {
@@ -102,6 +117,7 @@ describe('PlayerView', () => {
             seed,
             ({ state, events }) => {
               state.hands.forEach((_, seat) => expectNoSecrets(state, seat as Seat));
+              expectNoSecretsForSpectator(state);
               const announced = quotedTokens(events);
               for (const card of [...state.hands.flat(), ...state.drawPile]) {
                 check(!announced.has(card.id), `Events leaked ${card.id}`);
@@ -114,4 +130,48 @@ describe('PlayerView', () => {
       { numRuns: 1_000 },
     );
   }, 120_000);
+});
+
+describe('SpectatorView', () => {
+  test('has card counts, the table and scores, but no hand and no seat', () => {
+    const state = table({
+      hands: [['laut-1-a', 'koral-2-a'], ['plum-3-a'], ['kunyit-4-a']],
+      top: 'laut-7-a',
+      drawPile: ['kunyit-1-a', 'kunyit-2-a'],
+    });
+    const view = spectatorView(state);
+    expect(view.handCounts).toEqual([2, 1, 1]);
+    expect(view.topCard?.id).toBe('laut-7-a');
+    expect(view.drawCount).toBe(2);
+    expect(view.turn).toBe(0);
+    expect(view.revealed).toBeNull();
+    expect(view).not.toHaveProperty('hand');
+    expect(view).not.toHaveProperty('seat');
+    expect(view).not.toHaveProperty('drawnCardId');
+    expectNoSecretsForSpectator(state);
+  });
+
+  test('a drawn card stays hidden', () => {
+    const state = ok(
+      apply(
+        table({ hands: [['koral-1-a'], ['laut-2-a']], top: 'laut-7-a', drawPile: ['laut-3-a'] }),
+        0,
+        { type: 'draw' },
+      ),
+    );
+    expectNoSecretsForSpectator(state);
+  });
+
+  test("every player's remaining cards are revealed when the round is over", () => {
+    const state = ok(
+      apply(table({ hands: [['laut-1-a'], ['plum-3-a', 'wild-a']], top: 'laut-7-a' }), 0, {
+        type: 'play',
+        cardId: 'laut-1-a',
+      }),
+    );
+    expect(spectatorView(state).revealed?.map((hand) => hand.map((c) => c.id))).toEqual([
+      [],
+      ['plum-3-a', 'wild-a'],
+    ]);
+  });
 });
