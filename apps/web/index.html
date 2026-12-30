@@ -6,6 +6,12 @@
     <title>%TITLE%</title>
     <meta name="description" content="%DESCRIPTION%" />
     <meta name="theme-color" content="%THEME_COLOR%" />
+    <!-- The first screens' color before the stylesheet arrives, so the page never flashes white. -->
+    <style>
+      html {
+        background: %THEME_COLOR%;
+      }
+    </style>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />

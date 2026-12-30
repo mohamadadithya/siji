@@ -21,6 +21,12 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Until the app mounts, the page already has the color of its first screens. */
+html:has(#app:empty),
+html:has(#app:empty) body {
+  background: var(--kunyit);
+}
+
 button,
 input {
   font: inherit;

@@ -44,8 +44,13 @@
   let createError = $state<string | null>(null);
   let creating = $state(false);
 
+  // A match shows once the room has answered, so the screen before it slides straight to the
+  // lobby rather than to an empty screen first.
+  const answered = $derived(
+    client !== null && (client.view !== null || client.watching !== null || !client.online),
+  );
   const shown = $derived.by((): keyof typeof depth => {
-    if (client) return 'game';
+    if (answered) return 'game';
     if (splash) return 'splash';
     return screen;
   });
@@ -226,7 +231,7 @@
     <div class="layer" in:screenIn={{ kind: screenMotion }} out:screenOut={{ kind: screenMotion }}>
       {#if shown === 'splash'}
         <Splash onDone={leaveSplash} />
-      {:else if client}
+      {:else if shown === 'game' && client}
         <Game {client} {code} onExit={() => exit()} />
       {:else if screen === 'howToPlay'}
         <HowToPlay
@@ -237,7 +242,13 @@
       {:else if screen === 'localSetup'}
         <Setup mode="local" onStart={startLocal} onBack={back} />
       {:else if screen === 'createRoom'}
-        <Setup mode="room" onStart={createRoom} onBack={back} busy={creating} error={createError} />
+        <Setup
+          mode="room"
+          onStart={createRoom}
+          onBack={back}
+          busy={creating || client !== null}
+          error={createError}
+        />
       {:else if screen === 'joinRoom'}
         <JoinRoom
           {code}

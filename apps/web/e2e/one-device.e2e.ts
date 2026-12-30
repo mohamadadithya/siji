@@ -66,3 +66,41 @@ test('four players on one device play a match with every rule on', async ({ page
   await capture(page, 'results-four');
   await expect(page.getByRole('button', { name: strings.results.playAgain })).toBeVisible();
 });
+
+test('a card dragged up onto the table is played, and one let go low goes back', async ({
+  page,
+}) => {
+  const hand = page.getByRole('group', { name: strings.table.yourHand });
+  // Deals are random: start again until a card other than a wild can be played.
+  const playable = hand.locator('button[aria-disabled="false"]:not([aria-label^="Liar"])');
+  for (let deal = 0; deal < 20 && (await playable.count()) === 0; deal++) {
+    await page.goto('/satu-hp');
+    await page.evaluate(() => localStorage.clear());
+    await page.goto('/satu-hp');
+    await page.getByRole('textbox', { name: strings.setup.player(1) }).fill('Adit');
+    await page.getByRole('textbox', { name: strings.setup.player(2) }).fill('Rani');
+    await page.getByRole('button', { name: strings.setup.start }).click();
+    await expect(hand.getByRole('button').nth(6)).toBeVisible();
+  }
+  const card = playable.first();
+  const label = (await card.getAttribute('aria-label')) ?? '';
+  const count = await hand.getByRole('button').count();
+  const box = (await card.boundingBox())!;
+  // The cards overlap: hold the card by its left edge, which nothing covers.
+  const x = box.x + 12;
+  const y = box.y + 30;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 30, { steps: 5 });
+  await page.mouse.up();
+  await expect(hand.getByRole('button')).toHaveCount(count);
+  await expect(card).toHaveAttribute('aria-pressed', 'false');
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y - 300, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.getByRole('img', { name: strings.table.topCard(label) })).toBeVisible();
+  await expect(hand.getByRole('button')).toHaveCount(count - 1);
+});

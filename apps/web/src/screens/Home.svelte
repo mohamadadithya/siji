@@ -68,9 +68,13 @@
       <path d="M9 18 V5 L19 3 V16" fill="none" stroke="currentColor" stroke-width="2.5" />
       <circle cx="6.5" cy="18" r="3" fill="currentColor" />
       <circle cx="16.5" cy="16" r="3" fill="currentColor" />
-      {#if !music.on}
-        <path d="M3 3 L21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-      {/if}
+      <path
+        class="slash"
+        d="M3 3 L21 21"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+      />
     </svg>
   </button>
   <div class="shapes" aria-hidden="true">
@@ -184,6 +188,17 @@
     top: 16px;
     right: 16px;
     z-index: 1;
+  }
+
+  /* Switched off, the slash draws itself across the note; switched on, it pulls back. */
+  .slash {
+    stroke-dasharray: 26;
+    stroke-dashoffset: 26;
+    transition: stroke-dashoffset 220ms ease-out;
+  }
+
+  [aria-checked='false'] .slash {
+    stroke-dashoffset: 0;
   }
 
   .decoration {

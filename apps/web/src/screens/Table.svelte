@@ -28,6 +28,7 @@
   import { setSound, shoutSiji, sound } from '../lib/sound.svelte';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import ScrollFade from './ScrollFade.svelte';
 
   let {
     view,
@@ -47,6 +48,7 @@
 
   const ringLength = 145; // circumference of the timer ring, r = 23
   const wide = new MediaQuery('(min-width: 900px) and (min-height: 600px)');
+  const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
   const size = $derived(
     wide.current
       ? { back: 60, deck: 150, top: 160, hand: 124 }
@@ -79,23 +81,6 @@
   let menu: HTMLDialogElement;
   let hand: HTMLDivElement;
 
-  // A hand too long for the row scrolls sideways; the side with more cards fades out.
-  let more = $state({ before: false, after: false });
-  function measureHand() {
-    const end = hand.scrollWidth - hand.clientWidth;
-    more = { before: hand.scrollLeft > 1, after: hand.scrollLeft < end - 1 };
-  }
-  $effect(() => {
-    void view.hand.length;
-    const frame = requestAnimationFrame(measureHand);
-    const observer = new ResizeObserver(measureHand);
-    observer.observe(hand);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  });
-
   // First tap selects, second tap plays. A selection made before the state changed is dropped.
   let selection = $state<{ cardId: string; rev: number } | null>(null);
   const selected = $derived(selection?.rev === view.rev ? selection.cardId : null);
@@ -106,9 +91,135 @@
       selection = { cardId: card.id, rev: view.rev };
       return;
     }
+    play(card);
+  }
+
+  function play(card: EngineCard) {
     if (card.color === null) onWild(card.id);
     else if (picksSwap(card)) onSwap(card.id);
     else client.play(card.id);
+  }
+
+  // A playable card can also be dragged up onto the table: let go above the hand and it is
+  // played at once. A sideways move stays a scroll of the hand; let go lower and it goes back.
+  type Drag = {
+    card: EngineCard;
+    pointer: number;
+    startX: number;
+    startY: number;
+    x: number;
+    y: number;
+    left: number;
+    top: number;
+    handTop: number;
+    moving: boolean;
+    returning: boolean;
+  };
+  let drag = $state<Drag | null>(null);
+  // Where the card was let go, so it flies to the pile from there rather than from the hand.
+  let dropped = $state<{ id: string; x: number; y: number } | null>(null);
+  let draggedJustNow = false;
+  const dragStart = 10;
+  const dropAbove = 24;
+  const overTable = $derived(
+    drag !== null && drag.moving && !drag.returning && drag.y < drag.handTop - dropAbove,
+  );
+
+  function grab(event: PointerEvent, card: EngineCard) {
+    if (event.button !== 0 || !playable.has(card.id) || drag) return;
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    drag = {
+      card,
+      pointer: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      x: event.clientX,
+      y: event.clientY,
+      left: rect.left,
+      top: rect.top,
+      handTop: hand.getBoundingClientRect().top,
+      moving: false,
+      returning: false,
+    };
+  }
+
+  function move(event: PointerEvent) {
+    if (!drag || drag.returning || event.pointerId !== drag.pointer) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.moving) {
+      if (Math.hypot(dx, dy) < dragStart) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        drag = null;
+        return;
+      }
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+      drag.moving = true;
+    }
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+  }
+
+  function release(event: PointerEvent) {
+    if (!drag || drag.returning || event.pointerId !== drag.pointer) return;
+    if (!drag.moving) {
+      drag = null;
+      return;
+    }
+    draggedJustNow = true;
+    if (!overTable) {
+      putBack();
+      return;
+    }
+    // The button's own offset in the hand is part of its box; the drop adds to it.
+    const button = event.currentTarget as HTMLElement;
+    const [shiftX = 0, shiftY = 0] = getComputedStyle(button)
+      .translate.split(' ')
+      .map((value) => Number.parseFloat(value) || 0);
+    dropped = {
+      id: drag.card.id,
+      x: shiftX + drag.x - drag.startX,
+      y: shiftY + drag.y - drag.startY,
+    };
+    const card = drag.card;
+    drag = null;
+    play(card);
+  }
+
+  // A wild card opens the color picker instead, and the card stays in the hand.
+  $effect(() => {
+    if (!dropped) return;
+    const timer = setTimeout(() => (dropped = null), motion.play * 2);
+    return () => clearTimeout(timer);
+  });
+
+  // Let go too low: the card glides back to its place in the hand.
+  let ghost = $state<HTMLElement>();
+  function putBack() {
+    if (!drag || !ghost) return;
+    drag.returning = true;
+    const home = { translate: '0px 0px', rotate: '0deg', scale: '1' };
+    const glide = ghost.animate([home], {
+      duration: reducedMotion.current ? 0 : 200,
+      easing: 'ease-out',
+      fill: 'forwards',
+    });
+    glide.finished.then(
+      () => (drag = null),
+      () => (drag = null),
+    );
+  }
+
+  function cancelDrag(event: PointerEvent) {
+    if (drag && event.pointerId === drag.pointer && !drag.returning) drag = null;
+  }
+
+  function click(card: EngineCard) {
+    if (draggedJustNow) {
+      draggedJustNow = false;
+      return;
+    }
+    tap(card);
   }
 
   // With the 7-0 rule and three or more players, a 7 that is not the last card swaps with
@@ -212,6 +323,12 @@
     client.signal('call');
   }
 
+  // The back button opens the menu and closes it again; App keeps the match in the history.
+  function toggleMenu() {
+    if (menu.open) menu.close();
+    else menu.showModal();
+  }
+
   // Arrows choose among the playable cards, Enter plays, D draws or keeps, S says Siji.
   function shortcut(event: KeyboardEvent) {
     if (event.metaKey || event.ctrlKey || event.altKey || menu.open) return;
@@ -255,7 +372,7 @@
   });
 </script>
 
-<svelte:window onkeydown={shortcut} />
+<svelte:window onkeydown={shortcut} onpopstate={toggleMenu} />
 
 <main
   class={['screen table', { shake: client.cues.includes('hit') }]}
@@ -329,7 +446,7 @@
   </div>
 
   <div class={['center', { tense: lastCard.mine || lastCard.theirs }]}>
-    <div class="board">
+    <div class={['board', { target: overTable }]}>
       {#key view.activeColor}
         <div
           class="color-field"
@@ -465,39 +582,57 @@
       </p>
     </div>
 
-    <div
-      class={[
-        'hand',
-        {
-          dealing,
-          'my-turn': myTurn,
-          last: lastCard.mine,
-          'more-before': more.before,
-          'more-after': more.after,
-        },
-      ]}
-      role="group"
-      aria-label={strings.table.yourHand}
-      bind:this={hand}
-      onscroll={measureHand}
-    >
-      {#each view.hand as card, index (card.id)}
-        <button
-          class={['card', { playable: playable.has(card.id), selected: selected === card.id }]}
-          data-card={card.id}
-          aria-label={cardLabel(card)}
-          aria-pressed={selected === card.id}
-          aria-disabled={!playable.has(card.id)}
-          onclick={() => tap(card)}
-          style:--order={index}
-          in:drawCard={{ order: Math.max(0, arrivals.indexOf(card.id)) }}
-          out:sendCard={{ key: card.id }}
-          animate:flip={{ duration: motion.flip }}
-        >
-          <Card {...cardProps(card)} width={size.hand} blink={(index * 1.7) % 4.6} />
-        </button>
-      {/each}
-    </div>
+    <ScrollFade class="hand-area">
+      <div
+        class={['hand', { dealing, 'my-turn': myTurn, last: lastCard.mine }]}
+        role="group"
+        aria-label={strings.table.yourHand}
+        bind:this={hand}
+      >
+        {#each view.hand as card, index (card.id)}
+          <button
+            class={[
+              'card',
+              {
+                playable: playable.has(card.id),
+                selected: selected === card.id,
+                lifted: drag?.card.id === card.id && drag.moving,
+                dropped: dropped?.id === card.id,
+              },
+            ]}
+            data-card={card.id}
+            aria-label={cardLabel(card)}
+            aria-pressed={selected === card.id}
+            aria-disabled={!playable.has(card.id)}
+            style:translate={dropped?.id === card.id ? `${dropped.x}px ${dropped.y}px` : undefined}
+            onclick={() => click(card)}
+            onpointerdown={(event) => grab(event, card)}
+            onpointermove={move}
+            onpointerup={release}
+            onpointercancel={cancelDrag}
+            style:--order={index}
+            in:drawCard={{ order: Math.max(0, arrivals.indexOf(card.id)) }}
+            out:sendCard={{ key: card.id }}
+            animate:flip={{ duration: motion.flip }}
+          >
+            <Card {...cardProps(card)} width={size.hand} blink={(index * 1.7) % 4.6} />
+          </button>
+        {/each}
+      </div>
+    </ScrollFade>
+
+    {#if drag?.moving}
+      <div
+        class="dragged"
+        bind:this={ghost}
+        style:left="{drag.left}px"
+        style:top="{drag.top}px"
+        style:translate="{drag.x - drag.startX}px {drag.y - drag.startY}px"
+        aria-hidden="true"
+      >
+        <Card {...cardProps(drag.card)} width={size.hand} />
+      </div>
+    {/if}
 
     <div class="actions">
       <button
@@ -526,38 +661,42 @@
   </div>
 
   <dialog bind:this={menu} aria-label={strings.menu.title}>
-    {#if client.spectators > 0}
-      <p class="spectators">{strings.watch.count(client.spectators)}</p>
-    {/if}
-    <button class="button-primary" onclick={() => menu.close()}>{strings.menu.resume}</button>
-    <button
-      class="button"
-      onclick={() => {
-        menu.close();
-        onHelp();
-      }}
-    >
-      {strings.menu.howToPlay}
-    </button>
-    <button
-      class="button sound"
-      role="switch"
-      aria-checked={sound.on}
-      onclick={() => setSound(!sound.on)}
-    >
-      <span>{strings.menu.sound}</span>
-      <span class="toggle"><span></span></span>
-    </button>
-    <button
-      class="button sound"
-      role="switch"
-      aria-checked={music.on}
-      onclick={() => setMusic(!music.on)}
-    >
-      <span>{strings.menu.music}</span>
-      <span class="toggle"><span></span></span>
-    </button>
-    <button class="button button-outline" onclick={onExit}>{strings.menu.leave}</button>
+    <ScrollFade direction="vertical">
+      <div class="menu">
+        {#if client.spectators > 0}
+          <p class="spectators">{strings.watch.count(client.spectators)}</p>
+        {/if}
+        <button class="button-primary" onclick={() => menu.close()}>{strings.menu.resume}</button>
+        <button
+          class="button"
+          onclick={() => {
+            menu.close();
+            onHelp();
+          }}
+        >
+          {strings.menu.howToPlay}
+        </button>
+        <button
+          class="button sound"
+          role="switch"
+          aria-checked={sound.on}
+          onclick={() => setSound(!sound.on)}
+        >
+          <span>{strings.menu.sound}</span>
+          <span class="toggle"><span></span></span>
+        </button>
+        <button
+          class="button sound"
+          role="switch"
+          aria-checked={music.on}
+          onclick={() => setMusic(!music.on)}
+        >
+          <span>{strings.menu.music}</span>
+          <span class="toggle"><span></span></span>
+        </button>
+        <button class="button button-outline" onclick={onExit}>{strings.menu.leave}</button>
+      </div>
+    </ScrollFade>
   </dialog>
 </main>
 
@@ -1023,24 +1162,6 @@
     justify-content: safe center;
     height: 176px;
     padding: 10px 20px 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    /* Only the alpha of the mask counts; ink is just an opaque color. */
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      var(--ink) var(--fade-before, 0px),
-      var(--ink) calc(100% - var(--fade-after, 0px)),
-      transparent
-    );
-  }
-
-  .more-before {
-    --fade-before: 48px;
-  }
-
-  .more-after {
-    --fade-after: 48px;
   }
 
   .card {
@@ -1062,6 +1183,38 @@
   .card.playable {
     border-color: var(--white);
     translate: 0 4px;
+    /* Up and down belong to dragging the card; sideways still scrolls the hand. */
+    touch-action: pan-x;
+  }
+
+  /* The card follows the finger; its place in the hand waits empty. */
+  .card.lifted {
+    opacity: 0;
+  }
+
+  .card.dropped {
+    animation: none !important;
+    transition: none;
+  }
+
+  .dragged {
+    position: fixed;
+    z-index: 10;
+    border: 4px solid var(--white);
+    border-radius: 16px;
+    rotate: -6deg;
+    scale: 1.08;
+    box-shadow: 0 12px 24px rgb(35 18 58 / 28%);
+    pointer-events: none;
+  }
+
+  /* A card held over the table: the pile grows a little to take it. */
+  .discard {
+    transition: scale 150ms ease-out;
+  }
+
+  .target .discard {
+    scale: 1.06;
   }
 
   .card.selected {
@@ -1130,15 +1283,23 @@
 
   /* Flex while closing too: with display only on [open], the closing animation would run on
      a block box and lose the gaps. */
+  /* On a short screen, such as a phone on its side, the menu scrolls inside the dialog. */
   dialog {
     display: flex;
     flex-direction: column;
-    gap: 12px;
     width: min(350px, calc(100% - 40px));
     border: 0;
     border-radius: 28px;
-    padding: 20px;
+    padding: 0;
+    overflow: hidden;
     background: var(--table);
+  }
+
+  .menu {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
   }
 
   dialog:not([open]) {
@@ -1165,18 +1326,65 @@
     padding: 4px;
     border-radius: 17px;
     background: var(--ink-muted);
+    transition: background-color 200ms;
   }
 
+  /* The knob slides across and overshoots a little, like the other springy controls. */
   .toggle span {
     width: 26px;
     height: 26px;
     border-radius: 13px;
     background: var(--white);
+    transition: translate 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   [aria-checked='true'] .toggle {
-    justify-content: flex-end;
     background: var(--card-back);
+  }
+
+  [aria-checked='true'] .toggle span {
+    translate: 22px;
+  }
+
+  /* A phone's browser toolbars leave less than the 844 px design height: the board in the
+     middle shrinks as a whole and the spacing tightens, so the hand and its buttons fit without
+     scrolling. The hand keeps its size, so every card still shows 44 px to tap. */
+  @media (max-width: 899px) and (max-height: 800px), (max-height: 599px) {
+    .table {
+      padding: 12px 0;
+    }
+
+    .opponent-cards {
+      margin-top: 8px;
+      zoom: 0.8;
+    }
+
+    .center {
+      min-height: 0;
+    }
+
+    .board {
+      zoom: 0.8;
+    }
+
+    .status {
+      padding-top: 10px;
+    }
+
+    .turn {
+      font-size: 28px;
+      line-height: 32px;
+    }
+
+    .timer {
+      width: 48px;
+      height: 48px;
+    }
+
+    .timer svg {
+      width: 100%;
+      height: 100%;
+    }
   }
 
   /* Laptop: the same table, wider. Status, hand and buttons share the bottom row. */
@@ -1299,8 +1507,12 @@
       line-height: 23px;
     }
 
-    .hand {
+    /* The hand takes the free height, which keeps the buttons at the bottom. */
+    .table :global(.hand-area) {
       flex: 1 1 auto;
+    }
+
+    .hand {
       height: 230px;
       padding: 20px 0 0;
     }

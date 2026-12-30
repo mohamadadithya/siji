@@ -7,6 +7,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { motion, popIn } from '../lib/motion';
   import { strings } from '../strings';
+  import ScrollFade from './ScrollFade.svelte';
 
   let {
     view,
@@ -66,10 +67,10 @@
     <span style:left="8px" style:top="16px" style:--from-x="-160px">
       <Character suit="koral" size={92} />
     </span>
-    <span style:left="300px" style:top="24px" style:rotate="14deg" style:--from-x="160px">
+    <span style:right="8px" style:top="24px" style:rotate="14deg" style:--from-x="160px">
       <Character suit="laut" size={82} />
     </span>
-    <span style:left="312px" style:top="196px" style:--from-x="160px">
+    <span style:right="2px" style:top="226px" style:--from-x="160px">
       <Character suit="plum" size={76} />
     </span>
     <span style:left="-6px" style:top="206px" style:--from-x="-160px">
@@ -109,13 +110,15 @@
         {#if loser.cards.length === 0}
           <p>{strings.results.noCards}</p>
         {:else}
-          <div class="cards">
-            {#each loser.cards as card, index (card.id)}
-              <div in:popIn|global={{ delay: 300 + index * 60 }}>
-                <Card {...cardProps(card)} width={cardWidth} />
-              </div>
-            {/each}
-          </div>
+          <ScrollFade>
+            <div class="cards">
+              {#each loser.cards as card, index (card.id)}
+                <div in:popIn|global={{ delay: 300 + index * 60 }}>
+                  <Card {...cardProps(card)} width={cardWidth} />
+                </div>
+              {/each}
+            </div>
+          </ScrollFade>
           {#if view.rules.match === 'points'}
             <p>
               {loser.cards
@@ -241,7 +244,6 @@
   .cards {
     display: flex;
     gap: 8px;
-    overflow-x: auto;
   }
 
   .cards > :global(svg) {

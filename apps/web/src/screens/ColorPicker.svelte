@@ -5,6 +5,7 @@
   import Character from '../cards/Character.svelte';
   import { cardProps } from '../cards/fromEngine';
   import { strings } from '../strings';
+  import ScrollFade from './ScrollFade.svelte';
 
   let {
     hand,
@@ -40,11 +41,13 @@
   </div>
   <div class="rest">
     <p>{strings.colorPicker.yourCards}</p>
-    <div class="cards">
-      {#each hand as card (card.id)}
-        <Card {...cardProps(card)} width={88} />
-      {/each}
-    </div>
+    <ScrollFade>
+      <div class="cards">
+        {#each hand as card (card.id)}
+          <Card {...cardProps(card)} width={88} />
+        {/each}
+      </div>
+    </ScrollFade>
   </div>
   <button class="button button-outline" onclick={onCancel}>{strings.colorPicker.cancel}</button>
 </main>
@@ -109,8 +112,6 @@
   .cards {
     display: flex;
     justify-content: safe center;
-    max-width: 100%;
-    overflow-x: auto;
   }
 
   .cards > :global(svg + svg) {

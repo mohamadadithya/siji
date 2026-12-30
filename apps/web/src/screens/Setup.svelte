@@ -363,6 +363,14 @@
     font-size: 18px;
     line-height: 20px;
     white-space: pre-line;
+    transition:
+      background-color 180ms,
+      color 180ms,
+      scale 120ms ease-out;
+  }
+
+  .choice:active {
+    scale: 0.96;
   }
 
   .choice.tall {
@@ -414,18 +422,24 @@
     padding: 4px;
     border-radius: 17px;
     background: var(--ink-muted);
+    transition: background-color 200ms;
   }
 
+  /* The knob slides across and overshoots a little, like the other springy controls. */
   .toggle span {
     width: 26px;
     height: 26px;
     border-radius: 13px;
     background: var(--white);
+    transition: translate 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   [aria-checked='true'] .toggle {
-    justify-content: flex-end;
     background: var(--card-back);
+  }
+
+  [aria-checked='true'] .toggle span {
+    translate: 22px;
   }
 
   [role='switch']:disabled {
@@ -448,12 +462,32 @@
     border-right: 3px solid currentColor;
     border-bottom: 3px solid currentColor;
     transform: rotate(45deg);
+    transition:
+      transform 220ms ease-out,
+      margin-top 220ms ease-out;
     content: '';
   }
 
   .advanced[open] summary::after {
     margin-top: 4px;
     transform: rotate(-135deg);
+  }
+
+  /* The advanced rules unfold instead of appearing at once, where the browser can animate it. */
+  .advanced {
+    interpolate-size: allow-keywords;
+  }
+
+  .advanced::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 280ms ease-out,
+      content-visibility 280ms allow-discrete;
+  }
+
+  .advanced[open]::details-content {
+    block-size: auto;
   }
 
   .advanced-rules {
