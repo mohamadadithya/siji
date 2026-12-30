@@ -81,6 +81,8 @@ export function join(
   room: RoomRecord,
   input: { token?: string; name: string },
   now: number,
+  // Given by a host without `crypto`; used only when a new player sits down.
+  newPlayerToken = newToken(),
 ): { ok: true; seat: Seat; token: string; events: GameEvent[] } | { ok: false; code: 'room_full' } {
   const returning = seatsOf(room).find((seat) => input.token && room.tokens[seat] === input.token);
   if (returning !== undefined) {
@@ -91,7 +93,7 @@ export function join(
   const seat = seatsOf(room).find((s) => room.tokens[s] === null);
   if (seat === undefined || !between) return { ok: false, code: 'room_full' };
 
-  const token = newToken();
+  const token = newPlayerToken;
   room.tokens[seat] = token;
   room.names[seat] = input.name;
   // A two-seat room starts by itself once both are in; bigger rooms wait for `start`.

@@ -1,33 +1,17 @@
 // The offline LAN server: a laptop runs the rooms and serves the web app to phones on the same
 // Wi-Fi or hotspot. It speaks the same HTTP and WebSocket protocol as the Cloudflare Worker, so
-// the web app does not know the difference. Room rules come from room.ts; state stays in memory.
-import type { Seat } from '@siji/engine';
-import { clientMessageSchema, createRoomSchema, roomCodePattern } from '@siji/protocol';
-import type { CreateRoomResponse, ErrorCode, ServerMessage } from '@siji/protocol';
-import {
-  canWatch,
-  createRoom,
-  expired,
-  handle,
-  join,
-  nextAlarm,
-  presence,
-  randomCode,
-  spectatorStateFor,
-  stateFor,
-  wake,
-  type Audience,
-  type RoomRecord,
-} from '@siji/room/rules';
+// the web app does not know the difference. This file only carries out host.ts commands with
+// `ws`, `http` and timers; state stays in memory.
+import { roomCodePattern } from '@siji/protocol';
+import type { CreateRoomResponse } from '@siji/protocol';
+import { randomCode } from '@siji/room/rules';
+import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join as joinPath, resolve, sep } from 'node:path';
-import * as v from 'valibot';
-import { WebSocket, WebSocketServer, type RawData } from 'ws';
-
-type Seating = { seat: Seat } | { spectator: true } | null;
-type Room = { record: RoomRecord; seating: Map<WebSocket, Seating>; timer?: NodeJS.Timeout };
+import { WebSocket, WebSocketServer } from 'ws';
+import { createRoomHost, type Command, type ConnectionId } from './host';
 
 export type LanServer = { url: string; close: () => Promise<void> };
 
@@ -58,7 +42,33 @@ export async function startLanServer({
   publicHost?: string;
 }): Promise<LanServer> {
   const root = resolve(webRoot);
-  const rooms = new Map<string, Room>();
+  const host = createRoomHost();
+  const sockets = new Map<ConnectionId, WebSocket>();
+  const timers = new Map<string, NodeJS.Timeout>();
+  let lastConnection = 0;
+
+  function run(commands: Command[]) {
+    for (const command of commands) {
+      if (command.type === 'send') {
+        const ws = sockets.get(command.connection);
+        if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(command.message));
+      }
+      if (command.type === 'close')
+        sockets.get(command.connection)?.close(command.code, command.reason);
+      if (command.type === 'alarm') setAlarm(command.room, command.at);
+    }
+  }
+
+  function setAlarm(code: string, at: number | null) {
+    clearTimeout(timers.get(code));
+    timers.delete(code);
+    if (at === null) return;
+    const ring = () => {
+      timers.delete(code);
+      run(host.alarm(code, Date.now()));
+    };
+    timers.set(code, setTimeout(ring, Math.max(0, at - Date.now())));
+  }
 
   async function serveFile(request: IncomingMessage, response: ServerResponse, pathname: string) {
     const local = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(request.headers.host ?? '');
@@ -82,13 +92,11 @@ export async function startLanServer({
       text += String(chunk);
       if (text.length > 10_000) break;
     }
-    const parsed = v.safeParse(createRoomSchema, parseJson(text));
-    if (!parsed.success) return reply(response, 400, 'Bad request');
     let code = randomCode();
-    while (rooms.has(code)) code = randomCode();
-    const record = createRoom(parsed.output.rules, randomSeed(), Date.now(), parsed.output.seats);
-    rooms.set(code, { record, seating: new Map() });
-    schedule(code);
+    while (host.has(code)) code = randomCode();
+    const created = host.create(text, { code, seed: randomSeed(), now: Date.now() });
+    if (!created.ok) return reply(response, 400, 'Bad request');
+    run(created.commands);
     response.writeHead(201, { 'content-type': 'application/json' });
     response.end(JSON.stringify({ code } satisfies CreateRoomResponse));
   }
@@ -104,120 +112,25 @@ export async function startLanServer({
     respond(request, response).catch(() => reply(response, 500, 'Server error'));
   });
 
-  const sockets = new WebSocketServer({ noServer: true });
+  const upgrades = new WebSocketServer({ noServer: true });
   server.on('upgrade', (request, socket, head) => {
     const { pathname } = new URL(request.url ?? '/', 'http://lan');
     const code = /^\/parties\/room\/([^/]+)$/.exec(pathname)?.[1] ?? '';
     if (!roomCodePattern.test(code)) return socket.destroy();
-    sockets.handleUpgrade(request, socket, head, (ws) => welcome(ws, code));
+    upgrades.handleUpgrade(request, socket, head, (ws) => welcome(ws, code));
   });
 
   function welcome(ws: WebSocket, code: string) {
-    const room = rooms.get(code);
-    if (!room) return refuse(ws, 'room_not_found');
-    room.seating.set(ws, null);
-    ws.on('message', (raw) => receive(code, ws, raw));
-    ws.on('close', () => leaveConnection(code, ws));
-  }
-
-  function audience(room: Room): Audience {
-    const online = new Set<Seat>();
-    let spectators = 0;
-    for (const seating of room.seating.values()) {
-      if (seating && 'seat' in seating) online.add(seating.seat);
-      if (seating && 'spectator' in seating) spectators++;
-    }
-    return { online: [...online], spectators };
-  }
-
-  function publish(room: Room, events: Parameters<typeof stateFor>[2]) {
-    const people = audience(room);
-    for (const [ws, seating] of room.seating) {
-      if (seating && 'seat' in seating) {
-        send(ws, stateFor(room.record, seating.seat, events, people));
-      }
-      if (seating && 'spectator' in seating) {
-        send(ws, spectatorStateFor(room.record, events, people));
-      }
-    }
-  }
-
-  // Mirrors the Worker's adapter: the same checks in the same order.
-  function receive(code: string, ws: WebSocket, raw: RawData) {
-    const room = rooms.get(code);
-    if (!room) return refuse(ws, 'room_not_found');
-    const parsed = v.safeParse(clientMessageSchema, parseJson(String(raw)));
-    if (!parsed.success) return send(ws, { type: 'error', code: 'bad_message' });
-    const message = parsed.output;
-    const now = Date.now();
-    const seating = room.seating.get(ws) ?? null;
-
-    // Spectators never take a seat and may only leave.
-    if (seating && 'spectator' in seating) {
-      if (message.type === 'leave') return ws.close(1000, 'left');
-      return send(ws, { type: 'error', code: 'illegal_action' });
-    }
-
-    if (message.type === 'watch') {
-      if (seating) return send(ws, { type: 'error', code: 'illegal_action' });
-      if (!canWatch(audience(room).spectators)) return refuse(ws, 'spectators_full');
-      room.seating.set(ws, { spectator: true });
-      return publish(room, []);
-    }
-
-    if (message.type === 'join') {
-      if (seating) return send(ws, { type: 'error', code: 'illegal_action' });
-      const joined = join(room.record, message, now);
-      if (!joined.ok) return refuse(ws, joined.code);
-      room.seating.set(ws, { seat: joined.seat });
-      const events = [...joined.events, ...presence(room.record, audience(room).online, now)];
-      schedule(code);
-      send(ws, { type: 'welcome', token: joined.token, seat: joined.seat });
-      return publish(room, events);
-    }
-
-    if (!seating) return send(ws, { type: 'error', code: 'illegal_action' });
-    const change = handle(room.record, seating.seat, message, now, audience(room).online);
-    if (!change.ok) return send(ws, { type: 'error', code: change.code });
-    schedule(code);
-    publish(room, change.events);
-    if (message.type === 'leave') {
-      room.seating.set(ws, null);
-      ws.close(1000, 'left');
-    }
-  }
-
-  function leaveConnection(code: string, ws: WebSocket) {
-    const room = rooms.get(code);
-    if (!room) return;
-    room.seating.delete(ws);
-    const events = presence(room.record, audience(room).online, Date.now());
-    schedule(code);
-    publish(room, events);
-  }
-
-  // The turn timer and the cleanup of an empty room, as the Durable Object alarm does.
-  function schedule(code: string) {
-    const room = rooms.get(code);
-    if (!room) return;
-    clearTimeout(room.timer);
-    const alarm = nextAlarm(room.record);
-    if (alarm === null) return;
-    room.timer = setTimeout(() => ring(code), Math.max(0, alarm - Date.now()));
-  }
-
-  function ring(code: string) {
-    const room = rooms.get(code);
-    if (!room) return;
-    const now = Date.now();
-    if (expired(room.record, now)) {
-      for (const ws of room.seating.keys()) ws.close(1001, 'room closed');
-      rooms.delete(code);
-      return;
-    }
-    const events = wake(room.record, now);
-    schedule(code);
-    if (events.length > 0) publish(room, events);
+    const connection = ++lastConnection;
+    sockets.set(connection, ws);
+    ws.on('message', (raw) => {
+      run(host.receive(connection, String(raw), { now: Date.now(), token: randomToken() }));
+    });
+    ws.on('close', () => {
+      sockets.delete(connection);
+      run(host.close(connection, Date.now()));
+    });
+    run(host.open(connection, code));
   }
 
   await new Promise<void>((done) => server.listen(port, done));
@@ -227,21 +140,12 @@ export async function startLanServer({
     url: `http://127.0.0.1:${actualPort}`,
     close: () =>
       new Promise((done) => {
-        for (const room of rooms.values()) clearTimeout(room.timer);
-        for (const ws of sockets.clients) ws.terminate();
-        sockets.close();
+        for (const timer of timers.values()) clearTimeout(timer);
+        for (const ws of upgrades.clients) ws.terminate();
+        upgrades.close();
         server.close(() => done());
       }),
   };
-}
-
-function send(ws: WebSocket, message: ServerMessage) {
-  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
-}
-
-function refuse(ws: WebSocket, code: ErrorCode) {
-  send(ws, { type: 'error', code });
-  ws.close(1008, code);
 }
 
 function reply(response: ServerResponse, status: number, text: string) {
@@ -249,14 +153,10 @@ function reply(response: ServerResponse, status: number, text: string) {
   response.end(text);
 }
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
 function randomSeed() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)));
+}
+
+function randomToken() {
+  return randomBytes(16).toString('hex');
 }

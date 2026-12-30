@@ -214,3 +214,10 @@ Dipilih sendiri:
 - **Kartu dekorasi melompat dan berputar saat disentuh.** Ini hanya hiasan: kartunya tetap tersembunyi dari pembaca layar dan bukan aksi, jadi tidak perlu keyboard.
 - **Dengan `prefers-reduced-motion`, semua langsung tampil di posisi akhirnya** dan tidak ada gerakan berulang.
 - **Beranda menyebut pembuatnya: "Dibuat oleh Mohamad Adithya",** sebagai footer kecil di tengah dasar halaman, terpisah dari tombol. Di layar lebar, footer melintang di bawah kedua kolom. Warnanya tinta biasa, karena `--ink-muted` di atas kunyit tidak lulus kontras 4,5:1. Teksnya berupa teks biasa tanpa tautan.
+
+## Inti room untuk LAN dan Android
+
+- **Inti room ada di `apps/lan/src/host.ts`, tanpa `ws`, `http`, timer, jam, atau `crypto`.** Masukannya: `create`, `open`, `receive`, `close`, dan `alarm`, masing-masing membawa `now`. Keluarannya daftar perintah `send`, `close`, dan `alarm` (waktu alarm baru, atau `null` untuk membatalkan). `server.ts` hanya menjalankan perintah itu.
+- **Sambungan dikenali dengan nomor dari adapter,** dan inti mencatat room tiap sambungan, jadi `receive` dan `close` cukup membawa nomornya.
+- **Nilai acak diberikan adapter di setiap peristiwa:** kode room dan seed saat `create`, serta token baru di setiap `receive`. Token itu hanya dipakai kalau pesannya mendudukkan pemain baru. Kode room yang bentrok ditolak, jadi adapter mengulang dengan kode lain lewat `has`. Inti tidak memakai PRNG sendiri, karena token dari PRNG biasa bisa ditebak dari kode room yang terlihat.
+- **`join` di `room.ts` menerima token dari luar sebagai argumen opsional.** Worker tetap memakai bawaannya dari `crypto`.
