@@ -139,6 +139,7 @@
       <button class="link" onclick={onPlayOnOneDevice}>{strings.playOnOneDevice}</button>
       <button class="link" onclick={onHowToPlay}>{strings.home.howToPlay}</button>
     </div>
+    <p class="credit">{strings.home.credit}</p>
   </div>
 </main>
 
@@ -266,6 +267,18 @@
 
   .actions > :nth-child(4) {
     --n: 3;
+  }
+
+  .actions > :nth-child(5) {
+    --n: 4;
+  }
+
+  .credit {
+    max-width: none;
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: center;
   }
 
   /* A shine sweeps across the main button now and then. */

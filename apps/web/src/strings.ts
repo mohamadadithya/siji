@@ -25,6 +25,7 @@ export const strings = {
     invalidCode: 'Kode room terdiri dari 5 huruf dan angka.',
     howToPlay: 'Cara main',
     music: 'Musik',
+    credit: 'Dibuat oleh Mohamad Adithya',
   },
 
   howToPlay: {
