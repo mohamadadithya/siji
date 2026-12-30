@@ -1,9 +1,10 @@
-import type { Color, GameEvent, PlayerView } from '@siji/engine';
+import type { Card, Color, GameEvent, PlayerView } from '@siji/engine';
 import type { ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
 
 type Played = Extract<GameEvent, { type: 'played' }>;
+const pileDepth = 4;
 
 // Keeps the latest view from the Transport and sends the player's intents.
 export class GameClient {
@@ -17,6 +18,8 @@ export class GameClient {
   // What happened in the latest update, for motion and sound.
   events = $state.raw<GameEvent[]>([]);
   cues = $state.raw<Cue[]>([]);
+  // The last few cards on the discard pile, top last, so the table can draw them stacked.
+  pile = $state.raw<Card[]>([]);
   readonly #transport: Transport;
   readonly #unsubscribe: () => void;
 
@@ -43,6 +46,10 @@ export class GameClient {
     this.names = message.names;
     this.deadline = message.deadline;
     this.covered = message.covered ?? false;
+    const top = message.view.topCard;
+    const restarted = message.events.some((event) => event.type === 'roundStarted');
+    const pile = restarted ? [] : this.pile;
+    if (top && pile.at(-1)?.id !== top.id) this.pile = [...pile, top].slice(-pileDepth);
     for (const event of message.events) {
       if (event.type === 'roundStarted') this.lastPlayed = null;
       if (event.type === 'played') this.lastPlayed = event;

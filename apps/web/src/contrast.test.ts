@@ -33,6 +33,12 @@ const textPairs = [
   ['white', 'laut'],
   ['white', 'plum'],
   ['ink-muted', 'white'], // placeholder text
+  ['ink', 'wood'], // deck count and notices on the table board
+  // The table takes a tint of the active color.
+  ['ink', 'table-koral'],
+  ['ink', 'table-kunyit'],
+  ['ink', 'table-laut'],
+  ['ink', 'table-plum'],
 ] as const;
 
 const componentPairs = [
@@ -41,7 +47,20 @@ const componentPairs = [
   ['card-back', 'white'], // switch track, on
 ] as const;
 
-const backgrounds = ['koral', 'kunyit', 'laut', 'plum', 'table', 'white', 'ink'] as const;
+const backgrounds = [
+  'koral',
+  'kunyit',
+  'laut',
+  'plum',
+  'table',
+  'table-koral',
+  'table-kunyit',
+  'table-laut',
+  'table-plum',
+  'white',
+  'ink',
+  'wood',
+] as const;
 
 test.each(textPairs)('text %s on %s reaches 4.5:1', (foreground, background) => {
   expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);

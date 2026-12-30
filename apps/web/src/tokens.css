@@ -15,7 +15,17 @@
   --ink: #23123a;
   --ink-muted: #6b6178; /* 5.8:1 on white, 4.6:1 on the table color */
   --table: #bfefe0;
+  /* The table tinted by the active color: white mixed with 35% of the card color */
+  --table-koral: #ffcbc4;
+  --table-kunyit: #ffecbb;
+  --table-laut: #b5cbf6;
+  --table-plum: #c5b4d4;
   --white: #ffffff;
+
+  /* Table board: two planks of light wood with darker grain and edges */
+  --wood: #e8b47a;
+  --wood-grain: #d29a5e;
+  --wood-edge: #a96d3c;
 
   /* Fonts */
   --font-heading: 'Baloo 2', sans-serif; /* 700 and 800 */

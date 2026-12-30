@@ -51,7 +51,7 @@
 
 <main
   class="screen penalty"
-  style:background="var(--{view.activeColor})"
+  style:--screen-bg="var(--{view.activeColor})"
   style:color={looks[view.activeColor].fg}
   style:--hit="{motion.hit}ms"
 >
@@ -179,5 +179,13 @@
     font-size: 14px;
     line-height: 20px;
     text-align: center;
+  }
+
+  /* Wide: the sheet floats in the middle instead of resting on the bottom edge. */
+  @media (min-width: 900px) {
+    .sheet {
+      margin-top: 24px;
+      border-radius: 36px;
+    }
   }
 </style>

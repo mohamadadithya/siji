@@ -1,17 +1,36 @@
 import { apply, createGame, viewFor } from '@siji/engine';
-import type { Action, GameEvent, Rules, Seat } from '@siji/engine';
+import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
 import { catchDelay } from '@siji/protocol';
 import type { ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
 import type { Transport, TransportMessage } from './transport';
 
-type LocalSetup = { names: [string, string]; rules: Rules; rngState?: number[] };
+// What a reload needs to pick a match up again: the game and whose cards are uncovered.
+export type LocalMatch = { names: [string, string]; state: GameState; shownSeat: Seat };
+
+type LocalSetup = {
+  names: [string, string];
+  rules: Rules;
+  rngState?: number[];
+  // A match saved by `onSave`; it replaces the new game the other fields would start.
+  saved?: LocalMatch;
+  onSave?: (match: LocalMatch) => void;
+};
+
+// After a move that passes the turn, the mover sees it land for this long before the cards
+// are covered for the hand-over.
+export const handOverDelay = 700;
 
 // Single-device mode: the engine runs in this tab, and this adapter plays the server's role.
-export function createLocalTransport({ names, rules, rngState }: LocalSetup): Transport {
+export function createLocalTransport(setup: LocalSetup): Transport {
+  const { rules, rngState, saved, onSave } = setup;
+  const names = saved?.names ?? setup.names;
   const listeners = new Set<(message: TransportMessage) => void>();
-  let state = createGame(rules, rngState ?? Array.from(crypto.getRandomValues(new Uint32Array(4))));
-  let shownSeat: Seat = 0;
+  let state =
+    saved?.state ??
+    createGame(rules, rngState ?? Array.from(crypto.getRandomValues(new Uint32Array(4))));
+  let shownSeat: Seat = saved?.shownSeat ?? 0;
   let catchableSince = 0;
+  let handOver: ReturnType<typeof setTimeout> | undefined;
   let deadline: number | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -19,21 +38,27 @@ export function createLocalTransport({ names, rules, rngState }: LocalSetup): Tr
   // Results are shown from the winner's side.
   const activeSeat = (): Seat => (finished() && state.winner !== null ? state.winner : state.turn);
   const covered = () => !finished() && activeSeat() !== shownSeat;
+  const deciding = () =>
+    state.phase === 'turn' || state.phase === 'drawn' || state.phase === 'respond';
 
-  function message(events: GameEvent[]): ServerMessage {
+  function message(events: GameEvent[], seat = activeSeat()): ServerMessage {
     return {
       type: 'state',
       rev: state.rev,
-      view: viewFor(state, activeSeat()),
+      view: viewFor(state, seat),
       events,
       names,
       ...(deadline === undefined ? {} : { deadline }),
-      ...(covered() ? { covered: true } : {}),
+      ...(!finished() && seat !== shownSeat ? { covered: true } : {}),
     };
   }
 
-  function publish(events: GameEvent[]) {
-    const update = message(events);
+  function save() {
+    onSave?.({ names, state, shownSeat });
+  }
+
+  function publish(events: GameEvent[], seat = activeSeat()) {
+    const update = message(events, seat);
     for (const listener of listeners) listener(update);
   }
 
@@ -46,14 +71,14 @@ export function createLocalTransport({ names, rules, rngState }: LocalSetup): Tr
     clearTimeout(timer);
     timer = undefined;
     deadline = undefined;
-    const deciding = state.phase === 'turn' || state.phase === 'drawn' || state.phase === 'respond';
-    if (!state.rules.timer || !deciding || covered()) return;
+    if (!state.rules.timer || !deciding() || covered()) return;
     const duration = state.rules.timer * 1_000;
     deadline = Date.now() + duration;
     timer = setTimeout(() => run(state.turn, { type: 'timeout' }), duration);
   }
 
   function run(seat: Seat, action: Action) {
+    const wasOnTable = deciding() && !covered();
     const result = apply(state, seat, action);
     if (!result.ok) return fail(result.code);
     const wasCatchable = state.catchable;
@@ -61,14 +86,23 @@ export function createLocalTransport({ names, rules, rngState }: LocalSetup): Tr
     if (state.catchable !== null && state.catchable !== wasCatchable) catchableSince = Date.now();
     if (finished()) shownSeat = activeSeat();
     if (action.type !== 'call' && action.type !== 'catch') schedule();
-    publish(result.events);
+    save();
+    if (!wasOnTable || !covered()) return publish(result.events);
+    // The mover sees the result from their own seat first; nothing is taken until the cover.
+    publish(result.events, shownSeat);
+    handOver = setTimeout(() => {
+      handOver = undefined;
+      publish([]);
+    }, handOverDelay);
   }
 
   function send(input: ClientMessage) {
+    if (handOver && input.type !== 'leave') return fail('illegal_action');
     const seat = activeSeat();
     switch (input.type) {
       case 'reveal':
         shownSeat = seat;
+        save();
         schedule();
         return publish([]);
       case 'leave':
@@ -88,11 +122,16 @@ export function createLocalTransport({ names, rules, rngState }: LocalSetup): Tr
 
   function close() {
     clearTimeout(timer);
+    clearTimeout(handOver);
     listeners.clear();
   }
 
-  run(0, { type: 'nextRound' });
-  shownSeat = activeSeat();
+  // A resumed match restarts the turn timer in full; a new one deals the first round.
+  if (!saved) {
+    run(0, { type: 'nextRound' });
+    shownSeat = activeSeat();
+    save();
+  }
   schedule();
 
   return {

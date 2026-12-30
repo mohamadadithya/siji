@@ -172,6 +172,15 @@ export const strings = {
     matchSymbol: (color: string, symbol: string) => `Cocokkan warna ${color} atau simbol ${symbol}`,
     matchColor: (color: string) => `Cocokkan warna ${color}`,
     playOrKeep: 'Mainkan kartu itu atau simpan',
+    mustDraw: 'Tak ada yang cocok, ambil di sini',
+    // Stamped on the table when an action card lands.
+    stamps: {
+      skip: 'Lewati!',
+      reverse: 'Balik!',
+      draw2: '+2!',
+      wild: 'Ganti warna!',
+      wild4: '+4!',
+    },
     yourHand: 'Kartumu',
     draw: 'Ambil kartu',
     keep: 'Simpan kartu',
@@ -179,6 +188,18 @@ export const strings = {
     catch: (name: string) => `Tangkap ${name}!`,
     timeLeft: (seconds: number) => `Sisa waktu ${seconds} detik`,
     keyboardHint: 'Panah untuk memilih, Enter untuk memainkan',
+  },
+
+  // Short lines that pop up on the table for events the cards alone do not show.
+  notices: {
+    drew: (name: string, count: number) => `${name} mengambil ${count} kartu`,
+    kept: (name: string) => `${name} menyimpan kartunya`,
+    called: (name: string) => `${name} teriak Siji!`,
+    caught: (name: string) => `${name} tertangkap! Ambil 2 kartu`,
+    caughtYou: 'Kamu tertangkap! Ambil 2 kartu',
+    bluff: 'Ketahuan menggertak!',
+    noBluff: 'Bukan gertakan!',
+    reshuffled: 'Tumpukan dikocok jadi dek baru',
   },
 
   menu: {

@@ -1,10 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { strings } from '../src/strings';
+import { handOverDelay } from '../src/transport/local';
 import { capture, takeStep } from './player';
 
+// While a finished move stays on screen before the hand-over, the test skips the wait.
 async function playMatch(page: Page) {
   for (let step = 0; step < 5_000; step++) {
-    if ((await takeStep(page)) === 'finished') return;
+    const result = await takeStep(page);
+    if (result === 'finished') return;
+    if (result === 'waiting') await page.clock.fastForward(handOverDelay);
   }
   throw new Error('The match did not finish');
 }
@@ -15,6 +19,7 @@ for (const [match, label] of [
   ['points500', strings.matchLengths.points500],
 ] as const) {
   test(`a ${match} match on one device can be played to the end`, async ({ page }) => {
+    await page.clock.install();
     await page.goto('/');
     await capture(page, 'home');
     await page.getByRole('button', { name: strings.playOnOneDevice }).click();

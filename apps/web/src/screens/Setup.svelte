@@ -295,7 +295,7 @@
 
   .error {
     min-height: 20px;
-    margin-top: auto;
+    margin-top: var(--push);
     font-weight: 600;
     font-size: 15px;
     line-height: 20px;

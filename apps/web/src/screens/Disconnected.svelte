@@ -58,7 +58,7 @@
     align-items: flex-end;
     justify-content: center;
     gap: 16px;
-    margin-top: auto;
+    margin-top: var(--push);
   }
 
   .message {
@@ -94,6 +94,6 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    margin-top: auto;
+    margin-top: var(--push);
   }
 </style>

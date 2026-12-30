@@ -1,6 +1,7 @@
 import { strings } from '../strings';
+import { roomPath } from './routes';
 
-export const roomLink = (code: string) => `${location.origin}/?room=${code}`;
+export const roomLink = (code: string) => `${location.origin}${roomPath(code)}`;
 
 // The phone's share sheet when there is one, otherwise the clipboard. True when copied.
 export async function shareRoom(code: string): Promise<boolean> {

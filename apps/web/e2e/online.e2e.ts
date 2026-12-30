@@ -17,7 +17,7 @@ test('two browsers finish a match online, with one drop and reconnect', async ({
   await expect(adit.page.getByText(strings.lobby.autoStart)).toBeVisible();
   await capture(adit.page, 'lobby');
   const link = adit.page.url();
-  expect(link).toMatch(/\?room=[23456789A-HJKMNP-Z]{5}$/);
+  expect(link).toMatch(/\/room\/[23456789A-HJKMNP-Z]{5}$/);
 
   const rani = await phone(browser);
   await rani.page.goto(link);

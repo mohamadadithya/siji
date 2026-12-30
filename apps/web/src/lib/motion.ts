@@ -1,9 +1,22 @@
-import { backOut, cubicOut } from 'svelte/easing';
+import { backOut, cubicIn, cubicOut } from 'svelte/easing';
 import { MediaQuery } from 'svelte/reactivity';
 import { crossfade, fade, fly, type TransitionConfig } from 'svelte/transition';
 
-// Durations from the "Gerak dan suara" table in the design document.
-export const motion = { play: 280, draw: 220, drawGap: 80, color: 320, hit: 400, win: 1_200 };
+// Durations: play to win come from the "Gerak dan suara" table in the design document.
+export const motion = {
+  play: 280,
+  draw: 220,
+  drawGap: 80,
+  color: 320,
+  hit: 400,
+  win: 1_200,
+  screen: 320,
+  pop: 240,
+  flip: 200,
+  notice: 1_800,
+  stamp: 1_000, // how long an action stamp stays on the table
+  deal: 1_000, // 7 cards, 70 ms apart, 320 ms each
+};
 
 const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
 // With reduced motion, a card that would fly fades briefly instead.
@@ -46,4 +59,149 @@ export function growColor(node: Element): TransitionConfig {
     easing: backOut,
     css: (t) => `scale: ${0.4 + 0.6 * t}`,
   };
+}
+
+// How one screen gives way to the next. Every kind fits the 600 ms step budget.
+// forward/back: pushed in from the side, the old screen slides a little and dims.
+// flip: the whole screen turns over like a card, for handing the phone over.
+// sheetUp/sheetDown: a sheet rises over the table, which sinks back and dims.
+// rise: the new screen rises in as the old one fades.
+export type ScreenMotion = 'forward' | 'back' | 'flip' | 'sheetUp' | 'sheetDown' | 'rise';
+type ScreenParams = { kind: ScreenMotion };
+
+// A gentler backOut: a 2 % overshoot reads as a spring without wobbling a whole screen.
+const spring = (t: number) => {
+  const u = t - 1;
+  return u * u * (1.8 * u + 0.8) + 1;
+};
+const dim = (t: number) => `filter: brightness(${0.7 + 0.3 * t})`;
+const sink = (t: number) => `transform: scale(${0.94 + 0.06 * t}); ${dim(t)}`;
+// Slides move by one phone-column, not by the whole width. Wider than the column, a screen's color
+// fills the window and the column does not cover the screen behind it, so both also fade.
+const isWide = (node: Element) => node.clientWidth > 480;
+const slide = (node: Element) => {
+  const distance = Math.min(node.clientWidth, 480);
+  const wide = isWide(node);
+  return (shift: number, t: number) =>
+    `transform: translateX(${shift * distance}px); opacity: ${wide ? t : 1}`;
+};
+const sheet = (t: number) => `transform: translateY(${(1 - t) * 100}%)`;
+// One half of a card turn: the screen shows only in its own half of the time, so the two
+// halves never overlap. `p` is 1 when the screen lies flat.
+// The perspective grows with the width, so a wide laptop screen turns like a card, not a door,
+// and the screen lifts a little (shrinks) while it stands on its edge.
+const turn = (node: Element, angle: (p: number) => number) => {
+  const perspective = Math.max(1400, node.clientWidth * 2.5);
+  return (t: number) => {
+    const visible = t >= 0.5;
+    const degrees = visible ? angle((t - 0.5) * 2) : 90;
+    const lift = 1 - 0.1 * (Math.abs(degrees) / 90);
+    // Both properties in every keyframe; one missing would be interpolated across the whole turn.
+    return `opacity: ${visible ? 1 : 0}; transform: perspective(${perspective}px) rotateY(${degrees}deg) scale(${lift})`;
+  };
+};
+const turnDuration = 480;
+
+// The last scroll position, kept by a listener: when the next screen scrolls the window to the
+// top, the leaving screen is shifted by this much so it stays where it was while it goes.
+let scrollTop = 0;
+addEventListener('scroll', () => (scrollTop = scrollY), { passive: true });
+
+function onTop(node: Element, top: boolean) {
+  if (node instanceof HTMLElement) node.style.zIndex = top ? '2' : '1';
+}
+
+export function screenIn(node: Element, { kind }: ScreenParams): TransitionConfig {
+  // A screen can come back before its exit ends (a quick change and change back); Svelte then
+  // lifts the inert it set, and this lifts the aria-hidden.
+  node.removeAttribute('aria-hidden');
+  if (node instanceof HTMLElement) node.style.top = '';
+  // A new screen starts at its top, even when the last one was scrolled.
+  window.scrollTo({ top: 0 });
+  if (reduced.current) return fade(node, { duration: 120 });
+  onTop(node, kind !== 'back' && kind !== 'sheetDown');
+  const duration = motion.screen;
+  const move = slide(node);
+  switch (kind) {
+    case 'forward':
+      return { duration, easing: spring, css: (t) => move(1 - t, t) };
+    case 'back':
+      return { duration, easing: cubicOut, css: (t) => `${move((1 - t) * -0.3, t)}; ${dim(t)}` };
+    case 'flip':
+      return { duration: turnDuration, css: turn(node, (p) => -90 * (1 - cubicOut(p))) };
+    case 'sheetUp':
+      return { duration: duration + 60, easing: spring, css: sheet };
+    case 'sheetDown':
+      return { duration, easing: cubicOut, css: sink };
+    case 'rise':
+      return fly(node, { y: 24, duration, delay: duration / 3, easing: cubicOut });
+  }
+}
+
+export function screenOut(node: Element, { kind }: ScreenParams): TransitionConfig {
+  // Svelte makes an outgoing screen inert; assistive technology skips it as well.
+  node.setAttribute('aria-hidden', 'true');
+  if (node instanceof HTMLElement) {
+    node.style.position = 'relative';
+    node.style.top = `${-scrollTop}px`;
+  }
+  if (reduced.current) return fade(node, { duration: 80 });
+  onTop(node, kind === 'back' || kind === 'sheetDown');
+  const duration = motion.screen;
+  const move = slide(node);
+  switch (kind) {
+    case 'forward':
+      return { duration, easing: cubicOut, css: (t) => `${move((1 - t) * -0.3, t)}; ${dim(t)}` };
+    case 'back':
+      return { duration, easing: cubicOut, css: (t) => move(1 - t, t) };
+    case 'flip':
+      return { duration: turnDuration, css: turn(node, (p) => 90 * cubicIn(1 - p)) };
+    case 'sheetUp':
+      // The sinking table fades too: on a wide screen the sheet column does not cover it.
+      return {
+        duration: duration + 60,
+        easing: cubicOut,
+        css: (t) => `${sink(t)}; opacity: ${isWide(node) ? t : 1}`,
+      };
+    case 'sheetDown':
+      return { duration, easing: cubicIn, css: sheet };
+    case 'rise':
+      return fade(node, { duration: duration * 0.6 });
+  }
+}
+
+// Small things that appear on a screen: a notice, a turn heading, a card in a list.
+export function popIn(node: Element, { delay = 0 }: { delay?: number } = {}): TransitionConfig {
+  if (reduced.current) return fade(node, { duration: 120 });
+  return {
+    delay,
+    duration: motion.pop,
+    easing: backOut,
+    css: (t) => `opacity: ${Math.min(1, t * 2)}; scale: ${0.6 + 0.4 * t}`,
+  };
+}
+
+// An action stamp lands on the table like a rubber stamp: from large and tilted to its place.
+export function stampIn(node: Element): TransitionConfig {
+  if (reduced.current) return brief(node);
+  return {
+    duration: motion.pop,
+    easing: backOut,
+    css: (t, u) => `opacity: ${Math.min(1, t * 3)}; scale: ${1 + u}; rotate: ${-8 - 10 * u}deg`,
+  };
+}
+
+// An opponent card back lifts out of the fan when played, or slides in when drawn.
+export function opponentCardIn(node: Element, { order }: { order: number }): TransitionConfig {
+  if (reduced.current) return brief(node);
+  return fly(node, {
+    y: 120,
+    duration: motion.draw,
+    delay: order * motion.drawGap,
+    easing: cubicOut,
+  });
+}
+export function opponentCardOut(node: Element): TransitionConfig {
+  if (reduced.current) return brief(node);
+  return fly(node, { y: 80, duration: motion.play * 0.7, easing: cubicOut });
 }

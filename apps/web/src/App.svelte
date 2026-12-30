@@ -1,18 +1,26 @@
 <script lang="ts">
   import type { Rules } from '@siji/engine';
-  import { roomCodePattern, type CreateRoomResponse } from '@siji/protocol';
+  import type { CreateRoomResponse } from '@siji/protocol';
   import { GameClient } from './lib/game-client.svelte';
+  import { screenIn, screenOut, type ScreenMotion } from './lib/motion';
+  import { localGamePath, pathOf, roomPath, routeOf, type Page } from './lib/routes';
   import Game from './screens/Game.svelte';
   import Home from './screens/Home.svelte';
   import HowToPlay from './screens/HowToPlay.svelte';
   import JoinRoom from './screens/JoinRoom.svelte';
   import Setup from './screens/Setup.svelte';
   import { strings } from './strings';
-  import { createLocalTransport } from './transport/local';
+  import { createLocalTransport, type LocalMatch } from './transport/local';
   import { createOnlineTransport, hasToken } from './transport/online';
 
-  type Screen = 'home' | 'howToPlay' | 'localSetup' | 'createRoom' | 'joinRoom';
+  type Screen = Page | 'joinRoom';
   const nameKey = 'siji:name';
+  // The match on one device, saved after every change so a reload picks it up again.
+  const localMatchKey = 'siji:local-match';
+  // Marks the history entries this app pushed, so a back button knows it can go back to one.
+  const inApp = { inApp: true };
+  // Deeper screens push in from the right; going back to a shallower one slides the other way.
+  const depth = { home: 0, howToPlay: 1, localSetup: 1, createRoom: 1, joinRoom: 1, game: 2 };
 
   let screen = $state<Screen>('home');
   let client = $state.raw<GameClient | null>(null);
@@ -21,21 +29,99 @@
   let createError = $state<string | null>(null);
   let creating = $state(false);
 
-  // The room code stays in the address, so reloading or reopening the link rejoins the seat.
-  function setAddress(roomCode: string) {
-    history.replaceState(null, '', roomCode ? `/?room=${roomCode}` : '/');
+  const shown = $derived<keyof typeof depth>(client ? 'game' : screen);
+  // Read once per change, by the transitions; the last screen stays outside the reactive graph.
+  let lastShown: keyof typeof depth = 'home';
+  const screenMotion = $derived.by((): ScreenMotion => {
+    const kind = depth[shown] < depth[lastShown] ? 'back' : 'forward';
+    lastShown = shown;
+    return kind;
+  });
+
+  // The address of the match on screen; going back during a match returns to it.
+  let gamePath = '/';
+
+  // Every page has its own address, so the browser's back button and reload work.
+  function go(page: Page) {
+    history.pushState(inApp, '', pathOf(page));
+    screen = page;
   }
 
+  function goTo(path: string) {
+    if (location.pathname !== path) history.pushState(inApp, '', path);
+  }
+
+  // A page's back button follows the history when this app made it, otherwise goes home.
+  function back() {
+    if (history.state?.inApp) return history.back();
+    history.replaceState(null, '', '/');
+    screen = 'home';
+  }
+
+  function showAddress() {
+    const route = routeOf(location.pathname);
+    if (route && 'room' in route) return openRoom(route.room);
+    if (route && 'localGame' in route) return resumeLocal();
+    if (!route) history.replaceState(null, '', '/');
+    screen = route?.page ?? 'home';
+  }
+
+  // A match gets a history entry of its own, so the back button lands in this app even when the
+  // page was opened straight from a link.
+  function enterGame(path: string) {
+    gamePath = path;
+    history.pushState(inApp, '', path);
+  }
+
+  // A match is left from its menu: the back button keeps the player in it.
+  function onPopState() {
+    if (client) return history.pushState(inApp, '', gamePath);
+    showAddress();
+  }
+
+  const saveLocal = (match: LocalMatch) =>
+    localStorage.setItem(localMatchKey, JSON.stringify(match));
+
   function startLocal(names: string[], rules: Rules) {
+    enterGame(localGamePath);
     client = new GameClient(
-      createLocalTransport({ names: [names[0] ?? '', names[1] ?? ''], rules }),
+      createLocalTransport({ names: [names[0] ?? '', names[1] ?? ''], rules, onSave: saveLocal }),
+    );
+  }
+
+  // shortcut: the saved match is trusted as this device wrote it; a broken one sends the player
+  // to the setup screen, and an edited one plays on as edited. Validate it if that ever matters.
+  function readLocalMatch(): LocalMatch | null {
+    try {
+      return JSON.parse(localStorage.getItem(localMatchKey) ?? 'null') as LocalMatch | null;
+    } catch {
+      return null;
+    }
+  }
+
+  function resumeLocal() {
+    const saved = readLocalMatch();
+    if (!saved?.state) {
+      history.replaceState(null, '', pathOf('localSetup'));
+      screen = 'localSetup';
+      return;
+    }
+    enterGame(localGamePath);
+    client = new GameClient(
+      createLocalTransport({
+        names: saved.names,
+        rules: saved.state.rules,
+        saved,
+        onSave: saveLocal,
+      }),
     );
   }
 
   function connect(roomCode: string, name: string) {
     localStorage.setItem(nameKey, name);
     code = roomCode;
-    setAddress(roomCode);
+    // The room code stays in the address, so reloading or reopening the link rejoins the seat.
+    enterGame(roomPath(roomCode));
     client = new GameClient(createOnlineTransport({ code: roomCode, name }));
   }
 
@@ -62,15 +148,17 @@
     code = roomCode;
     homeError = null;
     const name = localStorage.getItem(nameKey);
-    if (name && hasToken(roomCode)) connect(roomCode, name);
-    else screen = 'joinRoom';
+    if (name && hasToken(roomCode)) return connect(roomCode, name);
+    goTo(roomPath(roomCode));
+    screen = 'joinRoom';
   }
 
   function exit(error: string | null = null) {
     client?.leave();
     client = null;
+    localStorage.removeItem(localMatchKey);
     homeError = error;
-    setAddress('');
+    history.replaceState(null, '', '/');
     screen = 'home';
   }
 
@@ -80,44 +168,45 @@
     if (failure === 'room_not_found' || failure === 'room_full') exit(strings.errors[failure]);
   });
 
-  const linked = new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '';
-  if (roomCodePattern.test(linked)) openRoom(linked);
+  showAddress();
 </script>
 
-{#if client}
-  <Game {client} {code} onExit={() => exit()} />
-{:else if screen === 'howToPlay'}
-  <HowToPlay
-    onBack={() => (screen = 'home')}
-    onTryLocal={() => (screen = 'localSetup')}
-    onCreateRoom={() => (screen = 'createRoom')}
-  />
-{:else if screen === 'localSetup'}
-  <Setup players={2} onStart={startLocal} onBack={() => (screen = 'home')} />
-{:else if screen === 'createRoom'}
-  <Setup
-    players={1}
-    onStart={createRoom}
-    onBack={() => (screen = 'home')}
-    busy={creating}
-    error={createError}
-  />
-{:else if screen === 'joinRoom'}
-  <JoinRoom
-    {code}
-    name={localStorage.getItem(nameKey) ?? ''}
-    onJoin={(name) => connect(code, name)}
-    onBack={() => exit()}
-  />
-{:else}
-  {#key homeError}
-    <Home
-      {code}
-      error={homeError}
-      onCreateRoom={() => (screen = 'createRoom')}
-      onJoin={openRoom}
-      onPlayOnOneDevice={() => (screen = 'localSetup')}
-      onHowToPlay={() => (screen = 'howToPlay')}
-    />
+<svelte:window onpopstate={onPopState} />
+
+<div class="stage">
+  {#key shown}
+    <div class="layer" in:screenIn={{ kind: screenMotion }} out:screenOut={{ kind: screenMotion }}>
+      {#if client}
+        <Game {client} {code} onExit={() => exit()} />
+      {:else if screen === 'howToPlay'}
+        <HowToPlay
+          onBack={back}
+          onTryLocal={() => go('localSetup')}
+          onCreateRoom={() => go('createRoom')}
+        />
+      {:else if screen === 'localSetup'}
+        <Setup players={2} onStart={startLocal} onBack={back} />
+      {:else if screen === 'createRoom'}
+        <Setup players={1} onStart={createRoom} onBack={back} busy={creating} error={createError} />
+      {:else if screen === 'joinRoom'}
+        <JoinRoom
+          {code}
+          name={localStorage.getItem(nameKey) ?? ''}
+          onJoin={(name) => connect(code, name)}
+          onBack={() => exit()}
+        />
+      {:else}
+        {#key homeError}
+          <Home
+            {code}
+            error={homeError}
+            onCreateRoom={() => go('createRoom')}
+            onJoin={openRoom}
+            onPlayOnOneDevice={() => go('localSetup')}
+            onHowToPlay={() => go('howToPlay')}
+          />
+        {/key}
+      {/if}
+    </div>
   {/key}
-{/if}
+</div>

@@ -78,7 +78,7 @@
 
 <style>
   .home {
-    background: var(--kunyit);
+    --screen-bg: var(--kunyit);
     padding: 0 24px 32px;
   }
 
@@ -118,7 +118,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    margin-top: auto;
+    margin-top: var(--push);
     padding-top: 24px;
   }
 
@@ -183,5 +183,42 @@
   .links {
     display: flex;
     justify-content: space-between;
+  }
+
+  /* Beyond phone width the decoration cards show whole instead of running off the edge. */
+  @media (min-width: 600px) {
+    .home {
+      overflow: visible;
+    }
+  }
+
+  /* Wide: the cards and title on the left, the ways to play on the right. */
+  @media (min-width: 900px) {
+    .home {
+      --screen-width: 1040px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 400px;
+      align-content: center;
+      column-gap: 72px;
+      padding: 40px 48px;
+    }
+
+    .decoration {
+      grid-column: 1;
+      width: 420px;
+      margin: 0;
+    }
+
+    .heading {
+      grid-column: 1;
+    }
+
+    .actions {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+      margin-top: 0;
+      padding-top: 0;
+    }
   }
 </style>

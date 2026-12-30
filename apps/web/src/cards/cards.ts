@@ -22,7 +22,8 @@ export type CardFace =
   | 'wild4'
   | '';
 export type Mood = 'happy' | 'sleepy' | 'surprised';
-export type Part = { d: string; f: string; s: string; sw: number; t: string };
+// `eye` marks the open eyes of a character, so a card can make them blink.
+export type Part = { d: string; f: string; s: string; sw: number; t: string; eye?: true };
 export type CardArt = {
   background: string;
   foreground: string;
@@ -104,6 +105,7 @@ export function cardArt(suit: CardSuit, face: CardFace): CardArt {
       else {
         add(oval(ex, ey, r * 0.23, r * 0.23), '#FFFFFF', null, 0, t);
         add(oval(ex + r * 0.05, ey + r * 0.04, r * 0.12, r * 0.12), ink, null, 0, t);
+        parts.slice(-2).forEach((part) => (part.eye = true));
       }
     });
     const my = ey + r * 0.42;

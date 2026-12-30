@@ -1,0 +1,44 @@
+import type { GameEvent } from '@siji/engine';
+import { describe, expect, test } from 'vitest';
+import { strings } from '../strings';
+import { noticeFor } from './notices';
+
+const text = strings.notices;
+const notice = (events: GameEvent[]) => noticeFor(events, 0, 'Rani');
+
+describe('notices for player 0 against Rani', () => {
+  test('moves of the opponent that leave no card on the table are announced', () => {
+    expect(notice([{ type: 'drew', seat: 1, count: 1 }])).toBe(text.drew('Rani', 1));
+    expect(notice([{ type: 'kept', seat: 1 }])).toBe(text.kept('Rani'));
+    expect(notice([{ type: 'called', seat: 1 }])).toBe(text.called('Rani'));
+  });
+
+  test('my own draws and calls are not announced to me', () => {
+    expect(notice([{ type: 'drew', seat: 0, count: 2 }])).toBeNull();
+    expect(notice([{ type: 'called', seat: 0 }])).toBeNull();
+  });
+
+  test('a catch names who was caught', () => {
+    const caughtMe: GameEvent[] = [
+      { type: 'caught', seat: 0 },
+      { type: 'drew', seat: 0, count: 2 },
+    ];
+    expect(notice(caughtMe)).toBe(text.caughtYou);
+    expect(notice([{ type: 'caught', seat: 1 }])).toBe(text.caught('Rani'));
+  });
+
+  test('a challenge says whether it was a bluff, ahead of the draw it causes', () => {
+    const bluff: GameEvent[] = [
+      { type: 'challenged', seat: 0, bluff: true },
+      { type: 'drew', seat: 1, count: 4 },
+    ];
+    expect(notice(bluff)).toBe(text.bluff);
+    expect(notice([{ type: 'challenged', seat: 1, bluff: false }])).toBe(text.noBluff);
+  });
+
+  test('a reshuffle is announced, and plain plays are not', () => {
+    expect(notice([{ type: 'reshuffled' }])).toBe(text.reshuffled);
+    const card = { id: 'a', color: 'laut', face: { kind: 'number', value: 3 } } as const;
+    expect(notice([{ type: 'played', seat: 1, card, color: 'laut' }])).toBeNull();
+  });
+});

@@ -7,6 +7,7 @@
   import Disconnected from './Disconnected.svelte';
   import Lobby from './Lobby.svelte';
   import Offline from './Offline.svelte';
+  import { screenIn, screenOut, type ScreenMotion } from '../lib/motion';
   import { playCues } from '../lib/sound.svelte';
   import HowToPlay from './HowToPlay.svelte';
   import PassDevice from './PassDevice.svelte';
@@ -38,6 +39,35 @@
 
   $effect(() => playCues(client.cues));
 
+  // Which screen shows; a change of screen is what plays the screen transition.
+  const screen = $derived.by(() => {
+    if (helping) return 'help';
+    if (!client.online) return 'offline';
+    if (!view) return 'waiting';
+    if (view.phase === 'lobby') return 'lobby';
+    if (view.phase === 'paused') return 'paused';
+    if (view.phase === 'roundOver' || view.phase === 'matchOver') return 'results';
+    if (client.covered) return 'passDevice';
+    if (pickingFor) return 'colorPicker';
+    if (view.phase === 'respond' && view.turn === view.seat) return 'penalty';
+    return 'table';
+  });
+
+  // How the screen changes depends on where it comes from. The last screen is kept outside the
+  // reactive graph; this is read once per change, by the transitions.
+  let lastScreen = '';
+  const sheets = ['colorPicker', 'penalty'];
+  const screenMotion = $derived.by((): ScreenMotion => {
+    const [from, to] = [lastScreen, screen];
+    lastScreen = to;
+    if (from === 'passDevice' || to === 'passDevice') return 'flip';
+    if (sheets.includes(to) && !sheets.includes(from)) return 'sheetUp';
+    if (sheets.includes(from) && !sheets.includes(to)) return 'sheetDown';
+    if (to === 'help') return 'forward';
+    if (from === 'help') return 'back';
+    return 'rise';
+  });
+
   function pickWild(cardId: string) {
     if (view) picking = { cardId, rev: view.rev };
   }
@@ -48,46 +78,52 @@
   }
 </script>
 
-{#if helping}
-  <HowToPlay onBack={() => (helping = false)} />
-{:else if !client.online}
-  <Offline {onExit} />
-{:else if view}
-  {#if view.phase === 'lobby'}
-    <Lobby {view} names={client.names} {code} {onExit} />
-  {:else if view.phase === 'paused'}
-    <Disconnected
-      name={opponentName}
-      {code}
-      deadline={client.deadline}
-      onEnd={() => client.signal('end')}
-      {onExit}
-    />
-  {:else if view.phase === 'roundOver' || view.phase === 'matchOver'}
-    <Results {view} names={client.names} onNext={() => client.signal('next')} {onExit} />
-  {:else if client.covered}
-    <PassDevice
-      name={client.names[view.seat]}
-      {lastMove}
-      onReveal={() => client.signal('reveal')}
-    />
-  {:else if pickingFor}
-    <ColorPicker
-      hand={view.hand.filter((card) => card.id !== pickingFor)}
-      {opponentName}
-      onPick={pickColor}
-      onCancel={() => (picking = null)}
-    />
-  {:else if view.phase === 'respond' && view.turn === view.seat}
-    <Penalty {view} {client} {opponentName} onWild={pickWild} />
-  {:else}
-    <Table
-      {view}
-      {client}
-      {opponentName}
-      onWild={pickWild}
-      onHelp={() => (helping = true)}
-      {onExit}
-    />
-  {/if}
-{/if}
+<div class="stage">
+  {#key screen}
+    <div class="layer" in:screenIn={{ kind: screenMotion }} out:screenOut={{ kind: screenMotion }}>
+      {#if screen === 'help'}
+        <HowToPlay onBack={() => (helping = false)} />
+      {:else if screen === 'offline'}
+        <Offline {onExit} />
+      {:else if !view}
+        <!-- Waiting for the first state. -->
+      {:else if screen === 'lobby'}
+        <Lobby {view} names={client.names} {code} {onExit} />
+      {:else if screen === 'paused'}
+        <Disconnected
+          name={opponentName}
+          {code}
+          deadline={client.deadline}
+          onEnd={() => client.signal('end')}
+          {onExit}
+        />
+      {:else if screen === 'results'}
+        <Results {view} names={client.names} onNext={() => client.signal('next')} {onExit} />
+      {:else if screen === 'passDevice'}
+        <PassDevice
+          name={client.names[view.seat]}
+          {lastMove}
+          onReveal={() => client.signal('reveal')}
+        />
+      {:else if screen === 'colorPicker' && pickingFor}
+        <ColorPicker
+          hand={view.hand.filter((card) => card.id !== pickingFor)}
+          {opponentName}
+          onPick={pickColor}
+          onCancel={() => (picking = null)}
+        />
+      {:else if screen === 'penalty'}
+        <Penalty {view} {client} {opponentName} onWild={pickWild} />
+      {:else}
+        <Table
+          {view}
+          {client}
+          {opponentName}
+          onWild={pickWild}
+          onHelp={() => (helping = true)}
+          {onExit}
+        />
+      {/if}
+    </div>
+  {/key}
+</div>

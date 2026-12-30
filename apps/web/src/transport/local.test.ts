@@ -1,7 +1,7 @@
 import { playableCardIds, type Rules } from '@siji/engine';
 import type { ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { createLocalTransport } from './local';
+import { createLocalTransport, handOverDelay, type LocalMatch } from './local';
 import type { TransportMessage } from './transport';
 
 type StateMessage = Extract<ServerMessage, { type: 'state' }>;
@@ -17,7 +17,12 @@ function start(overrides: Partial<Rules> = {}, rngState = [1, 2, 3, 4]) {
     if (!message || message.type !== 'state') throw new Error('No state yet');
     return message;
   };
-  return { transport, messages, last };
+  // Sends a move, then lets any hand-over pause run out, as a player waiting for the screen would.
+  const act = (move: Parameters<typeof transport.send>[0]) => {
+    transport.send(move);
+    vi.advanceTimersByTime(handOverDelay);
+  };
+  return { transport, messages, last, act };
 }
 
 // A simple player: reveal, play the first legal card, or draw, keep, accept.
@@ -50,10 +55,23 @@ describe('single-device transport', () => {
     expect(message.covered).toBeFalsy();
   });
 
-  test('when the turn passes, the cards stay covered until the next player reveals them', () => {
-    const { transport, last } = start();
+  test('when the turn passes, the mover first sees the move land, then the cards are covered', () => {
+    const { transport, messages, last } = start();
     const first = last().view.seat;
-    while (last().view.seat === first) transport.send(nextMove(last()));
+    while (last().view.turn === first) transport.send(nextMove(last()));
+    expect(last().view.seat).toBe(first);
+    expect(last().covered).toBeFalsy();
+    transport.send({ type: 'call' });
+    expect(messages.at(-1)).toEqual({ type: 'error', code: 'illegal_action' });
+    vi.advanceTimersByTime(handOverDelay);
+    expect(last().view.seat).not.toBe(first);
+    expect(last().covered).toBe(true);
+  });
+
+  test('when the turn passes, the cards stay covered until the next player reveals them', () => {
+    const { transport, act, last } = start();
+    const first = last().view.seat;
+    while (last().view.seat === first) act(nextMove(last()));
     expect(last().covered).toBe(true);
     transport.send({ type: 'reveal' });
     expect(last().covered).toBeFalsy();
@@ -67,10 +85,10 @@ describe('single-device transport', () => {
   });
 
   test('the turn timer starts only after the reveal, then runs the timeout', () => {
-    const { transport, last } = start({ timer: 20 });
+    const { transport, act, last } = start({ timer: 20 });
     expect(last().deadline).toBe(Date.now() + 20_000);
     const first = last().view.seat;
-    while (last().view.seat === first) transport.send(nextMove(last()));
+    while (last().view.seat === first) act(nextMove(last()));
     expect(last().deadline).toBeUndefined();
     vi.advanceTimersByTime(60_000);
     const rev = last().view.rev;
@@ -82,12 +100,12 @@ describe('single-device transport', () => {
   });
 
   test('a catch is accepted only 1 second after the opponent is down to one card', () => {
-    const { transport, messages, last } = start();
+    const { transport, act, messages, last } = start();
     // Nobody calls Siji, so sooner or later someone can be caught by the other player.
     for (let i = 0; i < 500; i++) {
       const { view } = last();
       if (view.catchable !== null && view.catchable !== view.seat) break;
-      transport.send(nextMove(last()));
+      act(nextMove(last()));
     }
     const { view } = last();
     expect(view.catchable).not.toBeNull();
@@ -101,12 +119,43 @@ describe('single-device transport', () => {
     expect(last().events).toContainEqual({ type: 'caught', seat: view.catchable });
   });
 
+  test('every change is saved, and a saved match resumes where it was, cover included', () => {
+    const saved: LocalMatch[] = [];
+    const first = createLocalTransport({
+      names,
+      rules,
+      rngState: [1, 2, 3, 4],
+      onSave: (match) => saved.push(match),
+    });
+    const before: TransportMessage[] = [];
+    first.subscribe((message) => before.push(message));
+    for (let i = 0; i < 12; i++) {
+      const message = before.findLast((m) => m.type === 'state');
+      if (message?.type !== 'state') throw new Error('No state yet');
+      first.send(nextMove(message));
+      vi.advanceTimersByTime(handOverDelay);
+    }
+    const lastBefore = before.findLast((m) => m.type === 'state');
+    first.close();
+
+    const match = saved.at(-1);
+    if (!match) throw new Error('Nothing saved');
+    const resumed = createLocalTransport({
+      names: ['X', 'Y'],
+      rules,
+      saved: JSON.parse(JSON.stringify(match)),
+    });
+    const after: TransportMessage[] = [];
+    resumed.subscribe((message) => after.push(message));
+    expect(after[0]).toEqual({ ...lastBefore, events: [] });
+  });
+
   test.each(['one', 'bestOf3', 'points500'] as const)(
     'a %s match can be played to the end',
     (match) => {
-      const { transport, last } = start({ match, stack: true, challenge: true });
+      const { act, last } = start({ match, stack: true, challenge: true });
       for (let i = 0; i < 20_000 && last().view.phase !== 'matchOver'; i++) {
-        transport.send(nextMove(last()));
+        act(nextMove(last()));
       }
       expect(last().view.phase).toBe('matchOver');
       expect(last().view.seat).toBe(last().view.winner);

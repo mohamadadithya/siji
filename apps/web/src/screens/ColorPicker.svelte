@@ -118,6 +118,28 @@
   }
 
   .button {
-    margin-top: auto;
+    margin-top: var(--push);
+  }
+
+  /* Wide: the four colors in one row. */
+  @media (min-width: 900px) {
+    .picker {
+      --screen-width: 880px;
+      justify-content: center;
+      padding: 40px 48px;
+    }
+
+    .colors {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .colors button {
+      height: 220px;
+    }
+
+    .button-outline {
+      align-self: center;
+      width: 360px;
+    }
   }
 </style>

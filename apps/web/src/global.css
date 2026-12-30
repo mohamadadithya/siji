@@ -31,6 +31,59 @@ button {
   cursor: pointer;
 }
 
+/* Buttons give a little under the finger. */
+.button,
+.button-primary,
+.icon-button,
+.link {
+  transition:
+    scale 120ms ease-out,
+    opacity 150ms;
+}
+
+:is(.button, .button-primary, .icon-button, .link):active:not(:disabled) {
+  scale: 0.96;
+}
+
+/* Dialogs grow in over a fading backdrop, and shrink away when closed. */
+dialog {
+  opacity: 0;
+  scale: 0.9;
+  transition:
+    opacity 200ms,
+    scale 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog[open] {
+  opacity: 1;
+  scale: 1;
+}
+
+dialog::backdrop {
+  background: rgb(35 18 58 / 0%);
+  transition:
+    background-color 200ms,
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog[open]::backdrop {
+  background: rgb(35 18 58 / 50%);
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    scale: 0.9;
+  }
+
+  dialog[open]::backdrop {
+    background: rgb(35 18 58 / 0%);
+  }
+}
+
 :focus-visible {
   /* Ink outline over a white ring: one of the two reaches 3:1 on every background. */
   outline: 3px solid var(--ink);
@@ -48,16 +101,69 @@ p {
   margin: 0;
 }
 
-/* One phone-height screen; the design width is 390 px. */
+/* Screens in transition overlap in one grid cell. Each sits at the top of the cell, so when the
+   other one leaves and the cell shrinks, nothing moves. */
+.stage {
+  display: grid;
+  overflow: clip;
+}
+
+.stage > .layer {
+  grid-area: 1 / 1;
+  align-self: start;
+  min-width: 0;
+}
+
+/* Typed, so a screen whose color changes (the table follows the active color) can fade to it. */
+@property --screen-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+/* One phone-height screen; the design width is 390 px. On wider screens the content keeps
+   its column (or the wider one a screen sets in --screen-width), and the background color
+   reaches both edges through an outset border image. */
 .screen {
+  --screen-bg: var(--table);
+  /* Space above a screen's last block: on a phone it goes to the bottom edge. */
+  --push: auto;
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 480px;
+  max-width: var(--screen-width, 480px);
   min-height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
+  /* Opaque, so a screen sliding over another hides it. Screens with a color set their own. */
+  background: var(--screen-bg);
+}
+
+/* Wider than the column: the screen's color fills the window on both sides. A phone needs no
+   such fill, and there it would paint over the screen sliding in beside this one. */
+@media (min-width: 481px) {
+  .screen {
+    border-image: conic-gradient(var(--screen-bg) 0 0) fill 0 / 0 / 0 100vw;
+  }
+}
+
+/* Wide: a screen is as tall as its content and sits in the middle, so nothing is pushed to
+   the bottom edge; its color still fills the whole window. The table keeps its full height. */
+@media (min-width: 900px) {
+  /* Each layer centers its own screen, so its place does not depend on the other layer. */
+  .stage > .layer {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100dvh;
+  }
+
+  .screen {
+    --push: 24px;
+    min-height: 0;
+    border-image-outset: 100vh 100vw;
+  }
 }
 
 .button {
@@ -169,5 +275,7 @@ p {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
   }
 }

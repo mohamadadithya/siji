@@ -1,12 +1,24 @@
 <script lang="ts">
   import { playableCardIds, type Card as EngineCard, type PlayerView } from '@siji/engine';
+  import { flip } from 'svelte/animate';
   import { MediaQuery } from 'svelte/reactivity';
   import { fade } from 'svelte/transition';
   import Card from '../cards/Card.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { secondsLeft } from '../lib/countdown.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
-  import { drawCard, growColor, motion, receiveCard, sendCard } from '../lib/motion';
+  import {
+    drawCard,
+    growColor,
+    motion,
+    opponentCardIn,
+    opponentCardOut,
+    popIn,
+    receiveCard,
+    sendCard,
+    stampIn,
+  } from '../lib/motion';
+  import { noticeFor } from '../lib/notices';
   import { setSound, sound } from '../lib/sound.svelte';
   import { strings } from '../strings';
 
@@ -38,6 +50,8 @@
   const canDraw = $derived(myTurn && view.phase === 'turn');
   const canKeep = $derived(myTurn && view.phase === 'drawn');
   const playable = $derived(new Set(playableCardIds(view)));
+  // Nothing in the hand fits: a bubble points at the deck.
+  const mustDraw = $derived(canDraw && playable.size === 0);
   const opponentBacks = $derived(
     Array.from({ length: Math.min(view.opponentCount, 7) }, (_, i) => i),
   );
@@ -45,6 +59,23 @@
   const calledBy = $derived(client.events.find((event) => event.type === 'called')?.seat);
   let menu: HTMLDialogElement;
   let hand: HTMLDivElement;
+
+  // A hand too long for the row scrolls sideways; the side with more cards fades out.
+  let more = $state({ before: false, after: false });
+  function measureHand() {
+    const end = hand.scrollWidth - hand.clientWidth;
+    more = { before: hand.scrollLeft > 1, after: hand.scrollLeft < end - 1 };
+  }
+  $effect(() => {
+    void view.hand.length;
+    const frame = requestAnimationFrame(measureHand);
+    const observer = new ResizeObserver(measureHand);
+    observer.observe(hand);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  });
 
   // First tap selects, second tap plays. A selection made before the state changed is dropped.
   let selection = $state<{ cardId: string; rev: number } | null>(null);
@@ -69,6 +100,72 @@
     seenIds = ids;
     return fresh;
   });
+
+  // Cards on the piles lie a little askew, each at its own angle, so they look dropped by hand.
+  // The angle comes from the card id, so a card keeps it when the next one covers it.
+  function askew(id: string) {
+    let hash = 0;
+    for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+    return { angle: (hash % 25) - 12, x: ((hash >> 5) % 13) - 6, y: ((hash >> 9) % 9) - 4 };
+  }
+  const covered = $derived(client.pile.filter((card) => card.id !== view.topCard?.id));
+  const top = $derived(view.topCard ? askew(view.topCard.id) : null);
+  // The deck looks thicker the more cards it holds: up to three edges show under the top card.
+  const deckEdges = $derived(Math.min(3, Math.ceil(view.drawCount / 25)));
+
+  // Opponent backs fan out like a held hand. Backs added by a draw slide in one after another.
+  let seenBacks: number | null = null;
+  const firstNewBack = $derived.by(() => {
+    const first = seenBacks ?? opponentBacks.length;
+    seenBacks = opponentBacks.length;
+    return first;
+  });
+  function fan(index: number) {
+    const middle = (opponentBacks.length - 1) / 2;
+    const offset = index - middle;
+    return { angle: offset * 4, drop: offset * offset * 1.5 };
+  }
+
+  // Dealing shows only when the table opens on a new round, and stops before later draws.
+  // svelte-ignore state_referenced_locally
+  let dealing = $state(client.events.some((event) => event.type === 'roundStarted'));
+  $effect(() => {
+    if (!dealing) return;
+    const timer = setTimeout(() => (dealing = false), motion.deal);
+    return () => clearTimeout(timer);
+  });
+  const reshuffled = $derived(client.events.some((event) => event.type === 'reshuffled'));
+
+  // Something shown for a moment after an update; it goes after `duration` or with the next update.
+  function flash<T>(read: () => T | null, duration: number) {
+    let shown = $state<{ value: T; rev: number } | null>(null);
+    $effect(() => {
+      const value = read();
+      shown = value === null ? null : { value, rev: view.rev };
+      if (value === null) return;
+      const timer = setTimeout(() => (shown = null), duration);
+      return () => clearTimeout(timer);
+    });
+    return {
+      get current() {
+        return shown;
+      },
+    };
+  }
+
+  // A short line for events the cards do not show.
+  const notice = flash(() => noticeFor(client.events, view.seat, opponentName), motion.notice);
+  // An action card stamps its name on the table.
+  const stamp = flash(() => {
+    const played = client.events.find((event) => event.type === 'played');
+    if (played?.type !== 'played' || played.card.face.kind === 'number') return null;
+    return { text: strings.table.stamps[played.card.face.kind], color: played.color };
+  }, motion.stamp);
+  // Saying Siji shows as a speech bubble on the caller's side of the table.
+  const bubble = flash(() => calledBy ?? null, motion.notice);
+
+  // The last card makes the board beat like a heart and marks whoever holds it.
+  const lastCard = $derived({ mine: view.hand.length === 1, theirs: view.opponentCount === 1 });
 
   function leftAction() {
     if (canKeep) client.decide('keep');
@@ -124,13 +221,20 @@
 
 <svelte:window onkeydown={shortcut} />
 
-<main class={['screen table', { shake: client.cues.includes('hit') }]} style:--hit="{motion.hit}ms">
+<main
+  class={['screen table', { shake: client.cues.includes('hit') }]}
+  style:--screen-bg="var(--table-{view.activeColor})"
+  style:--hit="{motion.hit}ms"
+  style:--flip="{motion.flip}ms"
+>
   <header>
     <div class={['avatar', { 'second-seat': opponent === 1 }]} aria-hidden="true">
       {opponentName.charAt(0).toUpperCase()}
     </div>
     <div class="opponent">
-      <div class={['name', { pulse: calledBy === opponent }]}>{opponentName}</div>
+      <div class={['name', { pulse: calledBy === opponent, last: lastCard.theirs }]}>
+        {opponentName}
+      </div>
       <div>{strings.table.cardCount(view.opponentCount)}</div>
     </div>
     <button
@@ -149,13 +253,22 @@
     </button>
   </header>
 
-  <div class="opponent-cards" aria-hidden="true">
+  <div class={['opponent-cards', { dealing, thinking: !myTurn }]} aria-hidden="true">
     {#each opponentBacks as index (index)}
-      <Card suit="back" width={size.back} />
+      <div
+        class="opponent-card"
+        style:rotate="{fan(index).angle}deg"
+        style:translate="0 {fan(index).drop}px"
+        style:--order={index}
+        in:opponentCardIn={{ order: Math.max(0, index - firstNewBack) }}
+        out:opponentCardOut
+      >
+        <Card suit="back" width={size.back} blink={(index * 1.3) % 4.6} />
+      </div>
     {/each}
   </div>
 
-  <div class="center">
+  <div class={['center', { tense: lastCard.mine || lastCard.theirs }]}>
     <div class="board">
       {#key view.activeColor}
         <div
@@ -166,36 +279,95 @@
         ></div>
       {/key}
       <button
-        class="deck"
+        class={['deck', { shuffle: reshuffled }]}
         aria-label={strings.table.drawFromDeck}
         disabled={!canDraw}
         onclick={() => client.decide('draw')}
       >
-        <Card suit="back" width={size.deck} />
+        {#each Array.from({ length: deckEdges }, (_, index) => index) as edge (edge)}
+          <span
+            class="deck-edge"
+            style:translate="{(deckEdges - edge) * 3}px {(deckEdges - edge) * 4}px"
+          >
+            <Card suit="back" width={size.deck} />
+          </span>
+        {/each}
+        <span class="deck-top"><Card suit="back" width={size.deck} blink={2.3} /></span>
       </button>
-      {#if view.topCard}
+      {#each covered as card (card.id)}
+        <div
+          class="discard"
+          style:rotate="{askew(card.id).angle}deg"
+          style:translate="{askew(card.id).x}px {askew(card.id).y}px"
+          aria-hidden="true"
+          out:fade={{ duration: motion.play }}
+        >
+          <Card {...cardProps(card)} width={size.top} />
+        </div>
+      {/each}
+      {#if view.topCard && top}
         {#key view.topCard.id}
           <div
             class="discard"
+            style:rotate="{top.angle}deg"
+            style:translate="{top.x}px {top.y}px"
             role="img"
             aria-label={strings.table.topCard(cardLabel(view.topCard))}
             in:receiveCard={{ key: view.topCard.id }}
-            out:fade={{ duration: motion.play }}
           >
-            <Card {...cardProps(view.topCard)} width={size.top} />
+            <Card {...cardProps(view.topCard)} width={size.top} blink={0.8} />
+          </div>
+        {/key}
+      {/if}
+      <div class={['notice', { 'beside-hint': mustDraw }]} aria-live="polite">
+        {#if notice.current}
+          {#key notice.current.rev}
+            <span in:popIn out:fade={{ duration: 150 }}>{notice.current.value}</span>
+          {/key}
+        {/if}
+      </div>
+      {#if stamp.current}
+        {#key stamp.current.rev}
+          <div
+            class="stamp"
+            style:--stamp-color="var(--{stamp.current.value.color})"
+            aria-hidden="true"
+            in:stampIn
+            out:fade={{ duration: 150 }}
+          >
+            {stamp.current.value.text}
           </div>
         {/key}
       {/if}
       <div class="deck-count">{strings.table.deckLeft(view.drawCount)}</div>
+      {#if mustDraw && !dealing}
+        <div class="bubble deck-hint" aria-hidden="true" in:popIn out:fade={{ duration: 150 }}>
+          {strings.table.mustDraw}
+        </div>
+      {/if}
     </div>
+    {#if bubble.current}
+      {#key bubble.current.rev}
+        <div
+          class={['bubble', bubble.current.value === view.seat ? 'mine' : 'theirs']}
+          aria-hidden="true"
+          in:popIn
+          out:fade={{ duration: 150 }}
+        >
+          {strings.table.call}
+        </div>
+      {/key}
+    {/if}
   </div>
 
   <div class="bottom">
     <div class="status">
       <div class="message" aria-live="polite">
-        <div class="turn">
-          {myTurn ? strings.table.yourTurn : strings.table.turnOf(opponentName)}
-        </div>
+        {#key myTurn}
+          <div class="turn" in:popIn>
+            {myTurn ? strings.table.yourTurn : strings.table.turnOf(opponentName)}
+          </div>
+        {/key}
         <div class="hint">{hint}</div>
       </div>
       {#if timer.value !== null}
@@ -225,12 +397,31 @@
         </div>
       {/if}
       <p class="error" aria-live="assertive">
-        {client.error ? strings.errors[client.error] : ''}
+        {#if client.error}
+          {#key client.error}
+            <span in:popIn>{strings.errors[client.error]}</span>
+          {/key}
+        {/if}
       </p>
     </div>
 
-    <div class="hand" role="group" aria-label={strings.table.yourHand} bind:this={hand}>
-      {#each view.hand as card (card.id)}
+    <div
+      class={[
+        'hand',
+        {
+          dealing,
+          'my-turn': myTurn,
+          last: lastCard.mine,
+          'more-before': more.before,
+          'more-after': more.after,
+        },
+      ]}
+      role="group"
+      aria-label={strings.table.yourHand}
+      bind:this={hand}
+      onscroll={measureHand}
+    >
+      {#each view.hand as card, index (card.id)}
         <button
           class={['card', { playable: playable.has(card.id), selected: selected === card.id }]}
           data-card={card.id}
@@ -238,10 +429,12 @@
           aria-pressed={selected === card.id}
           aria-disabled={!playable.has(card.id)}
           onclick={() => tap(card)}
+          style:--order={index}
           in:drawCard={{ order: Math.max(0, arrivals.indexOf(card.id)) }}
           out:sendCard={{ key: card.id }}
+          animate:flip={{ duration: motion.flip }}
         >
-          <Card {...cardProps(card)} width={size.hand} />
+          <Card {...cardProps(card)} width={size.hand} blink={(index * 1.7) % 4.6} />
         </button>
       {/each}
     </div>
@@ -297,8 +490,10 @@
 </main>
 
 <style>
+  /* The table takes a tint of the active color and fades to the next one. */
   .table {
     padding: 24px 0;
+    transition: --screen-bg 600ms ease;
   }
 
   .shake {
@@ -350,18 +545,107 @@
     animation: pop var(--hit) ease-out;
   }
 
+  /* The opponent holds their last card. */
+  .name.last {
+    display: inline-block;
+    padding: 0 10px;
+    border-radius: 12px;
+    background: var(--koral);
+  }
+
+  /* Held above the edge of the board. */
   .opponent-cards {
+    position: relative;
+    z-index: 1;
     display: flex;
     justify-content: center;
-    gap: 6px;
     margin-top: 20px;
+    padding-left: 14px;
+  }
+
+  .opponent-card {
+    margin-left: -14px;
+    transform-origin: 50% 120%;
+    transition:
+      rotate var(--flip),
+      translate var(--flip);
+  }
+
+  /* While the opponent decides, their cards sway in their hand. */
+  .thinking:not(.dealing) .opponent-card {
+    animation: sway 1.6s ease-in-out infinite alternate;
+    animation-delay: calc(var(--order) * -0.2s);
+  }
+
+  @keyframes sway {
+    from {
+      transform: rotate(-2deg);
+    }
+    to {
+      transform: rotate(2deg);
+    }
+  }
+
+  /* At the start of a round, both hands are dealt from the deck, one card after another. */
+  .dealing .opponent-card,
+  .dealing .card {
+    animation: deal 320ms cubic-bezier(0.2, 0.8, 0.3, 1.2) backwards;
+    animation-delay: calc(var(--order) * 70ms);
+  }
+
+  @keyframes deal {
+    from {
+      transform: translate(-60px, -160px) scale(0.6);
+      opacity: 0;
+    }
   }
 
   .center {
+    position: relative;
     display: flex;
     flex: 1;
     align-items: center;
     min-height: 270px;
+  }
+
+  /* The cards lie on a long wooden board: two planks with a seam, fine grain, darker edges. */
+  .center::before {
+    content: '';
+    position: absolute;
+    inset: 4px 0;
+    border-block: 6px solid var(--wood-edge);
+    background:
+      linear-gradient(var(--wood-edge), var(--wood-edge)) center / 100% 3px no-repeat,
+      repeating-linear-gradient(
+        178deg,
+        transparent 0 17px,
+        color-mix(in srgb, var(--wood-grain) 70%, transparent) 17px 19px,
+        transparent 19px 31px,
+        color-mix(in srgb, var(--wood-grain) 45%, transparent) 31px 32px
+      ),
+      var(--wood);
+    box-shadow: 0 6px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+
+  .tense::before {
+    animation: heartbeat 1.1s ease-in-out infinite;
+  }
+
+  @keyframes heartbeat {
+    0%,
+    25%,
+    100% {
+      scale: 1;
+    }
+    12% {
+      scale: 1.02;
+    }
+    36% {
+      scale: 1.012;
+    }
+    50% {
+      scale: 1;
+    }
   }
 
   .board {
@@ -395,13 +679,152 @@
     cursor: default;
   }
 
+  .deck-top {
+    position: relative;
+    display: block;
+  }
+
+  .deck-edge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    filter: brightness(0.82);
+  }
+
+  .shuffle {
+    animation: shuffle 520ms ease-in-out;
+  }
+
+  @keyframes shuffle {
+    25% {
+      transform: rotate(-7deg) translateX(-6px);
+    }
+    50% {
+      transform: rotate(6deg) translateX(6px);
+    }
+    75% {
+      transform: rotate(-3deg);
+    }
+  }
+
   .discard {
     position: absolute;
     left: 212px;
     top: 30px;
     border: 5px solid var(--white);
     border-radius: 24px;
-    rotate: 5deg;
+    box-shadow: 0 2px 6px rgb(35 18 58 / 18%);
+  }
+
+  .notice {
+    position: absolute;
+    inset: -14px 0 auto;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .notice span {
+    padding: 8px 16px;
+    border-radius: 20px;
+    background: var(--ink);
+    color: var(--white);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .stamp {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 3;
+    translate: -50% -50%;
+    rotate: -8deg;
+    padding: 4px 18px;
+    border: 4px solid var(--ink);
+    border-radius: 18px;
+    background: var(--white);
+    box-shadow: 6px 6px 0 var(--stamp-color);
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 40px;
+    line-height: 48px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* A speech bubble: the opponent's points up to them, yours points down to your hand. */
+  .bubble {
+    position: absolute;
+    z-index: 3;
+    padding: 6px 16px;
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    background: var(--white);
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 24px;
+    line-height: 30px;
+    pointer-events: none;
+  }
+
+  .bubble::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: solid var(--ink);
+    background: var(--white);
+    rotate: 45deg;
+  }
+
+  .bubble.theirs {
+    top: 0;
+    left: 20px;
+  }
+
+  .bubble.theirs::after {
+    top: -9px;
+    left: 22px;
+    border-width: 3px 0 0 3px;
+  }
+
+  .bubble.mine {
+    right: 20px;
+    bottom: 0;
+  }
+
+  .bubble.mine::after {
+    right: 22px;
+    bottom: -9px;
+    border-width: 0 3px 3px 0;
+  }
+
+  /* Above the deck, pointing down at it, bobbing to catch the eye. */
+  .deck-hint {
+    left: 10px;
+    top: -6px;
+    max-width: 180px;
+    padding: 6px 12px;
+    font-size: 16px;
+    line-height: 20px;
+    animation: bob 0.9s ease-in-out infinite alternate;
+  }
+
+  .deck-hint::after {
+    left: 40px;
+    bottom: -9px;
+    border-width: 0 3px 3px 0;
+  }
+
+  /* The hint takes the top left of the board, so a notice moves below it to the right. */
+  .notice.beside-hint {
+    top: 52px;
+    justify-content: flex-end;
+    padding-right: 8px;
   }
 
   .deck-count {
@@ -439,6 +862,10 @@
     line-height: 20px;
   }
 
+  .timer circle {
+    transition: stroke-dasharray 1s linear;
+  }
+
   .timer {
     position: relative;
     flex: none;
@@ -473,6 +900,22 @@
     padding: 10px 20px 0;
     overflow-x: auto;
     overflow-y: hidden;
+    /* Only the alpha of the mask counts; ink is just an opaque color. */
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      var(--ink) var(--fade-before, 0px),
+      var(--ink) calc(100% - var(--fade-after, 0px)),
+      transparent
+    );
+  }
+
+  .more-before {
+    --fade-before: 48px;
+  }
+
+  .more-after {
+    --fade-after: 48px;
   }
 
   .card {
@@ -480,7 +923,7 @@
     align-self: flex-start;
     margin-left: -46px;
     padding: 0;
-    border: 4px solid var(--table);
+    border: 4px solid var(--screen-bg);
     border-radius: 16px;
     background: transparent;
     translate: 0 32px;
@@ -505,6 +948,41 @@
     cursor: default;
   }
 
+  /* On your turn the cards you can play bob gently, each a little after the one before. */
+  .my-turn:not(.dealing) .card.playable:not(.selected) {
+    animation: bob 1.4s ease-in-out infinite alternate;
+    animation-delay: calc(var(--order) * -0.25s);
+  }
+
+  @keyframes bob {
+    to {
+      transform: translateY(-5px);
+    }
+  }
+
+  /* Your last card glows, and still bobs when you can play it. */
+  .last .card {
+    animation: glow 1.1s ease-in-out infinite alternate;
+  }
+
+  .my-turn.last:not(.dealing) .card.playable:not(.selected) {
+    animation:
+      bob 1.4s ease-in-out infinite alternate,
+      glow 1.1s ease-in-out infinite alternate;
+  }
+
+  @keyframes glow {
+    to {
+      box-shadow: 0 0 0 5px var(--koral);
+    }
+  }
+
+  @media (hover: hover) {
+    .card.playable:not(.selected):hover {
+      translate: 0 -4px;
+    }
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -525,7 +1003,12 @@
     display: none;
   }
 
+  /* Flex while closing too: with display only on [open], the closing animation would run on
+     a block box and lose the gaps. */
   dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     width: min(350px, calc(100% - 40px));
     border: 0;
     border-radius: 28px;
@@ -533,14 +1016,8 @@
     background: var(--table);
   }
 
-  dialog[open] {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  dialog::backdrop {
-    background: rgb(35 18 58 / 50%);
+  dialog:not([open]) {
+    display: none;
   }
 
   .sound {
@@ -574,6 +1051,7 @@
   /* Laptop: the same table, wider. Status, hand and buttons share the bottom row. */
   @media (min-width: 900px) and (min-height: 600px) {
     .table {
+      min-height: 100dvh;
       max-width: none;
       padding: 32px 40px;
     }
@@ -609,9 +1087,18 @@
       position: absolute;
       top: 32px;
       left: 50%;
-      gap: 8px;
       margin: 0;
       translate: -50% 0;
+    }
+
+    .opponent-card {
+      margin-left: -10px;
+    }
+
+    .center::before {
+      inset: 12px 0;
+      border: 6px solid var(--wood-edge);
+      border-radius: 28px;
     }
 
     .board {
@@ -633,11 +1120,32 @@
       rotate: -4deg;
     }
 
+    /* Wide: the hint stands left of the deck and points right at it. */
+    .deck-hint {
+      left: auto;
+      right: calc(100% + 24px);
+      top: 120px;
+      width: max-content;
+    }
+
+    .deck-hint::after {
+      left: auto;
+      right: -9px;
+      bottom: auto;
+      top: calc(50% - 7px);
+      border-width: 3px 3px 0 0;
+    }
+
+    .notice.beside-hint {
+      top: -14px;
+      justify-content: center;
+      padding-right: 0;
+    }
+
     .discard {
       left: 260px;
       top: 26px;
       border-radius: 28px;
-      rotate: 4deg;
     }
 
     .deck-count {

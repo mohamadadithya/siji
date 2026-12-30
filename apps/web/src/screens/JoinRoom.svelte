@@ -91,6 +91,6 @@
   }
 
   .button-primary {
-    margin-top: auto;
+    margin-top: var(--push);
   }
 </style>

@@ -16,6 +16,7 @@
 
 <style>
   .offline {
+    gap: 24px;
     padding: 24px 20px 28px;
   }
 

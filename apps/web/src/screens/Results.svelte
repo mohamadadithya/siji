@@ -3,7 +3,9 @@
   import Card from '../cards/Card.svelte';
   import Character from '../cards/Character.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
-  import { motion } from '../lib/motion';
+  import { Tween } from 'svelte/motion';
+  import { MediaQuery } from 'svelte/reactivity';
+  import { motion, popIn } from '../lib/motion';
   import { strings } from '../strings';
 
   let {
@@ -21,6 +23,19 @@
   const loserCards = $derived(won ? (view.revealed ?? []) : view.hand);
   const points = $derived(loserCards.reduce((sum, card) => sum + cardPoints(card), 0));
   const seats = $derived<Seat[]>([view.seat, opponent]);
+
+  // The winner's score counts up from where it stood before this round.
+  const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
+  const gained = $derived(view.rules.match === 'bestOf3' ? 1 : points);
+  // svelte-ignore state_referenced_locally
+  const shownScores = seats.map((seat) => {
+    const before = seat === winner ? view.scores[seat] - gained : view.scores[seat];
+    const tween = new Tween(before, { duration: reduced.current ? 0 : 600, delay: 300 });
+    $effect(() => {
+      tween.target = view.scores[seat];
+    });
+    return tween;
+  });
 
   function scoreNote(seat: Seat) {
     if (view.rules.match === 'bestOf3') return strings.results.roundsWon;
@@ -56,10 +71,10 @@
   <div class="panel">
     {#if view.rules.match !== 'one'}
       <div class="scores">
-        {#each seats as seat (seat)}
+        {#each seats as seat, index (seat)}
           <div class={['score', { leading: seat === winner }]}>
             <div class="name">{names[seat]}</div>
-            <div class="value">{view.scores[seat]}</div>
+            <div class="value">{Math.round(shownScores[index]?.current ?? view.scores[seat])}</div>
             <div>{scoreNote(seat)}</div>
           </div>
         {/each}
@@ -72,8 +87,10 @@
       <p>{strings.results.noCards}</p>
     {:else}
       <div class="cards">
-        {#each loserCards as card (card.id)}
-          <Card {...cardProps(card)} width={68} />
+        {#each loserCards as card, index (card.id)}
+          <div in:popIn|global={{ delay: 300 + index * 60 }}>
+            <Card {...cardProps(card)} width={68} />
+          </div>
         {/each}
       </div>
       {#if view.rules.match === 'points500'}
@@ -98,7 +115,7 @@
   .results {
     gap: 20px;
     padding: 108px 20px 28px;
-    background: var(--kunyit);
+    --screen-bg: var(--kunyit);
   }
 
   .decoration span {
@@ -199,7 +216,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-top: auto;
+    margin-top: var(--push);
   }
 
   .link {

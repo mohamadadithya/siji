@@ -64,31 +64,33 @@
   <button class="share" onclick={share}>{strings.lobby.share}</button>
   <p class="copied" aria-live="polite">{copied ? strings.lobby.copied : ''}</p>
 
-  <div class="seats">
-    {#each names as name, seat (seat)}
-      {#if name}
-        <div class="seat">
-          <div class="name">{name}</div>
-          <div>{strings.lobby.ready}</div>
-        </div>
-      {:else}
-        <div class="seat empty">
-          <div class="name">{strings.lobby.emptySeat}</div>
-          <div>{strings.lobby.waiting}</div>
-        </div>
-      {/if}
-    {/each}
-  </div>
+  <div class="details">
+    <div class="seats">
+      {#each names as name, seat (seat)}
+        {#if name}
+          <div class="seat">
+            <div class="name">{name}</div>
+            <div>{strings.lobby.ready}</div>
+          </div>
+        {:else}
+          <div class="seat empty">
+            <div class="name">{strings.lobby.emptySeat}</div>
+            <div>{strings.lobby.waiting}</div>
+          </div>
+        {/if}
+      {/each}
+    </div>
 
-  <p class="rules"><strong>{strings.lobby.rulesLabel}</strong> {rulesText}</p>
-  <p class="auto-start">{strings.lobby.autoStart}</p>
+    <p class="rules"><strong>{strings.lobby.rulesLabel}</strong> {rulesText}</p>
+    <p class="auto-start">{strings.lobby.autoStart}</p>
+  </div>
 </main>
 
 <style>
   .lobby {
     gap: 16px;
+    --screen-bg: var(--koral);
     padding: 24px 20px 28px;
-    background: var(--koral);
   }
 
   .header {
@@ -149,6 +151,11 @@
     line-height: 20px;
   }
 
+  /* On a phone the details are part of the screen's own column. */
+  .details {
+    display: contents;
+  }
+
   .seats {
     display: flex;
     gap: 12px;
@@ -186,11 +193,40 @@
   }
 
   .auto-start {
-    margin-top: auto;
+    margin-top: var(--push);
     text-align: center;
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 18px;
     line-height: 24px;
+  }
+
+  /* Wide: the invite and share button on the left; the seats, rules and note on the right,
+     centered beside them. */
+  @media (min-width: 900px) {
+    .lobby {
+      --screen-width: 880px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px 40px;
+      padding: 40px 48px;
+    }
+
+    .header {
+      grid-column: 1 / -1;
+    }
+
+    .details {
+      display: flex;
+      flex-direction: column;
+      grid-area: 2 / 2 / 4;
+      align-self: center;
+      gap: 20px;
+    }
+
+    .auto-start {
+      margin-top: 0;
+      text-align: left;
+    }
   }
 </style>

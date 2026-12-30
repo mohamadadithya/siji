@@ -28,7 +28,7 @@
 
 <style>
   .pass {
-    background: var(--laut);
+    --screen-bg: var(--laut);
     color: var(--white);
     padding: 0 20px 32px;
   }
@@ -78,7 +78,7 @@
 
   .reveal {
     min-height: 72px;
-    margin-top: auto;
+    margin-top: var(--push);
     border-radius: 26px;
     background: var(--kunyit);
     color: var(--ink);

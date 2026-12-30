@@ -136,8 +136,12 @@
   </section>
 
   {#if onTryLocal && onCreateRoom}
-    <button class="button-primary" onclick={onTryLocal}>{text.tryLocal}</button>
-    <button class="button button-outline" onclick={onCreateRoom}>{strings.home.createRoom}</button>
+    <div class="actions">
+      <button class="button-primary" onclick={onTryLocal}>{text.tryLocal}</button>
+      <button class="button button-outline" onclick={onCreateRoom}>
+        {strings.home.createRoom}
+      </button>
+    </div>
   {/if}
 </main>
 
@@ -264,6 +268,12 @@
     background: var(--kunyit);
   }
 
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
   .fake-button {
     display: flex;
     align-items: center;
@@ -275,5 +285,58 @@
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 22px;
+  }
+
+  /* Wide: two columns whose heights match. The tall sections 1 and 3 each sit beside two
+     shorter ones (2 and 4, then 5 and 6); the page still reads 1 to 6 in order. */
+  @media (min-width: 900px) {
+    .guide {
+      --screen-width: 1040px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 20px;
+      padding: 40px 48px;
+    }
+
+    .header,
+    .intro,
+    .actions {
+      grid-column: 1 / -1;
+    }
+
+    section:nth-of-type(1) {
+      grid-area: 3 / 1 / 5;
+    }
+
+    section:nth-of-type(2) {
+      grid-area: 3 / 2;
+    }
+
+    section:nth-of-type(3) {
+      grid-area: 5 / 1 / 7;
+    }
+
+    section:nth-of-type(4) {
+      grid-area: 4 / 2;
+    }
+
+    section:nth-of-type(5) {
+      grid-area: 5 / 2;
+    }
+
+    section:nth-of-type(6) {
+      grid-area: 6 / 2;
+    }
+
+    .actions {
+      grid-row: 7;
+      flex-direction: row;
+      margin-top: 4px;
+    }
+
+    .actions > * {
+      flex: 1 1 0;
+    }
   }
 </style>
