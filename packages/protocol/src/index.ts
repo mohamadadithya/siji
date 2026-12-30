@@ -80,6 +80,8 @@ export const clientMessageSchema = v.variant('type', [
   // `end`: after a disconnected player's pause runs out, the players still here go on without them.
   // `start`: the first seated player starts a room of three or four seats.
   v.strictObject({ type: v.picklist(['next', 'leave', 'end', 'start']) }),
+  // The host changes the rules of the next match, in the lobby or after a match.
+  v.strictObject({ type: v.literal('rules'), rules: rulesSchema }),
   // Single-device mode: the next player's cards open and the turn timer starts.
   v.strictObject({ type: v.literal('reveal') }),
 ]);
@@ -101,6 +103,7 @@ type TableNews = {
   away?: Seat[]; // seated players in the match who are not connected
   deadline?: number; // epoch milliseconds: the turn timer, or the end of a pause
   spectators?: number; // people watching, when there are any
+  host?: Seat; // rooms only: the seated player who starts matches and sets the rules
 };
 
 // Sent by the trusted server, so only typed, not validated.

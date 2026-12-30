@@ -244,8 +244,9 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `catch` |  | Menangkap lawan yang lupa |
 | Klien ke server | `next` |  | Ronde berikutnya atau main lagi |
 | Klien ke server | `leave` |  | Keluar dari room |
+| Klien ke server | `rules` | `rules` | Host mengubah aturan match berikutnya, di lobi atau setelah match |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
-| Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `spectators?` | Setiap perubahan |
+| Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `spectators?`, `host?` | Setiap perubahan |
 | Server ke klien | `spectate` | sama dengan `state`, dengan `view` milik penonton | Setiap perubahan, ke penonton |
 | Server ke klien | `error` | `code` | Langkah ditolak, room penuh, atau room tidak ada |
 

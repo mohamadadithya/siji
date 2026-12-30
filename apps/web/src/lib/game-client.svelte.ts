@@ -1,4 +1,4 @@
-import type { Card, Color, GameEvent, PlayerView, Seat, SpectatorView } from '@siji/engine';
+import type { Card, Color, GameEvent, PlayerView, Rules, Seat, SpectatorView } from '@siji/engine';
 import type { ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
@@ -14,6 +14,8 @@ export class GameClient {
   spectators = $state(0);
   names = $state<string[]>([]);
   away = $state<Seat[]>([]);
+  // Rooms only: the seated player who starts matches and sets the rules.
+  host = $state<Seat | undefined>(undefined);
   deadline = $state<number | undefined>(undefined);
   covered = $state(false);
   online = $state(true);
@@ -57,6 +59,7 @@ export class GameClient {
     this.away = message.away ?? [];
     this.deadline = message.deadline;
     this.spectators = message.spectators ?? 0;
+    this.host = message.host;
     const top = message.view.topCard;
     const restarted = message.events.some((event) => event.type === 'roundStarted');
     const pile = restarted ? [] : this.pile;
@@ -86,6 +89,10 @@ export class GameClient {
 
   signal(type: 'call' | 'catch' | 'next' | 'reveal' | 'end' | 'start') {
     this.#transport.send({ type });
+  }
+
+  setRules(rules: Rules) {
+    this.#transport.send({ type: 'rules', rules });
   }
 
   // Leaving tells the server first: mid-match that forfeits it, in the lobby it frees the seat.

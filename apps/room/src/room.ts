@@ -27,6 +27,8 @@ type Move = Exclude<ClientMessage, { type: 'join' | 'watch' }>;
 export const cleanupDelay = 30 * 60_000;
 const seatsOf = (room: RoomRecord) => room.tokens.map((_, index) => index as Seat);
 const seated = (room: RoomRecord) => seatsOf(room).filter((seat) => room.tokens[seat] !== null);
+// The first seated player starts matches and sets the rules.
+const hostOf = (room: RoomRecord): Seat | undefined => seated(room)[0];
 // Seated players who are still in the current match.
 const playing = (room: RoomRecord) => seated(room).filter((seat) => !room.game.out[seat]);
 
@@ -126,10 +128,13 @@ export function handle(
       }
       return run(room, seat, { type: 'nextRound' }, now);
     case 'start':
-      if (room.game.phase !== 'lobby' || seated(room)[0] !== seat) {
+      if (room.game.phase !== 'lobby' || hostOf(room) !== seat) {
         return { ok: false, code: 'illegal_action' };
       }
       return run(room, seat, { type: 'start', seats: seated(room) }, now);
+    case 'rules':
+      if (hostOf(room) !== seat) return { ok: false, code: 'illegal_action' };
+      return run(room, seat, { type: 'setRules', rules: message.rules }, now);
     case 'catch':
       if (now - room.catchableSince < catchDelay) return { ok: false, code: 'illegal_action' };
       return run(room, seat, message, now);
@@ -235,6 +240,7 @@ export type Audience = { online: Seat[]; spectators: number };
 function news(room: RoomRecord, events: GameEvent[], { online, spectators }: Audience) {
   const deadline = room.game.phase === 'paused' ? room.pauseEnds : room.deadline;
   const away = playing(room).filter((player) => !online.includes(player));
+  const host = hostOf(room);
   return {
     rev: room.game.rev,
     events,
@@ -242,6 +248,7 @@ function news(room: RoomRecord, events: GameEvent[], { online, spectators }: Aud
     ...(away.length === 0 ? {} : { away }),
     ...(deadline === null ? {} : { deadline }),
     ...(spectators === 0 ? {} : { spectators }),
+    ...(host === undefined ? {} : { host }),
   };
 }
 

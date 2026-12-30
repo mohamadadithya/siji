@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { defaultRules, type PlayerView, type Rules } from '@siji/engine';
+  import type { PlayerView, Seat } from '@siji/engine';
   import { popIn } from '../lib/motion';
   import { qrPath } from '../lib/qr';
   import { canShareRoom, roomLink, shareRoom } from '../lib/room-link';
+  import { rulesSummary } from '../lib/rules';
   import { strings } from '../strings';
 
   let {
@@ -10,41 +11,30 @@
     names,
     spectators,
     code,
+    host,
     onStart,
+    onEditRules,
     onExit,
   }: {
     view: PlayerView;
     names: string[];
     spectators: number;
     code: string;
+    host: Seat;
     onStart: () => void;
+    onEditRules: () => void;
     onExit: () => void;
   } = $props();
 
-  // A two-seat room starts by itself. A bigger one is started by the first seated player, once
-  // at least two are in.
-  const seated = $derived(names.flatMap((name, seat) => (name ? [seat] : [])));
-  const host = $derived(seated[0] ?? 0);
+  // A two-seat room starts by itself. A bigger one is started by the host, the first seated
+  // player, once at least two are in. The host also sets the rules.
+  const seated = $derived(names.filter(Boolean));
+  const hosting = $derived(host === view.seat);
 
   const qr = $derived(qrPath(roomLink(code)));
   let copied = $state(false);
 
-  const rulesText = $derived.by(() => {
-    const rules: Rules = view.rules;
-    const summary = strings.rulesSummary;
-    const switches = ['stack', 'wild4OnDraw2', 'challenge', 'drawUntil', 'sevenZero'] as const;
-    // Choices left at their usual value are not listed.
-    const parts = [
-      rules.match === 'points' ? summary.points(rules.pointsTarget) : summary.match[rules.match],
-      rules.handSize === defaultRules.handSize ? null : summary.handSize(rules.handSize),
-      ...switches.filter((rule) => rules[rule]).map((rule) => summary[rule]),
-      rules.callPenalty === defaultRules.callPenalty
-        ? null
-        : summary.callPenalty(rules.callPenalty),
-      summary.timer(rules.timer),
-    ].filter((part) => part !== null);
-    return `${parts.join(', ')}.`;
-  });
+  const rulesText = $derived(rulesSummary(view.rules));
 
   async function share() {
     copied = await shareRoom(code);
@@ -103,12 +93,15 @@
     </div>
 
     <p class="rules"><strong>{strings.lobby.rulesLabel}</strong> {rulesText}</p>
+    {#if hosting}
+      <button class="link edit" onclick={onEditRules}>{strings.lobby.editRules}</button>
+    {/if}
     {#if spectators > 0}
       <p class="rules">{strings.watch.count(spectators)}</p>
     {/if}
     {#if names.length === 2}
       <p class="auto-start">{strings.lobby.autoStart}</p>
-    {:else if host === view.seat}
+    {:else if hosting}
       <div class="start">
         <button class="button-primary" disabled={seated.length < 2} onclick={onStart}>
           {strings.lobby.start}
@@ -240,6 +233,11 @@
   .rules {
     font-size: 15px;
     line-height: 22px;
+  }
+
+  .edit {
+    align-self: flex-start;
+    margin: -12px 0 -8px;
   }
 
   .auto-start {

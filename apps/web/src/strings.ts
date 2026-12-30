@@ -171,10 +171,17 @@ export const strings = {
     emptySeat: 'Kursi kosong',
     waiting: 'Menunggu teman',
     rulesLabel: 'Aturan room ini:',
+    editRules: 'Ubah aturan',
     autoStart: 'Mulai otomatis begitu temanmu masuk',
     start: 'Mulai main',
     needTwo: 'Mulai begitu ada minimal dua pemain',
     waitForHost: (name: string) => `Menunggu ${name} memulai`,
+  },
+  // The host changes the rules of the next match, from the lobby or the results.
+  rulesEditor: {
+    title: 'Ubah aturan',
+    note: 'Berlaku mulai match berikutnya. Semua pemain di room melihat perubahannya.',
+    save: 'Simpan aturan',
   },
   rulesSummary: {
     match: { one: 'satu ronde', bestOf3: 'menang 2 dari 3' },
@@ -337,6 +344,7 @@ export const strings = {
     noCards: 'Kartunya habis.',
     nextRound: 'Ronde berikutnya',
     playAgain: 'Main lagi',
+    nextRules: 'Aturan match berikutnya:',
     quit: 'Selesai main',
   },
 

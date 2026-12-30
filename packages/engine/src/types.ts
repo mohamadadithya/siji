@@ -56,7 +56,8 @@ export type Action =
   | { type: 'draw' | 'keep' | 'accept' | 'challenge'; rev?: number }
   | { type: 'call' | 'catch' | 'nextRound' }
   | { type: 'timeout' | 'pause' | 'resume' | 'forfeit' } // server only
-  | { type: 'start'; seats: Seat[] }; // server only: a new match with only these seats
+  | { type: 'start'; seats: Seat[] } // server only: a new match with only these seats
+  | { type: 'setRules'; rules: Rules }; // server only: the rules of the next match
 
 export type ErrorCode = 'not_your_turn' | 'illegal_card' | 'illegal_action' | 'stale_rev';
 
@@ -75,7 +76,8 @@ export type GameEvent =
   | { type: 'roundOver'; winner: Seat; points: number }
   | { type: 'matchOver'; winner: Seat }
   | { type: 'paused' }
-  | { type: 'resumed' };
+  | { type: 'resumed' }
+  | { type: 'rulesChanged' };
 
 export type Result =
   { ok: true; state: GameState; events: GameEvent[] } | { ok: false; code: ErrorCode };

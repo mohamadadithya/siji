@@ -221,3 +221,30 @@ describe('swapping hands on 7 and 0', () => {
     expect(ids(next.hands[0])).toEqual(['laut-1-a']);
   });
 });
+
+describe('changing the rules between matches', () => {
+  const lobby = () => createGame(defaultRules, seed, 3);
+  const changed: Rules = { ...defaultRules, match: 'bestOf3', handSize: 5, stack: true, timer: 20 };
+
+  test('in the lobby, the next match is played with the new rules', () => {
+    const result = apply(lobby(), 0, { type: 'setRules', rules: changed });
+    const state = ok(result);
+    expect(state.rules).toEqual(changed);
+    expect(state.phase).toBe('lobby');
+    expect(result.ok && result.events).toEqual([{ type: 'rulesChanged' }]);
+    const started = ok(apply(state, 0, { type: 'start', seats: [0, 1, 2] }));
+    expect(started.hands[0]).toHaveLength(5);
+  });
+
+  test('after a match is over, the rules can change before the next one', () => {
+    const over: GameState = { ...start({}), phase: 'matchOver' };
+    expect(ok(apply(over, 1, { type: 'setRules', rules: changed })).rules).toEqual(changed);
+  });
+
+  test('during a match, the rules cannot change', () => {
+    expect(apply(start({}), 0, { type: 'setRules', rules: changed })).toEqual({
+      ok: false,
+      code: 'illegal_action',
+    });
+  });
+});

@@ -119,6 +119,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       case 'watch':
       case 'end':
       case 'start':
+      case 'rules':
         return fail('illegal_action');
       case 'next':
         return run(seat, { type: 'nextRound' });

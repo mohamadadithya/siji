@@ -14,6 +14,7 @@
   import PassDevice from './PassDevice.svelte';
   import Penalty from './Penalty.svelte';
   import Results from './Results.svelte';
+  import RulesEditor from './RulesEditor.svelte';
   import SwapPicker from './SwapPicker.svelte';
   import Table from './Table.svelte';
   import Watch from './Watch.svelte';
@@ -59,12 +60,17 @@
 
   // The guide covers the table while the match goes on underneath.
   let helping = $state(false);
+  // The host changes the rules between matches. The editor closes by itself once a match starts.
+  let editingRules = $state(false);
+  const hosting = $derived(view !== null && client.host === view.seat);
+  const betweenMatches = $derived(view?.phase === 'lobby' || view?.phase === 'matchOver');
 
   $effect(() => playCues(client.cues));
 
   // Which screen shows; a change of screen is what plays the screen transition.
   const screen = $derived.by(() => {
     if (helping) return 'help';
+    if (editingRules && hosting && betweenMatches && client.online) return 'rules';
     if (!client.online) return 'offline';
     if (client.watching) return 'watch';
     if (!view) return 'waiting';
@@ -98,8 +104,8 @@
     if (from === 'passDevice' || to === 'passDevice') return 'flip';
     if (sheets.includes(to) && !sheets.includes(from)) return 'sheetUp';
     if (sheets.includes(from) && !sheets.includes(to)) return 'sheetDown';
-    if (to === 'help') return 'forward';
-    if (from === 'help') return 'back';
+    if (to === 'help' || to === 'rules') return 'forward';
+    if (from === 'help' || from === 'rules') return 'back';
     return 'rise';
   });
 
@@ -127,6 +133,15 @@
     <div class="layer" in:screenIn={{ kind: screenMotion }} out:screenOut={{ kind: screenMotion }}>
       {#if screen === 'help'}
         <HowToPlay onBack={() => (helping = false)} />
+      {:else if screen === 'rules' && view}
+        <RulesEditor
+          rules={view.rules}
+          onSave={(rules) => {
+            client.setRules(rules);
+            editingRules = false;
+          }}
+          onBack={() => (editingRules = false)}
+        />
       {:else if screen === 'offline'}
         <Offline {onExit} />
       {:else if screen === 'watch' && client.watching}
@@ -139,7 +154,9 @@
           names={client.names}
           spectators={client.spectators}
           {code}
+          host={client.host ?? view.seat}
           onStart={() => client.signal('start')}
+          onEditRules={() => (editingRules = true)}
           {onExit}
         />
       {:else if screen === 'paused'}
@@ -152,7 +169,14 @@
           {onExit}
         />
       {:else if screen === 'results'}
-        <Results {view} names={client.names} onNext={() => client.signal('next')} {onExit} />
+        <Results
+          {view}
+          names={client.names}
+          onNext={() => client.signal('next')}
+          {onExit}
+          nextRules={client.host !== undefined && view.phase === 'matchOver' ? view.rules : null}
+          onEditRules={hosting && view.phase === 'matchOver' ? () => (editingRules = true) : null}
+        />
       {:else if screen === 'passDevice'}
         <PassDevice
           name={client.nameOf(view.seat)}

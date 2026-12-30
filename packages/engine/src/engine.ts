@@ -120,6 +120,8 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
       return nextRound(s, events);
     case 'start':
       return start(s, action.seats, events);
+    case 'setRules':
+      return setRules(s, action.rules, events);
     case 'pause':
       return pause(s, events);
     case 'resume':
@@ -447,6 +449,14 @@ function start(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
   );
   if (!valid || seats.length < minPlayers) return 'illegal_action';
   return newMatch(s, seats, events);
+}
+
+// Between matches only: a match keeps the rules it started with.
+function setRules(s: GameState, rules: Rules, events: GameEvent[]): Outcome {
+  if (s.phase !== 'lobby' && s.phase !== 'matchOver') return 'illegal_action';
+  s.rules = rules;
+  events.push({ type: 'rulesChanged' });
+  return null;
 }
 
 function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {

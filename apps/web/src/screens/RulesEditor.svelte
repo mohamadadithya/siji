@@ -1,0 +1,79 @@
+<script lang="ts">
+  import type { Rules } from '@siji/engine';
+  import { finalRules } from '../lib/rules';
+  import { strings } from '../strings';
+  import RulesForm from './RulesForm.svelte';
+
+  // The host changes the room's rules for the next match.
+  let {
+    rules: current,
+    onSave,
+    onBack,
+  }: { rules: Rules; onSave: (rules: Rules) => void; onBack: () => void } = $props();
+
+  // svelte-ignore state_referenced_locally
+  let rules = $state({ ...current });
+
+  function submit(event: SubmitEvent) {
+    event.preventDefault();
+    onSave(finalRules(rules));
+  }
+</script>
+
+<main class="screen">
+  <form onsubmit={submit}>
+    <div class="header">
+      <button type="button" class="icon-button" aria-label={strings.back} onclick={onBack}>
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+          <path
+            d="M14 4 L7 11 L14 18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <h1>{strings.rulesEditor.title}</h1>
+    </div>
+    <p class="note">{strings.rulesEditor.note}</p>
+
+    <RulesForm bind:rules />
+
+    <button type="submit" class="button-primary save">{strings.rulesEditor.save}</button>
+  </form>
+</main>
+
+<style>
+  form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px 20px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  h1 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 36px;
+  }
+
+  .note {
+    margin: 0;
+    font-size: 15px;
+    line-height: 21px;
+  }
+
+  .save {
+    margin-top: var(--push);
+  }
+</style>

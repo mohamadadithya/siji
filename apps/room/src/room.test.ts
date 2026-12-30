@@ -245,3 +245,46 @@ describe('rooms of three and four seats', () => {
     expect(room.game.out).toEqual([false, false, false]);
   });
 });
+
+describe('changing the rules between matches', () => {
+  const changed: Rules = { ...rules, match: 'bestOf3', stack: true, timer: 30 };
+
+  test('the first seated player changes them in the lobby, and everyone sees who that is', () => {
+    const room = createRoom(rules, seed, start, 3);
+    join(room, { name: 'Adit' }, start);
+    join(room, { name: 'Rani' }, start);
+    expect(stateFor(room, 1, []).host).toBe(0);
+    const result = handle(room, 0, { type: 'rules', rules: changed }, start, [0, 1]);
+    expect(result).toEqual({ ok: true, events: [{ type: 'rulesChanged' }] });
+    expect(stateFor(room, 1, []).view.rules).toEqual(changed);
+  });
+
+  test('nobody else can change them', () => {
+    const room = createRoom(rules, seed, start, 3);
+    join(room, { name: 'Adit' }, start);
+    join(room, { name: 'Rani' }, start);
+    expect(handle(room, 1, { type: 'rules', rules: changed }, start, [0, 1])).toEqual({
+      ok: false,
+      code: 'illegal_action',
+    });
+    expect(room.game.rules).toEqual(rules);
+  });
+
+  test('in a two-seat room they change after the match, for the next one', () => {
+    const room = fullRoom();
+    expect(handle(room, 0, { type: 'rules', rules: changed }, start, [0, 1]).ok).toBe(false);
+    room.game = { ...room.game, phase: 'matchOver' };
+    expect(handle(room, 0, { type: 'rules', rules: changed }, start, [0, 1]).ok).toBe(true);
+    handle(room, 1, { type: 'next' }, start, [0, 1]);
+    expect(room.game.rules).toEqual(changed);
+    expect(room.deadline).toBe(start + 30_000);
+  });
+
+  test('when the first player leaves the lobby, the next seated player takes over', () => {
+    const room = createRoom(rules, seed, start, 3);
+    join(room, { name: 'Adit' }, start);
+    join(room, { name: 'Rani' }, start);
+    handle(room, 0, { type: 'leave' }, start, [0, 1]);
+    expect(stateFor(room, 1, []).host).toBe(1);
+  });
+});

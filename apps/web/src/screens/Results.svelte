@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { cardPoints, type PlayerView, type Seat } from '@siji/engine';
+  import { cardPoints, type PlayerView, type Rules, type Seat } from '@siji/engine';
   import Card from '../cards/Card.svelte';
   import Character from '../cards/Character.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { Tween } from 'svelte/motion';
   import { MediaQuery } from 'svelte/reactivity';
   import { motion, popIn } from '../lib/motion';
+  import { rulesSummary } from '../lib/rules';
   import { strings } from '../strings';
   import ScrollFade from './ScrollFade.svelte';
 
@@ -14,7 +15,17 @@
     names,
     onNext,
     onExit,
-  }: { view: PlayerView; names: string[]; onNext: () => void; onExit: () => void } = $props();
+    nextRules = null,
+    onEditRules = null,
+  }: {
+    view: PlayerView;
+    names: string[];
+    onNext: () => void;
+    onExit: () => void;
+    // In a room after the match: the rules of the next one, which the host may change.
+    nextRules?: Rules | null;
+    onEditRules?: (() => void) | null;
+  } = $props();
 
   const won = $derived(view.winner === view.seat);
   const winner = $derived(view.winner ?? view.seat);
@@ -132,6 +143,15 @@
   </div>
 
   <div class="actions">
+    {#if nextRules}
+      <p class="next-rules">
+        <strong>{strings.results.nextRules}</strong>
+        {rulesSummary(nextRules)}
+      </p>
+      {#if onEditRules}
+        <button class="link edit" onclick={onEditRules}>{strings.lobby.editRules}</button>
+      {/if}
+    {/if}
     <button class="button-primary" onclick={onNext}>
       {view.phase === 'matchOver' ? strings.results.playAgain : strings.results.nextRound}
     </button>
@@ -259,5 +279,15 @@
 
   .link {
     align-self: center;
+  }
+
+  .next-rules {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  .edit {
+    margin: -8px 0 4px;
   }
 </style>
