@@ -321,6 +321,17 @@ export const strings = {
     quit: 'Selesai main',
   },
 
+  // Printed in the terminal by the offline LAN server (`pnpm lan`).
+  lan: {
+    running: 'Siji LAN menyala.',
+    open: 'Buka alamat ini di laptop dan semua HP, di Wi-Fi atau hotspot yang sama:',
+    scan: 'Atau scan dengan kamera HP:',
+    noNetwork:
+      'Laptop belum tersambung ke Wi-Fi atau hotspot. Sambungkan dulu, lalu jalankan lagi. Untuk sementara:',
+    noBuild: 'Hasil build web tidak ditemukan. Jalankan dengan pnpm lan dari akar proyek.',
+    stop: 'Tekan Ctrl+C untuk berhenti.',
+  },
+
   errors: {
     not_your_turn: 'Belum giliranmu.',
     illegal_card: 'Kartu itu tidak bisa dimainkan sekarang.',

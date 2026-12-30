@@ -50,8 +50,9 @@ Kerjakan berurutan. Setiap tahap selesai kalau semua kotaknya tercentang dan tes
 
 ## 6. LAN offline
 
-- [ ] `apps/lan`: satu perintah menyalakan server, menampilkan alamat dan QR
-- [ ] Dua HP bisa main dengan internet dimatikan
+- [x] `apps/lan`: satu perintah menyalakan server, menampilkan alamat dan QR
+- [ ] Dua HP bisa main dengan internet dimatikan (sudah dicoba dengan dua browser lewat alamat IP laptop; belum dengan HP sungguhan)
+- [ ] Ditinjau
 
 ## 7. Aturan lanjutan
 

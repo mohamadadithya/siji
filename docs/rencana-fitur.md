@@ -10,6 +10,7 @@ Fitur:
 4. Game baru: Siji Tumpuk (menara balok).
 5. Game baru: Siji WANI! (kartu tantangan).
 6. Musik latar yang khas, bisa dimatikan.
+7. Aplikasi Android: HP jadi server lewat hotspot, tanpa internet.
 
 ## Urutan yang disarankan
 
@@ -147,3 +148,81 @@ Dicatat 30 Desember 2026. Tujuannya satu lagu pendek yang khas dan mudah diingat
 1. Musik menyala secara bawaan, atau mati sampai pemain menyalakannya?
 2. Musik diputar di semua layar, atau hanya di meja main?
 3. Disintesis (ringan, gaya chiptune) atau file rekaman (lebih kaya, lebih berat)?
+
+## 7. Aplikasi Android: HP jadi server lewat hotspot
+
+Dicatat 30 Desember 2026. Mode LAN (`pnpm lan`) butuh laptop, Node, dan terminal, jadi tidak cocok untuk pemain awam. Di aplikasi ini, satu HP Android menyalakan hotspot dan menjalankan room, lalu HP lain cukup menyambung ke hotspot itu dan membuka Siji di browser. HP lain tidak perlu memasang apa pun, termasuk iPhone.
+
+Syarat utamanya: aplikasi kecil, dan tanpa Node.
+
+### Kenapa harus aplikasi
+
+Browser tidak bisa membuka port atau menerima sambungan masuk, jadi HP host tidak bisa menjadi server lewat situs web saja. Harus ada aplikasi asli, minimal untuk server HTTP dan WebSocket.
+
+iPhone tidak bisa menjadi host, karena iOS tidak mengizinkan aplikasi menyalakan hotspot atau menjalankan server di latar belakang dengan andal. iPhone tetap bisa ikut main sebagai pemain.
+
+### Rancangan supaya tetap ringan
+
+Ukuran hasil build sekarang: web app sekitar 412 KB (JS 180 KB, font 92 KB, suara 32 KB), dan aturan room (`room.ts` beserta engine) hanya sekitar 22 KB setelah dibundel dan diminifikasi. Jadi yang membuat aplikasi berat hanyalah runtime yang ikut dibawa, bukan Siji sendiri.
+
+| Bagian | Pilihan | Alasan | Ditolak |
+| --- | --- | --- | --- |
+| Aturan game dan room | Bundel JS 22 KB dijalankan di `androidx.javascriptengine` (`JavaScriptSandbox`) | Memakai mesin V8 dari Android System WebView yang sudah ada di HP, jadi tidak membawa runtime sendiri. Berjalan di proses terpisah, tidak terikat layar | Node di dalam aplikasi (nodejs-mobile, menambah puluhan MB). Menulis ulang aturan ke Kotlin (dua sumber aturan, pasti berbeda lama-lama) |
+| Server HTTP dan WebSocket | Kotlin dengan pustaka kecil, misalnya NanoHTTPD dan modul WebSocket-nya (sekitar 100 KB) | Kecil dan cukup untuk beberapa pemain | Ktor (beberapa MB) |
+| Tampilan host | `WebView` biasa yang membuka `http://127.0.0.1:PORT`, yaitu web app yang sama | Tidak ada UI baru yang digambar ulang. Host main seperti pemain lain | Capacitor atau React Native (lapisan tambahan tanpa manfaat di sini) |
+| Web app | Hasil `pnpm build` disalin ke `assets/` aplikasi | Satu sumber tampilan untuk semua mode | |
+| QR | Digambar web app dengan `qrPath` yang sudah ada | Tanpa pustaka QR di Kotlin (zxing sekitar 500 KB) | |
+
+Perkiraan ukuran APK: 2–4 MB setelah R8. Targetnya di bawah 5 MB.
+
+`JavaScriptSandbox` hanya menyediakan JavaScript murni, tanpa timer, jaringan, atau penyimpanan. Ini cocok dengan bentuk `room.ts` sekarang: semua fungsinya menerima `now` dari luar, dan batas waktu giliran dihitung lewat `nextAlarm` dan `wake`. Jadi pembagiannya:
+
+- **Kotlin:** socket, file, timer (`Handler`), hotspot, dan layanan latar depan.
+- **JavaScript:** semua keputusan aturan.
+
+Pesan dikirim bolak-balik sebagai teks JSON.
+
+### Satu inti room untuk Node dan Android
+
+Logika di `apps/lan/src/server.ts` (kursi tiap sambungan, `publish`, urutan pemeriksaan pesan, penonton, alarm) jangan sampai ditulis ulang di Kotlin. Langkah pertama: pisahkan inti itu menjadi modul murni tanpa `ws` dan `http`, berbentuk peristiwa masuk dan perintah keluar.
+
+- **Masuk:** buat room, sambungan dibuka, pesan diterima, sambungan ditutup, alarm berbunyi. Semuanya membawa `now`.
+- **Keluar:** daftar "kirim pesan ini ke sambungan X", "tutup sambungan X", dan "jadwalkan alarm pada waktu T".
+
+Server Node LAN dan aplikasi Android hanya menjadi adapter tipis di atas inti yang sama, dan tes `apps/lan` ikut menjaga keduanya. Kode acak (kode room, token, seed) diberikan dari luar. Kalau tidak, aturannya harus memakai `crypto.getRandomValues` yang mungkin tidak ada di sandbox.
+
+### Alur host
+
+1. Buka aplikasi, lalu tekan "Buat hotspot".
+2. Aplikasi memanggil `WifiManager.startLocalOnlyHotspot`, yang memberi nama dan sandi acak tanpa membagikan kuota.
+3. Layar menampilkan QR Wi-Fi (`WIFI:T:WPA;S:<nama>;P:<sandi>;;`). Kamera Android dan iPhone bisa langsung menyambung tanpa mengetik sandi.
+4. Setelah pemain tersambung, layar berikutnya menampilkan QR alamat game, misalnya `http://192.168.43.1:PORT`.
+5. Host membuat room dan bermain seperti biasa di `WebView`.
+
+Pilihan cadangan: "Pakai Wi-Fi atau hotspot yang sudah ada". Aplikasi hanya menyalakan server dan menampilkan alamatnya, untuk HP yang menolak hotspot lokal atau kalau semua orang sudah di satu Wi-Fi.
+
+### Batasan dan risiko
+
+- **Izin:** hotspot lokal butuh izin `NEARBY_WIFI_DEVICES` (Android 13 ke atas) atau lokasi (Android 8–12).
+- **Wi-Fi host terputus:** di sebagian HP, Wi-Fi host terputus selama hotspot lokal menyala. Itu tidak masalah, karena mode ini memang tanpa internet.
+- **Hotspot tanpa internet:** beberapa HP pemain otomatis pindah ke data seluler. Biasanya alamat lokal tetap lewat Wi-Fi, tapi harus diuji di beberapa merek. Layar bantuan perlu menyebut "tetap sambungkan walau tanpa internet".
+- **Server terhenti di latar belakang:** sebagian merek (Xiaomi, Oppo, Vivo) mematikan aplikasi di latar belakang. Server berjalan di foreground service dengan notifikasi tetap, dan host diminta tidak menutup aplikasi.
+- **Dukungan perangkat:** `JavaScriptSandbox.isSupported()` bergantung pada versi Android System WebView. Kalau tidak didukung, aplikasi meminta pengguna memperbarui WebView lewat Play Store.
+- **Fitur yang hilang di `http://`:** pasang PWA dan tombol salin tidak tersedia (sudah tercatat di bagian LAN).
+- **Teks UI:** layar host dan QR berada di web app, jadi teksnya tetap di `strings.ts`. Teks notifikasi foreground service ada di sisi Kotlin. Supaya tetap satu sumber, `strings.xml` dibuat dari `strings.ts` saat build.
+- **Paket baru:** `apps/android` (Gradle dan Kotlin) menambah toolchain kedua di repo. Tes Vitest tetap menjaga aturannya. Tes Android cukup satu tes instrumentasi: sandbox memuat bundel, dua sambungan masuk, lalu match dimulai.
+
+### Urutan kerja
+
+1. Pisahkan inti room dari `apps/lan/src/server.ts`, dengan tes yang sudah ada tetap hijau.
+2. Bundel inti itu menjadi satu file JS tanpa API Node, lalu tes bundel itu dengan Vitest dalam mode tanpa `crypto` dan timer.
+3. Buat kerangka aplikasi Android: `WebView`, server NanoHTTPD, dan sandbox yang memuat bundel. Uji dengan Wi-Fi biasa.
+4. Tambahkan hotspot lokal, QR Wi-Fi, dan foreground service.
+5. Uji di beberapa merek HP, ukur ukuran APK, lalu putuskan cara distribusi.
+
+**Pertanyaan sebelum mulai:**
+
+1. Distribusi lewat Play Store (butuh akun developer dan review) atau file APK langsung (pengguna harus mengizinkan "sumber tidak dikenal")?
+2. Nama aplikasi dan ikon: memakai "Siji" dan ikon yang sudah ada?
+3. Batas versi Android: mulai Android 8 (hotspot lokal tersedia) atau Android 10 ke atas supaya lebih sederhana?
+

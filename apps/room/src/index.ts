@@ -1,12 +1,6 @@
 // The only file that knows PartyServer. Room rules live in room.ts.
 import type { Rules, Seat } from '@siji/engine';
-import {
-  clientMessageSchema,
-  createRoomSchema,
-  roomCodeAlphabet,
-  roomCodeLength,
-  roomCodePattern,
-} from '@siji/protocol';
+import { clientMessageSchema, createRoomSchema, roomCodePattern } from '@siji/protocol';
 import type { CreateRoomResponse, ErrorCode, ServerMessage } from '@siji/protocol';
 import { getServerByName, routePartykitRequest, Server } from 'partyserver';
 import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
@@ -19,6 +13,7 @@ import {
   join,
   nextAlarm,
   presence,
+  randomCode,
   spectatorStateFor,
   stateFor,
   wake,
@@ -185,16 +180,6 @@ async function allowed(limiter: RateLimit, request: Request) {
   const key = request.headers.get('CF-Connecting-IP') ?? 'unknown';
   const { success } = await limiter.limit({ key });
   return success;
-}
-
-// Rejection sampling keeps every character equally likely.
-function randomCode() {
-  let code = '';
-  while (code.length < roomCodeLength) {
-    const [byte = 255] = crypto.getRandomValues(new Uint8Array(1));
-    if (byte < 248) code += roomCodeAlphabet[byte % roomCodeAlphabet.length];
-  }
-  return code;
 }
 
 async function createRoomResponse(request: Request, env: Env) {

@@ -1,6 +1,12 @@
 import { apply, createGame, spectatorView, viewFor } from '@siji/engine';
 import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
-import { catchDelay, pauseLimit, spectatorLimit } from '@siji/protocol';
+import {
+  catchDelay,
+  pauseLimit,
+  roomCodeAlphabet,
+  roomCodeLength,
+  spectatorLimit,
+} from '@siji/protocol';
 import type { ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
 
 // The online room's rules, without I/O: the PartyServer adapter stores the record and calls these.
@@ -35,6 +41,16 @@ export function createRoom(rules: Rules, rngState: number[], now: number, seats 
     catchableSince: 0,
     emptySince: now,
   };
+}
+
+// Rejection sampling keeps every character equally likely.
+export function randomCode() {
+  let code = '';
+  while (code.length < roomCodeLength) {
+    const [byte = 255] = crypto.getRandomValues(new Uint8Array(1));
+    if (byte < 248) code += roomCodeAlphabet[byte % roomCodeAlphabet.length];
+  }
+  return code;
 }
 
 function newToken() {

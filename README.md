@@ -5,6 +5,7 @@ A fast card game for two to four players, in the browser. Match a card by color 
 ## Ways to play
 
 - **Online room:** one player creates a room and shares a 5-letter code, link, or QR code. Up to four players join from their own phones, on the same Wi-Fi or across networks. Others can watch without a seat.
+- **Offline on a LAN:** a laptop runs the server with `pnpm lan`, and phones on the same Wi-Fi or hotspot open the address or QR code it prints. No internet needed.
 - **One device:** two to four players share one phone, with a hand-over screen between turns so no one sees another player's cards.
 
 ## Features
@@ -25,6 +26,7 @@ The rules live in a pure TypeScript engine with no dependencies, clock, or rando
 | `packages/protocol` | Message schemas shared by client and server (Valibot)           |
 | `apps/room`         | Cloudflare Worker: room server (PartyServer) and static hosting |
 | `apps/web`          | Svelte 5 web app                                                |
+| `apps/lan`          | Node.js server for offline play on a local network (`ws`)       |
 | `docs`              | Design, decisions, and task list (Indonesian)                   |
 
 Stack: pnpm workspaces, TypeScript (strict), Svelte 5 and Vite, Cloudflare Workers and Durable Objects with PartyServer and PartySocket, Valibot, Vitest, fast-check, and Playwright.
@@ -45,6 +47,7 @@ pnpm dev        # web on http://localhost:5173, room server on http://localhost:
 | `pnpm test:e2e` | Playwright plays full matches on a 390 × 844 screen, on one device and online |
 | `pnpm build`    | Builds the web app, then bundles the Worker with a dry-run deploy             |
 | `pnpm format`   | Formats every file                                                            |
+| `pnpm lan`      | Builds the web app and starts the offline LAN server on port 3000             |
 
 ## Deployment
 

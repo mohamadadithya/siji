@@ -2,6 +2,9 @@
   "name": "@siji/room",
   "private": true,
   "type": "module",
+  "exports": {
+    "./rules": "./src/room.ts"
+  },
   "scripts": {
     "dev": "wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist",

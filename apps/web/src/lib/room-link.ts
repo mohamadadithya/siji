@@ -12,6 +12,8 @@ export async function shareRoom(code: string): Promise<boolean> {
       .catch(() => undefined); // closing the share sheet is not an error
     return false;
   }
+  // A plain http:// page (the offline LAN mode) has neither; the QR and code are on screen.
+  if (!navigator.clipboard) return false;
   await navigator.clipboard.writeText(link);
   return true;
 }

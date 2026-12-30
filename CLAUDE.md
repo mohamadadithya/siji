@@ -24,6 +24,7 @@ Jalankan dari akar proyek. Butuh Node 24 dan pnpm 12.
 - `pnpm check`: ESLint, cek format Prettier, lalu cek tipe tiap paket
 - `pnpm build`: build web, lalu bundel room dengan `wrangler deploy --dry-run`. Worker room ikut menyajikan hasil build web
 - `pnpm release`: build web lalu deploy Worker `siji` ke Cloudflare. Butuh `wrangler login`, dan isi `SITE_URL` dengan alamat publik supaya pratinjau tautan bergambar
+- `pnpm lan`: build web, lalu nyalakan server LAN offline di port 3000 (`PORT` untuk menggantinya). Terminal menampilkan alamat IP laptop dan QR untuk HP
 - `pnpm test:e2e`: Playwright memainkan ketiga panjang match di satu HP dan satu match online di dua browser, di layar 390 × 844, sekitar 6 menit. Web disajikan dari hasil build lewat `vite preview`. Tangkapan layar tiap layar: tambahkan `SCREENSHOT_DIR=<folder>`
 - `pnpm format`: rapikan semua file
 - `pnpm --filter @siji/web site-images`: buat ulang ikon layar utama dan gambar pratinjau tautan di `apps/web/public/` dari aplikasi yang berjalan. Nyalakan `pnpm dev` dulu

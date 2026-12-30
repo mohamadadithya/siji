@@ -184,3 +184,13 @@ Dipilih sendiri:
 - **Penonton tidak mendengar bunyi game dan tidak melihat pemberitahuan singkat.** Bunyi dan pemberitahuan ditulis dari sudut pandang satu kursi.
 - **Room penuh membuka layar Gabung dengan pesan "Room itu sudah penuh." dan tombol "Tonton saja",** bukan kembali ke Beranda.
 
+## LAN offline
+
+- **Server LAN meniru Worker, jadi web app tidak diubah.** `apps/lan` adalah server Node.js (`ws`) yang menyajikan hasil build web dan melayani `POST /api/rooms` serta WebSocket `/parties/room/KODE`, seperti Worker. Transport online di browser (PartySocket) langsung bekerja dengan alamat laptop.
+- **Aturan room dipakai bersama.** Server LAN memakai fungsi murni dari `apps/room/src/room.ts` (diekspor sebagai `@siji/room/rules`), termasuk pembuat kode room. Yang berbeda hanya tempat penyimpanan: state ada di memori, dan alarm Durable Object diganti `setTimeout` untuk batas waktu giliran dan pembersihan room kosong. Mematikan server berarti semua room hilang.
+- **Tanpa batas percobaan masuk.** Di jaringan lokal tidak ada orang asing yang menebak kode, jadi batas per alamat IP tidak dipasang.
+- **Laptop yang membuka `localhost` dialihkan ke alamat IP-nya,** supaya tautan undangan dan QR di lobi bisa dibuka HP.
+- **Alamat dan QR dicetak di terminal.** Teksnya ada di `strings.ts` (`strings.lan`), dan QR digambar dengan setengah blok memakai `qrcode-generator` yang sudah dipakai web. Kalau laptop belum tersambung ke jaringan, terminal memberi tahu dan menampilkan alamat `localhost`.
+- **Tombol "Bagikan tautan" di halaman `http://` tidak melakukan apa-apa** karena browser tidak menyediakan menu bagikan maupun papan klip. Kode dan QR tetap terlihat di lobi.
+- **`pnpm lan` dijalankan dengan `tsx`,** karena paket engine dan protokol diekspor sebagai TypeScript tanpa langkah build.
+
