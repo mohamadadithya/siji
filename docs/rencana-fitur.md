@@ -113,6 +113,31 @@ Ide dasar: pemain bergiliran menarik satu balok dari menara dan menaruhnya di pu
   - **Tanpa fisika sungguhan.** Setiap balok yang ditarik menambah "goyangan" menurut aturan dan rngState. Server memutuskan kapan menara roboh. Mudah dan tetap adil, tapi terasa seperti game peluang, bukan keterampilan.
 - **Tampilan:** menara 3D atau isometrik di layar HP, dengan gerakan tarik yang bisa dipakai dengan satu jari dan juga lewat keyboard. Ini butuh desain layar baru di `docs/layar/`.
 
+**Cara memulai (dicatat 30 Desember 2026):** kerjakan rancangan dulu, belum kode.
+
+1. Baca bagian ini, `docs/desain-teknis.md` (room, kursi, sambung ulang, `PlayerView`, protokol), dan `docs/keputusan.md`, terutama host room dan `setRules`, inti room offline di `apps/lan/src/host.ts`, Siji Host, dan updater.
+2. Tanyakan pertanyaan yang mengubah aturan main, satu per satu, dengan rekomendasi:
+   - fisika di server atau goyangan menurut aturan
+   - satu HP, online, atau keduanya
+   - nama game
+   - jumlah pemain, cara memilih balok, dan kapan seseorang kalah
+   - cara memilih game: dari Beranda atau saat membuat room
+3. Tulis rancangannya di bagian ini, berisi:
+   - aturan
+   - state dan `PlayerView`, termasuk apa yang tidak boleh dilihat pemain
+   - pesan protokol
+   - letak paket baru
+   - cara room tahu game mana yang dimainkannya
+   - layar yang perlu digambar (tarik balok dengan satu jari dan keyboard)
+   - urutan kerja bertahap seperti `tugas.md`, dengan tanda selesai tiap tahap
+4. Catat keputusan di `keputusan.md`, commit, lalu berhenti untuk ditinjau.
+
+Yang harus dijaga:
+- Engine baru murni dan jalan di sandbox Siji Host, yang tanpa `crypto` dan timer.
+- Room, kursi, host, lobi, sambung ulang, penonton, batas waktu, `Transport`, mode LAN, dan Siji Host dipakai ulang, bukan ditulis ulang.
+- Saat tahap kode, tes skenario ditulis dulu.
+- Semua tes dan e2e Siji kartu tetap lulus tanpa diubah.
+
 ### Siji WANI!: kartu tantangan
 
 Ide dasar: permainan Siji biasa, ditambah kartu tantangan. Saat kartu tertentu dimainkan, pemain berikutnya memilih: mengerjakan tantangan, atau menolak dan menerima hukuman kartu.
