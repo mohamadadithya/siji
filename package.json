@@ -10,11 +10,12 @@
     "dev": "pnpm --recursive --parallel dev",
     "test": "vitest run",
     "check": "pnpm lint && pnpm format:check && pnpm --recursive check",
-    "build": "pnpm --recursive build",
+    "build": "pnpm --filter @siji/web build && pnpm --filter @siji/room build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "release": "pnpm --filter @siji/web build && pnpm --filter @siji/room exec wrangler deploy"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

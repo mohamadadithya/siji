@@ -1,8 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "siji-room",
+  "name": "siji",
   "main": "./src/index.ts",
   "compatibility_date": "2026-12-01",
+  // One Worker serves the whole site: the built web app, and the room API and sockets on the
+  // same origin. Every other address gets index.html, so page addresses survive a reload.
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/parties/*"],
+  },
   "durable_objects": {
     "bindings": [{ "name": "Room", "class_name": "RoomServer" }],
   },
