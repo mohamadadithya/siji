@@ -2,9 +2,12 @@
 
 A fast card game for two to four players, in the browser. Match a card by color or number, shout "Siji!" when you hold your last card, and empty your hand first. The interface is in Indonesian.
 
+![Siji home screen](apps/web/public/og.png)
+
 ## Ways to play
 
 - **Online room:** one player creates a room and shares a 5-letter code, link, or QR code. Up to four players join from their own phones, on the same Wi-Fi or across networks. Others can watch without a seat.
+- **Offline with an Android phone:** the Siji Host app turns one Android phone (8 or later) into the server and, if needed, a local hotspot. Other phones, iPhones included, scan two QR codes and play in their browser. No internet or laptop needed. [Download the APK](https://github.com/mohamadadithya/siji/releases/latest/download/siji-host.apk) from the latest release.
 - **Offline on a LAN:** a laptop runs the server with `pnpm lan`, and phones on the same Wi-Fi or hotspot open the address or QR code it prints. No internet needed.
 - **One device:** two to four players share one phone, with a hand-over screen between turns so no one sees another player's cards.
 
@@ -14,11 +17,14 @@ A fast card game for two to four players, in the browser. Match a card by color 
 - Three match lengths: one round, best of three, or first to a points target.
 - An optional turn timer, and a two-minute pause when a player's connection drops. A reload or reconnect returns the player to the same seat.
 - Spectators for online rooms, who never see anyone's cards until the round is over.
+- Siji Host shows the active rooms and their players, lets the host watch a running match, and updates itself from the latest GitHub release.
 - Keyboard play on laptops, touch targets of at least 44 px, colors that pass WCAG 2.2 AA, and reduced motion when the system asks for it.
 
 ## How it works
 
 The rules live in a pure TypeScript engine with no dependencies, clock, or randomness of its own. The online server and the single-device mode run the same engine. Clients only send intents; the server validates every message, decides the outcome, and sends each player a view without other players' cards. Each room is one Cloudflare Durable Object, and its state is saved to SQLite before the server replies.
+
+The offline modes share one room core (`apps/lan/src/host.ts`), written as events in and commands out, with no sockets, timers, or crypto of its own. The Node LAN server wraps it with `ws`. Siji Host runs the same core, bundled to about 24 KB, in a hidden Android WebView, while Java handles HTTP, WebSockets (NanoHTTPD), timers, and the hotspot. Every mode serves the same web app.
 
 | Path                | What it is                                                      |
 | ------------------- | --------------------------------------------------------------- |
@@ -26,7 +32,8 @@ The rules live in a pure TypeScript engine with no dependencies, clock, or rando
 | `packages/protocol` | Message schemas shared by client and server (Valibot)           |
 | `apps/room`         | Cloudflare Worker: room server (PartyServer) and static hosting |
 | `apps/web`          | Svelte 5 web app                                                |
-| `apps/lan`          | Node.js server for offline play on a local network (`ws`)       |
+| `apps/lan`          | Room core for offline play, and its Node.js LAN server (`ws`)   |
+| `apps/android`      | Siji Host: Java Android app, built without Gradle               |
 | `docs`              | Design, decisions, and task list (Indonesian)                   |
 
 Stack: pnpm workspaces, TypeScript (strict), Svelte 5 and Vite, Cloudflare Workers and Durable Objects with PartyServer and PartySocket, Valibot, Vitest, fast-check, and Playwright.
@@ -48,6 +55,7 @@ pnpm dev        # web on http://localhost:5173, room server on http://localhost:
 | `pnpm build`    | Builds the web app, then bundles the Worker with a dry-run deploy             |
 | `pnpm format`   | Formats every file                                                            |
 | `pnpm lan`      | Builds the web app and starts the offline LAN server on port 3000             |
+| `pnpm android`  | Builds the Siji Host APK, signed with the debug key                           |
 
 ## Deployment
 
@@ -60,10 +68,27 @@ SITE_URL=https://your-domain.example pnpm release
 
 `SITE_URL` gives link previews a full image address.
 
+### Siji Host releases
+
+`pnpm android` needs JDK 17 and the Android SDK with platform `android-37.1` and build-tools 37.0.0 (in `~/Library/Android/sdk` or `ANDROID_HOME`). It writes `apps/android/build/siji-host.apk`.
+
+To release, raise `versionCode` and `versionName` in `apps/android/build.sh`, commit, then push a matching tag:
+
+```sh
+git tag v1.2 && git push origin v1.2
+```
+
+The `release-android.yml` workflow builds the APK, signs it with the release key, and attaches it to a GitHub Release twice: as `siji-host-<version>.apk` and as `siji-host.apk`, the fixed name the download page and the in-app updater use. It needs the repository secrets `SIJI_KEYSTORE_BASE64` (the keystore in base64) and `SIJI_KEY_PASS`. Every update must be signed with the same key, or Android refuses to install it over the old one.
+
+## Contributing
+
+Issues and pull requests are welcome. The design notes in `docs` are in Indonesian; code, comments, and tests are in English. Before opening a pull request, run `pnpm check` and `pnpm test`, and add a scenario test for any rule change in `packages/engine`. All UI text lives in `apps/web/src/strings.ts`.
+
 ## Credits
 
 - Fonts: [Baloo 2](https://fonts.google.com/specimen/Baloo+2) and [Figtree](https://fonts.google.com/specimen/Figtree), under the SIL Open Font License, through Fontsource.
-- The "Siji!" voice and the win and lose jingles in `apps/web/src/assets` were generated with AI tools (Magnific, using ElevenLabs models).
+- The music and jingles in `apps/web/src/assets/music` are synthesized by `apps/web/scripts/music.mjs` in this repository.
+- The "Siji!" voice (`apps/web/src/assets/siji.mp3`) was generated with AI tools (Magnific, using an ElevenLabs model).
 
 Siji is an original game and is not affiliated with any other card game or its publisher.
 
