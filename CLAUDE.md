@@ -30,6 +30,7 @@ Jalankan dari akar proyek. Butuh Node 24 dan pnpm 12.
 - `pnpm --filter @siji/web site-images`: buat ulang ikon layar utama dan gambar pratinjau tautan di `apps/web/public/` dari aplikasi yang berjalan. Nyalakan `pnpm dev` dulu
 - `pnpm --filter @siji/web music`: render ulang musik dan jingle di `apps/web/src/assets/music/` dari `apps/web/scripts/music.mjs`. Butuh ffmpeg dengan libopus dan libmp3lame
 - `pnpm android`: build web dan bundel room, lalu buat APK Siji Host di `apps/android/build/siji-host.apk` tanpa Gradle (skrip `apps/android/build.sh`). Butuh JDK 17 dan Android SDK di `~/Library/Android/sdk` (atau `ANDROID_HOME`) dengan platform `android-37.1` dan build-tools 37.0.0. Pasang ke HP: `adb install -r apps/android/build/siji-host.apk`
+- `pnpm android:release`: sama seperti `pnpm android`, tetapi APK ditandatangani kunci rilis menjadi `apps/android/build/siji-host-<versi>.apk`. Kunci dibuat sekali dengan `sh apps/android/release-key.sh` (`~/.android/siji-release.jks`, sandi di Keychain macOS dengan nama layanan `siji-release`). Naikkan `versionCode` dan `versionName` di `apps/android/build.sh` untuk setiap APK yang dibagikan
 - `pnpm --filter @siji/lan bundle`: bundel inti room (`apps/lan/src/host.ts`) menjadi satu file `apps/lan/dist/room-host.js` untuk sandbox JavaScript di aplikasi Android
 - `pnpm --filter @siji/room types`: buat ulang tipe `Env` setelah `wrangler.jsonc` berubah
 

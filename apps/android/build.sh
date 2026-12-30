@@ -1,8 +1,13 @@
 #!/bin/sh
 # Builds the Siji Host APK without Gradle: aapt2, javac, R8, zipalign and apksigner straight
 # from the Android SDK. Needs JDK 17 and the Android SDK (platform and build-tools below).
-# Output: apps/android/build/siji-host.apk, signed with the debug key for now.
+# Output: apps/android/build/siji-host.apk, signed with the debug key. With --release:
+# apps/android/build/siji-host-<version>.apk, signed with the release key (release-key.sh).
 set -eu
+
+# Raise both for every APK handed out: Android installs an update only over a lower or equal code.
+versionCode=1
+versionName=1.0
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
@@ -13,6 +18,18 @@ minSdk=26
 targetSdk=37
 build=$here/build
 libs=$here/libs
+
+# The release key is checked first, so a missing key fails before the build, not after it.
+release=false
+if [ "${1:-}" = "--release" ]; then
+  release=true
+  keystore=${SIJI_KEYSTORE:-$HOME/.android/siji-release.jks}
+  if [ ! -f "$keystore" ] || ! SIJI_KEY_PASS=$(security find-generic-password -s siji-release -w 2>/dev/null); then
+    echo "No release key. Create it once with: sh apps/android/release-key.sh" >&2
+    exit 1
+  fi
+  export SIJI_KEY_PASS
+fi
 
 # Pinned libraries from Maven Central, checked by SHA-256.
 fetch() {
@@ -42,7 +59,7 @@ cp -R "$here/res/." "$build/res/"
 
 "$tools/aapt2" compile --dir "$build/res" -o "$build/res.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$here/AndroidManifest.xml" \
-  --min-sdk-version $minSdk --target-sdk-version $targetSdk --version-code 1 --version-name 0.1 \
+  --min-sdk-version $minSdk --target-sdk-version $targetSdk --version-code $versionCode --version-name $versionName \
   -A "$build/assets" --java "$build/gen" --proguard "$build/aapt-rules.pro" \
   -o "$build/unsigned.apk" "$build/res.zip"
 
@@ -59,12 +76,19 @@ java -cp "$tools/lib/d8.jar" com.android.tools.r8.R8 --release --min-api $minSdk
 
 "$tools/zipalign" -f -p 4 "$build/unsigned.apk" "$build/aligned.apk"
 
-# The debug key Android tools share; the release key arrives in step 5 of the plan.
-keystore=$HOME/.android/debug.keystore
-if [ ! -f "$keystore" ]; then
-  mkdir -p "$HOME/.android"
-  keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
-    -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000 >/dev/null
+if $release; then
+  apk=$build/siji-host-$versionName.apk
+  "$tools/apksigner" sign --ks "$keystore" --ks-key-alias siji --ks-pass env:SIJI_KEY_PASS \
+    --out "$apk" "$build/aligned.apk"
+else
+  # The debug key Android tools share, for development builds.
+  apk=$build/siji-host.apk
+  keystore=$HOME/.android/debug.keystore
+  if [ ! -f "$keystore" ]; then
+    mkdir -p "$HOME/.android"
+    keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
+      -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000 >/dev/null
+  fi
+  "$tools/apksigner" sign --ks "$keystore" --ks-pass pass:android --out "$apk" "$build/aligned.apk"
 fi
-"$tools/apksigner" sign --ks "$keystore" --ks-pass pass:android --out "$build/siji-host.apk" "$build/aligned.apk"
-echo "$build/siji-host.apk ($(wc -c <"$build/siji-host.apk" | tr -d ' ') bytes)"
+echo "$apk ($(wc -c <"$apk" | tr -d ' ') bytes)"
