@@ -177,7 +177,7 @@ Ukuran hasil build sekarang: web app sekitar 412 KB (JS 180 KB, font 92 KB, suar
 | --- | --- | --- | --- |
 | Aturan game dan room | Bundel JS 24 KB (`apps/lan/dist/room-host.js`) dijalankan di `WebView` tersembunyi | Memakai Android System WebView yang sudah ada di HP, tanpa pustaka tambahan dan tanpa runtime sendiri. Jalan juga di Android 8–9 yang WebView-nya dari Chrome | Node di dalam aplikasi (nodejs-mobile, menambah puluhan MB). Menulis ulang aturan ke Java (dua sumber aturan, pasti berbeda lama-lama). `androidx.javascriptengine` (`JavaScriptSandbox`): proses terpisah, tapi menarik AAR AndroidX dan belum terbukti di Android 8–9 |
 | Server HTTP dan WebSocket | Java dengan pustaka kecil, misalnya NanoHTTPD dan modul WebSocket-nya (sekitar 100 KB) | Kecil dan cukup untuk beberapa pemain | Ktor (beberapa MB) |
-| Tampilan host | `WebView` biasa yang membuka `http://127.0.0.1:PORT`, yaitu web app yang sama | Tidak ada UI baru yang digambar ulang. Host main seperti pemain lain | Capacitor atau React Native (lapisan tambahan tanpa manfaat di sini) |
+| Tampilan host | Satu layar: halaman `/host` dari web app yang sama, dibuka di `WebView` aplikasi. Isinya status server, QR dan alamat, tombol salin alamat, "Main di browser", dan "Matikan server". Host main di browser seperti pemain lain | Memakai font, warna, karakter kartu, QR, dan teks yang sudah ada, jadi tidak ada UI yang digambar ulang di Java. QR Wi-Fi di langkah 4 bisa memakai `qrPath` yang sama | Layar native Java (dicoba, terlihat seperti UI Android dasar). Game di `WebView` aplikasi (dicoba, share dan tombol kembali harus dijembatani sendiri). Capacitor atau React Native |
 | Web app | Hasil `pnpm build` disalin ke `assets/` aplikasi | Satu sumber tampilan untuk semua mode | |
 | QR | Digambar web app dengan `qrPath` yang sudah ada | Tanpa pustaka QR di Java (zxing sekitar 500 KB) | |
 
@@ -207,12 +207,12 @@ Pemain tetap butuh dua langkah: sambung ke Wi-Fi host, lalu membuka game. Keduan
 
 1. Buka aplikasi, lalu tekan "Main". Aplikasi menyalakan hotspot lewat `WifiManager.startLocalOnlyHotspot` (nama dan sandi acak, tanpa membagikan kuota), lalu membuat room.
 2. Layar "Ajak teman" menampilkan dua QR berurutan dengan nomor langkah: Wi-Fi di atas, room di bawah. QR room baru muncul setelah room dibuat.
-3. Host main seperti biasa di `WebView`.
+3. Host menekan "Buka di browser" dan main di Chrome seperti pemain lain. Server tetap menyala di latar belakang lewat foreground service.
 
 **Pemain:**
 
 1. **Scan QR Wi-Fi** (`WIFI:T:WPA;S:<nama>;P:<sandi>;;`). Kamera iPhone dan kamera Android 10 ke atas langsung menawarkan sambungan tanpa mengetik sandi. Nama dan sandi juga ditulis besar sebagai teks, untuk HP Android 8–9 yang kameranya tidak membaca QR Wi-Fi.
-2. **Scan QR room.** Ini QR lobi yang sudah ada, berisi `http://<IP host>:<port>/?room=KODE`, jadi pemain langsung sampai di layar isi nama tanpa mengetik kode. `WebView` host membuka `127.0.0.1`, jadi tautan di QR harus memakai IP hotspot, seperti pengalihan `localhost` di `apps/lan`.
+2. **Scan QR room.** Ini QR lobi yang sudah ada, berisi `http://<IP host>:<port>/?room=KODE`, jadi pemain langsung sampai di layar isi nama tanpa mengetik kode. Aplikasi membuka browser host di alamat IP, bukan `127.0.0.1`, jadi tautan di QR lobi sudah memakai IP yang bisa dibuka HP lain.
 3. Isi nama, lalu main.
 
 Layar harus jelas soal urutan: kalau QR room di-scan sebelum tersambung ke Wi-Fi host, halamannya tidak terbuka. Layar bantuan pemain juga menyebut "tetap sambungkan walau tanpa internet", karena beberapa HP menawarkan pindah ke data seluler.
@@ -233,9 +233,9 @@ Layar harus jelas soal urutan: kalau QR room di-scan sebelum tersambung ke Wi-Fi
 - **Dukungan perangkat (dicek di kode sumber AndroidX, 30 Desember 2026):**
   - Bagian ini awalnya untuk `androidx.javascriptengine`, yang tidak jadi dipakai (lihat keputusan 30 Desember 2026 di bawah).
   - `WebView` ada di semua HP Android 8 ke atas. Di Android 8–9 sering disediakan oleh aplikasi Chrome, dan tetap jalan.
-  - `WebView` tersembunyi terikat ke proses aplikasi, bukan proses terpisah. Supaya tidak berhenti di latar belakang, server dan `WebView` itu dipegang foreground service (langkah 4).
-- **Fitur yang hilang di `http://`:** pasang PWA dan tombol salin tidak tersedia (sudah tercatat di bagian LAN).
-- **Teks UI:** layar host dan QR berada di web app, jadi teksnya tetap di `strings.ts`. Teks notifikasi foreground service ada di sisi Java. Supaya tetap satu sumber, `strings.xml` dibuat dari `strings.ts` saat build.
+  - `WebView` tersembunyi terikat ke proses aplikasi, bukan proses terpisah. Supaya tidak berhenti saat host pindah ke browser, server dan `WebView` itu dipegang foreground service bertipe `specialUse` (Android 14 ke atas mewajibkan tipe).
+- **Fitur yang hilang di `http://`:** pasang PWA, share, dan clipboard tidak tersedia di browser (sudah tercatat di bagian LAN). Tombol "Bagikan tautan" dan "Kirim ulang tautan" disembunyikan kalau keduanya tidak ada; QR dan kode tetap tampil.
+- **Teks UI:** teks layar aplikasi dan notifikasi ada di bagian `android` di `strings.ts`. Supaya tetap satu sumber, `strings.xml` dibuat dari `strings.ts` saat build.
 - **Paket baru:** `apps/android` (Java, dibangun dengan skrip shell langsung memanggil `aapt2`, `javac`, `d8`, `zipalign`, dan `apksigner` dari Android SDK, tanpa Gradle). Butuh JDK 17 dan Android SDK. Tes Vitest tetap menjaga aturannya, termasuk bundel di konteks tanpa `crypto` dan timer. Di HP cukup uji manual: dua sambungan masuk, lalu match dimulai.
 
 ### Urutan kerja
@@ -243,7 +243,7 @@ Layar harus jelas soal urutan: kalau QR room di-scan sebelum tersambung ke Wi-Fi
 1. Pisahkan inti room dari `apps/lan/src/server.ts`, dengan tes yang sudah ada tetap hijau.
 2. Bundel inti itu menjadi satu file JS tanpa API Node, lalu tes bundel itu dengan Vitest dalam mode tanpa `crypto` dan timer.
 3. Buat kerangka aplikasi Android: `WebView` untuk tampilan, server NanoHTTPD, dan `WebView` tersembunyi yang memuat bundel. Uji dengan Wi-Fi biasa.
-4. Tambahkan hotspot lokal, QR Wi-Fi, dan foreground service.
+4. Tambahkan hotspot lokal dan QR Wi-Fi di halaman `/host`.
 5. Uji di beberapa merek HP, ukur ukuran APK, lalu buat APK bertanda tangan untuk diunduh langsung.
 
 **Keputusan (dijawab 30 Desember 2026):**
@@ -252,3 +252,4 @@ Layar harus jelas soal urutan: kalau QR room di-scan sebelum tersambung ke Wi-Fi
 - **Nama dan ikon:** "Siji Host", dengan ikon Siji yang sudah ada.
 - **Versi Android:** mulai Android 8 (API 26), versi pertama yang punya `startLocalOnlyHotspot`. Nama dan sandi hotspot dibaca dari `SoftApConfiguration` di Android 11 ke atas, dan dari `WifiConfiguration` di Android 8–10. Uji minimal di satu HP Android 8–10 dan satu HP Android 13 ke atas.
 - **Mesin aturan dan build (dijawab 30 Desember 2026):** aturan room berjalan di `WebView` tersembunyi, bukan `JavaScriptSandbox`, dan aplikasi ditulis dengan Java lalu dibangun dengan skrip shell tanpa Gradle. Tujuannya build lebih cepat dan APK lebih kecil: dependensinya hanya NanoHTTPD, tanpa stdlib Kotlin dan AAR AndroidX. Harganya, mesin aturan tidak lagi di proses terpisah, jadi foreground service wajib.
+- **Host main di browser (dijawab 30 Desember 2026):** aplikasi hanya menyalakan server. Host membuka Siji di browser seperti pemain lain, jadi foreground service dipakai sejak langkah 3, bukan langkah 4.

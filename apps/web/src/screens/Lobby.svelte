@@ -1,7 +1,8 @@
 <script lang="ts">
   import { defaultRules, type PlayerView, type Rules } from '@siji/engine';
+  import { popIn } from '../lib/motion';
   import { qrPath } from '../lib/qr';
-  import { roomLink, shareRoom } from '../lib/room-link';
+  import { canShareRoom, roomLink, shareRoom } from '../lib/room-link';
   import { strings } from '../strings';
 
   let {
@@ -79,14 +80,16 @@
     <p>{strings.lobby.scanHint}</p>
   </div>
 
-  <button class="share" onclick={share}>{strings.lobby.share}</button>
-  <p class="copied" aria-live="polite">{copied ? strings.lobby.copied : ''}</p>
+  {#if canShareRoom()}
+    <button class="share" onclick={share}>{strings.lobby.share}</button>
+    <p class="copied" aria-live="polite">{copied ? strings.lobby.copied : ''}</p>
+  {/if}
 
   <div class="details">
     <div class={['seats', { many: names.length > 2 }]}>
       {#each names as name, seat (seat)}
         {#if name}
-          <div class="seat">
+          <div class="seat" in:popIn>
             <div class="name">{name}</div>
             <div>{strings.lobby.ready}</div>
           </div>

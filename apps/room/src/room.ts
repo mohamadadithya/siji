@@ -43,20 +43,25 @@ export function createRoom(rules: Rules, rngState: number[], now: number, seats 
   };
 }
 
-// Rejection sampling keeps every character equally likely.
-export function randomCode() {
+const randomByte = () => crypto.getRandomValues(new Uint8Array(1))[0] ?? 255;
+
+// Rejection sampling keeps every character equally likely. A host without `crypto` passes its
+// own source of random bytes.
+export function randomCode(nextByte = randomByte) {
   let code = '';
   while (code.length < roomCodeLength) {
-    const [byte = 255] = crypto.getRandomValues(new Uint8Array(1));
+    const byte = nextByte();
     if (byte < 248) code += roomCodeAlphabet[byte % roomCodeAlphabet.length];
   }
   return code;
 }
 
-function newToken() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
+// A player token from 16 random bytes.
+export function tokenFrom(bytes: ArrayLike<number>) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+
+const newToken = () => tokenFrom(crypto.getRandomValues(new Uint8Array(16)));
 
 // The turn timer counts each decision.
 function restartTimer(room: RoomRecord, now: number) {

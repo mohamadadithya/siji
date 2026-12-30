@@ -1,28 +1,51 @@
 // The entry of the room host bundle for the Android app's hidden WebView. It needs no timers,
 // network or `crypto`, so it runs in any bare JavaScript engine. The app calls
 // `sijiHost.dispatch(event)` with an event object and gets the result back as JSON text.
+// `random` carries fresh random bytes (0–255) from the app, so the formats of room codes, seeds
+// and tokens stay here: 64 bytes for `create`, 16 for `receive`.
+import { randomCode, tokenFrom } from '@siji/room/rules';
 import { createRoomHost, type ConnectionId } from './host';
 
 export type HostEvent =
-  | { type: 'has'; code: string }
-  | { type: 'create'; body: string; code: string; seed: number[]; now: number }
+  | { type: 'create'; body: string; random: number[]; now: number }
   | { type: 'open'; connection: ConnectionId; code: string }
-  | { type: 'receive'; connection: ConnectionId; text: string; now: number; token: string }
+  | { type: 'receive'; connection: ConnectionId; text: string; random: number[]; now: number }
   | { type: 'close'; connection: ConnectionId; now: number }
   | { type: 'alarm'; room: string; now: number };
 
 const host = createRoomHost();
 
+function reader(bytes: number[]) {
+  let next = 0;
+  return () => {
+    const byte = bytes[next++];
+    if (byte === undefined) throw new Error('Not enough random bytes');
+    return byte;
+  };
+}
+
+function create(body: string, random: number[], now: number) {
+  const nextByte = reader(random);
+  const seed = Array.from({ length: 4 }, () =>
+    [0, 0, 0, 0].reduce((word) => word * 256 + nextByte(), 0),
+  );
+  let code = randomCode(nextByte);
+  while (host.has(code)) code = randomCode(nextByte);
+  const created = host.create(body, { code, seed, now });
+  return created.ok ? { ok: true, code, commands: created.commands } : created;
+}
+
 function run(event: HostEvent) {
   switch (event.type) {
-    case 'has':
-      return host.has(event.code);
     case 'create':
-      return host.create(event.body, event);
+      return create(event.body, event.random, event.now);
     case 'open':
       return host.open(event.connection, event.code);
     case 'receive':
-      return host.receive(event.connection, event.text, event);
+      return host.receive(event.connection, event.text, {
+        now: event.now,
+        token: tokenFrom(Array.from({ length: 16 }, reader(event.random))),
+      });
     case 'close':
       return host.close(event.connection, event.now);
     case 'alarm':

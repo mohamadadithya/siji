@@ -340,6 +340,31 @@ export const strings = {
     stop: 'Tekan Ctrl+C untuk berhenti.',
   },
 
+  // The Siji Host app's own screen (/host), shown in the app while it runs the server.
+  host: {
+    title: 'Siji Host',
+    running: 'Server menyala',
+    address: 'Alamat Siji di Wi-Fi ini',
+    scanHint: 'HP lain cukup scan QR ini, atau ketik alamatnya di browser.',
+    copy: 'Salin alamat',
+    copied: 'Alamat disalin',
+    sameWifi: 'Semua HP harus tersambung ke Wi-Fi yang sama.',
+    noNetwork: 'HP ini belum tersambung ke Wi-Fi. Sambungkan dulu, lalu buka lagi Siji Host.',
+    open: 'Main di browser',
+    youToo: 'Kamu juga main dari browser, sama seperti teman-temanmu.',
+    stop: 'Matikan server',
+    qr: (address: string) => `QR alamat ${address}`,
+  },
+
+  // Android resources of the Siji Host app, written to strings.xml by apps/android/build.sh.
+  android: {
+    appName: 'Siji Host',
+    failed:
+      'Server tidak bisa dinyalakan. Tutup aplikasi lain yang memakai port 3000, lalu buka lagi.',
+    notificationChannel: 'Server Siji',
+    notificationText: 'Server menyala. Ketuk untuk melihat alamatnya.',
+  },
+
   errors: {
     not_your_turn: 'Belum giliranmu.',
     illegal_card: 'Kartu itu tidak bisa dimainkan sekarang.',
@@ -347,7 +372,8 @@ export const strings = {
     stale_rev: 'Langkahmu sudah tercatat.',
     bad_message: 'Pesan tidak dikenali server.',
     room_full: 'Room itu sudah penuh.',
-    room_not_found: 'Kode room tidak ditemukan.',
+    room_not_found:
+      'Room tidak ditemukan atau sudah ditutup. Room tutup sendiri setelah 30 menit kosong, atau saat servernya mati. Cek lagi kodenya, atau buat room baru.',
     rate_limited: 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',
     spectators_full: 'Penonton room itu sudah penuh.',
   } satisfies Record<ErrorCode, string>,

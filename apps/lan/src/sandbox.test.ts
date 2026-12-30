@@ -1,5 +1,5 @@
 import { defaultRules } from '@siji/engine';
-import type { ServerMessage } from '@siji/protocol';
+import { roomCodePattern, type ServerMessage } from '@siji/protocol';
 import { createContext, runInContext } from 'node:vm';
 import { beforeAll, expect, test } from 'vitest';
 import { bundleRoomHost } from './bundle';
@@ -35,34 +35,48 @@ test('the context has none of the APIs the sandbox lacks', () => {
   );
 });
 
+const bytes = (count: number, start: number) =>
+  Array.from({ length: count }, (_, index) => (start + index) % 256);
+
 test('two players start a match through the bundle alone', () => {
   const body = JSON.stringify({ rules: defaultRules, seats: 2 });
-  expect(dispatch({ type: 'has', code: 'ABCDE' })).toBe(false);
-  expect(dispatch({ type: 'create', body, code: 'ABCDE', seed: [1, 2, 3, 4], now: 0 })).toEqual({
+  const created = dispatch({ type: 'create', body, random: bytes(64, 0), now: 0 }) as {
+    code: string;
+  };
+  expect(created).toEqual({
     ok: true,
-    commands: [{ type: 'alarm', room: 'ABCDE', at: expect.any(Number) }],
+    code: expect.stringMatching(roomCodePattern),
+    commands: [{ type: 'alarm', room: created.code, at: expect.any(Number) }],
   });
-  expect(dispatch({ type: 'has', code: 'ABCDE' })).toBe(true);
+  // The same bytes give the same code, so the second room skips past it.
+  const second = dispatch({ type: 'create', body, random: bytes(64, 0), now: 0 }) as {
+    code: string;
+  };
+  expect(second.code).not.toBe(created.code);
 
-  dispatch({ type: 'open', connection: 1, code: 'ABCDE' });
-  dispatch({ type: 'open', connection: 2, code: 'ABCDE' });
-  const join = (connection: number, name: string, token: string) =>
+  dispatch({ type: 'open', connection: 1, code: created.code });
+  dispatch({ type: 'open', connection: 2, code: created.code });
+  const join = (connection: number, name: string, start: number) =>
     dispatch({
       type: 'receive',
       connection,
       text: JSON.stringify({ type: 'join', name }),
+      random: bytes(16, start),
       now: 10,
-      token,
     }) as Command[];
 
-  expect(messagesTo(join(1, 'Adit', 'token-adit'), 1)).toContainEqual({
+  expect(messagesTo(join(1, 'Adit', 0), 1)).toContainEqual({
     type: 'welcome',
-    token: 'token-adit',
+    token: '000102030405060708090a0b0c0d0e0f',
     seat: 0,
   });
-  const started = join(2, 'Rani', 'token-rani');
+  const started = join(2, 'Rani', 16);
   expect(messagesTo(started, 1)).toContainEqual(
     expect.objectContaining({ type: 'state', view: expect.objectContaining({ phase: 'turn' }) }),
   );
-  expect(messagesTo(started, 2)[0]).toEqual({ type: 'welcome', token: 'token-rani', seat: 1 });
+  expect(messagesTo(started, 2)[0]).toEqual({
+    type: 'welcome',
+    token: '101112131415161718191a1b1c1d1e1f',
+    seat: 1,
+  });
 });

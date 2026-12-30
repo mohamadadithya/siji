@@ -223,3 +223,23 @@ Dipilih sendiri:
 - **`join` di `room.ts` menerima token dari luar sebagai argumen opsional.** Worker tetap memakai bawaannya dari `crypto`.
 - **Bundel untuk sandbox dibuat esbuild dari `apps/lan/src/sandbox.ts`** menjadi satu skrip IIFE (sekitar 24 KB, 8 KB gzip). Skrip itu memasang `sijiHost.dispatch(peristiwa)`, yang menerima objek peristiwa dan mengembalikan hasilnya sebagai teks JSON. JSON adalah ekspresi JavaScript yang sah, jadi aplikasi cukup menjalankan `sijiHost.dispatch(<json>)`.
 - **Tes bundel memakai konteks `node:vm` kosong,** yang seperti sandbox tidak punya `crypto`, timer, atau API Node. `Date.now` dan `Math.random` dibuat melempar error, jadi bundel terbukti hanya memakai nilai dari peristiwa. Tes membuat bundel di memori, jadi tidak bergantung pada file `dist` yang mungkin sudah lama.
+
+## Siji Host (aplikasi Android)
+
+- **Aplikasi dibangun tanpa Gradle,** lewat `apps/android/build.sh` yang langsung memanggil `aapt2`, `javac`, R8, `zipalign`, dan `apksigner`. Satu-satunya pustaka adalah NanoHTTPD 2.3.1, yang diunduh dari Maven Central dan dicek SHA-256. Untuk sementara APK ditandatangani dengan kunci debug Android.
+- **Aplikasi hanya mengirim byte acak dari `SecureRandom`:** 64 byte saat membuat room, 16 byte di setiap pesan. Kode room, seed, dan token dibentuk di bundel (`sandbox.ts`), jadi formatnya tetap satu sumber di TypeScript.
+- **Layar aplikasi adalah halaman `/host` dari web app,** dibuka di `WebView` aplikasi. `main.ts` memasang `Host.svelte`, bukan App, untuk alamat itu. Tombolnya membuka alamat yang ditangkap aplikasi: alamat game dibuka di browser, `siji-host:copy` menyalin alamat lewat clipboard Android (halaman `http://` tidak punya clipboard), dan `siji-host:stop` mematikan server lalu menutup aplikasi. Warna tema aplikasi (kunyit) dibuat dari `tokens.css` saat build, supaya aplikasi tidak pernah berkedip putih. Server langsung dinyalakan saat aplikasi dibuka. Kalau gagal, aplikasi menampilkan pesan lalu menutup.
+- **Port tetap 3000.** Kalau terpakai, aplikasi menampilkan pesan gagal dan menutup.
+- **Tombol kembali di meja membuka Menu, dan menutupnya lagi.** Ini berlaku di semua browser. Di match online, Menu tidak menghentikan batas waktu giliran.
+- **Tombol "Bagikan tautan" dan "Kirim ulang tautan" disembunyikan kalau browser tidak punya share maupun clipboard,** yaitu di halaman `http://` mode LAN dan Siji Host.
+
+## Perbaikan dari uji Siji Host
+
+- **Pesan room yang tidak ditemukan menjelaskan sebabnya:** room tidak ada atau sudah ditutup, karena kosong 30 menit atau servernya mati.
+- **Karakter di kanan layar Hasil diposisikan dari tepi kanan,** jadi di layar yang lebih lebar dari 390 px tidak menimpa judul.
+- **Halaman tidak pernah putih saat dibuka:** `index.html` memberi latar kunyit sebelum stylesheet tiba, dan `global.css` mempertahankannya sampai app terpasang.
+- **Setelah room dibuat, layar Buat room tetap tampil sampai server menjawab,** dengan tombol dalam keadaan sibuk. Setelah itu cukup satu geseran ke Ajak teman, tanpa layar kosong di tengah. Layar isi nama juga begitu.
+- **Meja di layar pendek dipadatkan:** di HP dengan tinggi kurang dari 800 px (toolbar browser memakan tempat dari desain 844 px), papan tengah dan kartu lawan diperkecil 80% dengan `zoom`, dan jaraknya dirapatkan. Kartu di tangan tetap berukuran sama, jadi tiap kartu tetap terlihat 44 px. Di 360 × 690, tangan dan tombol muat tanpa scroll.
+- **Kontrol yang berubah keadaan sekarang beranimasi:** tombol geser (kenop meluncur dengan sedikit pantulan), tombol pilihan (warna memudar dan menyusut sedikit saat ditekan), aturan lanjutan (membuka perlahan di browser yang mendukung `::details-content`), garis coret di ikon musik Beranda, dan kursi lobi yang baru terisi (muncul membesar). Semuanya ikut `prefers-reduced-motion`.
+- **Kartu bisa ditarik ke meja,** selain diketuk dua kali. Kartu yang bisa dimainkan mengikuti jari begitu digeser lebih dari 10 px ke atas, dan tumpukan buang sedikit membesar saat kartu sudah di atas meja. Kalau dilepas di atas meja (24 px di atas baris tangan), kartu langsung dimainkan; kartu Liar membuka pemilih warna seperti biasa. Kalau dilepas lebih rendah, kartu meluncur kembali ke tangan. Geseran ke samping tetap menggulir tangan. Ketukan dan keyboard tidak berubah.
+- **Semua area yang bisa digulir memakai satu komponen, `ScrollFade`,** yang memudarkan sisi yang masih menyembunyikan isi, mendatar atau tegak. Dipakai di tangan pemain, sisa kartu di layar Hasil, kartu di pemilih warna, dan menu meja (yang bisa melebihi tinggi layar saat HP dimiringkan). Halaman yang lebih panjang dari layar tetap digulir oleh browser seperti biasa.

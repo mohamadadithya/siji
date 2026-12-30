@@ -1,7 +1,7 @@
 <script lang="ts">
   import Character from '../cards/Character.svelte';
   import { secondsLeft } from '../lib/countdown.svelte';
-  import { shareRoom } from '../lib/room-link';
+  import { canShareRoom, shareRoom } from '../lib/room-link';
   import { strings } from '../strings';
 
   // `goOn`: enough players are left to play on without whoever is away.
@@ -48,7 +48,7 @@
       <button class="button-primary" onclick={onEnd}>
         {goOn ? strings.disconnected.goOn : strings.disconnected.endMatch}
       </button>
-    {:else}
+    {:else if canShareRoom()}
       <button class="button-primary" onclick={() => shareRoom(code)}>
         {strings.disconnected.resendLink}
       </button>

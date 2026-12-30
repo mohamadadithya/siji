@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A tilted card: the status bar icon of the running server. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+  <path
+    android:fillColor="#FFFFFFFF"
+    android:pathData="M7.6,2.4 L17.9,4.2 Q19.6,4.5 19.3,6.2 L16.7,20.4 Q16.4,22.1 14.7,21.8 L4.4,20 Q2.7,19.7 3,18 L5.6,3.8 Q5.9,2.1 7.6,2.4 Z" />
+</vector>

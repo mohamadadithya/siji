@@ -15,6 +15,8 @@ const paths: Record<Page, string> = {
 export const pathOf = (page: Page) => paths[page];
 export const roomPath = (code: string) => `/room/${code}`;
 export const localGamePath = '/satu-hp/main';
+// The Siji Host app's own screen; main.ts shows it instead of the app.
+export const hostPath = '/host';
 
 export function routeOf(pathname: string): Route | null {
   const path = pathname.length > 1 ? pathname.replace(/\/$/, '') : pathname;

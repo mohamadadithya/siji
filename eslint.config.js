@@ -11,6 +11,8 @@ export default defineConfig(
     ignores: [
       '**/dist/',
       '**/.wrangler/',
+      'apps/android/build/',
+      'apps/android/libs/',
       'docs/',
       'referensi/',
       'apps/room/worker-configuration.d.ts',
@@ -32,6 +34,7 @@ export default defineConfig(
             'apps/web/svelte.config.js',
             'apps/room/vitest.config.ts',
             'apps/web/scripts/*.mjs',
+            'apps/android/resources.ts',
           ],
         },
         tsconfigRootDir: import.meta.dirname,

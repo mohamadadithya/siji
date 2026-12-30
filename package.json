@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "pnpm --recursive --parallel dev",
     "lan": "pnpm --filter @siji/web build && pnpm --filter @siji/lan start",
+    "android": "sh apps/android/build.sh",
     "test": "vitest run",
     "check": "pnpm lint && pnpm format:check && pnpm --recursive check",
     "build": "pnpm --filter @siji/web build && pnpm --filter @siji/room build",
