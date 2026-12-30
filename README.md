@@ -89,7 +89,7 @@ The `release-android.yml` workflow builds the APK, signs it with the release key
 
 ## Contributing
 
-Issues and pull requests are welcome. The design notes in `docs` are in Indonesian; code, comments, and tests are in English. Before opening a pull request, run `pnpm check` and `pnpm test`, and add a scenario test for any rule change in `packages/engine`. All UI text lives in `apps/web/src/strings.ts`.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the rules the code keeps, tests, and pull requests.
 
 ## Credits
 
