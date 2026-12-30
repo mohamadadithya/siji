@@ -1,5 +1,12 @@
 # Siji
 
+[![Latest release](https://img.shields.io/github/v/release/mohamadadithya/siji?label=Siji%20Host)](https://github.com/mohamadadithya/siji/releases/latest)
+[![Release Siji Host](https://github.com/mohamadadithya/siji/actions/workflows/release-android.yml/badge.svg)](https://github.com/mohamadadithya/siji/actions/workflows/release-android.yml)
+[![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white)](https://github.com/mohamadadithya/siji/releases/latest/download/siji-host.apk)
+[![License: MIT](https://img.shields.io/github/license/mohamadadithya/siji)](LICENSE)
+[![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
+
 A fast card game for two to four players, in the browser. Match a card by color or number, shout "Siji!" when you hold your last card, and empty your hand first. The interface is in Indonesian.
 
 ![Siji home screen](apps/web/public/og.png)
