@@ -148,7 +148,7 @@ Dicatat 30 Desember 2026. Tujuannya satu lagu pendek yang khas dan mudah diingat
 **Jawaban (30 Desember 2026):**
 
 - **Musik menyala secara bawaan.** Browser baru mengizinkan suara setelah sentuhan atau tombol pertama, jadi musik mulai saat itu. Pemain yang mematikannya tetap mati di kunjungan berikutnya.
-- **Musik diputar di semua halaman kecuali saat bermain.** Musik berhenti selama match berjalan, yaitu di meja main, layar oper HP, dan layar menonton. Di lobi, beranda, cara main, dan layar lain di luar match, musik menyala. Jingle menang dan kalah di layar hasil diputar tanpa musik.
+- **Musik diputar di semua halaman kecuali saat bermain.** Musik berhenti selama sedang dalam game, yaitu di meja main, layar oper HP, layar menonton, dan layar hasil. Di layar hasil hanya jingle menang atau kalah yang diputar. Di lobi, beranda, cara main, dan layar lain di luar game, musik menyala.
 
 ## 7. Aplikasi Android: HP jadi server lewat hotspot
 
