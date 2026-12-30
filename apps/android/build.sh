@@ -20,11 +20,15 @@ build=$here/build
 libs=$here/libs
 
 # The release key is checked first, so a missing key fails before the build, not after it.
+# Its password comes from SIJI_KEY_PASS (the release workflow) or else the macOS Keychain.
 release=false
 if [ "${1:-}" = "--release" ]; then
   release=true
   keystore=${SIJI_KEYSTORE:-$HOME/.android/siji-release.jks}
-  if [ ! -f "$keystore" ] || ! SIJI_KEY_PASS=$(security find-generic-password -s siji-release -w 2>/dev/null); then
+  if [ -z "${SIJI_KEY_PASS:-}" ]; then
+    SIJI_KEY_PASS=$(security find-generic-password -s siji-release -w 2>/dev/null || true)
+  fi
+  if [ ! -f "$keystore" ] || [ -z "$SIJI_KEY_PASS" ]; then
     echo "No release key. Create it once with: sh apps/android/release-key.sh" >&2
     exit 1
   fi

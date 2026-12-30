@@ -1,0 +1,65 @@
+# Releases Siji Host: pushing a tag v<versionName> (the version in apps/android/build.sh) builds
+# the APK signed with the release key and attaches it to a GitHub Release of that tag.
+# Secrets: SIJI_KEYSTORE_BASE64 (the release keystore, base64) and SIJI_KEY_PASS (its password).
+name: Release Siji Host
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-android
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # The tag names the release, the build script holds the version: they must agree.
+      - name: Check the tag against the APK version
+        run: |
+          version=$(sed -n 's/^versionName=//p' apps/android/build.sh)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $version in apps/android/build.sh"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install the Android platform and build tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0"
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the signed APK
+        env:
+          SIJI_KEYSTORE_BASE64: ${{ secrets.SIJI_KEYSTORE_BASE64 }}
+          SIJI_KEY_PASS: ${{ secrets.SIJI_KEY_PASS }}
+        run: |
+          export SIJI_KEYSTORE="$RUNNER_TEMP/siji-release.jks"
+          printf '%s' "$SIJI_KEYSTORE_BASE64" | base64 --decode > "$SIJI_KEYSTORE"
+          pnpm android:release
+          rm -f "$SIJI_KEYSTORE"
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "apps/android/build/siji-host-$VERSION.apk" \
+            --title "Siji Host $VERSION" --generate-notes
