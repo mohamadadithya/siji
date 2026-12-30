@@ -17,6 +17,8 @@ function site(): Plugin {
   const values: Record<string, string> = {
     '%TITLE%': strings.title,
     '%DESCRIPTION%': strings.tagline,
+    '%SHARE_TITLE%': strings.share.title,
+    '%SHARE_DESCRIPTION%': strings.share.description,
     '%THEME_COLOR%': kunyit,
     '%SITE_URL%': process.env.SITE_URL ?? '',
   };

@@ -13,6 +13,16 @@ export const strings = {
   playOnOneDevice: 'Main di satu HP',
   back: 'Kembali',
 
+  // The link preview: its title and description, and the text on its image (public/og.png).
+  share: {
+    title: 'Ayo main Siji!',
+    description:
+      'Kartu cepat untuk 2 sampai 4 orang. Buat room, bagikan kodenya, lalu main dari HP masing-masing. Gratis, tanpa pasang aplikasi.',
+    headline: 'Ayo main kartu bareng!',
+    points: ['2 sampai 4 orang', 'Langsung di browser', 'Tanpa pasang aplikasi'],
+    action: 'Main sekarang',
+  },
+
   // Before the home screen, once per tab; the tap plays the Siji jingle.
   splash: {
     start: 'Ketuk untuk mulai',
