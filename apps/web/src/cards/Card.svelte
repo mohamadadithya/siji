@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { cardArt, type CardFace, type CardSuit, type Part } from './cards';
+  import { batikUrl } from './batik';
+  import { calmCorner, cardArt, type CardFace, type CardSuit, type Part } from './cards';
 
   let {
     suit,
@@ -14,6 +15,14 @@
     blink?: number;
   } = $props();
   const art = $derived(cardArt(suit, face));
+  const unit = $derived(width / 100);
+  const background = $derived.by(() => {
+    const size = art.batik.width * unit;
+    const cloth = `${batikUrl(art.batik)} 0 0 / ${size}px ${art.background}`;
+    if (suit === 'back') return cloth;
+    const { x, y, r } = calmCorner;
+    return `radial-gradient(circle ${r * unit}px at ${x * unit}px ${y * unit}px, ${art.background} 78%, transparent), ${cloth}`;
+  });
 
   // Each character's eyes go in a group of their own, in drawing order, so they blink together.
   const runs = $derived(
@@ -45,7 +54,7 @@
   viewBox="0 0 100 145"
   role="img"
   aria-label={art.label}
-  style:background={art.background}
+  style:background
   style:border-radius="{Math.round(width * 0.13)}px"
   style:display="block"
 >

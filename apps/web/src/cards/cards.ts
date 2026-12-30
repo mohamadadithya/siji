@@ -1,6 +1,9 @@
-// Siji card art. The single source of card and character shapes.
+// Siji card art: the layout of every card. The characters are in snacks.ts, the cloth behind
+// them in batik.ts.
 // viewBox 0 0 100 145. Font: Baloo 2, weight 800. Card corner: 13% of the width.
 import { strings } from '../strings';
+import { batik, type Batik } from './batik';
+import { snackParts } from './snacks';
 
 export type Suit = 'koral' | 'kunyit' | 'laut' | 'plum';
 export type CardSuit = Suit | 'wild' | 'back';
@@ -27,18 +30,22 @@ export type Part = { d: string; f: string; s: string; sw: number; t: string; eye
 export type CardArt = {
   background: string;
   foreground: string;
+  batik: Batik;
   parts: Part[];
   text: { value: string; x: number; y: number; size: number; anchor: 'start' | 'middle' } | null;
   label: string;
 };
 
 const ink = '#23123A';
-export const looks: Record<Suit, { bg: string; tone: string; fg: string }> = {
-  koral: { bg: '#FF6B57', tone: '#FF9484', fg: ink },
-  kunyit: { bg: '#FFC83D', tone: '#FFE08E', fg: ink },
-  laut: { bg: '#2B6BE4', tone: '#5C90F2', fg: '#FFFFFF' },
-  plum: { bg: '#5A2A85', tone: '#7D4BAB', fg: '#FFFFFF' },
+export const looks: Record<Suit, { bg: string; fg: string }> = {
+  koral: { bg: '#FF6B57', fg: ink },
+  kunyit: { bg: '#FFC83D', fg: ink },
+  laut: { bg: '#2B6BE4', fg: '#FFFFFF' },
+  plum: { bg: '#5A2A85', fg: '#FFFFFF' },
 };
+
+// The batik fades out around the number, so the number stays easy to read.
+export const calmCorner = { x: 22, y: 24, r: 32 };
 
 const faceText: Partial<Record<CardFace, string>> = {
   draw2: '+2',
@@ -60,66 +67,10 @@ function cardLabel(suit: CardSuit, face: CardFace): string {
   return `${strings.colors[suit]} ${faceName}`;
 }
 
+// Where the character sits on a card with one of them.
+export const hero = { x: 50, y: 97, size: 33 };
+
 export function cardArt(suit: CardSuit, face: CardFace): CardArt {
-  const parts: Part[] = [];
-  const add = (d: string, f: string | null, s?: string | null, sw?: number, t?: string) =>
-    parts.push({ d, f: f || 'none', s: s || 'none', sw: sw || 0, t: t || 'translate(0 0)' });
-  const oval = (x: number, y: number, rx: number, ry: number) =>
-    `M${x - rx} ${y} a${rx} ${ry} 0 1 0 ${rx * 2} 0 a${rx} ${ry} 0 1 0 ${-rx * 2} 0 Z`;
-  const shape = (s: Suit, x: number, y: number, r: number, f: string, t?: string) => {
-    if (s === 'koral')
-      add(`M${x} ${y - r} L${x + r * 1.08} ${y + r * 0.82} H${x - r * 1.08} Z`, f, f, r * 0.22, t);
-    else if (s === 'kunyit') add(oval(x, y, r, r), f, null, 0, t);
-    else if (s === 'laut')
-      add(
-        `M${x - r * 0.84} ${y - r * 0.84} h${r * 1.68} v${r * 1.68} h${-r * 1.68} Z`,
-        f,
-        f,
-        r * 0.14,
-        t,
-      );
-    else
-      add(
-        `M${x} ${y - r * 1.1} L${x + r * 1.1} ${y} L${x} ${y + r * 1.1} L${x - r * 1.1} ${y} Z`,
-        f,
-        f,
-        r * 0.2,
-        t,
-      );
-  };
-  // A character is a color shape with a face.
-  const hero = (s: Suit, x: number, y: number, size: number, mood: Mood, f: string, t?: string) => {
-    shape(s, x, y, size, f, t);
-    const r = size * (s === 'koral' || s === 'plum' ? 0.8 : 1);
-    const ey = y + (s === 'koral' ? size * 0.18 : -size * 0.12);
-    [-1, 1].forEach((e) => {
-      const ex = x + e * r * 0.36;
-      if (mood === 'sleepy')
-        add(
-          `M${ex - r * 0.17} ${ey} q${r * 0.17} ${r * 0.2} ${r * 0.34} 0`,
-          null,
-          ink,
-          r * 0.11,
-          t,
-        );
-      else {
-        add(oval(ex, ey, r * 0.23, r * 0.23), '#FFFFFF', null, 0, t);
-        add(oval(ex + r * 0.05, ey + r * 0.04, r * 0.12, r * 0.12), ink, null, 0, t);
-        parts.slice(-2).forEach((part) => (part.eye = true));
-      }
-    });
-    const my = ey + r * 0.42;
-    if (mood === 'surprised') add(oval(x, my, r * 0.14, r * 0.18), ink, null, 0, t);
-    else if (mood === 'sleepy') add(`M${x - r * 0.1} ${my} h${r * 0.2}`, null, ink, r * 0.11, t);
-    else
-      add(
-        `M${x - r * 0.24} ${my - r * 0.06} q${r * 0.24} ${r * 0.34} ${r * 0.48} 0 Z`,
-        ink,
-        null,
-        0,
-        t,
-      );
-  };
   const icons: Partial<Record<CardFace, [string, string]>> = {
     skip: [
       'M14 52 C20 12 58 12 64 46 M50 38 L64 50 L75 35 M39 52 h0.1',
@@ -130,40 +81,45 @@ export function cardArt(suit: CardSuit, face: CardFace): CardArt {
       'translate(9 7.5) scale(0.42)',
     ],
   };
-  const l = suit === 'back' || suit === 'wild' ? null : looks[suit];
-  const back = suit === 'back';
-  const wild = suit === 'wild';
-  if (back) hero('kunyit', 50, 72, 34, 'happy', '#2FA491');
-  else if (wild) {
-    const mood: Mood = face === 'wild4' ? 'surprised' : 'happy';
-    const group: [Suit, number, number, string][] = [
-      ['kunyit', 29, 67, '#FFC83D'],
-      ['koral', 71, 67, '#FF6B57'],
-      ['laut', 29, 109, '#2B6BE4'],
-      ['plum', 71, 109, '#9A68CC'],
-    ];
-    group.forEach(([s, x, y, f]) => hero(s, x, y, 18, mood, f));
-  } else if (l) {
-    if (face === 'draw2') {
-      hero(suit, 34, 112, 22, 'surprised', l.tone);
-      hero(suit, 69, 82, 22, 'surprised', l.tone);
-    } else if (face === 'reverse') hero(suit, 50, 93, 35, 'happy', l.tone, 'rotate(180 50 93)');
-    else hero(suit, 50, 95, 37, face === 'skip' ? 'sleepy' : 'happy', l.tone);
-    const icon = icons[face];
-    if (icon) add(icon[0], null, l.fg, 10, icon[1]);
-  }
+  const look = suit === 'back' || suit === 'wild' ? null : looks[suit];
+  const icon = icons[face];
+  const parts = characters(suit, face);
+  if (icon && look) parts.push({ d: icon[0], f: 'none', s: look.fg, sw: 10, t: icon[1] });
+
   const value = faceText[face] ?? face;
-  const hasText = !back && !icons[face];
-  let background = ink;
-  if (back) background = '#0E7C6B';
-  else if (l) background = l.bg;
+  const anchor = suit === 'wild' ? 'start' : 'middle';
+  const text = { value, x: suit === 'wild' ? 9 : 24, ...textMetrics(face, value), anchor } as const;
   return {
-    background,
-    foreground: l ? l.fg : '#FFFFFF',
+    background: suit === 'back' ? '#0E7C6B' : (look?.bg ?? ink),
+    foreground: look?.fg ?? '#FFFFFF',
+    batik: batik[suit],
     parts,
-    text: hasText
-      ? { value, x: wild ? 9 : 24, ...textMetrics(face, value), anchor: wild ? 'start' : 'middle' }
-      : null,
+    text: suit === 'back' || icon ? null : text,
     label: cardLabel(suit, face),
   };
+}
+
+function characters(suit: CardSuit, face: CardFace): Part[] {
+  if (suit === 'back') return snackParts('back', 'happy', { x: 50, y: 72, size: 32 });
+  if (suit === 'wild') {
+    const mood: Mood = face === 'wild4' ? 'surprised' : 'happy';
+    const places: [Suit, number, number][] = [
+      ['kunyit', 29, 68],
+      ['koral', 71, 68],
+      ['laut', 29, 111],
+      ['plum', 71, 111],
+    ];
+    return places.flatMap(([each, x, y]) => snackParts(each, mood, { x, y, size: 16 }));
+  }
+  if (face === 'draw2') {
+    return [
+      ...snackParts(suit, 'surprised', { x: 33, y: 113, size: 20 }),
+      ...snackParts(suit, 'surprised', { x: 68, y: 81, size: 20 }),
+    ];
+  }
+  if (face === 'reverse') {
+    const turn = `rotate(180 ${hero.x} ${hero.y - 3})`;
+    return snackParts(suit, 'happy', { ...hero, y: hero.y - 3, size: 31, turn });
+  }
+  return snackParts(suit, face === 'skip' ? 'sleepy' : 'happy', hero);
 }

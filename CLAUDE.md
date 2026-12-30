@@ -7,7 +7,7 @@ Game kartu cepat untuk dua orang di browser. UI berbahasa Indonesia.
 - `docs/desain-teknis.md`: perilaku, aturan, state, protokol. Kalau ada yang berbeda dengan gambar, dokumen ini yang benar.
 - `docs/tugas.md`: urutan kerja dan tanda selesai. Kerjakan satu tahap, lalu berhenti untuk ditinjau.
 - `docs/layar/*.png`: tampilan akhir tiap layar. Sumber markup dengan nilai persisnya ada di `docs/layar-sumber/*.dc.html`.
-- `referensi/`: `kartu.ts`, `Kartu.svelte`, dan `token.css` siap dipindah ke `apps/web`. Jangan menggambar ulang kartu.
+- `apps/web/src/cards/`: gambar kartu yang berlaku. Karakter jajanan pasar di `snacks.ts`, motif batik di `batik.ts`, susunannya di `cards.ts`. `referensi/` berisi gambar lama sebagai arsip.
 
 `docs/layar-sumber` hanya acuan. Formatnya bukan Svelte, jadi jangan diimpor atau dijalankan.
 
