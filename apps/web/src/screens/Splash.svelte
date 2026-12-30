@@ -84,9 +84,10 @@
     position: absolute;
     top: 116px;
     left: 50%;
-    width: 760px;
-    height: 760px;
-    margin: -380px 0 0 -380px;
+    --size: 760px;
+    width: var(--size);
+    height: var(--size);
+    margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
     background: repeating-conic-gradient(var(--kunyit-light) 0deg 9deg, transparent 9deg 24deg);
     mask: radial-gradient(circle, black 15%, transparent 62%);
     animation:
@@ -313,6 +314,17 @@
     }
     60% {
       box-shadow: 0 0 0 14px transparent;
+    }
+  }
+
+  /* Wider than the column: the rays reach past it instead of being cut at its edges. */
+  @media (min-width: 481px) {
+    .splash {
+      overflow: visible;
+    }
+
+    .rays {
+      --size: 1400px;
     }
   }
 
