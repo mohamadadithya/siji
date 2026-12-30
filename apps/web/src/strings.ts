@@ -94,7 +94,7 @@ export const strings = {
       stack: 'Balas +2 dengan +2, atau +4 dengan +4. Yang tidak bisa membalas mengambil semuanya.',
       challenge:
         'Curiga lawan menggertak? Kalau benar, dia yang ambil 4. Kalau salah, kamu ambil 6.',
-      drawUntil: 'Terus ambil kartu sampai ada yang cocok.',
+      drawUntil: 'Tak ada yang cocok? Ambil kartu satu per satu sampai ada yang cocok.',
       wild4OnDraw2: 'Dengan Tumpuk +2 dan +4: +2 boleh dibalas dengan +4.',
       sevenZero:
         'Main 7: tukar tangan dengan pemain pilihanmu. Main 0: semua tangan bergeser searah giliran.',
@@ -223,7 +223,7 @@ export const strings = {
   houseRules: {
     stack: { name: 'Tumpuk +2 dan +4', note: 'Balas dengan kartu yang sama' },
     challenge: { name: 'Tantang liar +4', note: 'Boleh menggertak, boleh ditantang' },
-    drawUntil: { name: 'Ambil sampai dapat', note: 'Terus ambil sampai ada yang cocok' },
+    drawUntil: { name: 'Ambil sampai dapat', note: 'Ambil satu per satu sampai ada yang cocok' },
     wild4OnDraw2: { name: '+4 di atas +2', note: 'Nyalakan Tumpuk +2 dan +4 dulu' },
     sevenZero: { name: 'Tukar tangan 7-0', note: 'Main 7 atau 0, tangan berpindah' },
   },

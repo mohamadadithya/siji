@@ -361,17 +361,57 @@ describe('drawing cards', () => {
     expect(apply(state, 0, { type: 'keep' })).toEqual({ ok: false, code: 'illegal_action' });
   });
 
-  test('draw until playable, no playable card: stops at the first one, drawn phase', () => {
+  test('draw until playable, no playable card: one card per draw, until one fits', () => {
     const state = table({
       rules: { drawUntil: true },
       hands: [['koral-1-a'], ['laut-2-a']],
       top: 'laut-7-a',
       drawPile: ['kunyit-3-a', 'plum-4-a', 'laut-5-a', 'laut-6-a'],
     });
-    const next = ok(apply(state, 0, { type: 'draw' }));
-    expect(ids(next.hands[0])).toEqual(['koral-1-a', 'kunyit-3-a', 'plum-4-a', 'laut-5-a']);
-    expect(next.phase).toBe('drawn');
-    expect(next.drawnCardId).toBe('laut-5-a');
+    const result = apply(state, 0, { type: 'draw' });
+    const first = ok(result);
+    expect(ids(first.hands[0])).toEqual(['koral-1-a', 'kunyit-3-a']);
+    expect(first.phase).toBe('turn');
+    expect(first.turn).toBe(0);
+    expect(result.ok && result.events).toEqual([{ type: 'drew', seat: 0, count: 1 }]);
+
+    const last = play(first, [
+      [0, { type: 'draw' }],
+      [0, { type: 'draw' }],
+    ]);
+    expect(ids(last.hands[0])).toEqual(['koral-1-a', 'kunyit-3-a', 'plum-4-a', 'laut-5-a']);
+    expect(last.phase).toBe('drawn');
+    expect(last.drawnCardId).toBe('laut-5-a');
+  });
+
+  test('draw until playable, between draws: keep and a card that does not fit are rejected', () => {
+    const state = table({
+      rules: { drawUntil: true },
+      hands: [['koral-1-a'], ['laut-2-a']],
+      top: 'laut-7-a',
+      drawPile: ['kunyit-3-a', 'laut-5-a'],
+    });
+    const drawn = ok(apply(state, 0, { type: 'draw' }));
+    expect(apply(drawn, 0, { type: 'keep' })).toEqual({ ok: false, code: 'illegal_action' });
+    expect(apply(drawn, 0, { type: 'play', cardId: 'kunyit-3-a' })).toEqual({
+      ok: false,
+      code: 'illegal_card',
+    });
+  });
+
+  test('draw until playable, no cards left to draw: the turn passes', () => {
+    const state = table({
+      rules: { drawUntil: true },
+      hands: [['koral-1-a'], ['laut-2-a']],
+      top: 'laut-7-a',
+      drawPile: ['kunyit-3-a'],
+    });
+    const next = play(state, [
+      [0, { type: 'draw' }],
+      [0, { type: 'draw' }],
+    ]);
+    expect(next.hands[0]).toHaveLength(2);
+    expect(next.turn).toBe(1);
   });
 
   test('draw until playable, holding a playable card: still draws 1', () => {

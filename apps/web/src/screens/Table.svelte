@@ -320,9 +320,17 @@
     view.catchable !== null && view.catchable !== view.seat ? view.catchable : null,
   );
 
+  // Tapping Draw quickly, card after card, must not keep the first card that fits: the button
+  // turns into Keep under the finger, so Keep ignores taps for a moment.
+  const keepDelay = 500;
+  let keepShownAt = 0;
+  $effect(() => {
+    if (canKeep) keepShownAt = Date.now();
+  });
+
   function leftAction() {
-    if (canKeep) client.decide('keep');
-    else if (canDraw) client.decide('draw');
+    if (canDraw) return client.decide('draw');
+    if (canKeep && Date.now() - keepShownAt >= keepDelay) client.decide('keep');
   }
 
   function rightAction() {
@@ -350,7 +358,8 @@
       const card = view.hand.find((c) => c.id === selected);
       if (card) tap(card);
     } else if (key === 'd') {
-      leftAction();
+      // Holding the key down draws one card, not one per repeat.
+      if (!event.repeat) leftAction();
     } else if (key === 's') {
       rightAction();
     }

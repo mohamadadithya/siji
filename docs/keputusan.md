@@ -20,7 +20,8 @@ Disetujui pemilik proyek:
 - **"Siji!" sebelum bermain:** disimpan di field baru `called`. Tanda itu hilang kalau kartunya kembali lebih dari dua.
 - **Ronde baru dan "Main lagi":** cukup satu pemain yang mengirim `nextRound`. "Main lagi" mereset skor, dan yang kalah jalan dulu.
 - **Keluar:** tiga kali habis waktu, atau `forfeit` setelah jeda 2 menit, langsung mengakhiri seluruh match dan lawan menang. Pemenang disimpan di field baru `winner`.
-- **Waktu habis saat "Ambil sampai dapat" menyala:** pemain tetap hanya ambil 1.
+- **"Ambil sampai dapat" satu per satu (dijawab 30 Desember 2026):** setiap ketukan mengambil satu kartu, dan setiap kartu memulai lagi batas waktu giliran, karena batas waktu dihitung per keputusan. Tombol Ambil berubah menjadi Simpan begitu kartu yang cocok datang, jadi Simpan mengabaikan ketukan selama 0,5 detik pertama supaya ketukan cepat tidak menyimpan kartu itu.
+- **Waktu habis saat "Ambil sampai dapat" menyala:** pemain ambil 1 lagi, lalu giliran lewat, juga di tengah pengambilan.
 - **Tumpuk menyala:** yang kena +2 atau +4 selalu masuk fase `respond`, walau tidak punya kartu untuk menumpuk.
 - **Kartu pembuka yang bukan angka:** dikembalikan ke dek, lalu dek dikocok ulang.
 - **Sisa kartu lawan:** `PlayerView.revealed` hanya terisi di fase `roundOver` dan `matchOver`, untuk layar Hasil. Di fase lain isinya `null`.

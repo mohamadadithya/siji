@@ -337,19 +337,16 @@ function passTurnFrom(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
 function draw(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const table = tableOf(s, seat);
   const untilPlayable = s.rules.drawUntil && !table.hand.some((c) => canPlay(table, c));
-  let count = 0;
-  let last: Card | undefined;
-  do {
-    last = drawOne(s, seat, events);
-    if (last) count++;
-  } while (untilPlayable && last && !canPlay(table, last));
-  events.push({ type: 'drew', seat, count });
+  const card = drawOne(s, seat, events);
+  events.push({ type: 'drew', seat, count: card ? 1 : 0 });
 
-  if (last && canPlay(table, last)) {
+  if (card && canPlay(table, card)) {
     s.phase = 'drawn';
-    s.drawnCardId = last.id;
+    s.drawnCardId = card.id;
     return null;
   }
+  // Still nothing fits: the same player draws again.
+  if (card && untilPlayable) return null;
   return passTurnFrom(s, seat, events);
 }
 

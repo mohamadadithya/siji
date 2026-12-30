@@ -88,3 +88,32 @@ Rencana dan keputusannya ada di `rencana-fitur.md`.
 - [x] Jingle menang dan kalah baru, dan splash "Ketuk untuk mulai" dengan jingle Siji
 - [x] Saklar "Musik" di menu meja dan di Beranda, disimpan di perangkat
 - [ ] Ditinjau
+
+## 11. Permintaan 30 Desember 2026
+
+Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek (nomor 4 memang tidak ada) dan diberi awalan P, supaya tidak tertukar dengan nomor fitur di `rencana-fitur.md`. Pertanyaan di tiap butir dijawab dulu sebelum butir itu dikerjakan, karena jawabannya mengubah aturan main.
+
+- [x] **P1. Ambil sampai dapat, satu per satu.** Setiap ketukan mengambil satu kartu, sampai ada yang cocok. Keputusannya ada di `keputusan.md`.
+- [ ] **P2. Tombol Siji! hanya bisa ditekan saat kartu sisa satu.**
+  - Sekarang: engine menerima "Siji!" sejak kartu sisa dua, sebelum kartu kedua terakhir dimainkan. Aturan di `desain-teknis.md` dan Cara main ikut berubah.
+- [ ] **P3. Kursi sampai 8 pemain.**
+  - Sekarang: maksimal 4 (`maxPlayers`, `Seat`, `seatCounts`). Dek 108 kartu cukup untuk 8 pemain dengan 10 kartu awal, sisa 28.
+  - Meja, lobi, dan hasil di layar 390 px perlu tata letak untuk 7 lawan. Berlaku untuk online, LAN, dan satu HP.
+- [ ] **P5. Main secara tim.** Setelah P3.
+  - Tanya: ukuran dan jumlah tim, cara membagi tim, urutan duduk, kapan tim menang, cara menghitung poin, dan apakah kartu teman satu tim boleh dilihat? Kalau boleh, aturan `PlayerView` di `CLAUDE.md` ikut berubah.
+- [ ] **P6. Hukuman untuk yang kalah: kartu truth or dare.** Pilihan di pengaturan main.
+  - Berdekatan dengan Siji WANI! di `rencana-fitur.md`. Batas di sana juga berlaku: teks tantangan ditulis sendiri, aman untuk semua umur, dan "Dare" tidak dipakai sebagai nama di aplikasi.
+  - Tanya: hukuman muncul tiap ronde atau di akhir match? Siapa yang kena kalau pemainnya lebih dari dua? Nama Indonesianya apa, misalnya "Jujur atau Berani"?
+- [ ] **P7. Tampilan dan karakter kartu yang lebih Indonesia.**
+  - Mengganti gambar kartu dari `referensi/`, jadi aturan "jangan menggambar ulang kartu" di `CLAUDE.md` perlu diperbarui. Buat beberapa kandidat untuk dipilih dulu. Kontras warna tetap lulus `contrast.test.ts`.
+- [ ] **P8. Durasi permainan.** Kalau waktu habis, pemenang ditentukan dari total poin sisa kartu tiap pemain.
+  - Poin: kartu angka sesuai angkanya, Lewati dan Balik arah 20, +2 40, +4 60.
+  - Sekarang: +2 bernilai 20, +4 dan Liar 50 (`cardPoints`). Engine tidak punya jam, jadi server yang mengirim tanda waktu habis.
+  - Tanya: poin terkecil yang menang? Liar biasa berapa? Poin baru ini juga dipakai di match dengan target poin? Durasinya per ronde atau per match, dan apa saja pilihannya? Bagaimana kalau seri?
+- [ ] **P9. Animasi pengambilan tiap kartu dari dek.** Setelah P1, karena irama kartunya sama.
+  - Berlaku untuk ambil biasa, +2, +4, dan hukuman lupa Siji, untuk pemain sendiri maupun lawan. `prefers-reduced-motion` dihormati.
+- [ ] **P10. Gulir otomatis ke kartu yang bisa dimainkan.** Kalau kartu balasan atau kartu aktif tersembunyi di tangan, tangan bergulir sampai kartu itu terlihat.
+- [ ] **P11. Tombol Stop server di notifikasi Siji Host.**
+  - Sekarang: notifikasi di `HostService.java` hanya membuka aplikasi. Teksnya ditambahkan di bagian `android` di `strings.ts`.
+- [ ] **P12. Ikon aplikasi Siji Host yang lebih bagus.** Sebaiknya setelah P7, supaya karakternya sama.
+  - Sekarang: `build.sh` menyalin `apple-touch-icon.png` dari web, tanpa ikon adaptif Android.

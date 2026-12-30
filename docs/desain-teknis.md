@@ -96,7 +96,7 @@ Empat opsi ini dipilih saat membuat room, semuanya mati secara bawaan, dan tidak
 | --- | --- | --- |
 | Tumpuk +2 dan +4 | Yang kena boleh membalas dengan kartu sejenis; jumlahnya digabung ke lawan | +2 hanya di atas +2, +4 hanya di atas +4 |
 | Tantang liar +4 | +4 boleh dimainkan kapan saja, dan yang kena boleh menantang | Hanya +4 pertama; +4 yang dipakai menumpuk tidak bisa ditantang |
-| Ambil sampai dapat | Tanpa kartu yang cocok, pemain mengambil terus sampai dapat | Kalau masih punya kartu yang cocok, tetap ambil 1 |
+| Ambil sampai dapat | Tanpa kartu yang cocok, pemain mengambil satu kartu setiap kali mengetuk dek, terus sampai dapat | Kalau masih punya kartu yang cocok, tetap ambil 1 |
 | Batas waktu giliran | 20 atau 30 detik per keputusan | Tiga kali berturut-turut habis waktu dianggap keluar |
 
 ### Aturan lanjutan
@@ -351,7 +351,8 @@ Mulai dari engine, karena bug aturan jauh lebih murah dicari sebelum ada jaringa
 | Tantang mati, masih punya warna aktif | Mainkan +4 | Ditolak `illegal_card` |
 | Tantang menyala, +4 curang | Tantang | Pemain +4 ambil 4, penantang jalan |
 | Tantang menyala, +4 jujur | Tantang | Penantang ambil 6 dan dilewati |
-| Ambil sampai dapat, tanpa kartu cocok | Ambil | Berhenti di kartu cocok pertama, masuk fase `drawn` |
+| Ambil sampai dapat, tanpa kartu cocok | Ambil | Dapat 1 kartu. Kalau belum cocok, tetap gilirannya di fase `turn` dan harus ambil lagi; kalau cocok, masuk fase `drawn` |
+| Ambil sampai dapat, dek dan buangan habis | Ambil | Giliran lewat |
 | Sisa satu, tombol belum ditekan | Lawan menangkap setelah 1 detik | Ambil 2 |
 | Sisa satu, tombol belum ditekan | Lawan memainkan kartu dulu | Tidak bisa ditangkap lagi |
 | Langkah dikirim dua kali | `rev` sama | Yang kedua ditolak `stale_rev` |

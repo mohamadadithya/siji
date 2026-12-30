@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { apply, buildDeck, cardPoints, createGame, defaultRules } from '../src/index';
 import type { GameState, Rules } from '../src/index';
-import { card, ok, play, table } from './helpers';
+import { card, ids, ok, play, table } from './helpers';
 
 const rules: Rules = defaultRules;
 const seed = [11, 22, 33, 44];
@@ -182,6 +182,22 @@ describe('timeout', () => {
       drawPile: ['kunyit-3-a', 'laut-3-a'],
     });
     expect(ok(apply(state, 0, { type: 'timeout' })).hands[0]).toHaveLength(2);
+  });
+
+  test('draw until playable, in the middle of drawing: draw 1 more and pass', () => {
+    const state = table({
+      rules: { timer: 20, drawUntil: true },
+      hands: [['koral-1-a'], ['laut-2-a']],
+      top: 'laut-7-a',
+      drawPile: ['kunyit-3-a', 'laut-3-a'],
+    });
+    const next = play(state, [
+      [0, { type: 'draw' }],
+      [0, { type: 'timeout' }],
+    ]);
+    expect(ids(next.hands[0])).toEqual(['koral-1-a', 'kunyit-3-a', 'laut-3-a']);
+    expect(next.turn).toBe(1);
+    expect(next.phase).toBe('turn');
   });
 
   test('drawn card: kept', () => {
