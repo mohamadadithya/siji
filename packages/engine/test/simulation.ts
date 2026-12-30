@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { apply, createGame } from '../src/index';
+import { apply, createGame, maxPlayers, minPlayers } from '../src/index';
 import type { Action, Color, GameEvent, GameState, Rules, Seat } from '../src/index';
 
 export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
@@ -15,7 +15,7 @@ export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
   timer: fc.constantFrom(0, 20, 30),
 });
 
-export const playersArbitrary = fc.integer({ min: 2, max: 4 });
+export const playersArbitrary = fc.integer({ min: minPlayers, max: maxPlayers });
 
 export const rngArbitrary = fc.array(fc.nat({ max: 0xffffffff }), { minLength: 4, maxLength: 4 });
 
@@ -116,6 +116,6 @@ export function check(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
-// Every quoted string in the JSON, such as card ids or drawnCardId.
-export const quotedTokens = (value: unknown) =>
-  new Set(Array.from(JSON.stringify(value).matchAll(/"([^"]*)"/g), (match) => match[1]));
+// Every quoted string in the JSON, such as card ids or drawnCardId, plus the punctuation between
+// them.
+export const quotedTokens = (value: unknown) => new Set(JSON.stringify(value).split('"'));

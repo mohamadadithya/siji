@@ -4,7 +4,7 @@ import type { ErrorCode } from '@siji/protocol';
 // Every piece of UI text lives in this file. The UI language is Indonesian.
 export const strings = {
   title: 'Siji',
-  tagline: 'Kartu cepat untuk dua sampai empat orang. Buang semua kartumu lebih dulu.',
+  tagline: 'Kartu cepat untuk dua sampai sepuluh orang. Buang semua kartumu lebih dulu.',
   // "Adit", "Adit dan Rani", "Adit, Rani, dan Budi"
   joinNames: (names: string[]) =>
     names.length < 3
@@ -17,9 +17,9 @@ export const strings = {
   share: {
     title: 'Ayo main Siji!',
     description:
-      'Kartu cepat untuk 2 sampai 4 orang. Buat room, bagikan kodenya, lalu main dari HP masing-masing. Gratis, tanpa pasang aplikasi.',
+      'Kartu cepat untuk 2 sampai 10 orang. Buat room, bagikan kodenya, lalu main dari HP masing-masing. Gratis, tanpa pasang aplikasi.',
     headline: 'Ayo main kartu bareng!',
-    points: ['2 sampai 4 orang', 'Langsung di browser', 'Tanpa pasang aplikasi'],
+    points: ['2 sampai 10 orang', 'Langsung di browser', 'Tanpa pasang aplikasi'],
     action: 'Main sekarang',
   },
 

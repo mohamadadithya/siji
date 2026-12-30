@@ -5,7 +5,7 @@ import { check, playersArbitrary, rngArbitrary, rulesArbitrary, runMatch } from 
 
 const allCards = (state: GameState) => [...state.hands.flat(), ...state.drawPile, ...state.discard];
 
-test('10,000 matches with random options and 2 to 4 players finish without getting stuck, card count is always 108', async () => {
+test('10,000 matches with random options and 2 to 10 players finish without getting stuck, card count is always 108', async () => {
   await fc.assert(
     fc.property(
       rulesArbitrary,

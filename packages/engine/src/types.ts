@@ -2,7 +2,7 @@ export type Color = 'koral' | 'kunyit' | 'laut' | 'plum';
 export type ActionKind = 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4';
 export type Face = { kind: 'number'; value: number } | { kind: ActionKind };
 export type Card = { id: string; color: Color | null; face: Face };
-export type Seat = 0 | 1 | 2 | 3;
+export type Seat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export type Rules = {
   match: 'one' | 'bestOf3' | 'points';
@@ -35,7 +35,7 @@ export type GameState = {
   turn: Seat; // who has to decide now
   direction: 1 | -1; // turn order: 1 counts seats up, -1 down
   activeColor: Color;
-  hands: Card[][]; // one per seat, two to four seats
+  hands: Card[][]; // one per seat, two to ten seats
   out: boolean[]; // left the match, or the seat was empty when it started
   drawPile: Card[];
   discard: Card[];

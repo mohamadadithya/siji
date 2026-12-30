@@ -109,16 +109,45 @@ test('a card dragged up onto the table is played, and one let go low goes back',
 // exactly: the page does not scroll, no button is cut off, and nothing spills out of a button.
 // A phone shorter than 540 px may scroll instead, and so may a penalty with more than three
 // choices (several cards to stack) on the shortest one.
-for (const height of [540, 600, 700]) {
-  test(`every game screen fits a phone ${height} px tall`, async ({ page }) => {
+const allNames = [
+  'Adit',
+  'Rani',
+  'Budi',
+  'Sari',
+  'Eko',
+  'Fitri',
+  'Gita',
+  'Maximilianus',
+  'Hadi',
+  'Wulandari',
+];
+for (const [height, players] of [
+  [540, 2],
+  [600, 2],
+  [700, 2],
+  [540, 8],
+  [600, 8],
+  [540, 10],
+  [700, 10],
+] as const) {
+  test(`every game screen fits a phone ${height} px tall with ${players} players`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height });
     await page.clock.install();
     await page.goto('/satu-hp');
-    await page.getByRole('textbox', { name: strings.setup.player(1) }).fill('Adit');
-    await page.getByRole('textbox', { name: strings.setup.player(2) }).fill('Rani');
+    for (const [index, name] of allNames.slice(0, players).entries()) {
+      if (index >= 2) await page.getByRole('button', { name: strings.setup.addPlayer }).click();
+      await page.getByRole('textbox', { name: strings.setup.player(index + 1) }).fill(name);
+    }
     for (const rule of ['stack', 'challenge'] as const) {
       const toggle = page.getByRole('switch', { name: strings.houseRules[rule].name });
       if ((await toggle.getAttribute('aria-checked')) === 'false') await toggle.click();
+    }
+    // A 7 then opens the screen that lists every other player.
+    if (players > 2) {
+      await page.getByText(strings.setup.advanced).click();
+      await page.getByRole('switch', { name: strings.houseRules.sevenZero.name }).click();
     }
     await page.getByRole('button', { name: strings.setup.start }).click();
     for (let step = 0; step < 150; step++) {

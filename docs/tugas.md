@@ -95,9 +95,7 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek (nomor 4 mema
 
 - [x] **P1. Ambil sampai dapat, satu per satu.** Setiap ketukan mengambil satu kartu, sampai ada yang cocok. Keputusannya ada di `keputusan.md`.
 - [x] **P2. Tombol Siji! hanya bisa ditekan saat kartu sisa satu.** Di satu HP, layar oper menunggu 3 detik supaya tombolnya sempat ditekan.
-- [ ] **P3. Kursi sampai 8 pemain.**
-  - Sekarang: maksimal 4 (`maxPlayers`, `Seat`, `seatCounts`). Dek 108 kartu cukup untuk 8 pemain dengan 10 kartu awal, sisa 28.
-  - Meja, lobi, dan hasil di layar 390 px perlu tata letak untuk 7 lawan. Berlaku untuk online, LAN, dan satu HP.
+- [x] **P3. Kursi sampai 10 pemain.** Awalnya diminta 8, lalu dinaikkan. Berlaku untuk online, LAN, Siji Host, dan satu HP. Tata letaknya ada di `keputusan.md`.
 - [ ] **P5. Main secara tim.** Setelah P3.
   - Tanya: ukuran dan jumlah tim, cara membagi tim, urutan duduk, kapan tim menang, cara menghitung poin, dan apakah kartu teman satu tim boleh dilihat? Kalau boleh, aturan `PlayerView` di `CLAUDE.md` ikut berubah.
 - [ ] **P6. Hukuman untuk yang kalah: kartu truth or dare.** Pilihan di pengaturan main.

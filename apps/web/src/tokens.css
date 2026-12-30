@@ -11,6 +11,13 @@
   --plum-light: #7d4bab;
   --card-back: #0e7c6b;
 
+  /* Avatars of seats five to ten; the first four take the card colors */
+  --avatar-pink: #ff9ecb;
+  --avatar-lime: #b5dd4c;
+  --avatar-brown: #7a4320;
+  --avatar-cyan: #4fd0dc;
+  --avatar-slate: #56617a;
+
   /* Base */
   --ink: #23123a;
   --ink-muted: #6b6178; /* 5.8:1 on white, 4.6:1 on the table color */

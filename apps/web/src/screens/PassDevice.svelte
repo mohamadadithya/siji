@@ -38,7 +38,7 @@
   }
 
   .cards {
-    min-height: 200px;
+    min-height: 160px;
     margin: 0 -20px;
   }
 

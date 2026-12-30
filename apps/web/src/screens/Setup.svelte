@@ -5,7 +5,7 @@
   import { finalRules } from '../lib/rules';
   import RulesForm from './RulesForm.svelte';
 
-  // Single-device play names every player, two to four. Creating an online room names only the
+  // Single-device play names every player, two to ten. Creating an online room names only the
   // creator and picks how many seats the room has.
   let {
     mode,

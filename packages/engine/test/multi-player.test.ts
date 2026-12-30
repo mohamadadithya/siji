@@ -203,6 +203,20 @@ describe('scores and rounds with more players', () => {
     expect(allCards(state)).toHaveLength(108);
   });
 
+  test('ten players with the biggest hand are each dealt ten cards', () => {
+    const lobby = createGame({ ...defaultRules, handSize: 10 }, [1, 2, 3, 4], 10);
+    const state = ok(apply(lobby, 0, { type: 'nextRound' }));
+    expect(state.hands.map((hand) => hand.length)).toEqual(Array(10).fill(10));
+    expect(state.drawPile).toHaveLength(108 - 100 - state.discard.length);
+    expect(allCards(state)).toHaveLength(108);
+  });
+
+  test('a game has two to ten seats', () => {
+    for (const players of [1, 11]) {
+      expect(() => createGame(defaultRules, [1, 2, 3, 4], players)).toThrow('2 to 10 seats');
+    }
+  });
+
   test('start with some seats empty: only the seated players get cards', () => {
     const lobby = createGame(defaultRules, [1, 2, 3, 4], 4);
     const state = ok(apply(lobby, 0, { type: 'start', seats: [0, 2] }));

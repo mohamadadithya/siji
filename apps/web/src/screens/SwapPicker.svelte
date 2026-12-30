@@ -22,13 +22,13 @@
     <h1>{text.title}</h1>
     <p>{text.note}</p>
   </div>
-  <div class="players">
+  <div class={['players', { crowd: players.length > 4, packed: players.length > 7 }]}>
     {#each players as player (player.seat)}
       <button
         aria-label={text.player(player.name, player.count)}
         onclick={() => onPick(player.seat)}
       >
-        <Avatar name={player.name} seat={player.seat} size={52} />
+        <Avatar name={player.name} seat={player.seat} size={players.length > 7 ? 40 : 52} />
         <span class="name">{player.name}</span>
         <span class="count">{strings.table.cardCount(player.count)}</span>
       </button>
@@ -81,6 +81,34 @@
     text-align: left;
   }
 
+  /* Five others or more: two columns, so every name still fits the screen's height. */
+  .crowd {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .crowd button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 10px 14px;
+  }
+
+  .crowd button > :global(.avatar) {
+    grid-row: span 2;
+  }
+
+  .crowd .name {
+    align-self: end;
+    font-size: 18px;
+    line-height: 22px;
+  }
+
+  .crowd .count {
+    align-self: start;
+    font-size: 14px;
+  }
+
   .name {
     flex: 1 1 auto;
     overflow: hidden;
@@ -99,6 +127,26 @@
 
   .button {
     margin-top: var(--push);
+  }
+
+  @media (max-height: 720px) {
+    .picker {
+      gap: 16px;
+      padding: 20px 20px 16px;
+    }
+
+    .crowd {
+      gap: 8px;
+    }
+
+    .crowd button {
+      min-height: 60px;
+      padding: 4px 12px;
+    }
+
+    .packed button {
+      min-height: 48px;
+    }
   }
 
   @media (min-width: 900px) {

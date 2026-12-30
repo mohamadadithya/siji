@@ -8,7 +8,7 @@
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 
-A fast card game for two to four players, in the browser. Match a card by color or number, shout "Siji!" when you hold your last card, and empty your hand first. The interface is in Indonesian.
+A fast card game for two to ten players, in the browser. Match a card by color or number, shout "Siji!" when you hold your last card, and empty your hand first. The interface is in Indonesian.
 
 **Play now: [siji.mohamadadithya.workers.dev](https://siji.mohamadadithya.workers.dev)** · [Download Siji Host](https://siji.mohamadadithya.workers.dev/unduh)
 
@@ -16,10 +16,10 @@ A fast card game for two to four players, in the browser. Match a card by color 
 
 ## Ways to play
 
-- **Online room:** one player creates a room and shares a 5-letter code, link, or QR code. Up to four players join from their own phones, on the same Wi-Fi or across networks. Others can watch without a seat.
+- **Online room:** one player creates a room and shares a 5-letter code, link, or QR code. Up to ten players join from their own phones, on the same Wi-Fi or across networks. Others can watch without a seat.
 - **Offline with an Android phone:** the Siji Host app turns one Android phone (8 or later) into the server and, if needed, a local hotspot. Other phones, iPhones included, scan two QR codes and play in their browser. No internet or laptop needed. [Download the APK](https://github.com/mohamadadithya/siji/releases/latest/download/siji-host.apk) from the latest release.
 - **Offline on a LAN:** a laptop runs the server with `pnpm lan`, and phones on the same Wi-Fi or hotspot open the address or QR code it prints. No internet needed.
-- **One device:** two to four players share one phone, with a hand-over screen between turns so no one sees another player's cards.
+- **One device:** two to ten players share one phone, with a hand-over screen between turns so no one sees another player's cards.
 
 ## Features
 

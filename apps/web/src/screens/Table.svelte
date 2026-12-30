@@ -72,6 +72,9 @@
   );
   // With one opponent the table shows their held cards; with more, a row of players.
   const many = $derived(others.length > 1);
+  // More than three others are drawn smaller on a phone, and more than four take two rows.
+  const crowd = $derived(others.length > 3 && !wide.current);
+  const crowdColumns = $derived(others.length > 4 ? Math.ceil(others.length / 2) : 4);
   const opponent = $derived(others[0] ?? view.seat);
   const opponentName = $derived(client.nameOf(opponent));
   const playing = $derived(view.out.filter((out) => !out).length);
@@ -79,6 +82,8 @@
   const canDraw = $derived(myTurn && view.phase === 'turn');
   const canKeep = $derived(myTurn && view.phase === 'drawn');
   const playable = $derived(new Set(playableCardIds(view)));
+  const countLabel = (seat: Seat) =>
+    view.out[seat] ? strings.table.out : strings.table.cardCount(view.handCounts[seat] ?? 0);
   // Nothing in the hand fits: a bubble points at the deck.
   const mustDraw = $derived(canDraw && playable.size === 0);
   const opponentBacks = $derived(
@@ -403,7 +408,8 @@
   <header>
     {#if many}
       <ul
-        class={['players', { reversed: view.direction === -1 }]}
+        class={['players', { reversed: view.direction === -1, crowd, packed: crowdColumns > 4 }]}
+        style:--columns={crowdColumns}
         aria-label={strings.table.players(strings.table.directions[view.direction])}
       >
         {#each others as seat (seat)}
@@ -413,15 +419,17 @@
               { moving: view.turn === seat, last: holdsLast(seat), out: view.out[seat] },
             ]}
           >
-            <Avatar name={client.nameOf(seat)} {seat} size={40} />
+            <Avatar name={client.nameOf(seat)} {seat} size={crowd ? 28 : 40} />
             <span class={['player-name', { pulse: calledBy === seat }]}>
               {client.nameOf(seat)}
             </span>
-            <span class="player-count">
-              {view.out[seat]
-                ? strings.table.out
-                : strings.table.cardCount(view.handCounts[seat] ?? 0)}
-            </span>
+            {#if crowd}
+              <span class="player-count" role="img" aria-label={countLabel(seat)}>
+                {view.out[seat] ? '–' : view.handCounts[seat]}
+              </span>
+            {:else}
+              <span class="player-count">{countLabel(seat)}</span>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -743,7 +751,7 @@
     padding: 0 20px;
   }
 
-  /* Three or four players: the others in a row, in seat order, with arrows for the turn order. */
+  /* Three players or more: the others in a row, in seat order, with arrows for the turn order. */
   .players {
     display: flex;
     flex: 1 1 auto;
@@ -809,6 +817,90 @@
     padding: 0 8px;
     border-radius: 10px;
     background: var(--koral);
+  }
+
+  /* Each player is an initial and a small card with the number of cards, over the name. */
+  .players.crowd {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    gap: 4px 12px;
+  }
+
+  .crowd .player {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: center;
+    gap: 0 4px;
+    padding: 2px;
+    border-radius: 14px;
+  }
+
+  .crowd .player + .player::before {
+    left: -13px;
+    top: 4px;
+  }
+
+  .crowd .player-name {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-top: 2px;
+    font-size: 14px;
+    line-height: 16px;
+  }
+
+  .crowd .player > :global(.avatar) {
+    justify-self: end;
+  }
+
+  .crowd .player-count {
+    place-self: center start;
+    min-width: 20px;
+    padding: 3px 0;
+    border: 2px solid var(--ink);
+    border-radius: 5px;
+    background: var(--white);
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .crowd .player.last .player-count {
+    padding: 3px 0;
+    border-radius: 5px;
+    background: var(--koral);
+  }
+
+  /* Nine or ten players: five to a row, so the card laps over the initial. */
+  .players.crowd.packed {
+    column-gap: 8px;
+  }
+
+  .crowd.packed .player {
+    gap: 0;
+    padding-inline: 0;
+    border-width: 2px;
+  }
+
+  .crowd.packed .player + .player::before {
+    left: -10px;
+    font-size: 18px;
+  }
+
+  .crowd.packed .player-count {
+    margin-left: -6px;
+  }
+
+  @media (max-height: 599px) {
+    .players.crowd {
+      row-gap: 2px;
+    }
+
+    .crowd .player {
+      padding: 0 2px;
+    }
+
+    .crowd .player-name {
+      margin-top: 0;
+    }
   }
 
   .opponent-cards.hidden {

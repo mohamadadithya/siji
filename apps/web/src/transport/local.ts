@@ -8,7 +8,7 @@ import type { Transport, TransportMessage } from './transport';
 export type LocalMatch = { names: string[]; state: GameState; shownSeat: Seat; deadline?: number };
 
 type LocalSetup = {
-  names: string[]; // two to four players, one per seat
+  names: string[]; // two to ten players, one per seat
   rules: Rules;
   rngState?: number[];
   // A match saved by `onSave`; it replaces the new game the other fields would start.

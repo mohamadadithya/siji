@@ -33,7 +33,7 @@ export const defaultRules: Rules = {
 };
 
 export const minPlayers = 2;
-export const maxPlayers = 4;
+export const maxPlayers = 10;
 
 function matchTarget(rules: Rules): number {
   if (rules.match === 'points') return rules.pointsTarget;

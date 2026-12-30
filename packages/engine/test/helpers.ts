@@ -13,7 +13,7 @@ export function card(id: string): Card {
 const cards = (ids: string[]) => ids.map(card);
 
 type Setup = {
-  hands: string[][]; // one hand per seat, two to four
+  hands: string[][]; // one hand per seat, two to ten
   out?: boolean[];
   direction?: 1 | -1;
   top: string;

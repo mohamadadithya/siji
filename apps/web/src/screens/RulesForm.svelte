@@ -24,7 +24,7 @@
 {#if seats !== undefined}
   <fieldset>
     <legend>{strings.createRoom.seats}</legend>
-    <div class="row">
+    <div class="row seats">
       {#each seatCounts as count (count)}
         <button
           type="button"
@@ -163,6 +163,11 @@
   .row {
     display: flex;
     gap: 8px;
+  }
+
+  .row.seats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .choice {

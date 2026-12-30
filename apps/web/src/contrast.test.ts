@@ -33,6 +33,12 @@ const textPairs = [
   ['white', 'laut'],
   ['white', 'plum'],
   ['ink-muted', 'white'], // placeholder text
+  ['white', 'card-back'], // avatars
+  ['ink', 'avatar-pink'],
+  ['ink', 'avatar-lime'],
+  ['white', 'avatar-brown'],
+  ['ink', 'avatar-cyan'],
+  ['white', 'avatar-slate'],
   ['ink', 'wood'], // deck count and notices on the table board
   // The table takes a tint of the active color.
   ['ink', 'table-koral'],

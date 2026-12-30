@@ -1,6 +1,6 @@
 # Siji: desain teknis
 
-Siji adalah game kartu cepat untuk dua sampai empat orang, dibangun sebagai web app dengan **room online berkode**: pemain pertama membuat room, pemain kedua scan QR atau mengetik kode, lalu keduanya main lewat WebSocket. Cara ini jalan di satu Wi-Fi maupun beda jaringan. Mode satu perangkat dan mode LAN tanpa internet memakai engine yang sama, jadi keduanya bisa ditambah tanpa menulis ulang game.
+Siji adalah game kartu cepat untuk dua sampai sepuluh orang, dibangun sebagai web app dengan **room online berkode**: pemain pertama membuat room, pemain kedua scan QR atau mengetik kode, lalu keduanya main lewat WebSocket. Cara ini jalan di satu Wi-Fi maupun beda jaringan. Mode satu perangkat dan mode LAN tanpa internet memakai engine yang sama, jadi keduanya bisa ditambah tanpa menulis ulang game.
 
 ## Metode koneksi
 
@@ -132,9 +132,9 @@ Pemain pertama dipilih acak. Pada ronde berikutnya, yang kalah jalan lebih dulu.
 - **“Siji!” ditekan saat kartu masih lebih dari satu:** diabaikan tanpa hukuman.
 - **Mode satu HP:** waktu baru berjalan setelah “Buka kartuku” ditekan. Pemain yang kartunya tinggal satu punya 3 detik untuk menekan “Siji!” sebelum layar oper muncul, dan lawan bisa menangkap sebelum langkah pertamanya.
 
-## Tiga sampai empat pemain
+## Tiga sampai sepuluh pemain
 
-Semua aturan di atas tetap berlaku. Yang berbeda saat ada tiga atau empat pemain:
+Semua aturan di atas tetap berlaku. Yang berbeda saat ada tiga pemain atau lebih:
 
 - **Arah giliran.** Giliran berjalan searah urutan kursi. Balik arah membalik arah itu. Kalau tinggal dua pemain yang masih main, Balik arah kembali bekerja seperti Lewati.
 - **Lewati, +2, dan +4** mengenai pemain berikutnya. Setelah ia mengambil kartu, giliran pindah ke pemain sesudahnya. Tantangan +4 dibalas oleh pemain yang memainkan +4 itu.
@@ -143,7 +143,7 @@ Semua aturan di atas tetap berlaku. Yang berbeda saat ada tiga atau empat pemain
 - **Skor ronde** adalah jumlah poin sisa kartu semua pemain lain.
 - **Ronde berikutnya** dimulai oleh pemain sesudah pemenang ronde, searah giliran. Ronde pertama dimulai pemain acak.
 - **Keluar atau tiga kali habis waktu.** Pemain itu dikeluarkan dari match, dan kartunya dikocok kembali ke dek. Match berlanjut selama masih ada minimal dua pemain. Kalau tinggal satu, dialah pemenang match.
-- **Room 3–4 kursi** dimulai saat pembuat room menekan Mulai, begitu minimal dua orang masuk. Kursi yang kosong tidak dipakai. Pemain baru hanya bisa masuk di lobi atau setelah match selesai.
+- **Room 3–10 kursi** dimulai saat pembuat room menekan Mulai, begitu minimal dua orang masuk. Kursi yang kosong tidak dipakai. Pemain baru hanya bisa masuk di lobi atau setelah match selesai.
 - **`PlayerView`** berisi jumlah kartu tiap kursi (`handCounts`), kursi yang sudah keluar (`out`), dan arah giliran (`direction`). `revealed` berisi sisa kartu per kursi, hanya di `roundOver` dan `matchOver`.
 
 ## State dan alur giliran
@@ -368,7 +368,7 @@ Mulai dari engine, karena bug aturan jauh lebih murah dicari sebelum ada jaringa
 - [ ] Ketersediaan nama Siji di pangkalan data merek DJKI, toko aplikasi, dan domain
 - [x] Tidak ada nama, logo, atau gambar kartu UNO di game maupun materi promosinya, karena UNO adalah merek Mattel. Kode, teks UI, metadata, ikon, dan gambar pratinjau sudah diperiksa; materi promosi yang dibuat nanti perlu dicek lagi.
 
-**Tidak masuk rilis pertama:** akun, chat, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Aturan lanjutan, tiga sampai empat pemain, dan penonton sudah dikerjakan sesudahnya (tahap 7 sampai 9, rencananya di [`rencana-fitur.md`](rencana-fitur.md)). Karena tidak ada akun, data yang disimpan hanya nama panggilan dan state room, dan keduanya ikut terhapus bersama room.
+**Tidak masuk rilis pertama:** akun, chat, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Aturan lanjutan, tiga sampai sepuluh pemain, dan penonton sudah dikerjakan sesudahnya (tahap 7 sampai 9, rencananya di [`rencana-fitur.md`](rencana-fitur.md)). Karena tidak ada akun, data yang disimpan hanya nama panggilan dan state room, dan keduanya ikut terhapus bersama room.
 
 ## Sumber
 

@@ -171,6 +171,13 @@ Dipilih sendiri:
 - **Satu HP untuk 2–4 orang:** layar pengaturan mulai dengan dua kolom nama, dan "Tambah pemain" menambah kolom sampai empat. Kolom ketiga dan keempat bisa dihapus.
 - **Hukuman +2 dan +4 menyebut pemain yang memberinya, dan pemilih warna menyebut pemain berikutnya.** Bunyi "kena" hanya untuk pemain yang harus merespons atau yang memang mengambil kartu.
 
+## Sampai sepuluh pemain
+
+- **Kursi maksimal 10 (30 Desember 2026),** untuk room online, LAN, Siji Host, dan satu HP. Aturannya sama dengan 3–4 pemain. Dek tetap satu, 108 kartu: dengan 10 pemain dan 7 kartu awal masih tersisa 38 kartu, tetapi dengan 10 kartu awal hanya 8. Kalau dek habis, buangan dikocok ulang, dan kalau keduanya habis, pemain mengambil sebanyak yang ada, seperti biasa.
+- **Di HP, lima pemain atau lebih memakai baris pemain yang ringkas:** inisial kecil, jumlah kartu di dalam gambar kartu kecil, dan nama di bawahnya. Lebih dari empat lawan dibagi dua baris, dan panah di awal baris kedua menandai lanjutannya. Dengan 9 atau 10 pemain, satu baris berisi lima lawan dan kartu kecilnya sedikit menutupi inisial. Di laptop semuanya tetap satu baris. Tidak ada gambar layar baru.
+- **Warna kursi 5 sampai 10:** hijau punggung kartu, merah muda, hijau limau, cokelat, biru muda, dan abu-abu. Pasangan warnanya ada di tes kontras.
+- **Layar "Tukar tangan dengan siapa?" memakai dua kolom** kalau ada lima lawan atau lebih, supaya muat tanpa digulir.
+
 ## Suara "Siji!"
 
 - **Tombol Siji! memutar teriakan "Siji!" yang direkam, bukan suara bawaan browser.** Suara bawaan browser (`speechSynthesis`) sudah dicoba, tapi terdengar datar, berbeda di tiap HP, dan tanpa suara bahasa Indonesia membaca "Siji" ala Inggris. Klipnya dibuat dengan AI (Magnific, model ElevenLabs v3, suara Indonesia "Rizky Pratama", diarahkan sebagai teriakan), lalu dipotong, dipadatkan, dan dikeraskan dengan ffmpeg. Hasilnya `apps/web/src/assets/siji.mp3`, sekitar 0,8 detik dan 7 KB.

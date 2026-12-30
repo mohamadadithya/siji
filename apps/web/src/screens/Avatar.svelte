@@ -42,4 +42,34 @@
     background: var(--plum);
     color: var(--white);
   }
+
+  .seat-4 {
+    background: var(--card-back);
+    color: var(--white);
+  }
+
+  .seat-5 {
+    background: var(--avatar-pink);
+    color: var(--ink);
+  }
+
+  .seat-6 {
+    background: var(--avatar-lime);
+    color: var(--ink);
+  }
+
+  .seat-7 {
+    background: var(--avatar-brown);
+    color: var(--white);
+  }
+
+  .seat-8 {
+    background: var(--avatar-cyan);
+    color: var(--ink);
+  }
+
+  .seat-9 {
+    background: var(--avatar-slate);
+    color: var(--white);
+  }
 </style>

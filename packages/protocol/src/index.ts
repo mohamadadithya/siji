@@ -39,9 +39,9 @@ export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
 // For rules read back from browser storage, which can hold anything.
 export const isRules = (value: unknown): value is Rules => v.is(rulesSchema, value);
 
-const seat = v.picklist([0, 1, 2, 3] as const);
+const seat = v.picklist([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const);
 
-export const seatCounts = [2, 3, 4] as const satisfies readonly number[];
+export const seatCounts = [2, 3, 4, 5, 6, 7, 8, 9, 10] as const satisfies readonly number[];
 export const createRoomSchema = v.strictObject({
   rules: rulesSchema,
   seats: v.picklist(seatCounts),
@@ -78,7 +78,7 @@ export const clientMessageSchema = v.variant('type', [
   v.strictObject({ type: v.picklist(['draw', 'keep', 'accept', 'challenge']), rev }),
   v.strictObject({ type: v.picklist(['call', 'catch']) }),
   // `end`: after a disconnected player's pause runs out, the players still here go on without them.
-  // `start`: the first seated player starts a room of three or four seats.
+  // `start`: the first seated player starts a room of three seats or more.
   v.strictObject({ type: v.picklist(['next', 'leave', 'end', 'start']) }),
   // The host changes the rules of the next match, in the lobby or after a match.
   v.strictObject({ type: v.literal('rules'), rules: rulesSchema }),

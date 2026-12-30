@@ -20,7 +20,7 @@ pnpm workspaces, TypeScript strict, Svelte 5 (runes) + Vite, Cloudflare Workers 
 Jalankan dari akar proyek. Butuh Node 24 dan pnpm 12.
 
 - `pnpm dev`: web di `http://localhost:5173`, room di `http://localhost:8787`. Vite meneruskan `/api` dan `/parties` ke room, jadi buka web saja.
-- `pnpm test`: semua tes Vitest, sekitar 1 menit karena 10.000 match acak. Tes room jalan di workerd lewat `@cloudflare/vitest-plugin`. Satu paket: `pnpm test --project @siji/engine`. Satu file: `pnpm exec vitest run packages/engine/test/rules.test.ts`
+- `pnpm test`: semua tes Vitest, sekitar 1,5 menit karena 10.000 match acak. Tes room jalan di workerd lewat `@cloudflare/vitest-plugin`. Satu paket: `pnpm test --project @siji/engine`. Satu file: `pnpm exec vitest run packages/engine/test/rules.test.ts`
 - `pnpm check`: ESLint, cek format Prettier, lalu cek tipe tiap paket
 - `pnpm build`: build web, lalu bundel room dengan `wrangler deploy --dry-run`. Worker room ikut menyajikan hasil build web
 - `pnpm release`: build web lalu deploy Worker `siji` ke Cloudflare. Butuh `wrangler login`, dan isi `SITE_URL` dengan alamat publik supaya pratinjau tautan bergambar

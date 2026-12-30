@@ -129,7 +129,7 @@ describe('PlayerView', () => {
       ),
       { numRuns: 1_000 },
     );
-  }, 120_000);
+  }, 300_000);
 });
 
 describe('SpectatorView', () => {
