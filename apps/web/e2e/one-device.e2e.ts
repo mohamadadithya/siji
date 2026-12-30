@@ -67,6 +67,22 @@ test('four players on one device play a match with every rule on', async ({ page
   await expect(page.getByRole('button', { name: strings.results.playAgain })).toBeVisible();
 });
 
+test('two teams of two play a match on one device', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/satu-hp');
+  const teams = page.getByRole('switch', { name: strings.houseRules.teams.name });
+  await expect(teams).toBeDisabled();
+  for (const [index, name] of ['Adit', 'Rani', 'Budi', 'Sari'].entries()) {
+    if (index >= 2) await page.getByRole('button', { name: strings.setup.addPlayer }).click();
+    await page.getByRole('textbox', { name: strings.setup.player(index + 1) }).fill(name);
+  }
+  await teams.click();
+  await page.getByRole('button', { name: strings.setup.start }).click();
+  await playMatch(page);
+  // The results show from the winner's side.
+  await expect(page.getByRole('heading', { name: /^Timmu/ })).toBeVisible();
+});
+
 test('a card dragged up onto the table is played, and one let go low goes back', async ({
   page,
 }) => {
@@ -144,8 +160,9 @@ for (const [height, players] of [
       const toggle = page.getByRole('switch', { name: strings.houseRules[rule].name });
       if ((await toggle.getAttribute('aria-checked')) === 'false') await toggle.click();
     }
-    // A 7 then opens the screen that lists every other player.
+    // A 7 then opens the screen that lists every other player, and the hand-over names the team.
     if (players > 2) {
+      await page.getByRole('switch', { name: strings.houseRules.teams.name }).click();
       await page.getByText(strings.setup.advanced).click();
       await page.getByRole('switch', { name: strings.houseRules.sevenZero.name }).click();
     }

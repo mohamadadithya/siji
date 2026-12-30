@@ -1,5 +1,12 @@
 <script lang="ts">
-  import { cardPoints, type PlayerView, type Rules, type Seat } from '@siji/engine';
+  import {
+    canTeamUp,
+    cardPoints,
+    sameTeam,
+    type PlayerView,
+    type Rules,
+    type Seat,
+  } from '@siji/engine';
   import Card from '../cards/Card.svelte';
   import Character from '../cards/Character.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
@@ -7,6 +14,7 @@
   import { MediaQuery } from 'svelte/reactivity';
   import { motion, popIn } from '../lib/motion';
   import { rulesSummary } from '../lib/rules';
+  import { teamNames } from '../lib/teams';
   import { strings } from '../strings';
   import ScrollFade from './ScrollFade.svelte';
 
@@ -27,8 +35,8 @@
     onEditRules?: (() => void) | null;
   } = $props();
 
-  const won = $derived(view.winner === view.seat);
   const winner = $derived(view.winner ?? view.seat);
+  const won = $derived(sameTeam(view, winner, view.seat));
   const nameOf = (seat: Seat) => names[seat] ?? '';
   // This player first, then the others in seat order; a player who left the room is not listed.
   const seats = $derived(
@@ -36,11 +44,30 @@
       .map((_, offset) => ((view.seat + offset) % view.handCounts.length) as Seat)
       .filter((seat) => seat === view.seat || nameOf(seat) !== ''),
   );
+  // Who a score belongs to: every player, or the first listed player of each team.
+  const sides = $derived(
+    seats.filter((seat, index) => seats.findIndex((one) => sameTeam(view, one, seat)) === index),
+  );
+  function sideName(side: Seat) {
+    if (!view.teams) return nameOf(side);
+    return `${teamName(side)}: ${strings.joinNames(teamNames(view, side, names))}`;
+  }
+  const teamName = (seat: Seat) => strings.teams.name(view.teams?.[seat] ?? 0);
+  const title = $derived.by(() => {
+    if (won) return view.teams ? strings.teams.youWon : strings.results.youWon;
+    return strings.results.winner(view.teams ? teamName(winner) : nameOf(winner));
+  });
+  // Players left, and the next match needs another number of them for its teams.
+  const unevenTeams = $derived(
+    view.phase === 'matchOver' &&
+      view.rules.teams &&
+      !canTeamUp(names.filter((name) => name !== '').length),
+  );
   // Every player still in the round who did not win shows what they had left: their own hand,
   // or the others' cards from `revealed`.
   const losers = $derived(
     seats
-      .filter((seat) => seat !== winner && !view.out[seat])
+      .filter((seat) => !sameTeam(view, seat, winner) && !view.out[seat])
       .map((seat) => ({
         seat,
         cards: seat === view.seat ? view.hand : (view.revealed?.[seat] ?? []),
@@ -55,9 +82,9 @@
   const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
   const gained = $derived(view.rules.match === 'bestOf3' ? 1 : points);
   // svelte-ignore state_referenced_locally
-  const shownScores = seats.map((seat) => {
+  const shownScores = sides.map((seat) => {
     const score = view.scores[seat] ?? 0;
-    const before = seat === winner ? score - gained : score;
+    const before = sameTeam(view, seat, winner) ? score - gained : score;
     const tween = new Tween(before, { duration: reduced.current ? 0 : 600, delay: 300 });
     $effect(() => {
       tween.target = view.scores[seat] ?? 0;
@@ -67,7 +94,7 @@
 
   function scoreNote(seat: Seat) {
     if (view.rules.match === 'bestOf3') return strings.results.roundsWon;
-    if (seat === winner) return strings.results.roundPoints(points);
+    if (sameTeam(view, seat, winner)) return strings.results.roundPoints(points);
     return strings.results.target(view.rules.pointsTarget);
   }
 </script>
@@ -89,7 +116,7 @@
     </span>
   </div>
   <div class="heading">
-    <h1>{won ? strings.results.youWon : strings.results.winner(nameOf(winner))}</h1>
+    <h1>{title}</h1>
     <p>
       {view.phase === 'matchOver'
         ? strings.results.matchOver
@@ -99,10 +126,10 @@
 
   <div class="panel">
     {#if view.rules.match !== 'one'}
-      <div class={['scores', { many: seats.length > 2 }]}>
-        {#each seats as seat, index (seat)}
-          <div class={['score', { leading: seat === winner }]}>
-            <div class="name">{nameOf(seat)}</div>
+      <div class={['scores', { many: sides.length > 2 }]}>
+        {#each sides as seat, index (seat)}
+          <div class={['score', { leading: sameTeam(view, seat, winner) }]}>
+            <div class="name">{sideName(seat)}</div>
             <div class="value">
               {Math.round(shownScores[index]?.current ?? view.scores[seat] ?? 0)}
             </div>
@@ -152,7 +179,8 @@
         <button class="link edit" onclick={onEditRules}>{strings.lobby.editRules}</button>
       {/if}
     {/if}
-    <button class="button-primary" onclick={onNext}>
+    {#if unevenTeams}<p class="next-rules">{strings.teams.needEven}</p>{/if}
+    <button class="button-primary" disabled={unevenTeams} onclick={onNext}>
       {view.phase === 'matchOver' ? strings.results.playAgain : strings.results.nextRound}
     </button>
     <button class="link" onclick={onExit}>{strings.results.quit}</button>

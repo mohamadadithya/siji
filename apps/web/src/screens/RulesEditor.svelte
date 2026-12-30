@@ -7,16 +7,22 @@
   // The host changes the room's rules for the next match.
   let {
     rules: current,
+    players,
     onSave,
     onBack,
-  }: { rules: Rules; onSave: (rules: Rules) => void; onBack: () => void } = $props();
+  }: {
+    rules: Rules;
+    players: number;
+    onSave: (rules: Rules) => void;
+    onBack: () => void;
+  } = $props();
 
   // svelte-ignore state_referenced_locally
   let rules = $state({ ...current });
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    onSave(finalRules(rules));
+    onSave(finalRules(rules, players));
   }
 </script>
 
@@ -39,7 +45,7 @@
     </div>
     <p class="note">{strings.rulesEditor.note}</p>
 
-    <RulesForm bind:rules />
+    <RulesForm bind:rules {players} />
 
     <button type="submit" class="button-primary save">{strings.rulesEditor.save}</button>
   </form>

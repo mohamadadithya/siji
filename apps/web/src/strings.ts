@@ -95,6 +95,8 @@ export const strings = {
       challenge:
         'Curiga lawan menggertak? Kalau benar, dia yang ambil 4. Kalau salah, kamu ambil 6.',
       drawUntil: 'Tak ada yang cocok? Ambil kartu satu per satu sampai ada yang cocok.',
+      teams:
+        'Dua tim, duduk berselang-seling. Satu anggota kartunya habis, seluruh timnya menang. Yang dihitung hanya sisa kartu tim lawan, dan teman setim tidak bisa menangkap.',
       wild4OnDraw2: 'Dengan Tumpuk +2 dan +4: +2 boleh dibalas dengan +4.',
       sevenZero:
         'Main 7: tukar tangan dengan pemain pilihanmu. Main 0: semua tangan bergeser searah giliran.',
@@ -192,6 +194,7 @@ export const strings = {
     wild4OnDraw2: '+4 boleh di atas +2',
     challenge: 'tantang liar +4',
     drawUntil: 'ambil sampai dapat',
+    teams: 'main tim',
     callPenalty: (count: number) => `lupa Siji ambil ${count}`,
     sevenZero: 'tukar tangan 7-0',
     timer: (seconds: number) => (seconds ? `giliran ${seconds} detik` : 'tanpa batas waktu'),
@@ -224,8 +227,17 @@ export const strings = {
     stack: { name: 'Tumpuk +2 dan +4', note: 'Balas dengan kartu yang sama' },
     challenge: { name: 'Tantang liar +4', note: 'Boleh menggertak, boleh ditantang' },
     drawUntil: { name: 'Ambil sampai dapat', note: 'Ambil satu per satu sampai ada yang cocok' },
+    teams: { name: 'Main tim', note: 'Dua tim, untuk 4, 6, 8, atau 10 pemain' },
     wild4OnDraw2: { name: '+4 di atas +2', note: 'Nyalakan Tumpuk +2 dan +4 dulu' },
     sevenZero: { name: 'Tukar tangan 7-0', note: 'Main 7 atau 0, tangan berpindah' },
+  },
+  // Two teams, named by letter.
+  teams: {
+    name: (team: number) => `Tim ${team === 0 ? 'A' : 'B'}`,
+    with: (names: string) => `Kamu setim dengan ${names}`,
+    mate: 'setim',
+    needEven: 'Main tim butuh 4, 6, 8, atau 10 pemain',
+    youWon: 'Timmu\nmenang!',
   },
   turnTimers: { 0: 'Mati', 20: '20 detik', 30: '30 detik' } satisfies Record<
     Rules['timer'],

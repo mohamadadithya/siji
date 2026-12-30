@@ -288,3 +288,15 @@ describe('changing the rules between matches', () => {
     expect(stateFor(room, 1, []).host).toBe(1);
   });
 });
+
+describe('a room with teams', () => {
+  test('starts with four players in, not with three', () => {
+    const room = createRoom({ ...rules, teams: true }, seed, start, 6);
+    for (const name of ['Adit', 'Rani', 'Budi']) join(room, { name }, start);
+    const illegal = { ok: false, code: 'illegal_action' };
+    expect(handle(room, 0, { type: 'start' }, start, [0, 1, 2])).toEqual(illegal);
+    join(room, { name: 'Sari' }, start);
+    expect(handle(room, 0, { type: 'start' }, start, [0, 1, 2, 3]).ok).toBe(true);
+    expect(room.game.teams?.slice(0, 4)).toEqual([0, 1, 0, 1]);
+  });
+});

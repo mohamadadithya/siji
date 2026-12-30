@@ -9,7 +9,7 @@
     onPick,
     onCancel,
   }: {
-    players: { seat: Seat; name: string; count: number }[];
+    players: { seat: Seat; name: string; count: number; mate: boolean }[];
     onPick: (seat: Seat) => void;
     onCancel: () => void;
   } = $props();
@@ -25,11 +25,12 @@
   <div class={['players', { crowd: players.length > 4, packed: players.length > 7 }]}>
     {#each players as player (player.seat)}
       <button
-        aria-label={text.player(player.name, player.count)}
+        aria-label={text.player(player.name, player.count) +
+          (player.mate ? `, ${strings.teams.mate}` : '')}
         onclick={() => onPick(player.seat)}
       >
         <Avatar name={player.name} seat={player.seat} size={players.length > 7 ? 40 : 52} />
-        <span class="name">{player.name}</span>
+        <span class="name"><span class={{ mate: player.mate }}>{player.name}</span></span>
         <span class="count">{strings.table.cardCount(player.count)}</span>
       </button>
     {/each}
@@ -118,6 +119,14 @@
     line-height: 26px;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Someone on this player's team, marked as on the table. */
+  .mate {
+    padding: 0 6px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--white);
   }
 
   .count {

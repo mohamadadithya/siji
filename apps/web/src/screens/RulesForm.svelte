@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Rules } from '@siji/engine';
+  import { canTeamUp, type Rules } from '@siji/engine';
   import { seatCounts } from '@siji/protocol';
   import { strings } from '../strings';
 
@@ -7,9 +7,15 @@
   // rules between matches. `seats` shows the seat picker, for creating a room only.
   let {
     rules = $bindable(),
+    players,
     seats,
     onSeats,
-  }: { rules: Rules; seats?: number; onSeats?: (count: number) => void } = $props();
+  }: {
+    rules: Rules;
+    players: number; // how many the match is for
+    seats?: number;
+    onSeats?: (count: number) => void;
+  } = $props();
 
   const matches: Rules['match'][] = ['one', 'bestOf3', 'points'];
   const numberChoices = {
@@ -76,6 +82,7 @@
         <span class="toggle"><span></span></span>
       </button>
     {/each}
+    {@render toggle('teams', !canTeamUp(players))}
   </div>
 </fieldset>
 
@@ -129,7 +136,7 @@
   </fieldset>
 {/snippet}
 
-{#snippet toggle(rule: 'wild4OnDraw2' | 'sevenZero', disabled: boolean)}
+{#snippet toggle(rule: 'teams' | 'wild4OnDraw2' | 'sevenZero', disabled: boolean)}
   <button
     type="button"
     role="switch"

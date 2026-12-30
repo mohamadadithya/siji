@@ -17,6 +17,7 @@ describe('default rules', () => {
       wild4OnDraw2: false,
       challenge: false,
       drawUntil: false,
+      teams: false,
       callPenalty: 2,
       sevenZero: false,
       timer: 0,

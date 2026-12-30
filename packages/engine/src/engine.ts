@@ -1,4 +1,5 @@
 import { buildDeck, cardPoints } from './deck';
+import { canTeamUp, sameTeam, teamsFor } from './teams';
 import { canPlay, canStack, nextSeat, type Table } from './legal';
 import { randomInt, shuffle } from './rng';
 import type {
@@ -27,6 +28,7 @@ export const defaultRules: Rules = {
   wild4OnDraw2: false,
   challenge: false,
   drawUntil: false,
+  teams: false,
   callPenalty: 2,
   sevenZero: false,
   timer: 0,
@@ -58,6 +60,7 @@ export function createGame(rules: Rules, rngState: number[], players = minPlayer
     activeColor: 'koral',
     hands: perSeat(() => []),
     out: perSeat(() => false),
+    teams: null,
     drawPile: buildDeck(),
     discard: [],
     drawnCardId: null,
@@ -375,7 +378,7 @@ function call(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
 
 function catchPlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const caught = s.catchable;
-  if (caught === null || caught === seat) return 'illegal_action';
+  if (caught === null || sameTeam(s, caught, seat)) return 'illegal_action';
   s.catchable = null;
   events.push({ type: 'caught', seat: caught });
   drawCards(s, caught, s.rules.callPenalty, events);
@@ -404,12 +407,13 @@ function drawOne(s: GameState, seat: Seat, events: GameEvent[]): Card | undefine
 }
 
 function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
+  const won = (seat: number) => sameTeam(s, winner, seat as Seat);
   const points = s.hands
-    .filter((_, seat) => seat !== winner)
+    .filter((_, seat) => !won(seat))
     .flat()
     .reduce((sum, card) => sum + cardPoints(card), 0);
-  if (s.rules.match === 'points') s.scores[winner] = (s.scores[winner] ?? 0) + points;
-  if (s.rules.match === 'bestOf3') s.scores[winner] = (s.scores[winner] ?? 0) + 1;
+  const gained = { one: 0, bestOf3: 1, points }[s.rules.match];
+  s.scores = s.scores.map((score, seat) => (won(seat) ? score + gained : score));
   s.winner = winner;
   s.pending = null;
   s.catchable = null;
@@ -434,8 +438,8 @@ function nextRound(s: GameState, events: GameEvent[]): Outcome {
   if (s.phase !== 'lobby' && s.phase !== 'roundOver' && s.phase !== 'matchOver') {
     return 'illegal_action';
   }
-  // A new match on one device: everyone is back in.
-  if (s.phase === 'matchOver') return newMatch(s, seatsOf(s), events);
+  // A new match on one device: everyone is in.
+  if (s.phase !== 'roundOver') return newMatch(s, seatsOf(s), events);
   return beginRound(s, events);
 }
 
@@ -457,7 +461,9 @@ function setRules(s: GameState, rules: Rules, events: GameEvent[]): Outcome {
 }
 
 function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
+  if (s.rules.teams && !canTeamUp(seats.length)) return 'illegal_action';
   s.out = seatsOf(s).map((seat) => !seats.includes(seat));
+  s.teams = s.rules.teams ? teamsFor(s.hands.length, seats) : null;
   s.scores = s.scores.map(() => 0);
   s.round = 0;
   return beginRound(s, events);
@@ -526,12 +532,15 @@ function forfeit(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   return removePlayer(s, seat, events);
 }
 
-// With two players left, the other one wins the match. With more, the player is out: their
-// cards go back into the draw pile and the others play on. A penalty waiting for them lapses.
+// With one player or one team left after this, they win the match. Otherwise the player is
+// out: their cards go back into the draw pile and the others play on. A penalty waiting for
+// them lapses.
 function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const others = playing(s).filter((player) => player !== seat);
-  const [onlyOther] = others;
-  if (others.length < minPlayers && onlyOther !== undefined) return endMatch(s, onlyOther, events);
+  const [survivor] = others;
+  if (survivor !== undefined && others.every((player) => sameTeam(s, survivor, player))) {
+    return endMatch(s, survivor, events);
+  }
   s.out[seat] = true;
   s.drawPile.push(...(s.hands[seat] ?? []));
   shuffle(s.rngState, s.drawPile);

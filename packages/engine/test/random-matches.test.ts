@@ -34,6 +34,11 @@ test('10,000 matches with random options and 2 to 10 players finish without gett
               state.out.filter((out) => !out).length >= 2 || state.phase === 'matchOver',
               'one player left',
             );
+            const teams = state.teams?.filter((_, seat) => !state.out[seat]);
+            check(
+              !teams || new Set(teams).size === 2 || state.phase === 'matchOver',
+              'one team left',
+            );
             check(
               !state.out[state.turn] || state.phase === 'matchOver',
               'turn on a seat that is out',

@@ -53,14 +53,15 @@
   let names = $state(initial.names);
   let rules = $state(initial.rules);
   let seats = $state(initial.seats);
+  const players = $derived(local ? names.length : seats);
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
     localStorage.setItem(storageKey, JSON.stringify({ names, rules, seats }));
     onStart(
       names.map((name, index) => name.trim() || strings.setup.player(index + 1)),
-      finalRules(rules),
-      local ? names.length : seats,
+      finalRules(rules, players),
+      players,
     );
   }
 </script>
@@ -122,7 +123,12 @@
       {/if}
     </fieldset>
 
-    <RulesForm bind:rules seats={local ? undefined : seats} onSeats={(count) => (seats = count)} />
+    <RulesForm
+      bind:rules
+      {players}
+      seats={local ? undefined : seats}
+      onSeats={(count) => (seats = count)}
+    />
 
     <p class="error" aria-live="assertive">{error ?? ''}</p>
     <button type="submit" class="button-primary" disabled={busy}>{text.start}</button>

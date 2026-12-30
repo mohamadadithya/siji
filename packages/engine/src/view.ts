@@ -13,6 +13,7 @@ function tableView(state: GameState): TableView {
     activeColor: state.activeColor,
     handCounts: state.hands.map((hand) => hand.length),
     out: state.out,
+    teams: state.teams,
     drawCount: state.drawPile.length,
     topCard: state.discard.at(-1) ?? null,
     pending: state.pending && {

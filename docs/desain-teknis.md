@@ -146,6 +146,18 @@ Semua aturan di atas tetap berlaku. Yang berbeda saat ada tiga pemain atau lebih
 - **Room 3–10 kursi** dimulai saat pembuat room menekan Mulai, begitu minimal dua orang masuk. Kursi yang kosong tidak dipakai. Pemain baru hanya bisa masuk di lobi atau setelah match selesai.
 - **`PlayerView`** berisi jumlah kartu tiap kursi (`handCounts`), kursi yang sudah keluar (`out`), dan arah giliran (`direction`). `revealed` berisi sisa kartu per kursi, hanya di `roundOver` dan `matchOver`.
 
+## Main tim
+
+Pilihan "Main tim" membagi pemain menjadi dua tim sama besar, untuk 4, 6, 8, atau 10 pemain.
+
+- **Pembagian** otomatis berselang-seling menurut urutan duduk, tanpa menghitung kursi kosong, jadi giliran selalu bergantian antar tim. Di room, pembagian mengikuti pemain yang ada saat Mulai ditekan. Dengan jumlah pemain ganjil atau kurang dari empat, match ditolak `illegal_action`.
+- **Ronde dimenangkan tim** begitu satu anggotanya kehabisan kartu.
+- **Poin** hanya dihitung dari sisa kartu tim lawan. Semua anggota tim punya skor yang sama di `scores`.
+- **Tangkap lupa Siji!** hanya boleh dilakukan tim lawan.
+- **Kartu teman setim tetap rahasia.** `PlayerView` hanya menambah `teams`, yaitu tim tiap kursi.
+- **Pemain keluar:** timnya main terus dengan anggota yang tersisa. Kalau satu tim habis, tim lain memenangkan match.
+- Tukar tangan 7-0 berlaku untuk siapa saja, termasuk teman setim.
+
 ## State dan alur giliran
 
 Engine adalah satu fungsi: state lama dan aksi masuk, state baru dan daftar kejadian keluar. Tidak ada waktu, jaringan, atau angka acak dari luar di dalamnya.

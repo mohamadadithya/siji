@@ -15,6 +15,7 @@ const cards = (ids: string[]) => ids.map(card);
 type Setup = {
   hands: string[][]; // one hand per seat, two to ten
   out?: boolean[];
+  teams?: number[];
   direction?: 1 | -1;
   top: string;
   drawPile?: string[]; // index 0 is drawn first
@@ -39,6 +40,7 @@ export function table(setup: Setup): GameState {
     activeColor,
     hands: setup.hands.map(cards),
     out: setup.out ?? setup.hands.map(() => false),
+    teams: setup.teams ?? null,
     drawPile: cards(setup.drawPile ?? []).reverse(),
     discard: [...cards(setup.discardBelow ?? []), top],
     drawnCardId: null,

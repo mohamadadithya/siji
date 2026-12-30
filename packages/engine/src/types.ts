@@ -12,6 +12,7 @@ export type Rules = {
   wild4OnDraw2: boolean; // with stack: a +4 may answer a +2
   challenge: boolean;
   drawUntil: boolean;
+  teams: boolean; // two teams; needs an even number of players, four or more
   callPenalty: 2 | 4; // cards drawn when caught without "Siji!"
   sevenZero: boolean; // 7 swaps hands with another player, 0 passes every hand along
   timer: 0 | 20 | 30; // seconds, 0 = off
@@ -37,6 +38,7 @@ export type GameState = {
   activeColor: Color;
   hands: Card[][]; // one per seat, two to ten seats
   out: boolean[]; // left the match, or the seat was empty when it started
+  teams: number[] | null; // the team of every seat, 0 or 1, in a match with teams
   drawPile: Card[];
   discard: Card[];
   drawnCardId: string | null;
@@ -44,7 +46,7 @@ export type GameState = {
   catchable: Seat | null; // one card left, button not pressed yet
   called: boolean[]; // pressed "Siji!" with one card left
   timeouts: number[];
-  scores: number[];
+  scores: number[]; // per seat; teammates have the same score
   round: number;
   winner: Seat | null; // last round winner, or match winner in matchOver
   rngState: number[]; // set by the server when the room is created
@@ -93,6 +95,7 @@ export type TableView = {
   activeColor: Color;
   handCounts: number[]; // every seat
   out: boolean[];
+  teams: number[] | null;
   drawCount: number;
   topCard: Card | null;
   pending: Omit<Pending, 'bluff'> | null;

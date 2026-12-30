@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { apply, createGame, maxPlayers, minPlayers } from '../src/index';
+import { apply, canTeamUp, createGame, maxPlayers, minPlayers } from '../src/index';
 import type { Action, Color, GameEvent, GameState, Rules, Seat } from '../src/index';
 
 export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
@@ -10,6 +10,7 @@ export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
   wild4OnDraw2: fc.boolean(),
   challenge: fc.boolean(),
   drawUntil: fc.boolean(),
+  teams: fc.boolean(), // dropped by runMatch when the number of players does not allow it
   callPenalty: fc.constantFrom(2, 4),
   sevenZero: fc.boolean(),
   timer: fc.constantFrom(0, 20, 30),
@@ -95,7 +96,7 @@ export function runMatch(
   players = 2,
 ): GameState {
   const pick = chooser(seed);
-  let state = createGame(rules, rngState, players);
+  let state = createGame({ ...rules, teams: rules.teams && canTeamUp(players) }, rngState, players);
   const first = apply(state, 0, { type: 'nextRound' });
   if (!first.ok) throw new Error(`First round failed: ${first.code}`);
   onStep({ before: state, state: first.state, events: first.events });

@@ -68,3 +68,10 @@ describe('notices for player 0 against Rani', () => {
     expect(notice([{ type: 'played', seat: 1, card, color: 'laut' }])).toBeNull();
   });
 });
+
+test('a round with teams starts by naming the teammates', () => {
+  const started: GameEvent = { type: 'roundStarted', round: 1, turn: 0 };
+  const nameOf = () => '';
+  expect(noticeFor([started], 0, nameOf, ['Budi'])).toBe(strings.teams.with('Budi'));
+  expect(noticeFor([started], 0, nameOf)).toBeNull();
+});

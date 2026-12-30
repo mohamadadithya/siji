@@ -50,7 +50,7 @@ export class GameClient {
       const previousColor = this.view?.activeColor ?? message.view.activeColor;
       const { view } = message;
       const responding = view.phase === 'respond' && view.turn === view.seat;
-      this.cues = cuesFor(message.events, view.seat, previousColor, responding);
+      this.cues = cuesFor(message.events, view.seat, previousColor, responding, view.teams);
       this.view = view;
       this.covered = message.covered ?? false;
     }

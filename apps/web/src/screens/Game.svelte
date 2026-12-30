@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { nextSeat, type Color, type Seat } from '@siji/engine';
+  import { nextSeat, sameTeam, type Color, type Seat } from '@siji/engine';
   import { cardLabel } from '../cards/fromEngine';
   import type { GameClient } from '../lib/game-client.svelte';
   import { strings } from '../strings';
@@ -8,6 +8,7 @@
   import Lobby from './Lobby.svelte';
   import Offline from './Offline.svelte';
   import { screenIn, screenOut, type ScreenMotion } from '../lib/motion';
+  import { teammates } from '../lib/teams';
   import { setTrack, type Track } from '../lib/music.svelte';
   import { playCues } from '../lib/sound.svelte';
   import HowToPlay from './HowToPlay.svelte';
@@ -36,9 +37,13 @@
   const nextName = $derived(view ? client.nameOf(nextSeat(view, view.seat)) : '');
   const fromName = $derived(view?.pending ? client.nameOf(view.pending.from) : '');
   const awayNames = $derived(strings.joinNames(client.away.map((seat) => client.nameOf(seat))));
-  // After the pause, the players still here go on without the ones away, if two or more are left.
+  // After the pause, the players still here go on without the ones away, if they still have
+  // someone to play against.
   const goOn = $derived(
-    view ? view.out.filter((out) => !out).length - client.away.length >= 2 : false,
+    view?.out.some(
+      (out, seat) =>
+        !out && !client.away.includes(seat as Seat) && !sameTeam(view, view.seat, seat as Seat),
+    ) ?? false,
   );
   const swapChoices = $derived(
     view
@@ -47,6 +52,7 @@
             seat: index as Seat,
             name: client.nameOf(index as Seat),
             count,
+            mate: view.teams !== null && sameTeam(view, view.seat, index as Seat),
           }))
           .filter((player) => player.seat !== view.seat && !view.out[player.seat])
       : [],
@@ -136,6 +142,7 @@
       {:else if screen === 'rules' && view}
         <RulesEditor
           rules={view.rules}
+          players={client.names.length}
           onSave={(rules) => {
             client.setRules(rules);
             editingRules = false;
@@ -180,6 +187,7 @@
       {:else if screen === 'passDevice'}
         <PassDevice
           name={client.nameOf(view.seat)}
+          teammates={teammates(view, view.seat, client.names)}
           {lastMove}
           onReveal={() => client.signal('reveal')}
         />

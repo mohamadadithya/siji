@@ -31,6 +31,7 @@ export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
   wild4OnDraw2: v.boolean(),
   challenge: v.boolean(),
   drawUntil: v.boolean(),
+  teams: v.boolean(),
   callPenalty: v.picklist([2, 4]),
   sevenZero: v.boolean(),
   timer: v.picklist([0, 20, 30]),

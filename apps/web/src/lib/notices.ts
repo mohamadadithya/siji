@@ -9,10 +9,14 @@ export function noticeFor(
   events: GameEvent[],
   seat: Seat,
   nameOf: (seat: Seat) => string,
+  teammates: string[] = [],
 ): string | null {
   const find = <T extends GameEvent['type']>(type: T) =>
     events.find((event): event is Extract<GameEvent, { type: T }> => event.type === type);
 
+  if (find('roundStarted') && teammates.length > 0) {
+    return strings.teams.with(strings.joinNames(teammates));
+  }
   const caught = find('caught');
   if (caught) {
     const penalty = events.find((event) => event.type === 'drew' && event.seat === caught.seat);

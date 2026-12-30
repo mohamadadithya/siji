@@ -44,6 +44,12 @@ describe('cues for player 0', () => {
     expect(cuesFor([{ type: 'roundOver', winner: 1, points: 12 }], 0, 'laut')).toEqual(['lose']);
   });
 
+  test('a round won by a teammate is a win', () => {
+    const over: GameEvent = { type: 'roundOver', winner: 2, points: 12 };
+    expect(cuesFor([over], 0, 'laut', false, [0, 1, 0, 1])).toEqual(['win']);
+    expect(cuesFor([over], 1, 'laut', false, [0, 1, 0, 1])).toEqual(['lose']);
+  });
+
   test('each cue is given once per update', () => {
     const drew: GameEvent = { type: 'drew', seat: 0, count: 1 };
     expect(cuesFor([drew, drew], 0, 'laut')).toEqual(['draw']);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Seat, SpectatorView } from '@siji/engine';
+  import { sameTeam, type Seat, type SpectatorView } from '@siji/engine';
   import Card from '../cards/Card.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { strings } from '../strings';
@@ -32,13 +32,19 @@
   const losers = $derived(
     finished
       ? players
-          .filter((seat) => seat !== view.winner && !view.out[seat])
+          .filter(
+            (seat) =>
+              !view.out[seat] && !(view.winner !== null && sameTeam(view, view.winner, seat)),
+          )
           .map((seat) => ({ seat, cards: view.revealed?.[seat] ?? [] }))
       : [],
   );
 
+  const teamOf = (seat: Seat) => strings.teams.name(view.teams?.[seat] ?? 0);
+  const sideOf = (seat: Seat) => (view.teams ? teamOf(seat) : nameOf(seat));
+
   const status = $derived.by(() => {
-    const winner = view.winner === null ? '' : nameOf(view.winner);
+    const winner = view.winner === null ? '' : sideOf(view.winner);
     if (lobby) return text.waiting;
     if (view.phase === 'paused') return text.paused(strings.joinNames(away.map(nameOf)));
     if (view.phase === 'roundOver') return text.roundWinner(winner);
@@ -87,7 +93,9 @@
               {:else if view.out[seat]}
                 {strings.table.out}
               {:else}
-                {strings.table.cardCount(view.handCounts[seat] ?? 0)}
+                {strings.table.cardCount(view.handCounts[seat] ?? 0)}{view.teams
+                  ? ` · ${teamOf(seat)}`
+                  : ''}
               {/if}
             </span>
           </div>

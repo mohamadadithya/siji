@@ -178,6 +178,13 @@ Dipilih sendiri:
 - **Warna kursi 5 sampai 10:** hijau punggung kartu, merah muda, hijau limau, cokelat, biru muda, dan abu-abu. Pasangan warnanya ada di tes kontras.
 - **Layar "Tukar tangan dengan siapa?" memakai dua kolom** kalau ada lima lawan atau lebih, supaya muat tanpa digulir.
 
+## Main tim
+
+- **Aturannya dijawab pemilik proyek (30 Desember 2026):** dua tim sama besar, dibagi otomatis berselang-seling, menang begitu satu anggota habis kartunya, poin hanya dari sisa kartu tim lawan, dan kartu teman tetap rahasia.
+- **Teman setim tidak bisa menangkap temannya yang lupa Siji!,** karena itu hanya merugikan timnya sendiri. Tombol Tangkap tidak muncul untuknya, dan server menolaknya.
+- **Saklar "Main tim" mati kalau jumlah pemainnya tidak cocok,** seperti "+4 di atas +2". Di lobi, tombol Mulai menunggu sampai pemain yang masuk berjumlah 4, 6, 8, atau 10. Kalau ada yang keluar setelah match, "Main lagi" juga menunggu, atau host mematikan Main tim di Ubah aturan.
+- **Nama tim: Tim A dan Tim B.** Di meja, nama teman setim ditulis putih di atas kotak gelap, dan awal ronde menampilkan "Kamu setim dengan …". Di satu HP, layar oper HP menyebutnya juga. Layar hasil menampilkan skor per tim dan sisa kartu tim yang kalah saja.
+
 ## Suara "Siji!"
 
 - **Tombol Siji! memutar teriakan "Siji!" yang direkam, bukan suara bawaan browser.** Suara bawaan browser (`speechSynthesis`) sudah dicoba, tapi terdengar datar, berbeda di tiap HP, dan tanpa suara bahasa Indonesia membaca "Siji" ala Inggris. Klipnya dibuat dengan AI (Magnific, model ElevenLabs v3, suara Indonesia "Rizky Pratama", diarahkan sebagai teriakan), lalu dipotong, dipadatkan, dan dikeraskan dengan ffmpeg. Hasilnya `apps/web/src/assets/siji.mp3`, sekitar 0,8 detik dan 7 KB.

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PlayerView, Seat } from '@siji/engine';
+  import { canTeamUp, teamsFor, type PlayerView, type Seat } from '@siji/engine';
   import { popIn } from '../lib/motion';
   import { qrPath } from '../lib/qr';
   import { canShareRoom, roomLink, shareRoom } from '../lib/room-link';
@@ -30,6 +30,20 @@
   // player, once at least two are in. The host also sets the rules.
   const seated = $derived(names.filter(Boolean));
   const hosting = $derived(host === view.seat);
+  // The teams as they would be if the match started now.
+  const teams = $derived(
+    view.rules.teams
+      ? teamsFor(
+          names.length,
+          names.flatMap((name, seat) => (name ? [seat as Seat] : [])),
+        )
+      : null,
+  );
+  // What the room still waits for before the host can start.
+  const missing = $derived.by(() => {
+    if (view.rules.teams && !canTeamUp(seated.length)) return strings.teams.needEven;
+    return seated.length < 2 ? strings.lobby.needTwo : null;
+  });
 
   const qr = $derived(qrPath(roomLink(code)));
   let copied = $state(false);
@@ -81,7 +95,9 @@
         {#if name}
           <div class="seat" in:popIn>
             <div class="name">{name}</div>
-            <div>{strings.lobby.ready}</div>
+            <div>
+              {strings.lobby.ready}{teams ? ` · ${strings.teams.name(teams[seat] ?? 0)}` : ''}
+            </div>
           </div>
         {:else}
           <div class="seat empty">
@@ -103,10 +119,10 @@
       <p class="auto-start">{strings.lobby.autoStart}</p>
     {:else if hosting}
       <div class="start">
-        <button class="button-primary" disabled={seated.length < 2} onclick={onStart}>
+        <button class="button-primary" disabled={missing !== null} onclick={onStart}>
           {strings.lobby.start}
         </button>
-        {#if seated.length < 2}<p>{strings.lobby.needTwo}</p>{/if}
+        {#if missing}<p>{missing}</p>{/if}
       </div>
     {:else}
       <p class="auto-start">{strings.lobby.waitForHost(names[host] ?? '')}</p>

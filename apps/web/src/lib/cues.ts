@@ -1,4 +1,4 @@
-import type { Color, GameEvent, Seat } from '@siji/engine';
+import { sameTeam, type Color, type GameEvent, type Seat } from '@siji/engine';
 
 // What the player should see, hear and feel for one state update.
 export type Cue = 'play' | 'draw' | 'color' | 'hit' | 'call' | 'win' | 'lose';
@@ -9,6 +9,7 @@ export function cuesFor(
   seat: Seat,
   previousColor: Color,
   responding = false,
+  teams: number[] | null = null,
 ): Cue[] {
   const cues = new Set<Cue>();
   const drewNow = events.some((event) => event.type === 'drew' && event.seat === seat);
@@ -32,7 +33,7 @@ export function cuesFor(
         break;
       case 'roundOver':
       case 'matchOver':
-        cues.add(event.winner === seat ? 'win' : 'lose');
+        cues.add(sameTeam({ teams }, event.winner, seat) ? 'win' : 'lose');
         break;
     }
   }

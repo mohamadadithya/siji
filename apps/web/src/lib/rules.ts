@@ -1,16 +1,25 @@
-import { defaultRules, type Rules } from '@siji/engine';
+import { canTeamUp, defaultRules, type Rules } from '@siji/engine';
 import { strings } from '../strings';
 
-// +4 on a +2 is a stacking rule, so it only counts while stacking is on.
-export const finalRules = (rules: Rules): Rules => ({
+// +4 on a +2 is a stacking rule, so it only counts while stacking is on. Teams need the right
+// number of players.
+export const finalRules = (rules: Rules, players: number): Rules => ({
   ...rules,
+  teams: rules.teams && canTeamUp(players),
   wild4OnDraw2: rules.stack && rules.wild4OnDraw2,
 });
 
 // One sentence for the lobby and the results. Choices left at their usual value are not listed.
 export function rulesSummary(rules: Rules): string {
   const summary = strings.rulesSummary;
-  const switches = ['stack', 'wild4OnDraw2', 'challenge', 'drawUntil', 'sevenZero'] as const;
+  const switches = [
+    'teams',
+    'stack',
+    'wild4OnDraw2',
+    'challenge',
+    'drawUntil',
+    'sevenZero',
+  ] as const;
   const parts = [
     rules.match === 'points' ? summary.points(rules.pointsTarget) : summary.match[rules.match],
     rules.handSize === defaultRules.handSize ? null : summary.handSize(rules.handSize),

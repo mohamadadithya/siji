@@ -91,13 +91,16 @@ Rencana dan keputusannya ada di `rencana-fitur.md`.
 
 ## 11. Permintaan 30 Desember 2026
 
-Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek (nomor 4 memang tidak ada) dan diberi awalan P, supaya tidak tertukar dengan nomor fitur di `rencana-fitur.md`. Pertanyaan di tiap butir dijawab dulu sebelum butir itu dikerjakan, karena jawabannya mengubah aturan main.
+Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi awalan P (P4 ditambahkan belakangan, karena daftar awalnya melompat dari 3 ke 5), supaya tidak tertukar dengan nomor fitur di `rencana-fitur.md`. Pertanyaan di tiap butir dijawab dulu sebelum butir itu dikerjakan, karena jawabannya mengubah aturan main.
 
 - [x] **P1. Ambil sampai dapat, satu per satu.** Setiap ketukan mengambil satu kartu, sampai ada yang cocok. Keputusannya ada di `keputusan.md`.
 - [x] **P2. Tombol Siji! hanya bisa ditekan saat kartu sisa satu.** Di satu HP, layar oper menunggu 3 detik supaya tombolnya sempat ditekan.
 - [x] **P3. Kursi sampai 10 pemain.** Awalnya diminta 8, lalu dinaikkan. Berlaku untuk online, LAN, Siji Host, dan satu HP. Tata letaknya ada di `keputusan.md`.
-- [ ] **P5. Main secara tim.** Setelah P3.
-  - Tanya: ukuran dan jumlah tim, cara membagi tim, urutan duduk, kapan tim menang, cara menghitung poin, dan apakah kartu teman satu tim boleh dilihat? Kalau boleh, aturan `PlayerView` di `CLAUDE.md` ikut berubah.
+- [ ] **P4. Chat antar pemain di room.** Untuk room online, LAN, dan Siji Host. Tidak perlu di satu HP.
+  - Pesan lewat server: panjangnya dibatasi, jumlah per menit dibatasi, dan ditampilkan sebagai teks biasa. `desain-teknis.md` menyebut chat di luar rilis pertama, jadi catatan itu ikut diperbarui.
+  - Tempatnya di meja HP harus dirancang, karena layar main tidak boleh bergulir dan tombolnya minimal 44 px.
+  - Tanya: ketik bebas, pesan cepat dan emoji, atau keduanya? Penonton boleh ikut chat? Saat main tim, apakah ada chat khusus tim (teman setim bisa saling memberi tahu kartunya)? Riwayat disimpan selama room hidup, atau hanya muncul sebentar?
+- [x] **P5. Main secara tim.** Dua tim, aturannya di bagian "Main tim" di `desain-teknis.md`.
 - [ ] **P6. Hukuman untuk yang kalah: kartu truth or dare.** Pilihan di pengaturan main.
   - Berdekatan dengan Siji WANI! di `rencana-fitur.md`. Batas di sana juga berlaku: teks tantangan ditulis sendiri, aman untuk semua umur, dan "Dare" tidak dipakai sebagai nama di aplikasi.
   - Tanya: hukuman muncul tiap ronde atau di akhir match? Siapa yang kena kalau pemainnya lebih dari dua? Nama Indonesianya apa, misalnya "Jujur atau Berani"?

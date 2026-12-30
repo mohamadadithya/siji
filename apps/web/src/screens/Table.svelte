@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     playableCardIds,
+    sameTeam,
     type Card as EngineCard,
     type PlayerView,
     type Seat,
@@ -26,6 +27,7 @@
   } from '../lib/motion';
   import { fitHeight } from '../lib/fit';
   import { noticeFor } from '../lib/notices';
+  import { teammates } from '../lib/teams';
   import { music, setMusic } from '../lib/music.svelte';
   import { setSound, shoutSiji, sound } from '../lib/sound.svelte';
   import { strings } from '../strings';
@@ -306,7 +308,13 @@
 
   // A short line for events the cards do not show.
   const notice = flash(
-    () => noticeFor(client.events, view.seat, (seat) => client.nameOf(seat)),
+    () =>
+      noticeFor(
+        client.events,
+        view.seat,
+        (seat) => client.nameOf(seat),
+        teammates(view, view.seat, client.names),
+      ),
     motion.notice,
   );
   // An action card stamps its name on the table.
@@ -322,7 +330,7 @@
   const holdsLast = (seat: Seat) => !view.out[seat] && view.handCounts[seat] === 1;
   const lastCard = $derived({ mine: view.hand.length === 1, theirs: others.some(holdsLast) });
   const catchable = $derived(
-    view.catchable !== null && view.catchable !== view.seat ? view.catchable : null,
+    view.catchable !== null && !sameTeam(view, view.catchable, view.seat) ? view.catchable : null,
   );
 
   // Tapping Draw quickly, card after card, must not keep the first card that fits: the button
@@ -420,8 +428,16 @@
             ]}
           >
             <Avatar name={client.nameOf(seat)} {seat} size={crowd ? 28 : 40} />
-            <span class={['player-name', { pulse: calledBy === seat }]}>
+            <span
+              class={[
+                'player-name',
+                { pulse: calledBy === seat, mate: sameTeam(view, seat, view.seat) },
+              ]}
+            >
               {client.nameOf(seat)}
+              {#if sameTeam(view, seat, view.seat)}
+                <span class="visually-hidden">({strings.teams.mate})</span>
+              {/if}
             </span>
             {#if crowd}
               <span class="player-count" role="img" aria-label={countLabel(seat)}>
@@ -811,6 +827,14 @@
     line-height: 20px;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Someone on this player's team. */
+  .player-name.mate {
+    padding: 0 6px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--white);
   }
 
   .player.last .player-count {

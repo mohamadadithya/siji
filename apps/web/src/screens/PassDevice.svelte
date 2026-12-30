@@ -5,9 +5,15 @@
 
   let {
     name,
+    teammates,
     lastMove,
     onReveal,
-  }: { name: string; lastMove: string | null; onReveal: () => void } = $props();
+  }: {
+    name: string;
+    teammates: string[];
+    lastMove: string | null;
+    onReveal: () => void;
+  } = $props();
 </script>
 
 <main class="screen fit pass">
@@ -24,6 +30,9 @@
   <div class="content">
     <h1>{strings.passDevice.turnOf(name)}</h1>
     <p>{strings.passDevice.handOver}</p>
+    {#if teammates.length > 0}
+      <p>{strings.teams.with(strings.joinNames(teammates))}</p>
+    {/if}
     {#if lastMove}<p class="last-move">{lastMove}</p>{/if}
   </div>
   <button class="button-primary reveal" onclick={onReveal}>{strings.passDevice.reveal}</button>
@@ -38,7 +47,7 @@
   }
 
   .cards {
-    min-height: 160px;
+    min-height: 120px;
     margin: 0 -20px;
   }
 
@@ -93,5 +102,26 @@
     background: var(--kunyit);
     color: var(--ink);
     font-size: 24px;
+  }
+
+  /* A long name, four teammates and the last move still fit a short phone. */
+  @media (max-height: 640px) {
+    .content {
+      gap: 8px;
+    }
+
+    h1 {
+      font-size: 36px;
+      line-height: 40px;
+    }
+
+    p {
+      font-size: 16px;
+      line-height: 22px;
+    }
+
+    .last-move {
+      margin-top: 0;
+    }
   }
 </style>
