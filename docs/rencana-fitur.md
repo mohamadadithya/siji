@@ -143,11 +143,12 @@ Dicatat 30 Desember 2026. Tujuannya satu lagu pendek yang khas dan mudah diingat
 - **Aturan browser:** musik baru bisa mulai setelah pemain menyentuh layar sekali. Musik berhenti saat tab disembunyikan atau HP terkunci, dan volumenya lebih pelan daripada bunyi efek.
 - **Aksesibilitas:** musik tidak boleh menjadi satu-satunya penanda apa pun, dan bisa dimatikan dengan satu ketukan atau tombol keyboard.
 
-**Pertanyaan sebelum mulai:**
+**Keputusan (30 Desember 2026):** fitur ini dikerjakan berikutnya, dan musiknya disintesis dengan Web Audio. Tidak memakai Magnific atau layanan AI lain, dan tidak ada file audio rekaman.
 
-1. Musik menyala secara bawaan, atau mati sampai pemain menyalakannya?
-2. Musik diputar di semua layar, atau hanya di meja main?
-3. Disintesis (ringan, gaya chiptune) atau file rekaman (lebih kaya, lebih berat)?
+**Jawaban (30 Desember 2026):**
+
+- **Musik menyala secara bawaan.** Browser baru mengizinkan suara setelah sentuhan atau tombol pertama, jadi musik mulai saat itu. Pemain yang mematikannya tetap mati di kunjungan berikutnya.
+- **Musik diputar di semua halaman kecuali saat bermain.** Musik berhenti selama match berjalan, yaitu di meja main, layar oper HP, dan layar menonton. Di lobi, beranda, cara main, dan layar lain di luar match, musik menyala. Jingle menang dan kalah di layar hasil diputar tanpa musik.
 
 ## 7. Aplikasi Android: HP jadi server lewat hotspot
 
