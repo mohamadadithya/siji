@@ -57,6 +57,8 @@ mkdir -p "$build/res/values" "$build/res/mipmap" "$build/assets" "$build/gen" "$
 (cd "$root" && pnpm --filter @siji/web build >/dev/null && pnpm --filter @siji/lan bundle >/dev/null)
 cp -R "$root/apps/web/dist" "$build/assets/web"
 cp "$root/apps/lan/dist/room-host.js" "$build/assets/room-host.js"
+# The APK carries its license and the notices NanoHTTPD (BSD-3-Clause) asks for.
+cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$build/assets/"
 (cd "$root" && pnpm --filter @siji/lan exec tsx ../android/resources.ts "$build/res/values")
 cp "$root/apps/web/public/apple-touch-icon.png" "$build/res/mipmap/ic_launcher.png"
 cp -R "$here/res/." "$build/res/"

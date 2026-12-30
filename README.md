@@ -4,7 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/mohamadadithya/siji?label=Siji%20Host)](https://github.com/mohamadadithya/siji/releases/latest)
 [![Release Siji Host](https://github.com/mohamadadithya/siji/actions/workflows/release-android.yml/badge.svg)](https://github.com/mohamadadithya/siji/actions/workflows/release-android.yml)
 [![Android 8+](https://img.shields.io/badge/Android-8%2B-3DDC84?logo=android&logoColor=white)](https://github.com/mohamadadithya/siji/releases/latest/download/siji-host.apk)
-[![License: MIT](https://img.shields.io/github/license/mohamadadithya/siji)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/github/license/mohamadadithya/siji)](LICENSE)
 [![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev)
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 
@@ -102,4 +102,8 @@ Siji is an original game and is not affiliated with any other card game or its p
 
 ## License
 
-[MIT](LICENSE)
+Copyright (C) 2026 Mohamad Adithya
+
+Siji is free software under the [GNU Affero General Public License v3.0](LICENSE). You may use, change, and share it, but if you share a changed version, or run one as a website or server that others use, you must offer its source code under the same license.
+
+The license covers the code and art in this repository, not the name "Siji" or its logo: a changed version must use a different name. Third-party software and fonts keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
