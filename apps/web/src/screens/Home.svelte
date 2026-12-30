@@ -20,6 +20,26 @@
     error?: string | null;
   } = $props();
 
+  const decorationCards = [
+    { suit: 'laut', face: 'reverse', left: -28, top: 40, turn: -14 },
+    { suit: 'koral', face: '1', left: 118, top: 22, turn: 4 },
+    { suit: 'plum', face: 'draw2', left: 262, top: 62, turn: 17 },
+  ] as const;
+  const letters = [...strings.title];
+  // Small suit shapes drifting up behind everything, placed by hand so the page stays the same.
+  const shapeColors = ['--koral', '--laut', '--plum', '--white'];
+  const shapes = Array.from({ length: 12 }, (_, index) => ({
+    kind: ['circle', 'square', 'triangle'][index % 3],
+    left: (index * 37) % 100,
+    size: 14 + ((index * 7) % 16),
+    duration: 14 + ((index * 5) % 10),
+    delay: -((index * 3.7) % 20),
+    color: `var(${shapeColors[index % shapeColors.length]})`,
+  }));
+
+  // A tapped decoration card hops and spins, just for fun.
+  let spinning = $state([false, false, false]);
+
   // svelte-ignore state_referenced_locally
   let code = $state(initialCode);
   // svelte-ignore state_referenced_locally
@@ -53,23 +73,51 @@
       {/if}
     </svg>
   </button>
+  <div class="shapes" aria-hidden="true">
+    {#each shapes as shape, index (index)}
+      <span
+        class={shape.kind}
+        style:left="{shape.left}%"
+        style:width="{shape.size}px"
+        style:height="{shape.size}px"
+        style:background={shape.color}
+        style:animation-duration="{shape.duration}s"
+        style:animation-delay="{shape.delay}s"
+      ></span>
+    {/each}
+  </div>
   <div class="decoration" aria-hidden="true">
-    <div style:left="-28px" style:top="40px" style:rotate="-14deg">
-      <Card suit="laut" face="reverse" width={150} />
-    </div>
-    <div style:left="118px" style:top="22px" style:rotate="4deg">
-      <Card suit="koral" face="1" width={150} />
-    </div>
-    <div style:left="262px" style:top="62px" style:rotate="17deg">
-      <Card suit="plum" face="draw2" width={150} />
-    </div>
+    {#each decorationCards as card, index (index)}
+      <div
+        class="deal"
+        style:left="{card.left}px"
+        style:top="{card.top}px"
+        style:rotate="{card.turn}deg"
+        style:--i={index}
+      >
+        <!-- svelte-ignore a11y_no_static_element_interactions (a decoration, hidden from assistive tech) -->
+        <div
+          class={['float', { spin: spinning[index] }]}
+          onpointerdown={() => (spinning[index] = true)}
+          onanimationend={(event) => {
+            if (event.animationName.endsWith('spin')) spinning[index] = false;
+          }}
+        >
+          <Card suit={card.suit} face={card.face} width={150} />
+        </div>
+      </div>
+    {/each}
   </div>
   <div class="heading">
-    <h1>{strings.title}</h1>
+    <h1 aria-label={strings.title}>
+      {#each letters as letter, index (index)}
+        <span aria-hidden="true" style:--i={index}>{letter}</span>
+      {/each}
+    </h1>
     <p>{strings.tagline}</p>
   </div>
   <div class="actions">
-    <button class="button-primary" onclick={onCreateRoom}>{strings.home.createRoom}</button>
+    <button class="button-primary create" onclick={onCreateRoom}>{strings.home.createRoom}</button>
     <form class="join" onsubmit={join}>
       <input
         aria-label={strings.home.roomCode}
@@ -94,9 +142,39 @@
 </main>
 
 <style>
+  /* Its own stacking context, so the drifting shapes sit above the background but below the rest. */
   .home {
     --screen-bg: var(--kunyit);
+    --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    isolation: isolate;
     padding: 0 24px 32px;
+  }
+
+  .shapes {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .shapes span {
+    position: absolute;
+    top: 100%;
+    opacity: 0.45;
+    animation: drift linear infinite;
+  }
+
+  .circle {
+    border-radius: 50%;
+  }
+
+  .square {
+    border-radius: 22%;
+  }
+
+  .triangle {
+    clip-path: polygon(50% 6%, 96% 92%, 4% 92%);
   }
 
   .music {
@@ -113,8 +191,19 @@
     margin: 0 -24px;
   }
 
-  .decoration div {
+  /* The cards are dealt in one after another, then float, each on its own beat. */
+  .deal {
     position: absolute;
+    animation: deal 650ms calc(var(--i) * 110ms) var(--bounce) both;
+  }
+
+  .float {
+    cursor: pointer;
+    animation: float 3.6s calc(800ms + var(--i) * -1.1s) ease-in-out infinite;
+  }
+
+  .float.spin {
+    animation: hop-spin 700ms var(--bounce);
   }
 
   .heading {
@@ -125,11 +214,134 @@
   }
 
   h1 {
+    display: flex;
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 128px;
     line-height: 112px;
     letter-spacing: -3px;
+  }
+
+  /* Each letter pops in, then the title gives a small wave every few seconds. */
+  h1 span {
+    display: inline-block;
+    animation:
+      pop-in 500ms calc(300ms + var(--i) * 80ms) var(--bounce) both,
+      wave 6s calc(1.4s + var(--i) * 90ms) ease-in-out infinite;
+  }
+
+  .heading p {
+    animation: rise 500ms 600ms ease-out both;
+  }
+
+  .actions > * {
+    animation: rise 500ms calc(700ms + var(--n, 0) * 70ms) ease-out both;
+  }
+
+  .actions > :nth-child(2) {
+    --n: 1;
+  }
+
+  .actions > :nth-child(3) {
+    --n: 2;
+  }
+
+  .actions > :nth-child(4) {
+    --n: 3;
+  }
+
+  /* A shine sweeps across the main button now and then. */
+  .create {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .create::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 35%,
+      color-mix(in srgb, var(--white) 35%, transparent) 50%,
+      transparent 65%
+    );
+    translate: -100% 0;
+    animation: shine 5s 2s ease-in-out infinite;
+  }
+
+  .music {
+    animation: rise 500ms 900ms ease-out both;
+  }
+
+  @keyframes drift {
+    to {
+      translate: 0 calc(-100dvh - 120px);
+      rotate: 240deg;
+    }
+  }
+
+  @keyframes deal {
+    from {
+      translate: 0 -260px;
+      scale: 0.6;
+      opacity: 0;
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -10px;
+    }
+  }
+
+  @keyframes hop-spin {
+    40% {
+      translate: 0 -36px;
+      scale: 1.08;
+    }
+    100% {
+      rotate: 360deg;
+    }
+  }
+
+  @keyframes pop-in {
+    from {
+      scale: 0;
+      opacity: 0;
+    }
+  }
+
+  @keyframes wave {
+    0%,
+    12%,
+    100% {
+      translate: 0 0;
+    }
+    6% {
+      translate: 0 -14px;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      translate: 0 20px;
+      opacity: 0;
+    }
+  }
+
+  @keyframes shine {
+    0%,
+    60% {
+      translate: -100% 0;
+    }
+    100% {
+      translate: 100% 0;
+    }
   }
 
   p {
