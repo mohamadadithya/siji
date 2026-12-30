@@ -408,6 +408,10 @@ export const strings = {
     away: 'terputus',
     watch: 'Tonton',
     watchRoom: (code: string) => `Tonton room ${code}`,
+    update: (version: string) => `Siji Host ${version} sudah ada`,
+    updateHint:
+      'Unduh lewat internet, lalu pasang di atas versi ini. Room yang sedang jalan ikut tertutup.',
+    updateButton: 'Perbarui',
   },
 
   // Android resources of the Siji Host app, written to strings.xml by apps/android/build.sh.
@@ -420,6 +424,8 @@ export const strings = {
     hotspotFailed:
       'Hotspot tidak bisa dinyalakan. Matikan hotspot biasa dan nyalakan lokasi, lalu coba lagi. Atau pakai Wi-Fi yang sudah ada.',
     hotspotPermission: 'Siji Host butuh izin perangkat sekitar untuk menyalakan hotspot.',
+    updateDownloading: 'Mengunduh pembaruan Siji Host',
+    updateFailed: 'Pembaruan gagal diunduh. Cek internet, lalu coba lagi.',
   },
 
   errors: {

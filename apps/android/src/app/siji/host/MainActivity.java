@@ -81,6 +81,7 @@ public final class MainActivity extends Activity {
             new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
             wifiChanges);
     if (HostService.status != HostService.Status.RUNNING) HostService.start(this);
+    if (Updater.version == null) Updater.check(this, this::show);
   }
 
   @Override
@@ -123,7 +124,8 @@ public final class MainActivity extends Activity {
   /**
    * The page at the address the other phones open, so it shows the link and QR they can use:
    * the hotspot's address while it is on, with its name and password for the Wi-Fi QR, else the
-   * Wi-Fi's. Without either the page gets 127.0.0.1 and offers the hotspot.
+   * Wi-Fi's. Without either the page gets 127.0.0.1 and offers the hotspot. A newer version on
+   * the release adds update=<version>, and the page offers it.
    */
   private String hostUrl() {
     String address = Hotspot.address != null ? Hotspot.address : HostService.wifiAddress(this);
@@ -134,11 +136,13 @@ public final class MainActivity extends Activity {
       url.appendQueryParameter("wifi", Hotspot.name).appendQueryParameter("security", Hotspot.security);
       if (Hotspot.password != null) url.appendQueryParameter("password", Hotspot.password);
     }
+    if (Updater.version != null) url.appendQueryParameter("update", Updater.version);
     return url.build().toString();
   }
 
   // The page's buttons: siji-host:copy copies the address, siji-host:hotspot and siji-host:wifi
-  // turn the hotspot on and off, siji-host:stop stops the server and closes the app; any other
+  // turn the hotspot on and off, siji-host:update downloads and installs a newer version,
+  // siji-host:stop stops the server and closes the app; any other
   // address is the game, which opens in the browser.
   private boolean follow(Uri link) {
     if (!"siji-host".equals(link.getScheme())) {
@@ -154,6 +158,10 @@ public final class MainActivity extends Activity {
         break;
       case "wifi":
         Hotspot.stop();
+        break;
+      case "update":
+        Updater.start(this);
+        toast(R.string.updateDownloading);
         break;
       default:
         HostService.stop(this);

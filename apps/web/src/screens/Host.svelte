@@ -28,6 +28,9 @@
   const stop = () => location.assign('siji-host:stop');
   const startHotspot = () => location.assign('siji-host:hotspot');
   const stopHotspot = () => location.assign('siji-host:wifi');
+  // The app adds the newer version it found on the release, and installs it on request.
+  const update = params.get('update');
+  const startUpdate = () => location.assign('siji-host:update');
   // shortcut: asks every 2 s instead of being told, fine for a few rooms; push over a
   // WebSocket if the list ever needs to be instant.
   let rooms = $state<RoomSummary[]>([]);
@@ -62,6 +65,14 @@
     <p class="status"><span class="dot"></span>{text.running}</p>
     <h1>{text.title}</h1>
   </div>
+
+  {#if update !== null}
+    <div class="update" role="status">
+      <h2>{text.update(update)}</h2>
+      <p>{text.updateHint}</p>
+      <button class="button-primary" onclick={startUpdate}>{text.updateButton}</button>
+    </div>
+  {/if}
 
   {#if wifi !== null && wifiQr !== null}
     <div class="invite">
@@ -292,6 +303,29 @@
     text-align: center;
     font-size: 15px;
     line-height: 20px;
+  }
+
+  .update {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px 24px 24px;
+    border-radius: 36px;
+    background: var(--white);
+  }
+
+  .update h2 {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 22px;
+    line-height: 26px;
+  }
+
+  .update p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 21px;
   }
 
   .invite p {
