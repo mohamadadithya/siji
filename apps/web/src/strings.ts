@@ -390,6 +390,17 @@ export const strings = {
     quit: 'Selesai main',
   },
 
+  // The final places once a match is over.
+  ranking: {
+    title: 'Peringkat',
+    place: (place: number) => `Juara ${place}`,
+    yours: (place: number) => `Match selesai, kamu juara ${place}`,
+    score: (score: number) => `skor ${score}`,
+    tied: (score: number, points: number) => `skor ${score}, sisa ${points}`,
+    left: (points: number) => `sisa ${points} poin`,
+    finished: 'kartu habis',
+  },
+
   // Printed in the terminal by the offline LAN server (`pnpm lan`).
   lan: {
     running: 'Siji LAN menyala.',

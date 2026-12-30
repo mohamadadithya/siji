@@ -185,6 +185,12 @@ Dipilih sendiri:
 - **Saklar "Main tim" mati kalau jumlah pemainnya tidak cocok,** seperti "+4 di atas +2". Di lobi, tombol Mulai menunggu sampai pemain yang masuk berjumlah 4, 6, 8, atau 10. Kalau ada yang keluar setelah match, "Main lagi" juga menunggu, atau host mematikan Main tim di Ubah aturan.
 - **Nama tim: Tim A dan Tim B.** Di meja, nama teman setim ditulis putih di atas kotak gelap, dan awal ronde menampilkan "Kamu setim dengan …". Di satu HP, layar oper HP menyebutnya juga. Layar hasil menampilkan skor per tim dan sisa kartu tim yang kalah saja.
 
+## Peringkat
+
+- **Dijawab pemilik proyek (30 Desember 2026):** juara 2 dan seterusnya dihitung dari poin, bukan dengan melanjutkan permainan. Match lebih dari satu ronde memakai skor match dulu, lalu sisa kartu ronde terakhir. Seri berbagi peringkat, dan main tim cukup menang dan kalah.
+- **Peringkat dihitung dari skor dan sisa kartu, bukan dari aturan yang aktif,** karena host bisa mengubah aturan sebelum match berikutnya selagi layar hasil masih tampil.
+- **Pemain yang bukan pemenang membaca peringkatnya di bawah judul,** misalnya "Match selesai, kamu juara 3". Kalau skor dua pemain sama, sisa poinnya ikut ditampilkan. Pemain yang meninggalkan room setelah match tidak lagi tampil, tetapi peringkat yang lain tidak bergeser. Penonton melihat daftar yang sama.
+
 ## Chat
 
 - **Dijawab pemilik proyek (30 Desember 2026):** ketik bebas dan pesan cepat, penonton tidak boleh ikut, ada chat tim yang tidak pernah sampai ke tim lawan, dan riwayat disimpan selama room hidup.

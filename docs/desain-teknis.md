@@ -158,6 +158,17 @@ Pilihan "Main tim" membagi pemain menjadi dua tim sama besar, untuk 4, 6, 8, ata
 - **Pemain keluar:** timnya main terus dengan anggota yang tersisa. Kalau satu tim habis, tim lain memenangkan match.
 - Tukar tangan 7-0 berlaku untuk siapa saja, termasuk teman setim.
 
+## Peringkat
+
+Setelah match selesai, layar Hasil menampilkan juara 1, 2, 3, dan seterusnya. Urutannya (`rankingOf` di engine):
+
+1. Pemenang match selalu juara 1.
+2. Skor match yang lebih tinggi. Di match satu ronde semua skor 0, jadi langsung ke langkah berikutnya.
+3. Poin sisa kartu di ronde terakhir yang lebih sedikit.
+4. Kalau tetap sama, peringkatnya sama, dan peringkat sesudahnya dilewati: 1, 2, 2, 4.
+
+Pemain yang dikeluarkan dari match selalu paling bawah. Main tim tidak memakai peringkat, hanya tim yang menang dan kalah. Di antara ronde, layar Hasil tetap menampilkan skor.
+
 ## Chat
 
 Hanya di room (online, LAN, Siji Host), tidak di satu HP.

@@ -26,6 +26,7 @@ A fast card game for two to ten players, in the browser. Match a card by color o
 - House rules chosen by the room creator: stacking +2 and +4, challenging a wild +4, drawing until a card fits, 7-0 hand swaps, starting hand size, points target, and the penalty for forgetting "Siji!".
 - Team play: two teams of two to five, seated alternately.
 - Room chat with quick messages. In team play, only your own team reads what you write.
+- A final ranking for everyone once the match is over.
 - Three match lengths: one round, best of three, or first to a points target.
 - An optional turn timer, and a two-minute pause when a player's connection drops. A reload or reconnect returns the player to the same seat.
 - Spectators for online rooms, who never see anyone's cards until the round is over.

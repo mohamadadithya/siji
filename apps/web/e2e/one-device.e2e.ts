@@ -64,6 +64,9 @@ test('four players on one device play a match with every rule on', async ({ page
   await capture(page, 'table-four');
   await playMatch(page);
   await capture(page, 'results-four');
+  const ranking = page.getByRole('list', { name: strings.ranking.title });
+  await expect(ranking.getByRole('listitem')).toHaveCount(4);
+  await expect(ranking.getByRole('listitem').first()).toContainText(strings.ranking.place(1));
   await expect(page.getByRole('button', { name: strings.results.playAgain })).toBeVisible();
 });
 

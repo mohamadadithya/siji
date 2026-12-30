@@ -2,6 +2,7 @@
   import {
     canTeamUp,
     cardPoints,
+    rankingOf,
     sameTeam,
     type PlayerView,
     type Rules,
@@ -17,6 +18,7 @@
   import { rulesSummary } from '../lib/rules';
   import { teamNames } from '../lib/teams';
   import { strings } from '../strings';
+  import Ranking from './Ranking.svelte';
   import ScrollFade from './ScrollFade.svelte';
 
   let {
@@ -66,6 +68,11 @@
       view.rules.teams &&
       !canTeamUp(names.filter((name) => name !== '').length),
   );
+  const hands = $derived(
+    view.handCounts.map((_, seat) =>
+      seat === view.seat ? view.hand : (view.revealed?.[seat] ?? []),
+    ),
+  );
   // Every player still in the round who did not win shows what they had left: their own hand,
   // or the others' cards from `revealed`.
   const losers = $derived(
@@ -73,12 +80,20 @@
       .filter((seat) => !sameTeam(view, seat, winner) && !view.out[seat])
       .map((seat) => ({
         seat,
-        cards: seat === view.seat ? view.hand : (view.revealed?.[seat] ?? []),
+        cards: hands[seat] ?? [],
       })),
   );
   const points = $derived(
     losers.flatMap((loser) => loser.cards).reduce((sum, card) => sum + cardPoints(card), 0),
   );
+  // The match is over and everyone played alone: the final places take over from the scores.
+  const ranked = $derived(view.phase === 'matchOver' && !view.teams);
+  const subtitle = $derived.by(() => {
+    if (view.phase !== 'matchOver') return strings.results.roundOver(view.round);
+    if (won || !ranked) return strings.results.matchOver;
+    const own = rankingOf({ ...view, hands }).find(({ seat }) => seat === view.seat);
+    return own ? strings.ranking.yours(own.place) : strings.results.matchOver;
+  });
   const cardWidth = $derived(losers.length > 1 ? 52 : 68);
 
   // The winner's score counts up from where it stood before this round.
@@ -121,15 +136,13 @@
   <div class="chat-place">{@render chat?.()}</div>
   <div class="heading">
     <h1>{title}</h1>
-    <p>
-      {view.phase === 'matchOver'
-        ? strings.results.matchOver
-        : strings.results.roundOver(view.round)}
-    </p>
+    <p>{subtitle}</p>
   </div>
 
   <div class="panel">
-    {#if view.rules.match !== 'one'}
+    {#if ranked}
+      <Ranking table={view} {hands} {names} seat={view.seat} />
+    {:else if view.rules.match !== 'one'}
       <div class={['scores', { many: sides.length > 2 }]}>
         {#each sides as seat, index (seat)}
           <div class={['score', { leading: sameTeam(view, seat, winner) }]}>

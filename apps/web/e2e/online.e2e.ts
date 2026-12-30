@@ -53,6 +53,9 @@ test('two browsers finish a match online, with one drop and reconnect', async ({
     await expect(page.getByRole('button', { name: strings.results.playAgain })).toBeVisible();
   }
   await capture(adit.page, 'results-online');
+  // One of the two won; the other reads their own place.
+  const second = (page: Page) => page.getByText(strings.ranking.yours(2)).count();
+  expect((await second(adit.page)) + (await second(raniPage))).toBe(1);
 });
 
 test('four browsers fill a room of four, and the creator starts the match', async ({ browser }) => {

@@ -4,6 +4,7 @@
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import Ranking from './Ranking.svelte';
 
   // A spectator's whole room: who is in, the table, whose turn it is, and the result. No hand,
   // no actions; the only way out is to stop watching.
@@ -126,6 +127,10 @@
   {/if}
 
   <p class="status" role="status">{status}</p>
+
+  {#if view.phase === 'matchOver' && !view.teams && view.revealed}
+    <div class="ranking"><Ranking table={view} hands={view.revealed} {names} /></div>
+  {/if}
 
   {#each losers as loser (loser.seat)}
     <div class="loser">
@@ -265,6 +270,12 @@
     font-weight: 800;
     font-size: 30px;
     line-height: 34px;
+  }
+
+  .ranking {
+    padding: 12px;
+    border-radius: 24px;
+    background: var(--white);
   }
 
   .loser {
