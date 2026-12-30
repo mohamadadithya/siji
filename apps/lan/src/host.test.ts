@@ -11,19 +11,22 @@ test('random values come from the caller, and the result is a list of commands',
   const created = host.create(body, { code: 'ABCDE', seed, now: 0 });
   expect(created).toEqual({
     ok: true,
-    commands: [{ type: 'alarm', room: 'ABCDE', at: cleanupDelay }],
+    commands: [
+      { type: 'save', room: 'ABCDE', record: expect.objectContaining({ names: [null, null] }) },
+      { type: 'alarm', room: 'ABCDE', at: cleanupDelay },
+    ],
   });
   expect(host.create(body, { code: 'ABCDE', seed, now: 0 })).toEqual({ ok: false });
 
   expect(host.open(1, 'ABCDE')).toEqual([]);
   const joined = host.receive(1, JSON.stringify({ type: 'join', name: 'Adit' }), {
     now: 10,
-    token: 'token-adit',
+    token: '0123456789abcdef0123456789abcdef',
   });
   expect(joined).toContainEqual({
     type: 'send',
     connection: 1,
-    message: { type: 'welcome', token: 'token-adit', seat: 0 },
+    message: { type: 'welcome', token: '0123456789abcdef0123456789abcdef', seat: 0 },
   });
   expect(joined).toContainEqual({ type: 'alarm', room: 'ABCDE', at: null });
 });
@@ -38,6 +41,7 @@ test('an unknown room is refused, and an expired room closes its connections', (
   host.create(body, { code: 'ABCDE', seed, now: 0 });
   host.open(2, 'ABCDE');
   expect(host.alarm('ABCDE', cleanupDelay)).toEqual([
+    { type: 'save', room: 'ABCDE', record: null },
     { type: 'close', connection: 2, code: 1001, reason: 'room closed' },
   ]);
   expect(host.has('ABCDE')).toBe(false);
@@ -65,4 +69,39 @@ test('the room list names the seated players and who of them is online', () => {
       spectators: 0,
     },
   ]);
+});
+
+test('every change is saved before anything is sent, and a saved room can be brought back', () => {
+  const host = createRoomHost();
+  host.create(body, { code: 'ABCDE', seed, now: 0 });
+  host.open(1, 'ABCDE');
+  const joined = host.receive(1, JSON.stringify({ type: 'join', name: 'Adit' }), {
+    now: 10,
+    token: '0123456789abcdef0123456789abcdef',
+  });
+  const saved = joined.findIndex((command) => command.type === 'save');
+  expect(saved).toBeGreaterThanOrEqual(0);
+  expect(joined.findIndex((command) => command.type === 'send')).toBeGreaterThan(saved);
+  const command = joined[saved];
+  if (command?.type !== 'save' || command.record === null) throw new Error('No saved room');
+
+  // A new host, as after the WebView that ran the old one died.
+  const restored = createRoomHost();
+  expect(restored.restore('ABCDE', command.record)).toEqual([
+    { type: 'alarm', room: 'ABCDE', at: null },
+  ]);
+  restored.open(7, 'ABCDE');
+  const back = restored.receive(
+    7,
+    JSON.stringify({ type: 'join', name: 'Adit', token: '0123456789abcdef0123456789abcdef' }),
+    {
+      now: 20,
+      token: 'unused',
+    },
+  );
+  expect(back).toContainEqual({
+    type: 'send',
+    connection: 7,
+    message: { type: 'welcome', token: '0123456789abcdef0123456789abcdef', seat: 0 },
+  });
 });

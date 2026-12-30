@@ -25,7 +25,10 @@ import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import org.json.JSONObject;
 
 /**
  * Keeps the room server running while the host plays in the browser: a foreground service with
@@ -49,6 +52,8 @@ public final class HostService extends Service {
 
   private RoomEngine engine;
   private HostServer server;
+  // Every room's state, so the rooms survive the WebView that runs the rules; main thread only.
+  private final Map<String, JSONObject> savedRooms = new HashMap<>();
 
   static void start(Context context) {
     // Set now, so a screen opened right after an earlier failure does not read it as this one.
@@ -107,11 +112,24 @@ public final class HostService extends Service {
     super.onCreate();
     showNotification();
     setStatus(Status.STARTING);
+    startEngine();
+  }
+
+  private void startEngine() {
     try {
-      engine = new RoomEngine(this, readAsset("room-host.js"), this::serve);
+      engine = new RoomEngine(this, readAsset("room-host.js"), this::serve, this::restart);
     } catch (IOException error) {
       fail();
     }
+  }
+
+  // The renderer that ran the rules died: serve again from a new one, with the saved rooms.
+  private void restart() {
+    if (server != null) server.stopServing();
+    server = null;
+    engine.destroy();
+    setStatus(Status.STARTING);
+    startEngine();
   }
 
   @Override
@@ -120,7 +138,7 @@ public final class HostService extends Service {
   }
 
   private void serve() {
-    server = new HostServer(port, getAssets(), engine);
+    server = new HostServer(port, getAssets(), engine, savedRooms);
     try {
       server.startServing();
       setStatus(Status.RUNNING);

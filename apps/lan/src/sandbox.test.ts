@@ -46,7 +46,10 @@ test('two players start a match through the bundle alone', () => {
   expect(created).toEqual({
     ok: true,
     code: expect.stringMatching(roomCodePattern),
-    commands: [{ type: 'alarm', room: created.code, at: expect.any(Number) }],
+    commands: [
+      { type: 'save', room: created.code, record: expect.any(Object) },
+      { type: 'alarm', room: created.code, at: expect.any(Number) },
+    ],
   });
   // The same bytes give the same code, so the second room skips past it.
   const second = dispatch({ type: 'create', body, random: bytes(64, 0), now: 0 }) as {

@@ -23,8 +23,11 @@ import * as v from 'valibot';
 
 export type ConnectionId = number;
 
-// `alarm`: `at` replaces the room's alarm; null cancels it.
+// `alarm`: `at` replaces the room's alarm; null cancels it. `save`: the room's state after a
+// change, before anything is sent, or null once the room closes; an adapter that keeps it can
+// bring the room back with `restore`.
 export type Command =
+  | { type: 'save'; room: string; record: RoomRecord | null }
   | { type: 'send'; connection: ConnectionId; message: ServerMessage }
   | { type: 'close'; connection: ConnectionId; code: number; reason: string }
   | { type: 'alarm'; room: string; at: number | null };
@@ -69,8 +72,10 @@ export function createRoomHost() {
     }
   }
 
-  // The turn timer and the cleanup of an empty room, as the Durable Object alarm does.
-  function schedule(commands: Command[], code: string, room: Room) {
+  // After a change: save the room, then set its alarm for the turn timer and the cleanup of an
+  // empty room, as the Durable Object does.
+  function commit(commands: Command[], code: string, room: Room) {
+    commands.push({ type: 'save', room: code, record: room.record });
     commands.push({ type: 'alarm', room: code, at: nextAlarm(room.record) });
   }
 
@@ -85,7 +90,7 @@ export function createRoomHost() {
     const room: Room = { record, seating: new Map() };
     rooms.set(code, room);
     const commands: Command[] = [];
-    schedule(commands, code, room);
+    commit(commands, code, room);
     return { ok: true, commands };
   }
 
@@ -159,7 +164,7 @@ export function createRoomHost() {
       }
       room.seating.set(connection, { seat: joined.seat });
       const events = [...joined.events, ...presence(room.record, audience(room).online, now)];
-      schedule(commands, code, room);
+      commit(commands, code, room);
       send(commands, connection, { type: 'welcome', token: joined.token, seat: joined.seat });
       publish(commands, room, events);
       return commands;
@@ -174,7 +179,7 @@ export function createRoomHost() {
       send(commands, connection, { type: 'error', code: change.code });
       return commands;
     }
-    schedule(commands, code, room);
+    commit(commands, code, room);
     publish(commands, room, change.events);
     if (message.type === 'leave') {
       room.seating.set(connection, null);
@@ -192,7 +197,7 @@ export function createRoomHost() {
     if (code === undefined || !room) return commands;
     room.seating.delete(connection);
     const events = presence(room.record, audience(room).online, now);
-    schedule(commands, code, room);
+    commit(commands, code, room);
     publish(commands, room, events);
     return commands;
   }
@@ -202,6 +207,7 @@ export function createRoomHost() {
     const room = rooms.get(code);
     if (!room) return commands;
     if (expired(room.record, now)) {
+      commands.push({ type: 'save', room: code, record: null });
       for (const connection of room.seating.keys()) {
         commands.push({ type: 'close', connection, code: 1001, reason: 'room closed' });
       }
@@ -209,9 +215,15 @@ export function createRoomHost() {
       return commands;
     }
     const events = wake(room.record, now);
-    schedule(commands, code, room);
+    commit(commands, code, room);
     if (events.length > 0) publish(commands, room, events);
     return commands;
+  }
+
+  // A room saved by an earlier host, with no one connected yet; players return with their token.
+  function restore(code: string, record: RoomRecord): Command[] {
+    rooms.set(code, { record, seating: new Map() });
+    return [{ type: 'alarm', room: code, at: nextAlarm(record) }];
   }
 
   // The rooms on this server, for the host's own screen: how far each one is, its seats, and
@@ -234,6 +246,7 @@ export function createRoomHost() {
     receive,
     close,
     alarm,
+    restore,
     rooms: summary,
   };
 }

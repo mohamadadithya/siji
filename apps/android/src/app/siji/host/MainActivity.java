@@ -14,6 +14,7 @@ import android.net.NetworkRequest;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -65,6 +66,13 @@ public final class MainActivity extends Activity {
           @Override
           public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             return follow(request.getUrl());
+          }
+
+          // Handled, so Android does not kill the app and its server with the renderer.
+          @Override
+          public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            if (!isFinishing()) recreate();
+            return true;
           }
         });
     setContentView(page);

@@ -3,7 +3,7 @@
 // `sijiHost.dispatch(event)` with an event object and gets the result back as JSON text.
 // `random` carries fresh random bytes (0–255) from the app, so the formats of room codes, seeds
 // and tokens stay here: 64 bytes for `create`, 16 for `receive`.
-import { randomCode, tokenFrom } from '@siji/room/rules';
+import { randomCode, tokenFrom, type RoomRecord } from '@siji/room/rules';
 import { createRoomHost, type ConnectionId } from './host';
 
 export type HostEvent =
@@ -12,6 +12,7 @@ export type HostEvent =
   | { type: 'receive'; connection: ConnectionId; text: string; random: number[]; now: number }
   | { type: 'close'; connection: ConnectionId; now: number }
   | { type: 'alarm'; room: string; now: number }
+  | { type: 'restore'; rooms: Record<string, RoomRecord> }
   | { type: 'rooms' };
 
 const host = createRoomHost();
@@ -51,6 +52,8 @@ function run(event: HostEvent) {
       return host.close(event.connection, event.now);
     case 'alarm':
       return host.alarm(event.room, event.now);
+    case 'restore':
+      return Object.entries(event.rooms).flatMap(([code, record]) => host.restore(code, record));
     case 'rooms':
       return host.rooms();
   }

@@ -2,6 +2,7 @@ package app.siji.host;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import org.json.JSONException;
@@ -23,11 +24,19 @@ final class RoomEngine {
   private boolean loaded = false;
 
   @SuppressLint("SetJavaScriptEnabled")
-  RoomEngine(Context context, final String bundle, final Runnable ready) {
+  RoomEngine(Context context, final String bundle, final Runnable ready, final Runnable gone) {
     webView = new WebView(context);
     webView.getSettings().setJavaScriptEnabled(true);
     webView.setWebViewClient(
         new WebViewClient() {
+          // Handled, so Android does not kill the app with the renderer. MIUI kills it when the
+          // app is swiped out of Recents.
+          @Override
+          public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            gone.run();
+            return true;
+          }
+
           @Override
           public void onPageFinished(WebView view, String url) {
             if (loaded) return;

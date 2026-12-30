@@ -43,15 +43,24 @@ final class HostServer extends NanoWSD {
   private final Map<String, Runnable> alarms = new HashMap<>(); // main thread only
   private final AtomicInteger lastConnection = new AtomicInteger();
   private final SecureRandom random = new SecureRandom();
+  private final Map<String, JSONObject> savedRooms;
 
-  HostServer(int port, AssetManager assets, RoomEngine engine) {
+  /**
+   * {@code savedRooms} holds the state of every room by its code, kept up to date from the
+   * bundle's save commands (main thread only). It outlives this server: a new server given the
+   * same map brings the rooms back, and the players return to their seats.
+   */
+  HostServer(int port, AssetManager assets, RoomEngine engine, Map<String, JSONObject> savedRooms) {
     super(port);
     this.assets = assets;
     this.engine = engine;
+    this.savedRooms = savedRooms;
   }
 
   /** No read timeout, or idle WebSockets would close after a few seconds. */
   void startServing() throws IOException {
+    // Posted before the first connection can be, so the rooms are back before anyone asks.
+    if (!savedRooms.isEmpty()) dispatch(event("restore", "rooms", new JSONObject(savedRooms)));
     start(0, false);
   }
 
@@ -168,6 +177,11 @@ final class HostServer extends NanoWSD {
         JSONObject command = commands.getJSONObject(index);
         int connection = command.optInt("connection");
         switch (command.getString("type")) {
+          case "save":
+            String saved = command.getString("room");
+            if (command.isNull("record")) savedRooms.remove(saved);
+            else savedRooms.put(saved, command.getJSONObject("record"));
+            break;
           case "send":
             String message = command.getJSONObject("message").toString();
             output.execute(() -> sendTo(connection, message));
