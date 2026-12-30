@@ -327,7 +327,7 @@ Mulai dari engine, karena bug aturan jauh lebih murah dicari sebelum ada jaringa
 **Yang harus dicek sebelum rilis publik**
 
 - [ ] Ketersediaan nama Siji di pangkalan data merek DJKI, toko aplikasi, dan domain
-- [ ] Tidak ada nama, logo, atau gambar kartu UNO di game maupun materi promosinya, karena UNO adalah merek Mattel
+- [x] Tidak ada nama, logo, atau gambar kartu UNO di game maupun materi promosinya, karena UNO adalah merek Mattel. Kode, teks UI, metadata, ikon, dan gambar pratinjau sudah diperiksa; materi promosi yang dibuat nanti perlu dicek lagi.
 
 **Tidak masuk rilis pertama:** akun, chat, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Karena tidak ada akun, data yang disimpan hanya nama panggilan dan state room, dan keduanya ikut terhapus bersama room.
 

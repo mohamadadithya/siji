@@ -4,20 +4,30 @@ import { expect, test } from 'vitest';
 
 const rules = { match: 'one', stack: false, challenge: false, drawUntil: false, timer: 0 };
 
-async function createRoom() {
-  const response = await exports.default.fetch('http://room.test/api/rooms', {
+// Each test client comes from an address of its own, unless a test shares one on purpose, so
+// the per-address limits of one test do not reach another.
+const newAddress = () =>
+  `10.0.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`;
+
+function postRoom(address = newAddress()) {
+  return exports.default.fetch('http://room.test/api/rooms', {
     method: 'POST',
+    headers: { 'CF-Connecting-IP': address },
     body: JSON.stringify({ rules }),
   });
+}
+
+async function createRoom() {
+  const response = await postRoom();
   expect(response.status).toBe(201);
   const { code } = await response.json<{ code: string }>();
   return code;
 }
 
 // A test client: collects what the server sends and waits for a matching message.
-async function connect(code: string) {
+async function connect(code: string, address = newAddress()) {
   const response = await exports.default.fetch(`http://room.test/parties/room/${code}`, {
-    headers: { Upgrade: 'websocket' },
+    headers: { Upgrade: 'websocket', 'CF-Connecting-IP': address },
   });
   const socket = response.webSocket;
   if (!socket) throw new Error(`No WebSocket, status ${response.status}`);
@@ -104,6 +114,34 @@ test('a code without a room is refused', async () => {
     type: 'error',
     code: 'room_not_found',
   });
+});
+
+test('one address that keeps trying to enter is refused for a while, others are not', async () => {
+  const guesser = '10.1.1.1';
+  const codes: string[] = [];
+  for (let attempt = 0; attempt < 100 && !codes.includes('rate_limited'); attempt++) {
+    const client = await connect('ZZZZZ', guesser);
+    const refusal = await client.next((m) => m.type === 'error');
+    if (refusal.type === 'error') codes.push(refusal.code);
+  }
+  expect(codes.at(-1)).toBe('rate_limited');
+  expect(codes.slice(0, 10)).toEqual(Array.from({ length: 10 }, () => 'room_not_found'));
+  const other = await connect('ZZZZZ');
+  expect(await other.next((m) => m.type === 'error')).toEqual({
+    type: 'error',
+    code: 'room_not_found',
+  });
+});
+
+test('one address can only create so many rooms in a row', async () => {
+  const address = '10.2.2.2';
+  const statuses: number[] = [];
+  for (let attempt = 0; attempt < 50 && !statuses.includes(429); attempt++) {
+    statuses.push((await postRoom(address)).status);
+  }
+  expect(statuses.at(-1)).toBe(429);
+  expect(statuses.slice(0, 5)).toEqual([201, 201, 201, 201, 201]);
+  expect((await postRoom()).status).toBe(201);
 });
 
 test('a malformed message is refused', async () => {

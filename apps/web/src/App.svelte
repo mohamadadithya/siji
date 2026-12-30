@@ -134,6 +134,10 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ rules }),
       });
+      if (response.status === 429) {
+        createError = strings.errors.rate_limited;
+        return;
+      }
       if (!response.ok) throw new Error(`status ${response.status}`);
       const created = (await response.json()) as CreateRoomResponse;
       connect(created.code, name);
@@ -165,7 +169,9 @@
   // A room that is gone or full sends the player home, with the reason under the code field.
   $effect(() => {
     const failure = client?.error;
-    if (failure === 'room_not_found' || failure === 'room_full') exit(strings.errors[failure]);
+    if (failure === 'room_not_found' || failure === 'room_full' || failure === 'rate_limited') {
+      exit(strings.errors[failure]);
+    }
   });
 
   showAddress();

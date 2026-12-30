@@ -31,6 +31,7 @@ export default defineConfig(
             '*.ts',
             'apps/web/svelte.config.js',
             'apps/room/vitest.config.ts',
+            'apps/web/scripts/*.mjs',
           ],
         },
         tsconfigRootDir: import.meta.dirname,

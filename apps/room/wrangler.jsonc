@@ -7,4 +7,10 @@
     "bindings": [{ "name": "Room", "class_name": "RoomServer" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomServer"] }],
+  // Per address: entering rooms (every WebSocket that opens, reconnects included) and creating
+  // them. Room codes cannot be guessed at 30 tries a minute.
+  "ratelimits": [
+    { "name": "ENTRY_LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "CREATE_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+  ],
 }

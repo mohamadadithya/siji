@@ -43,8 +43,8 @@ Kerjakan berurutan. Setiap tahap selesai kalau semua kotaknya tercentang dan tes
 
 ## 5. Siap publik
 
-- [ ] Batas percobaan masuk per IP
-- [ ] Judul, deskripsi, ikon, dan gambar pratinjau tautan
+- [x] Batas percobaan masuk per IP
+- [x] Judul, deskripsi, ikon, dan gambar pratinjau tautan
 - [ ] Rilis ke Cloudflare dan domain
 - [ ] Daftar cek "sebelum rilis publik" di dokumen desain
 

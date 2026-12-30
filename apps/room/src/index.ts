@@ -9,7 +9,7 @@ import {
 } from '@siji/protocol';
 import type { CreateRoomResponse, ErrorCode, ServerMessage } from '@siji/protocol';
 import { getServerByName, routePartykitRequest, Server } from 'partyserver';
-import type { Connection, WSMessage } from 'partyserver';
+import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
 import * as v from 'valibot';
 import {
   createRoom,
@@ -57,7 +57,11 @@ export class RoomServer extends Server<Env> {
     else await this.ctx.storage.setAlarm(alarm);
   }
 
-  override onConnect(connection: Connection) {
+  // Checked here rather than in the Worker, so the client learns why it was refused.
+  override async onConnect(connection: Connection, context: ConnectionContext) {
+    if (!(await allowed(this.env.ENTRY_LIMIT, context.request))) {
+      return this.refuse(connection, 'rate_limited');
+    }
     if (!this.room) this.refuse(connection, 'room_not_found');
   }
 
@@ -147,6 +151,13 @@ function parseJson(raw: WSMessage): unknown {
   }
 }
 
+// Limits count per client address; Cloudflare sets this header and clients cannot.
+async function allowed(limiter: RateLimit, request: Request) {
+  const key = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const { success } = await limiter.limit({ key });
+  return success;
+}
+
 // Rejection sampling keeps every character equally likely.
 function randomCode() {
   let code = '';
@@ -158,6 +169,9 @@ function randomCode() {
 }
 
 async function createRoomResponse(request: Request, env: Env) {
+  if (!(await allowed(env.CREATE_LIMIT, request))) {
+    return new Response('Too many rooms', { status: 429 });
+  }
   const body: unknown = await request.json().catch(() => null);
   const parsed = v.safeParse(createRoomSchema, body);
   if (!parsed.success) return new Response('Bad request', { status: 400 });

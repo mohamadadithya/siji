@@ -53,7 +53,8 @@ export const clientMessageSchema = v.variant('type', [
 ]);
 export type ClientMessage = v.InferOutput<typeof clientMessageSchema>;
 
-export type ErrorCode = EngineErrorCode | 'bad_message' | 'room_full' | 'room_not_found';
+export type ErrorCode =
+  EngineErrorCode | 'bad_message' | 'room_full' | 'room_not_found' | 'rate_limited';
 
 // Sent by the trusted server, so only typed, not validated.
 export type ServerMessage =

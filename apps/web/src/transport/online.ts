@@ -27,7 +27,8 @@ export function createOnlineTransport({ code, name }: { code: string; name: stri
   socket.addEventListener('message', (event: MessageEvent<string>) => {
     const message = JSON.parse(event.data) as ServerMessage;
     if (message.type === 'welcome') localStorage.setItem(tokenKey(code), message.token);
-    // The room is gone or taken: stop reconnecting.
+    // The room is gone or taken: stop reconnecting. Too many tries: stop too, but keep the seat.
+    if (message.type === 'error' && message.code === 'rate_limited') socket.close();
     if (
       message.type === 'error' &&
       (message.code === 'room_full' || message.code === 'room_not_found')

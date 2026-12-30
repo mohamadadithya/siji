@@ -266,5 +266,6 @@ export const strings = {
     bad_message: 'Pesan tidak dikenali server.',
     room_full: 'Room itu sudah penuh.',
     room_not_found: 'Kode room tidak ditemukan.',
+    rate_limited: 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',
   } satisfies Record<ErrorCode, string>,
 } as const;
