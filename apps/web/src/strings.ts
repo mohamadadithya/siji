@@ -36,6 +36,7 @@ export const strings = {
     howToPlay: 'Cara main',
     download: 'Siji Host',
     music: 'Musik',
+    musicWaiting: 'Musik, ketuk untuk menyalakan suara',
     credit: 'Dibuat oleh Mohamad Adithya',
   },
 

@@ -56,15 +56,29 @@
     }
     onJoin(normalized);
   }
+
+  // Like a muted video: until the browser allows sound, the button shows the music muted. The tap
+  // that allows sound starts the music, so that tap does not also switch it off.
+  const waiting = $derived(music.on && music.waiting);
+  let unmuting = false;
+  function toggleMusic() {
+    if (unmuting) {
+      unmuting = false;
+      return;
+    }
+    setMusic(!music.on);
+  }
 </script>
 
 <main class="screen home">
   <button
-    class="icon-button music"
+    class={['icon-button music', { waiting }]}
     role="switch"
     aria-checked={music.on}
-    aria-label={strings.home.music}
-    onclick={() => setMusic(!music.on)}
+    aria-label={waiting ? strings.home.musicWaiting : strings.home.music}
+    onpointerdown={() => (unmuting = waiting)}
+    onkeydown={() => (unmuting = waiting)}
+    onclick={toggleMusic}
   >
     <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M9 18 V5 L19 3 V16" fill="none" stroke="currentColor" stroke-width="2.5" />
@@ -200,8 +214,25 @@
     transition: stroke-dashoffset 220ms ease-out;
   }
 
-  [aria-checked='false'] .slash {
+  [aria-checked='false'] .slash,
+  .waiting .slash {
     stroke-dashoffset: 0;
+  }
+
+  .waiting svg {
+    animation: nudge 1.6s ease-in-out infinite;
+  }
+
+  @keyframes nudge {
+    50% {
+      scale: 1.15;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .waiting svg {
+      animation: none;
+    }
   }
 
   .decoration {

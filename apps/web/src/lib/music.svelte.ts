@@ -13,7 +13,8 @@ const storageKey = 'siji:music';
 const volume = 0.2;
 
 // Background music is on by default; a player who switches it off keeps it off on later visits.
-export const music = $state({ on: localStorage.getItem(storageKey) !== 'off' });
+// `waiting`: the browser has not allowed sound yet; the first tap or key press allows it.
+export const music = $state({ on: localStorage.getItem(storageKey) !== 'off', waiting: true });
 
 // Ogg Opus loops without a gap; browsers that cannot play it get MP3.
 const opus = new Audio().canPlayType('audio/ogg; codecs=opus') !== '';
@@ -28,8 +29,6 @@ let playing: { track: Track; source: AudioBufferSourceNode; gain: GainNode } | n
 // Each start or stop bumps this, so a tune that finishes loading late does not start.
 let generation = 0;
 let wanted: Track | null = null;
-// Browsers allow audio only after the first tap or key press.
-let unlocked = false;
 
 function load(audio: AudioContext, track: Track) {
   buffers[track] ??= fetch(sources[track])
@@ -51,7 +50,7 @@ function stopPlaying() {
 }
 
 async function update() {
-  const track = music.on && unlocked ? wanted : null;
+  const track = music.on && !music.waiting ? wanted : null;
   if (playing?.track === track) return;
   stopPlaying();
   if (!track) return;
@@ -97,7 +96,7 @@ export function playSplash(): Promise<void> {
 }
 
 function unlock() {
-  unlocked = true;
+  music.waiting = false;
   void update();
   removeEventListener('pointerdown', unlock);
   removeEventListener('keydown', unlock);
@@ -105,6 +104,10 @@ function unlock() {
 
 addEventListener('pointerdown', unlock);
 addEventListener('keydown', unlock);
+// Some browsers already allow sound on load, for a site played often or an installed app: then
+// the music starts without waiting for a tap.
+context = new AudioContext();
+if (context.state === 'running') unlock();
 // The music pauses while the page is hidden and picks up where it was.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) void context?.suspend();
