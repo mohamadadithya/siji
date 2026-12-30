@@ -139,8 +139,8 @@
       <button class="link" onclick={onPlayOnOneDevice}>{strings.playOnOneDevice}</button>
       <button class="link" onclick={onHowToPlay}>{strings.home.howToPlay}</button>
     </div>
-    <p class="credit">{strings.home.credit}</p>
   </div>
+  <footer class="credit">{strings.home.credit}</footer>
 </main>
 
 <style>
@@ -269,12 +269,9 @@
     --n: 3;
   }
 
-  .actions > :nth-child(5) {
-    --n: 4;
-  }
-
   .credit {
-    max-width: none;
+    margin-top: 20px;
+    animation: rise 500ms 1s ease-out both;
     font-weight: 600;
     font-size: 14px;
     line-height: 20px;
@@ -494,6 +491,11 @@
 
     .heading {
       grid-column: 1;
+    }
+
+    .credit {
+      grid-column: 1 / -1;
+      margin-top: 48px;
     }
 
     .actions {
