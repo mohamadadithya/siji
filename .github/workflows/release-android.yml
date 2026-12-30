@@ -57,9 +57,11 @@ jobs:
           pnpm android:release
           rm -f "$SIJI_KEYSTORE"
 
+      # The fixed name gives the site's download page (/unduh) one address for the newest APK.
       - name: Publish the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cp "apps/android/build/siji-host-$VERSION.apk" apps/android/build/siji-host.apk
           gh release create "$GITHUB_REF_NAME" "apps/android/build/siji-host-$VERSION.apk" \
-            --title "Siji Host $VERSION" --generate-notes
+            apps/android/build/siji-host.apk --title "Siji Host $VERSION" --generate-notes

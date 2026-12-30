@@ -244,7 +244,7 @@ Layar harus jelas soal urutan: kalau QR room di-scan sebelum tersambung ke Wi-Fi
 2. Bundel inti itu menjadi satu file JS tanpa API Node, lalu tes bundel itu dengan Vitest dalam mode tanpa `crypto` dan timer.
 3. Buat kerangka aplikasi Android: `WebView` untuk tampilan, server NanoHTTPD, dan `WebView` tersembunyi yang memuat bundel. Uji dengan Wi-Fi biasa.
 4. Tambahkan hotspot lokal dan QR Wi-Fi di halaman `/host`. Selesai 30 Desember 2026, lihat `docs/keputusan.md`.
-5. Uji di beberapa merek HP, ukur ukuran APK, lalu buat APK bertanda tangan untuk diunduh langsung.
+5. Uji di beberapa merek HP, ukur ukuran APK, lalu buat APK bertanda tangan untuk diunduh langsung. APK rilis 1.0 berukuran 2,5 MB, dirilis lewat tag `v1.0`, dan bisa diunduh dari `/unduh`. Yang tersisa: uji di HP Android 8–10 dan merek lain.
 
 **Keputusan (dijawab 30 Desember 2026):**
 

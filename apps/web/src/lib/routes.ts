@@ -2,7 +2,7 @@ import { roomCodePattern } from '@siji/protocol';
 
 // The pages that have an address of their own. A match has one too: its room (online), or the
 // address of the match saved on this device.
-export type Page = 'home' | 'howToPlay' | 'localSetup' | 'createRoom';
+export type Page = 'home' | 'howToPlay' | 'localSetup' | 'createRoom' | 'download';
 export type Route = { page: Page } | { room: string; watch?: true } | { localGame: true };
 
 const paths: Record<Page, string> = {
@@ -10,6 +10,7 @@ const paths: Record<Page, string> = {
   howToPlay: '/cara-main',
   localSetup: '/satu-hp',
   createRoom: '/buat-room',
+  download: '/unduh',
 };
 
 export const pathOf = (page: Page) => paths[page];

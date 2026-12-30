@@ -6,6 +6,7 @@
   import { screenIn, screenOut, type ScreenMotion } from './lib/motion';
   import { localGamePath, pathOf, roomPath, routeOf, type Page } from './lib/routes';
   import Game from './screens/Game.svelte';
+  import Download from './screens/Download.svelte';
   import Home from './screens/Home.svelte';
   import HowToPlay from './screens/HowToPlay.svelte';
   import JoinRoom from './screens/JoinRoom.svelte';
@@ -30,6 +31,7 @@
     howToPlay: 1,
     localSetup: 1,
     createRoom: 1,
+    download: 1,
     joinRoom: 1,
     game: 2,
   };
@@ -240,6 +242,8 @@
           onTryLocal={() => go('localSetup')}
           onCreateRoom={() => go('createRoom')}
         />
+      {:else if screen === 'download'}
+        <Download onBack={back} />
       {:else if screen === 'localSetup'}
         <Setup mode="local" onStart={startLocal} onBack={back} />
       {:else if screen === 'createRoom'}
@@ -268,6 +272,7 @@
             onJoin={openRoom}
             onPlayOnOneDevice={() => go('localSetup')}
             onHowToPlay={() => go('howToPlay')}
+            onDownload={() => go('download')}
           />
         {/key}
       {/if}

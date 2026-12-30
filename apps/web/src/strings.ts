@@ -24,6 +24,7 @@ export const strings = {
     join: 'Gabung',
     invalidCode: 'Kode room terdiri dari 5 huruf dan angka.',
     howToPlay: 'Cara main',
+    download: 'Siji Host',
     music: 'Musik',
     credit: 'Dibuat oleh Mohamad Adithya',
   },
@@ -338,6 +339,32 @@ export const strings = {
       'Laptop belum tersambung ke Wi-Fi atau hotspot. Sambungkan dulu, lalu jalankan lagi. Untuk sementara:',
     noBuild: 'Hasil build web tidak ditemukan. Jalankan dengan pnpm lan dari akar proyek.',
     stop: 'Tekan Ctrl+C untuk berhenti.',
+  },
+
+  // The download page of the Siji Host app (/unduh).
+  download: {
+    title: 'Siji Host',
+    intro:
+      'Main tanpa internet. Satu HP Android menjalankan Siji dan menyalakan hotspot, HP lain cukup membuka browser. Cuma HP host yang perlu memasang aplikasi ini, iPhone juga bisa ikut main.',
+    button: 'Unduh APK',
+    size: 'Android 8 ke atas · sekitar 2,5 MB',
+    install: {
+      title: 'Cara memasang',
+      steps: [
+        'Tekan Unduh APK di HP Android, lalu buka file siji-host.apk dari notifikasi unduhan.',
+        'Kalau HP menolak karena aplikasi dari sumber tidak dikenal, buka Setelan dari pesan itu dan izinkan browser memasang aplikasi.',
+        'Kembali, lalu tekan Pasang. Kalau Play Protect bertanya, pilih tetap pasang.',
+      ],
+    },
+    use: {
+      title: 'Cara main',
+      steps: [
+        'Buka Siji Host. Kalau HP belum tersambung ke Wi-Fi, tekan Nyalakan hotspot.',
+        'Teman scan QR Wi-Fi, lalu QR alamat Siji, dan isi nama.',
+        'Tekan Main di browser, lalu buat room seperti biasa. Biarkan Siji Host tetap menyala selama main.',
+      ],
+    },
+    update: 'Versi baru dipasang di atas yang lama, tanpa menghapus aplikasinya dulu.',
   },
 
   // The Siji Host app's own screen (/host), shown in the app while it runs the server.

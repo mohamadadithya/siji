@@ -9,6 +9,7 @@
     onJoin,
     onPlayOnOneDevice,
     onHowToPlay,
+    onDownload,
     code: initialCode = '',
     error: initialError = null,
   }: {
@@ -16,6 +17,7 @@
     onJoin: (code: string) => void;
     onPlayOnOneDevice: () => void;
     onHowToPlay: () => void;
+    onDownload: () => void;
     code?: string;
     error?: string | null;
   } = $props();
@@ -142,6 +144,7 @@
     <div class="links">
       <button class="link" onclick={onPlayOnOneDevice}>{strings.playOnOneDevice}</button>
       <button class="link" onclick={onHowToPlay}>{strings.home.howToPlay}</button>
+      <button class="link" onclick={onDownload}>{strings.home.download}</button>
     </div>
   </div>
   <footer class="credit">{strings.home.credit}</footer>
@@ -473,6 +476,7 @@
 
   .links {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
   }
 
