@@ -13,26 +13,42 @@
     names,
     onNext,
     onExit,
-  }: { view: PlayerView; names: [string, string]; onNext: () => void; onExit: () => void } =
-    $props();
+  }: { view: PlayerView; names: string[]; onNext: () => void; onExit: () => void } = $props();
 
-  const opponent = $derived<Seat>(view.seat === 0 ? 1 : 0);
   const won = $derived(view.winner === view.seat);
   const winner = $derived(view.winner ?? view.seat);
-  // The winner's view gets the opponent's cards in `revealed`; the loser sees their own hand.
-  const loserCards = $derived(won ? (view.revealed ?? []) : view.hand);
-  const points = $derived(loserCards.reduce((sum, card) => sum + cardPoints(card), 0));
-  const seats = $derived<Seat[]>([view.seat, opponent]);
+  const nameOf = (seat: Seat) => names[seat] ?? '';
+  // This player first, then the others in seat order; a player who left the room is not listed.
+  const seats = $derived(
+    view.handCounts
+      .map((_, offset) => ((view.seat + offset) % view.handCounts.length) as Seat)
+      .filter((seat) => seat === view.seat || nameOf(seat) !== ''),
+  );
+  // Every player still in the round who did not win shows what they had left: their own hand,
+  // or the others' cards from `revealed`.
+  const losers = $derived(
+    seats
+      .filter((seat) => seat !== winner && !view.out[seat])
+      .map((seat) => ({
+        seat,
+        cards: seat === view.seat ? view.hand : (view.revealed?.[seat] ?? []),
+      })),
+  );
+  const points = $derived(
+    losers.flatMap((loser) => loser.cards).reduce((sum, card) => sum + cardPoints(card), 0),
+  );
+  const cardWidth = $derived(losers.length > 1 ? 52 : 68);
 
   // The winner's score counts up from where it stood before this round.
   const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
   const gained = $derived(view.rules.match === 'bestOf3' ? 1 : points);
   // svelte-ignore state_referenced_locally
   const shownScores = seats.map((seat) => {
-    const before = seat === winner ? view.scores[seat] - gained : view.scores[seat];
+    const score = view.scores[seat] ?? 0;
+    const before = seat === winner ? score - gained : score;
     const tween = new Tween(before, { duration: reduced.current ? 0 : 600, delay: 300 });
     $effect(() => {
-      tween.target = view.scores[seat];
+      tween.target = view.scores[seat] ?? 0;
     });
     return tween;
   });
@@ -61,7 +77,7 @@
     </span>
   </div>
   <div class="heading">
-    <h1>{won ? strings.results.youWon : strings.results.winner(names[winner])}</h1>
+    <h1>{won ? strings.results.youWon : strings.results.winner(nameOf(winner))}</h1>
     <p>
       {view.phase === 'matchOver'
         ? strings.results.matchOver
@@ -71,37 +87,45 @@
 
   <div class="panel">
     {#if view.rules.match !== 'one'}
-      <div class="scores">
+      <div class={['scores', { many: seats.length > 2 }]}>
         {#each seats as seat, index (seat)}
           <div class={['score', { leading: seat === winner }]}>
-            <div class="name">{names[seat]}</div>
-            <div class="value">{Math.round(shownScores[index]?.current ?? view.scores[seat])}</div>
+            <div class="name">{nameOf(seat)}</div>
+            <div class="value">
+              {Math.round(shownScores[index]?.current ?? view.scores[seat] ?? 0)}
+            </div>
             <div>{scoreNote(seat)}</div>
           </div>
         {/each}
       </div>
     {/if}
-    <div class="name">
-      {won ? strings.results.cardsOf(names[opponent]) : strings.results.yourCards}
-    </div>
-    {#if loserCards.length === 0}
-      <p>{strings.results.noCards}</p>
-    {:else}
-      <div class="cards">
-        {#each loserCards as card, index (card.id)}
-          <div in:popIn|global={{ delay: 300 + index * 60 }}>
-            <Card {...cardProps(card)} width={68} />
+    {#each losers as loser (loser.seat)}
+      <div class="loser">
+        <div class="name">
+          {loser.seat === view.seat
+            ? strings.results.yourCards
+            : strings.results.cardsOf(nameOf(loser.seat))}
+        </div>
+        {#if loser.cards.length === 0}
+          <p>{strings.results.noCards}</p>
+        {:else}
+          <div class="cards">
+            {#each loser.cards as card, index (card.id)}
+              <div in:popIn|global={{ delay: 300 + index * 60 }}>
+                <Card {...cardProps(card)} width={cardWidth} />
+              </div>
+            {/each}
           </div>
-        {/each}
+          {#if view.rules.match === 'points'}
+            <p>
+              {loser.cards
+                .map((card) => strings.results.cardValue(cardLabel(card), cardPoints(card)))
+                .join(', ')}
+            </p>
+          {/if}
+        {/if}
       </div>
-      {#if view.rules.match === 'points'}
-        <p>
-          {loserCards
-            .map((card) => strings.results.cardValue(cardLabel(card), cardPoints(card)))
-            .join(', ')}
-        </p>
-      {/if}
-    {/if}
+    {/each}
   </div>
 
   <div class="actions">
@@ -177,6 +201,17 @@
   .scores {
     display: flex;
     gap: 12px;
+  }
+
+  .scores.many {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .loser {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   .score {

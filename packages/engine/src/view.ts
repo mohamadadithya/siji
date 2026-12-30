@@ -1,7 +1,6 @@
 import type { GameState, PlayerView, Seat } from './types';
 
 export function viewFor(state: GameState, seat: Seat): PlayerView {
-  const opponent = seat === 0 ? 1 : 0;
   const finished = state.phase === 'roundOver' || state.phase === 'matchOver';
   return {
     rev: state.rev,
@@ -10,15 +9,18 @@ export function viewFor(state: GameState, seat: Seat): PlayerView {
     pausedFrom: state.pausedFrom,
     seat,
     turn: state.turn,
+    direction: state.direction,
     activeColor: state.activeColor,
-    hand: state.hands[seat],
-    opponentCount: state.hands[opponent].length,
+    hand: state.hands[seat] ?? [],
+    handCounts: state.hands.map((hand) => hand.length),
+    out: state.out,
     drawCount: state.drawPile.length,
     topCard: state.discard.at(-1) ?? null,
     drawnCardId: state.turn === seat ? state.drawnCardId : null,
     pending: state.pending && {
       kind: state.pending.kind,
       total: state.pending.total,
+      from: state.pending.from,
       canChallenge: state.pending.canChallenge,
     },
     catchable: state.catchable,
@@ -28,6 +30,6 @@ export function viewFor(state: GameState, seat: Seat): PlayerView {
     round: state.round,
     winner: state.winner,
     // The remaining cards no longer affect play, so they are safe to reveal on the result screen.
-    revealed: finished ? state.hands[opponent] : null,
+    revealed: finished ? state.hands.map((hand, other) => (other === seat ? [] : hand)) : null,
   };
 }

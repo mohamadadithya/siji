@@ -13,7 +13,9 @@ export function card(id: string): Card {
 const cards = (ids: string[]) => ids.map(card);
 
 type Setup = {
-  hands: [string[], string[]];
+  hands: string[][]; // one hand per seat, two to four
+  out?: boolean[];
+  direction?: 1 | -1;
   top: string;
   drawPile?: string[]; // index 0 is drawn first
   discardBelow?: string[];
@@ -33,16 +35,18 @@ export function table(setup: Setup): GameState {
     phase: 'turn',
     pausedFrom: null,
     turn: setup.turn ?? 0,
+    direction: setup.direction ?? 1,
     activeColor,
-    hands: [cards(setup.hands[0]), cards(setup.hands[1])],
+    hands: setup.hands.map(cards),
+    out: setup.out ?? setup.hands.map(() => false),
     drawPile: cards(setup.drawPile ?? []).reverse(),
     discard: [...cards(setup.discardBelow ?? []), top],
     drawnCardId: null,
     pending: null,
     catchable: null,
-    called: [false, false],
-    timeouts: [0, 0],
-    scores: [0, 0],
+    called: setup.hands.map(() => false),
+    timeouts: setup.hands.map(() => 0),
+    scores: setup.hands.map(() => 0),
     round: 1,
     winner: null,
     rngState: [1, 2, 3, 4],
@@ -59,4 +63,4 @@ export function play(state: GameState, steps: [Seat, Action][]): GameState {
   return steps.reduce((current, [seat, action]) => ok(apply(current, seat, action)), state);
 }
 
-export const ids = (hand: Card[]) => hand.map((c) => c.id);
+export const ids = (hand: Card[] = []) => hand.map((c) => c.id);

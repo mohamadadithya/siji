@@ -1,5 +1,5 @@
 import { buildDeck, cardPoints } from './deck';
-import { canPlay, canStack, type Table } from './legal';
+import { canPlay, canStack, nextSeat, type Table } from './legal';
 import { randomInt, shuffle } from './rng';
 import type {
   Action,
@@ -17,7 +17,6 @@ import type {
 // 'ignored': a legal action that changes nothing, such as "Siji!" with three cards.
 type Outcome = ErrorCode | 'ignored' | null;
 
-const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
 const hitAmount = { draw2: 2, wild4: 4 } as const;
 
 export const defaultRules: Rules = {
@@ -33,31 +32,40 @@ export const defaultRules: Rules = {
   timer: 0,
 };
 
+export const minPlayers = 2;
+export const maxPlayers = 4;
+
 function matchTarget(rules: Rules): number {
   if (rules.match === 'points') return rules.pointsTarget;
   if (rules.match === 'bestOf3') return 2;
   return 0;
 }
 
-export function createGame(rules: Rules, rngState: number[]): GameState {
+export function createGame(rules: Rules, rngState: number[], players = minPlayers): GameState {
   const valid = rngState.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff);
   if (rngState.length !== 4 || !valid) throw new Error('rngState must contain four uint32 numbers');
+  if (!Number.isInteger(players) || players < minPlayers || players > maxPlayers) {
+    throw new Error(`A game has ${minPlayers} to ${maxPlayers} seats`);
+  }
+  const perSeat = <T>(value: () => T) => Array.from({ length: players }, value);
   return {
     rev: 0,
     rules,
     phase: 'lobby',
     pausedFrom: null,
     turn: 0,
+    direction: 1,
     activeColor: 'koral',
-    hands: [[], []],
+    hands: perSeat(() => []),
+    out: perSeat(() => false),
     drawPile: buildDeck(),
     discard: [],
     drawnCardId: null,
     pending: null,
     catchable: null,
-    called: [false, false],
-    timeouts: [0, 0],
-    scores: [0, 0],
+    called: perSeat(() => false),
+    timeouts: perSeat(() => 0),
+    scores: perSeat(() => 0),
     round: 0,
     winner: null,
     rngState: warmUp(rngState),
@@ -75,6 +83,7 @@ export function apply(state: GameState, seat: Seat, action: Action): Result {
   if ('rev' in action && action.rev !== undefined && action.rev !== state.rev) {
     return { ok: false, code: 'stale_rev' };
   }
+  if (seat >= state.hands.length) return { ok: false, code: 'illegal_action' };
   // This copy may be mutated directly; if the action is rejected, the copy is discarded.
   const s = copy(state);
   const events: GameEvent[] = [];
@@ -88,21 +97,29 @@ export function apply(state: GameState, seat: Seat, action: Action): Result {
 function copy(state: GameState): GameState {
   return {
     ...state,
-    hands: [[...state.hands[0]], [...state.hands[1]]],
+    hands: state.hands.map((hand) => [...hand]),
+    out: [...state.out],
     drawPile: [...state.drawPile],
     discard: [...state.discard],
     pending: state.pending && { ...state.pending },
-    called: [state.called[0], state.called[1]],
-    timeouts: [state.timeouts[0], state.timeouts[1]],
-    scores: [state.scores[0], state.scores[1]],
+    called: [...state.called],
+    timeouts: [...state.timeouts],
+    scores: [...state.scores],
     rngState: [...state.rngState],
   };
 }
+
+const seatsOf = (s: GameState) => s.hands.map((_, index) => index as Seat);
+const playing = (s: GameState) => seatsOf(s).filter((seat) => !s.out[seat]);
+
+const next = nextSeat;
 
 function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Outcome {
   switch (action.type) {
     case 'nextRound':
       return nextRound(s, events);
+    case 'start':
+      return start(s, action.seats, events);
     case 'pause':
       return pause(s, events);
     case 'resume':
@@ -111,8 +128,9 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
       return forfeit(s, seat, events);
   }
   if (s.phase !== 'turn' && s.phase !== 'drawn' && s.phase !== 'respond') return 'illegal_action';
+  if (s.out[seat]) return 'illegal_action';
   if (action.type === 'call') return call(s, seat, events);
-  if (action.type === 'catch') return catchOpponent(s, seat, events);
+  if (action.type === 'catch') return catchPlayer(s, seat, events);
   if (seat !== s.turn) return 'not_your_turn';
 
   // Any action closes the chance to catch.
@@ -126,7 +144,7 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
 function decide(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Outcome {
   switch (action.type) {
     case 'play':
-      return play(s, seat, action.cardId, action.color, events);
+      return play(s, seat, action, events);
     case 'draw':
       return s.phase === 'turn' ? draw(s, seat, events) : 'illegal_action';
     case 'keep':
@@ -143,22 +161,24 @@ function decide(s: GameState, seat: Seat, action: Action, events: GameEvent[]): 
 function play(
   s: GameState,
   seat: Seat,
-  cardId: string,
-  color: Color | undefined,
+  action: { cardId: string; color?: Color; target?: Seat },
   events: GameEvent[],
 ): Outcome {
-  const hand = s.hands[seat];
-  const card = hand.find((c) => c.id === cardId);
+  const hand = s.hands[seat] ?? [];
+  const card = hand.find((c) => c.id === action.cardId);
   if (!card) return 'illegal_card';
-  if (s.phase === 'drawn' && cardId !== s.drawnCardId) return 'illegal_card';
+  if (s.phase === 'drawn' && card.id !== s.drawnCardId) return 'illegal_card';
   const table = tableOf(s, seat);
+  const fromCount = s.pending ? (s.hands[s.pending.from]?.length ?? 0) : 0;
   const allowed =
     s.phase === 'respond'
-      ? canStack(table, s.pending?.kind, s.hands[other(seat)].length, card)
+      ? canStack(table, s.pending?.kind, fromCount, card)
       : canPlay(table, card);
   if (!allowed) return 'illegal_card';
-  const activeColor = card.color ?? color;
+  const activeColor = card.color ?? action.color;
   if (!activeColor) return 'illegal_action';
+  const swap = swapFor(s, seat, card, hand.length === 1, action.target);
+  if (swap === 'illegal_action') return swap;
 
   const bluff = card.face.kind === 'wild4' && hand.some((c) => c.color === s.activeColor);
   hand.splice(hand.indexOf(card), 1);
@@ -172,20 +192,62 @@ function play(
   const kind = card.face.kind;
   if (kind === 'draw2' || kind === 'wild4') return hit(s, seat, kind, bluff, events);
   s.phase = 'turn';
-  s.turn = kind === 'skip' || kind === 'reverse' ? seat : other(seat);
+  s.turn = turnAfter(s, seat, kind);
   if (hand.length === 0) endRound(s, seat, events);
-  else if (s.rules.sevenZero && card.face.kind === 'number') swapHands(s, card.face.value, events);
+  else if (swap) swapHands(s, seat, swap, events);
   return null;
 }
 
-// With two players, a 7 (swap with another player) and a 0 (every hand moves along) both
-// swap the two hands. The Siji mark moves with its hand, and the swap itself is never caught.
-function swapHands(s: GameState, value: number, events: GameEvent[]): void {
-  if (value !== 7 && value !== 0) return;
-  s.hands = [s.hands[1], s.hands[0]];
-  s.called = [s.called[1], s.called[0]];
+// Skip passes over the next player. Reverse flips the order, and with two players acts as skip.
+function turnAfter(s: GameState, seat: Seat, kind: Card['face']['kind']): Seat {
+  if (kind === 'reverse' && playing(s).length > 2) {
+    s.direction = s.direction === 1 ? -1 : 1;
+    return next(s, seat);
+  }
+  if (kind === 'skip' || kind === 'reverse') return next(s, next(s, seat));
+  return next(s, seat);
+}
+
+type Swap = { kind: 'seven'; with: Seat } | { kind: 'zero' };
+
+// With the 7-0 rule, a 7 swaps with a chosen player (with two players, the other one) and a 0
+// passes every hand along. A last card ends the round instead, so it swaps nothing.
+function swapFor(
+  s: GameState,
+  seat: Seat,
+  card: Card,
+  lastCard: boolean,
+  target: Seat | undefined,
+): Swap | null | 'illegal_action' {
+  if (!s.rules.sevenZero || lastCard || card.face.kind !== 'number') return null;
+  if (card.face.value === 0) return { kind: 'zero' };
+  if (card.face.value !== 7) return null;
+  const others = playing(s).filter((other) => other !== seat);
+  const chosen = others.length === 1 ? others[0] : target;
+  if (chosen === undefined || !others.includes(chosen)) return 'illegal_action';
+  return { kind: 'seven', with: chosen };
+}
+
+// The Siji mark moves with its hand, and the swap itself is never caught.
+function swapHands(s: GameState, seat: Seat, swap: Swap, events: GameEvent[]): void {
+  const moves: [giver: Seat, receiver: Seat][] =
+    swap.kind === 'seven'
+      ? [
+          [seat, swap.with],
+          [swap.with, seat],
+        ]
+      : playing(s).map((giver) => [giver, next(s, giver)]);
+  const hands = [...s.hands];
+  const called = [...s.called];
+  for (const [giver, receiver] of moves) {
+    hands[receiver] = s.hands[giver] ?? [];
+    called[receiver] = s.called[giver] ?? false;
+  }
+  s.hands = hands;
+  s.called = called;
   s.catchable = null;
-  events.push({ type: 'swapped', seats: [0, 1] });
+  const seats = swap.kind === 'seven' ? [seat, swap.with].sort() : playing(s);
+  events.push({ type: 'swapped', seats });
 }
 
 function tableOf(s: GameState, seat: Seat): Table {
@@ -193,7 +255,7 @@ function tableOf(s: GameState, seat: Seat): Table {
     rules: s.rules,
     activeColor: s.activeColor,
     top: s.discard.at(-1) ?? null,
-    hand: s.hands[seat],
+    hand: s.hands[seat] ?? [],
   };
 }
 
@@ -204,17 +266,18 @@ function hit(
   bluff: boolean,
   events: GameEvent[],
 ): Outcome {
-  const lastCard = s.hands[seat].length === 0;
+  const lastCard = s.hands[seat]?.length === 0;
   const canChallenge = kind === 'wild4' && s.rules.challenge;
+  const target = next(s, seat);
   if (canChallenge || (s.rules.stack && !lastCard)) {
-    s.pending = { kind, total: hitAmount[kind], canChallenge, bluff };
+    s.pending = { kind, total: hitAmount[kind], from: seat, canChallenge, bluff };
     s.phase = 'respond';
-    s.turn = other(seat);
+    s.turn = target;
     return null;
   }
-  drawCards(s, other(seat), hitAmount[kind], events);
+  drawCards(s, target, hitAmount[kind], events);
   s.phase = 'turn';
-  s.turn = seat;
+  s.turn = next(s, target);
   if (lastCard) endRound(s, seat, events);
   return null;
 }
@@ -224,14 +287,15 @@ function stack(s: GameState, seat: Seat, card: Card, events: GameEvent[]): Outco
   if (!pending || (card.face.kind !== 'draw2' && card.face.kind !== 'wild4')) return 'illegal_card';
   pending.kind = card.face.kind;
   pending.total += hitAmount[card.face.kind];
+  pending.from = seat;
   pending.canChallenge = false;
   pending.bluff = false;
-  if (s.hands[seat].length === 0) {
-    drawCards(s, other(seat), pending.total, events);
+  if (s.hands[seat]?.length === 0) {
+    drawCards(s, next(s, seat), pending.total, events);
     endRound(s, seat, events);
     return null;
   }
-  s.turn = other(seat);
+  s.turn = next(s, seat);
   return null;
 }
 
@@ -248,7 +312,7 @@ function challenge(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   s.pending = null;
   events.push({ type: 'challenged', seat, bluff: pending.bluff });
   if (pending.bluff) {
-    drawCards(s, other(seat), pending.total, events);
+    drawCards(s, pending.from, pending.total, events);
     s.phase = 'turn';
     s.turn = seat;
     return null;
@@ -257,12 +321,14 @@ function challenge(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   return passTurnFrom(s, seat, events);
 }
 
-// The turn passes to the opponent; if they have no cards left, the round is over.
+// The turn passes to the next player. A player with no cards left (after a last-card +4 that
+// waited for a challenge) wins the round.
 function passTurnFrom(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   s.phase = 'turn';
-  s.turn = other(seat);
+  s.turn = next(s, seat);
   s.drawnCardId = null;
-  if (s.hands[s.turn].length === 0) endRound(s, s.turn, events);
+  const emptied = playing(s).find((player) => s.hands[player]?.length === 0);
+  if (emptied !== undefined) endRound(s, emptied, events);
   return null;
 }
 
@@ -291,8 +357,8 @@ function keep(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
 }
 
 function timeout(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
-  s.timeouts[seat] += 1;
-  if (s.timeouts[seat] >= 3) return endMatch(s, other(seat), events);
+  s.timeouts[seat] = (s.timeouts[seat] ?? 0) + 1;
+  if ((s.timeouts[seat] ?? 0) >= 3) return removePlayer(s, seat, events);
   if (s.phase === 'drawn') return keep(s, seat, events);
   if (s.phase === 'respond') return accept(s, seat, events);
   drawCards(s, seat, 1, events);
@@ -301,19 +367,19 @@ function timeout(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
 
 function call(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const late = s.catchable === seat;
-  if (!late && (s.called[seat] || s.hands[seat].length > 2)) return 'ignored';
+  if (!late && (s.called[seat] || (s.hands[seat]?.length ?? 0) > 2)) return 'ignored';
   s.called[seat] = true;
   s.catchable = null;
   events.push({ type: 'called', seat });
   return null;
 }
 
-function catchOpponent(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
-  const opponent = other(seat);
-  if (s.catchable !== opponent) return 'illegal_action';
+function catchPlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
+  const caught = s.catchable;
+  if (caught === null || caught === seat) return 'illegal_action';
   s.catchable = null;
-  events.push({ type: 'caught', seat: opponent });
-  drawCards(s, opponent, s.rules.callPenalty, events);
+  events.push({ type: 'caught', seat: caught });
+  drawCards(s, caught, s.rules.callPenalty, events);
   return null;
 }
 
@@ -331,24 +397,27 @@ function drawOne(s: GameState, seat: Seat, events: GameEvent[]): Card | undefine
     events.push({ type: 'reshuffled' });
   }
   const card = s.drawPile.pop();
-  if (!card) return undefined;
   const hand = s.hands[seat];
+  if (!card || !hand) return undefined;
   hand.push(card);
   if (hand.length > 2) s.called[seat] = false;
   return card;
 }
 
 function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
-  const points = s.hands[other(winner)].reduce((sum, card) => sum + cardPoints(card), 0);
-  if (s.rules.match === 'points') s.scores[winner] += points;
-  if (s.rules.match === 'bestOf3') s.scores[winner] += 1;
+  const points = s.hands
+    .filter((_, seat) => seat !== winner)
+    .flat()
+    .reduce((sum, card) => sum + cardPoints(card), 0);
+  if (s.rules.match === 'points') s.scores[winner] = (s.scores[winner] ?? 0) + points;
+  if (s.rules.match === 'bestOf3') s.scores[winner] = (s.scores[winner] ?? 0) + 1;
   s.winner = winner;
   s.pending = null;
   s.catchable = null;
   s.drawnCardId = null;
   s.phase = 'roundOver';
   events.push({ type: 'roundOver', winner, points });
-  if (s.scores[winner] >= matchTarget(s.rules)) endMatch(s, winner, events);
+  if ((s.scores[winner] ?? 0) >= matchTarget(s.rules)) endMatch(s, winner, events);
 }
 
 function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
@@ -366,21 +435,43 @@ function nextRound(s: GameState, events: GameEvent[]): Outcome {
   if (s.phase !== 'lobby' && s.phase !== 'roundOver' && s.phase !== 'matchOver') {
     return 'illegal_action';
   }
-  if (s.phase === 'matchOver') {
-    s.scores = [0, 0];
-    s.round = 0;
-  }
-  // First round: random first player. After that, the loser goes first.
-  const first: Seat = s.winner === null ? (randomInt(s.rngState, 2) as Seat) : other(s.winner);
+  // A new match on one device: everyone is back in.
+  if (s.phase === 'matchOver') return newMatch(s, seatsOf(s), events);
+  return beginRound(s, events);
+}
+
+function start(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
+  if (s.phase !== 'lobby' && s.phase !== 'matchOver') return 'illegal_action';
+  const valid = seats.every(
+    (seat, index) => seat < s.hands.length && seats.indexOf(seat) === index,
+  );
+  if (!valid || seats.length < minPlayers) return 'illegal_action';
+  return newMatch(s, seats, events);
+}
+
+function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
+  s.out = seatsOf(s).map((seat) => !seats.includes(seat));
+  s.scores = s.scores.map(() => 0);
+  s.round = 0;
+  return beginRound(s, events);
+}
+
+// First round: random first player. After that, the player after the round winner goes first;
+// with two players that is the loser.
+function beginRound(s: GameState, events: GameEvent[]): Outcome {
+  s.direction = 1;
+  const players = playing(s);
+  const random = () => players[randomInt(s.rngState, players.length)] ?? 0;
+  const first = s.winner === null ? random() : next(s, s.winner);
   deal(s, first);
   events.push({ type: 'roundStarted', round: s.round, turn: first });
   return null;
 }
 
 function deal(s: GameState, first: Seat): void {
-  const cards = [...s.hands[0], ...s.hands[1], ...s.drawPile, ...s.discard];
+  const cards = [...s.hands.flat(), ...s.drawPile, ...s.discard];
   shuffle(s.rngState, cards);
-  s.hands = [cards.splice(-s.rules.handSize), cards.splice(-s.rules.handSize)];
+  s.hands = seatsOf(s).map((seat) => (s.out[seat] ? [] : cards.splice(-s.rules.handSize)));
   // Redraw the opening card until it is a number; others go back and are reshuffled.
   let top = cards.pop();
   while (top && top.face.kind !== 'number') {
@@ -400,8 +491,8 @@ function deal(s: GameState, first: Seat): void {
   s.pending = null;
   s.drawnCardId = null;
   s.catchable = null;
-  s.called = [false, false];
-  s.timeouts = [0, 0];
+  s.called = s.called.map(() => false);
+  s.timeouts = s.timeouts.map(() => 0);
 }
 
 function pause(s: GameState, events: GameEvent[]): Outcome {
@@ -422,8 +513,36 @@ function resume(s: GameState, events: GameEvent[]): Outcome {
   return null;
 }
 
-// Seat `seat` left or is treated as having left; the opponent wins the match.
+// Seat `seat` left, or is treated as having left.
 function forfeit(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
-  if (s.phase === 'lobby' || s.phase === 'matchOver') return 'illegal_action';
-  return endMatch(s, other(seat), events);
+  if (s.phase === 'lobby' || s.phase === 'matchOver' || s.out[seat]) return 'illegal_action';
+  return removePlayer(s, seat, events);
+}
+
+// With two players left, the other one wins the match. With more, the player is out: their
+// cards go back into the draw pile and the others play on. A penalty waiting for them lapses.
+function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
+  const others = playing(s).filter((player) => player !== seat);
+  const [onlyOther] = others;
+  if (others.length < minPlayers && onlyOther !== undefined) return endMatch(s, onlyOther, events);
+  s.out[seat] = true;
+  s.drawPile.push(...(s.hands[seat] ?? []));
+  shuffle(s.rngState, s.drawPile);
+  s.hands[seat] = [];
+  s.called[seat] = false;
+  s.timeouts[seat] = 0;
+  if (s.catchable === seat) s.catchable = null;
+  if (s.pending?.from === seat) s.pending.canChallenge = false;
+  events.push({ type: 'removed', seat });
+
+  const deciding = s.phase === 'paused' ? s.pausedFrom : s.phase;
+  if (s.turn !== seat || (deciding !== 'turn' && deciding !== 'drawn' && deciding !== 'respond')) {
+    return null;
+  }
+  s.pending = null;
+  s.drawnCardId = null;
+  s.turn = next(s, seat);
+  if (s.phase === 'paused') s.pausedFrom = 'turn';
+  else s.phase = 'turn';
+  return null;
 }

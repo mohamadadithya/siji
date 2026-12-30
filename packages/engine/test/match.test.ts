@@ -6,7 +6,7 @@ import { card, ok, play, table } from './helpers';
 const rules: Rules = defaultRules;
 const seed = [11, 22, 33, 44];
 const total = (state: GameState) =>
-  state.hands[0].length + state.hands[1].length + state.drawPile.length + state.discard.length;
+  state.hands.flat().length + state.drawPile.length + state.discard.length;
 
 describe('deck', () => {
   test('108 cards with unique ids', () => {
@@ -100,13 +100,13 @@ describe('match length', () => {
       ...fresh,
       turn: 0,
       scores,
-      hands: [[winning], [...fresh.hands[0], ...fresh.hands[1]]],
+      hands: [[winning], fresh.hands.flat()],
       drawPile: fresh.drawPile.filter((c) => c !== winning),
     };
   }
 
   const winRound = (state: GameState) => {
-    const cardId = state.hands[0][0]?.id ?? '';
+    const cardId = state.hands[0]?.[0]?.id ?? '';
     return ok(apply(state, 0, { type: 'play', cardId }));
   };
 
@@ -136,7 +136,7 @@ describe('match length', () => {
 
   test("to 500 points: round winner scores the opponent's remaining cards", () => {
     const state = lastCard('points');
-    const expected = state.hands[1].reduce((sum, c) => sum + cardPoints(c), 0);
+    const expected = (state.hands[1] ?? []).reduce((sum, c) => sum + cardPoints(c), 0);
     const next = winRound(state);
     expect(next.phase).toBe('roundOver');
     expect(next.scores).toEqual([expected, 0]);

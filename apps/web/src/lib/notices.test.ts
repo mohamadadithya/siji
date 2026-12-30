@@ -4,7 +4,8 @@ import { strings } from '../strings';
 import { noticeFor } from './notices';
 
 const text = strings.notices;
-const notice = (events: GameEvent[]) => noticeFor(events, 0, 'Rani');
+const names = ['Adit', 'Rani', 'Budi', 'Sari'];
+const notice = (events: GameEvent[]) => noticeFor(events, 0, (seat) => names[seat] ?? '');
 
 describe('notices for player 0 against Rani', () => {
   test('moves of the opponent that leave no card on the table are announced', () => {
@@ -33,6 +34,23 @@ describe('notices for player 0 against Rani', () => {
 
   test('swapped hands are announced to both players', () => {
     expect(notice([{ type: 'swapped', seats: [0, 1] }])).toBe(text.swapped);
+  });
+
+  test('with more players, a swap names who swapped, or says every hand moved on', () => {
+    expect(notice([{ type: 'swapped', seats: [1, 2] }])).toBe(text.swappedBetween('Rani', 'Budi'));
+    expect(notice([{ type: 'swapped', seats: [0, 1, 2] }])).toBe(text.passedAlong);
+  });
+
+  test('a player leaving the match is announced', () => {
+    expect(notice([{ type: 'removed', seat: 2 }])).toBe(text.removed('Budi'));
+  });
+
+  test('another player catching a third one names who was caught', () => {
+    const caughtBudi: GameEvent[] = [
+      { type: 'caught', seat: 2 },
+      { type: 'drew', seat: 2, count: 2 },
+    ];
+    expect(notice(caughtBudi)).toBe(text.caught('Budi', 2));
   });
 
   test('a challenge says whether it was a bluff, ahead of the draw it causes', () => {

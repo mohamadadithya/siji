@@ -23,16 +23,25 @@ describe('cues for player 0', () => {
     ]);
   });
 
-  test('a +2 or +4 from the opponent hits, one from me does not', () => {
-    expect(cuesFor([played(1, { kind: 'draw2' })], 0, 'laut')).toEqual(['play', 'hit']);
-    expect(cuesFor([played(0, { kind: 'wild4' }, null)], 0, 'koral')).toEqual(['play']);
+  test('a +2 or +4 hits only the player who draws or must answer it', () => {
+    const drewTwo: GameEvent = { type: 'drew', seat: 0, count: 2 };
+    expect(cuesFor([played(1, { kind: 'draw2' }), drewTwo], 0, 'laut')).toEqual([
+      'play',
+      'hit',
+      'draw',
+    ]);
+    expect(cuesFor([played(1, { kind: 'draw2' })], 0, 'laut', true)).toEqual(['play', 'hit']);
+    expect(cuesFor([played(1, { kind: 'draw2' })], 0, 'laut')).toEqual(['play']);
+    expect(cuesFor([played(0, { kind: 'wild4' }, null)], 0, 'koral', true)).toEqual(['play']);
   });
 
-  test('drawing, saying Siji and winning each have a cue', () => {
+  test('drawing, saying Siji, winning and losing each have a cue', () => {
     expect(cuesFor([{ type: 'drew', seat: 1, count: 2 }], 0, 'laut')).toEqual(['draw']);
     expect(cuesFor([{ type: 'called', seat: 1 }], 0, 'laut')).toEqual(['call']);
+    // The player who says it already hears their own voice from the button.
+    expect(cuesFor([{ type: 'called', seat: 0 }], 0, 'laut')).toEqual([]);
     expect(cuesFor([{ type: 'roundOver', winner: 0, points: 12 }], 0, 'laut')).toEqual(['win']);
-    expect(cuesFor([{ type: 'roundOver', winner: 1, points: 12 }], 0, 'laut')).toEqual([]);
+    expect(cuesFor([{ type: 'roundOver', winner: 1, points: 12 }], 0, 'laut')).toEqual(['lose']);
   });
 
   test('each cue is given once per update', () => {

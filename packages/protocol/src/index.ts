@@ -36,7 +36,13 @@ export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
 // For rules read back from browser storage, which can hold anything.
 export const isRules = (value: unknown): value is Rules => v.is(rulesSchema, value);
 
-export const createRoomSchema = v.strictObject({ rules: rulesSchema });
+const seat = v.picklist([0, 1, 2, 3] as const);
+
+export const seatCounts = [2, 3, 4] as const satisfies readonly number[];
+export const createRoomSchema = v.strictObject({
+  rules: rulesSchema,
+  seats: v.picklist(seatCounts),
+});
 export type CreateRoomRequest = v.InferOutput<typeof createRoomSchema>;
 export type CreateRoomResponse = { code: string };
 
@@ -50,12 +56,14 @@ export const clientMessageSchema = v.variant('type', [
     type: v.literal('play'),
     cardId: v.pipe(v.string(), v.maxLength(16)),
     color: v.optional(v.picklist(colors)),
+    target: v.optional(seat),
     rev,
   }),
   v.strictObject({ type: v.picklist(['draw', 'keep', 'accept', 'challenge']), rev }),
   v.strictObject({ type: v.picklist(['call', 'catch']) }),
-  // `end`: after a disconnected opponent's pause runs out, the player still here ends the match.
-  v.strictObject({ type: v.picklist(['next', 'leave', 'end']) }),
+  // `end`: after a disconnected player's pause runs out, the players still here go on without them.
+  // `start`: the first seated player starts a room of three or four seats.
+  v.strictObject({ type: v.picklist(['next', 'leave', 'end', 'start']) }),
   // Single-device mode: the next player's cards open and the turn timer starts.
   v.strictObject({ type: v.literal('reveal') }),
 ]);
@@ -72,7 +80,8 @@ export type ServerMessage =
       rev: number;
       view: PlayerView;
       events: GameEvent[];
-      names: [string, string]; // an empty name is an empty seat
+      names: string[]; // one per seat; an empty name is an empty seat
+      away?: Seat[]; // seated players in the match who are not connected
       deadline?: number; // epoch milliseconds: the turn timer, or the end of a pause
       covered?: boolean; // the device must be handed over first; a reveal message opens the cards
     }

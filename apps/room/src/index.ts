@@ -37,10 +37,10 @@ export class RoomServer extends Server<Env> {
   }
 
   // Called once by the Worker right after it picks a code. False if the code is taken.
-  async create(rules: Rules) {
+  async create(rules: Rules, seats: number) {
     if (this.room) return false;
     const rngState = Array.from(crypto.getRandomValues(new Uint32Array(4)));
-    this.room = createRoom(rules, rngState, Date.now());
+    this.room = createRoom(rules, rngState, Date.now(), seats);
     await this.save();
     return true;
   }
@@ -126,9 +126,10 @@ export class RoomServer extends Server<Env> {
 
   publish(events: Parameters<typeof stateFor>[2]) {
     if (!this.room) return;
+    const online = this.onlineSeats();
     for (const connection of this.getConnections<Seating>()) {
       const seat = connection.state?.seat;
-      if (seat !== undefined) send(connection, stateFor(this.room, seat, events));
+      if (seat !== undefined) send(connection, stateFor(this.room, seat, events, online));
     }
   }
 
@@ -178,7 +179,7 @@ async function createRoomResponse(request: Request, env: Env) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = randomCode();
     const room = await getServerByName(env.Room, code);
-    if (await room.create(parsed.output.rules)) {
+    if (await room.create(parsed.output.rules, parsed.output.seats)) {
       return Response.json({ code } satisfies CreateRoomResponse, { status: 201 });
     }
   }

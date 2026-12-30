@@ -6,8 +6,8 @@ import type { ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
 // The online room's rules, without I/O: the PartyServer adapter stores the record and calls these.
 export type RoomRecord = {
   game: GameState;
-  names: [string | null, string | null];
-  tokens: [string | null, string | null];
+  names: (string | null)[]; // one per seat
+  tokens: (string | null)[];
   deadline: number | null; // the turn timer, epoch milliseconds
   remaining: number | null; // turn time left, kept while the game is paused
   pauseEnds: number | null; // from then on the player still here may end the match
@@ -19,14 +19,16 @@ export type Change = { ok: true; events: GameEvent[] } | { ok: false; code: Erro
 type Move = Exclude<ClientMessage, { type: 'join' }>;
 
 export const cleanupDelay = 30 * 60_000;
-const seats: Seat[] = [0, 1];
-const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
+const seatsOf = (room: RoomRecord) => room.tokens.map((_, index) => index as Seat);
+const seated = (room: RoomRecord) => seatsOf(room).filter((seat) => room.tokens[seat] !== null);
+// Seated players who are still in the current match.
+const playing = (room: RoomRecord) => seated(room).filter((seat) => !room.game.out[seat]);
 
-export function createRoom(rules: Rules, rngState: number[], now: number): RoomRecord {
+export function createRoom(rules: Rules, rngState: number[], now: number, seats = 2): RoomRecord {
   return {
-    game: createGame(rules, rngState),
-    names: [null, null],
-    tokens: [null, null],
+    game: createGame(rules, rngState, seats),
+    names: Array.from({ length: seats }, () => null),
+    tokens: Array.from({ length: seats }, () => null),
     deadline: null,
     remaining: null,
     pauseEnds: null,
@@ -64,19 +66,24 @@ export function join(
   input: { token?: string; name: string },
   now: number,
 ): { ok: true; seat: Seat; token: string; events: GameEvent[] } | { ok: false; code: 'room_full' } {
-  const returning = seats.find((seat) => input.token && room.tokens[seat] === input.token);
+  const returning = seatsOf(room).find((seat) => input.token && room.tokens[seat] === input.token);
   if (returning !== undefined) {
     return { ok: true, seat: returning, token: input.token ?? '', events: [] };
   }
-  const seat = seats.find((s) => room.tokens[s] === null);
-  if (seat === undefined) return { ok: false, code: 'room_full' };
+  // New players sit down between matches only.
+  const between = room.game.phase === 'lobby' || room.game.phase === 'matchOver';
+  const seat = seatsOf(room).find((s) => room.tokens[s] === null);
+  if (seat === undefined || !between) return { ok: false, code: 'room_full' };
 
   const token = newToken();
   room.tokens[seat] = token;
   room.names[seat] = input.name;
-  const bothIn = room.tokens.every((t) => t !== null);
+  // A two-seat room starts by itself once both are in; bigger rooms wait for `start`.
+  const full = room.tokens.every((t) => t !== null);
   const started =
-    bothIn && room.game.phase === 'lobby' ? run(room, 0, { type: 'nextRound' }, now) : null;
+    full && room.tokens.length === 2 && room.game.phase === 'lobby'
+      ? run(room, seat, { type: 'start', seats: seated(room) }, now)
+      : null;
   return { ok: true, seat, token, events: started?.ok ? started.events : [] };
 }
 
@@ -91,19 +98,20 @@ export function handle(
     case 'reveal':
       return { ok: false, code: 'illegal_action' };
     case 'next':
+      if (room.game.phase === 'matchOver') {
+        return run(room, seat, { type: 'start', seats: seated(room) }, now);
+      }
       return run(room, seat, { type: 'nextRound' }, now);
+    case 'start':
+      if (room.game.phase !== 'lobby' || seated(room)[0] !== seat) {
+        return { ok: false, code: 'illegal_action' };
+      }
+      return run(room, seat, { type: 'start', seats: seated(room) }, now);
     case 'catch':
       if (now - room.catchableSince < catchDelay) return { ok: false, code: 'illegal_action' };
       return run(room, seat, message, now);
-    case 'end': {
-      const opponent = other(seat);
-      const waitedOut = room.pauseEnds !== null && now >= room.pauseEnds;
-      if (room.game.phase !== 'paused' || !waitedOut || online.includes(opponent)) {
-        return { ok: false, code: 'illegal_action' };
-      }
-      room.pauseEnds = null;
-      return run(room, opponent, { type: 'forfeit' }, now);
-    }
+    case 'end':
+      return endWithout(room, now, online);
     case 'leave':
       return leave(room, seat, now);
     default:
@@ -111,21 +119,50 @@ export function handle(
   }
 }
 
+// The pause ran out: the players still here go on without those who are away. With two
+// players that ends the match.
+function endWithout(room: RoomRecord, now: number, online: Seat[]): Change {
+  const waitedOut = room.pauseEnds !== null && now >= room.pauseEnds;
+  const away = playing(room).filter((seat) => !online.includes(seat));
+  if (room.game.phase !== 'paused' || !waitedOut || away.length === 0) {
+    return { ok: false, code: 'illegal_action' };
+  }
+  room.pauseEnds = null;
+  const events: GameEvent[] = [];
+  for (const seat of away) {
+    const result = removeFromMatch(room, seat, now);
+    if (result.ok) events.push(...result.events);
+  }
+  return { ok: true, events };
+}
+
 function leave(room: RoomRecord, seat: Seat, now: number): Change {
-  if (room.game.phase === 'lobby') {
-    room.tokens[seat] = null;
-    room.names[seat] = null;
+  const phase = room.game.phase;
+  if (phase === 'lobby' || phase === 'matchOver' || room.game.out[seat]) {
+    freeSeat(room, seat);
     return { ok: true, events: [] };
   }
-  if (room.game.phase === 'matchOver') return { ok: true, events: [] };
   room.pauseEnds = null;
-  return run(room, seat, { type: 'forfeit' }, now);
+  return removeFromMatch(room, seat, now);
+}
+
+// A player who is out of a match that goes on gives up the seat. In a match that ends, the
+// seat stays, as with two players.
+function removeFromMatch(room: RoomRecord, seat: Seat, now: number): Change {
+  const result = run(room, seat, { type: 'forfeit' }, now);
+  if (result.ok && room.game.out[seat]) freeSeat(room, seat);
+  return result;
+}
+
+function freeSeat(room: RoomRecord, seat: Seat) {
+  room.tokens[seat] = null;
+  room.names[seat] = null;
 }
 
 // Called after a connection opens or closes: a seated player who is away pauses the game.
 export function presence(room: RoomRecord, online: Seat[], now: number): GameEvent[] {
   room.emptySince = online.length === 0 ? (room.emptySince ?? now) : null;
-  const away = seats.some((seat) => room.tokens[seat] !== null && !online.includes(seat));
+  const away = playing(room).some((seat) => !online.includes(seat));
 
   if (away && room.game.phase !== 'paused') {
     const result = apply(room.game, 0, { type: 'pause' });
@@ -170,14 +207,17 @@ export function stateFor(
   room: RoomRecord,
   seat: Seat,
   events: GameEvent[],
+  online: Seat[] = seatsOf(room),
 ): Extract<ServerMessage, { type: 'state' }> {
   const deadline = room.game.phase === 'paused' ? room.pauseEnds : room.deadline;
+  const away = playing(room).filter((player) => !online.includes(player));
   return {
     type: 'state',
     rev: room.game.rev,
     view: viewFor(room.game, seat),
     events,
-    names: [room.names[0] ?? '', room.names[1] ?? ''],
+    names: room.names.map((name) => name ?? ''),
+    ...(away.length === 0 ? {} : { away }),
     ...(deadline === null ? {} : { deadline }),
   };
 }

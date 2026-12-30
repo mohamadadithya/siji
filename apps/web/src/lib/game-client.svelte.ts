@@ -1,4 +1,4 @@
-import type { Card, Color, GameEvent, PlayerView } from '@siji/engine';
+import type { Card, Color, GameEvent, PlayerView, Seat } from '@siji/engine';
 import type { ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
@@ -9,7 +9,8 @@ const pileDepth = 4;
 // Keeps the latest view from the Transport and sends the player's intents.
 export class GameClient {
   view = $state<PlayerView | null>(null);
-  names = $state<[string, string]>(['', '']);
+  names = $state<string[]>([]);
+  away = $state<Seat[]>([]);
   deadline = $state<number | undefined>(undefined);
   covered = $state(false);
   online = $state(true);
@@ -40,10 +41,13 @@ export class GameClient {
     }
     this.error = null;
     const previousColor = this.view?.activeColor ?? message.view.activeColor;
-    this.cues = cuesFor(message.events, message.view.seat, previousColor);
+    const { view } = message;
+    const responding = view.phase === 'respond' && view.turn === view.seat;
+    this.cues = cuesFor(message.events, view.seat, previousColor, responding);
     this.events = message.events;
     this.view = message.view;
     this.names = message.names;
+    this.away = message.away ?? [];
     this.deadline = message.deadline;
     this.covered = message.covered ?? false;
     const top = message.view.topCard;
@@ -60,15 +64,20 @@ export class GameClient {
     return this.view?.rev ?? 0;
   }
 
-  play(cardId: string, color?: Color) {
-    this.#transport.send({ type: 'play', cardId, color, rev: this.#rev });
+  // `target`: with the 7-0 rule, the player a 7 swaps hands with.
+  play(cardId: string, color?: Color, target?: Seat) {
+    this.#transport.send({ type: 'play', cardId, color, target, rev: this.#rev });
+  }
+
+  nameOf(seat: Seat) {
+    return this.names[seat] ?? '';
   }
 
   decide(type: 'draw' | 'keep' | 'accept' | 'challenge') {
     this.#transport.send({ type, rev: this.#rev });
   }
 
-  signal(type: 'call' | 'catch' | 'next' | 'reveal' | 'end') {
+  signal(type: 'call' | 'catch' | 'next' | 'reveal' | 'end' | 'start') {
     this.#transport.send({ type });
   }
 

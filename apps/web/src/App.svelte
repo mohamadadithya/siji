@@ -84,9 +84,7 @@
 
   function startLocal(names: string[], rules: Rules) {
     enterGame(localGamePath);
-    client = new GameClient(
-      createLocalTransport({ names: [names[0] ?? '', names[1] ?? ''], rules, onSave: saveLocal }),
-    );
+    client = new GameClient(createLocalTransport({ names, rules, onSave: saveLocal }));
   }
 
   // shortcut: the saved match is trusted as this device wrote it; a broken one sends the player
@@ -127,14 +125,14 @@
     client = new GameClient(createOnlineTransport({ code: roomCode, name }));
   }
 
-  async function createRoom([name = '']: string[], rules: Rules) {
+  async function createRoom([name = '']: string[], rules: Rules, seats: number) {
     creating = true;
     createError = null;
     try {
       const response = await fetch('/api/rooms', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ rules }),
+        body: JSON.stringify({ rules, seats }),
       });
       if (response.status === 429) {
         createError = strings.errors.rate_limited;
@@ -193,9 +191,9 @@
           onCreateRoom={() => go('createRoom')}
         />
       {:else if screen === 'localSetup'}
-        <Setup players={2} onStart={startLocal} onBack={back} />
+        <Setup mode="local" onStart={startLocal} onBack={back} />
       {:else if screen === 'createRoom'}
-        <Setup players={1} onStart={createRoom} onBack={back} busy={creating} error={createError} />
+        <Setup mode="room" onStart={createRoom} onBack={back} busy={creating} error={createError} />
       {:else if screen === 'joinRoom'}
         <JoinRoom
           {code}

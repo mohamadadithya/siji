@@ -4,11 +4,12 @@ import { catchDelay } from '@siji/protocol';
 import type { ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
 import type { Transport, TransportMessage } from './transport';
 
-// What a reload needs to pick a match up again: the game and whose cards are uncovered.
-export type LocalMatch = { names: [string, string]; state: GameState; shownSeat: Seat };
+// What a reload needs to pick a match up again: the game, whose cards are uncovered, and when
+// the turn time runs out.
+export type LocalMatch = { names: string[]; state: GameState; shownSeat: Seat; deadline?: number };
 
 type LocalSetup = {
-  names: [string, string];
+  names: string[]; // two to four players, one per seat
   rules: Rules;
   rngState?: number[];
   // A match saved by `onSave`; it replaces the new game the other fields would start.
@@ -27,7 +28,11 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   const listeners = new Set<(message: TransportMessage) => void>();
   let state =
     saved?.state ??
-    createGame(rules, rngState ?? Array.from(crypto.getRandomValues(new Uint32Array(4))));
+    createGame(
+      rules,
+      rngState ?? Array.from(crypto.getRandomValues(new Uint32Array(4))),
+      names.length,
+    );
   let shownSeat: Seat = saved?.shownSeat ?? 0;
   let catchableSince = 0;
   let handOver: ReturnType<typeof setTimeout> | undefined;
@@ -54,7 +59,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   }
 
   function save() {
-    onSave?.({ names, state, shownSeat });
+    onSave?.({ names, state, shownSeat, ...(deadline === undefined ? {} : { deadline }) });
   }
 
   function publish(events: GameEvent[], seat = activeSeat()) {
@@ -66,15 +71,18 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     for (const listener of listeners) listener({ type: 'error', code });
   }
 
-  // The turn timer counts each decision, and starts only once the cards are revealed.
-  function schedule() {
+  // The turn timer counts each decision, and starts only once the cards are revealed. A resumed
+  // match passes the deadline it was saved with.
+  function schedule(until?: number) {
     clearTimeout(timer);
     timer = undefined;
     deadline = undefined;
     if (!state.rules.timer || !deciding() || covered()) return;
-    const duration = state.rules.timer * 1_000;
-    deadline = Date.now() + duration;
-    timer = setTimeout(() => run(state.turn, { type: 'timeout' }), duration);
+    deadline = until ?? Date.now() + state.rules.timer * 1_000;
+    timer = setTimeout(
+      () => run(state.turn, { type: 'timeout' }),
+      Math.max(0, deadline - Date.now()),
+    );
   }
 
   function run(seat: Seat, action: Action) {
@@ -102,13 +110,14 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     switch (input.type) {
       case 'reveal':
         shownSeat = seat;
-        save();
         schedule();
+        save();
         return publish([]);
       case 'leave':
         return close();
       case 'join':
       case 'end':
+      case 'start':
         return fail('illegal_action');
       case 'next':
         return run(seat, { type: 'nextRound' });
@@ -126,13 +135,14 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     listeners.clear();
   }
 
-  // A resumed match restarts the turn timer in full; a new one deals the first round.
-  if (!saved) {
+  // A resumed match goes on with the turn time it had left; a new one deals the first round.
+  if (saved) schedule(saved.deadline);
+  else {
     run(0, { type: 'nextRound' });
     shownSeat = activeSeat();
+    schedule();
     save();
   }
-  schedule();
 
   return {
     send,

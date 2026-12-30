@@ -8,8 +8,20 @@
     view,
     names,
     code,
+    onStart,
     onExit,
-  }: { view: PlayerView; names: [string, string]; code: string; onExit: () => void } = $props();
+  }: {
+    view: PlayerView;
+    names: string[];
+    code: string;
+    onStart: () => void;
+    onExit: () => void;
+  } = $props();
+
+  // A two-seat room starts by itself. A bigger one is started by the first seated player, once
+  // at least two are in.
+  const seated = $derived(names.flatMap((name, seat) => (name ? [seat] : [])));
+  const host = $derived(seated[0] ?? 0);
 
   const qr = $derived(qrPath(roomLink(code)));
   let copied = $state(false);
@@ -69,7 +81,7 @@
   <p class="copied" aria-live="polite">{copied ? strings.lobby.copied : ''}</p>
 
   <div class="details">
-    <div class="seats">
+    <div class={['seats', { many: names.length > 2 }]}>
       {#each names as name, seat (seat)}
         {#if name}
           <div class="seat">
@@ -86,7 +98,18 @@
     </div>
 
     <p class="rules"><strong>{strings.lobby.rulesLabel}</strong> {rulesText}</p>
-    <p class="auto-start">{strings.lobby.autoStart}</p>
+    {#if names.length === 2}
+      <p class="auto-start">{strings.lobby.autoStart}</p>
+    {:else if host === view.seat}
+      <div class="start">
+        <button class="button-primary" disabled={seated.length < 2} onclick={onStart}>
+          {strings.lobby.start}
+        </button>
+        {#if seated.length < 2}<p>{strings.lobby.needTwo}</p>{/if}
+      </div>
+    {:else}
+      <p class="auto-start">{strings.lobby.waitForHost(names[host] ?? '')}</p>
+    {/if}
   </div>
 </main>
 
@@ -163,6 +186,21 @@
   .seats {
     display: flex;
     gap: 12px;
+  }
+
+  .seats.many {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .start {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: var(--push);
+    text-align: center;
+    font-size: 15px;
+    line-height: 20px;
   }
 
   .seat {

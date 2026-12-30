@@ -4,14 +4,17 @@
   import { shareRoom } from '../lib/room-link';
   import { strings } from '../strings';
 
+  // `goOn`: enough players are left to play on without whoever is away.
   let {
     name,
+    goOn = false,
     code,
     deadline,
     onEnd,
     onExit,
   }: {
     name: string;
+    goOn?: boolean;
     code: string;
     deadline: number | undefined;
     onEnd: () => void;
@@ -22,6 +25,11 @@
   const waitedOut = $derived(timer.value === 0);
   const minutes = $derived(Math.floor((timer.value ?? 0) / 60));
   const seconds = $derived((timer.value ?? 0) % 60);
+  const note = $derived.by(() => {
+    const text = strings.disconnected;
+    if (goOn) return waitedOut ? text.endNoteGoOn : text.waitNoteGoOn;
+    return waitedOut ? text.endNote : text.waitNote;
+  });
 </script>
 
 <main class="screen disconnected">
@@ -33,11 +41,13 @@
     <h1>{strings.disconnected.title(name)}</h1>
     <p>{strings.disconnected.body}</p>
     <div class="countdown" role="timer">{strings.disconnected.countdown(minutes, seconds)}</div>
-    <p>{waitedOut ? strings.disconnected.endNote : strings.disconnected.waitNote}</p>
+    <p>{note}</p>
   </div>
   <div class="actions">
     {#if waitedOut}
-      <button class="button-primary" onclick={onEnd}>{strings.disconnected.endMatch}</button>
+      <button class="button-primary" onclick={onEnd}>
+        {goOn ? strings.disconnected.goOn : strings.disconnected.endMatch}
+      </button>
     {:else}
       <button class="button-primary" onclick={() => shareRoom(code)}>
         {strings.disconnected.resendLink}

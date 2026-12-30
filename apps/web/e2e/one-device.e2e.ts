@@ -37,3 +37,26 @@ for (const [match, label] of [
     await expect(page.getByRole('button', { name: strings.results.playAgain })).toBeVisible();
   });
 }
+
+test('four players on one device play a match with every rule on', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/satu-hp');
+  const names = ['Adit', 'Rani', 'Budi', 'Sari'];
+  for (const [index, name] of names.entries()) {
+    if (index >= 2) await page.getByRole('button', { name: strings.setup.addPlayer }).click();
+    await page.getByRole('textbox', { name: strings.setup.player(index + 1) }).fill(name);
+  }
+  await capture(page, 'setup-four');
+  for (const rule of ['stack', 'challenge'] as const) {
+    const toggle = page.getByRole('switch', { name: strings.houseRules[rule].name });
+    if ((await toggle.getAttribute('aria-checked')) === 'false') await toggle.click();
+  }
+  await page.getByText(strings.setup.advanced).click();
+  const swaps = page.getByRole('switch', { name: strings.houseRules.sevenZero.name });
+  if ((await swaps.getAttribute('aria-checked')) === 'false') await swaps.click();
+  await page.getByRole('button', { name: strings.setup.start }).click();
+  await capture(page, 'table-four');
+  await playMatch(page);
+  await capture(page, 'results-four');
+  await expect(page.getByRole('button', { name: strings.results.playAgain })).toBeVisible();
+});

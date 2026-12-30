@@ -1,26 +1,28 @@
 <script lang="ts">
-  import { defaultRules, type Rules } from '@siji/engine';
-  import { isRules, nameMaxLength } from '@siji/protocol';
+  import { defaultRules, maxPlayers, minPlayers, type Rules } from '@siji/engine';
+  import { isRules, nameMaxLength, seatCounts } from '@siji/protocol';
   import { strings } from '../strings';
 
-  // Two names for single-device play, one for creating an online room.
+  // Single-device play names every player, two to four. Creating an online room names only the
+  // creator and picks how many seats the room has.
   let {
-    players,
+    mode,
     onStart,
     onBack,
     busy = false,
     error = null,
   }: {
-    players: 1 | 2;
-    onStart: (names: string[], rules: Rules) => void;
+    mode: 'local' | 'room';
+    onStart: (names: string[], rules: Rules, seats: number) => void;
     onBack: () => void;
     busy?: boolean;
     error?: string | null;
   } = $props();
 
-  const text = $derived(players === 2 ? strings.setup : strings.createRoom);
-  const storageKey = $derived(players === 2 ? 'siji:local-setup' : 'siji:room-setup');
-  const seats = $derived(Array.from({ length: players }, (_, index) => index));
+  // svelte-ignore state_referenced_locally
+  const local = mode === 'local';
+  const text = local ? strings.setup : strings.createRoom;
+  const storageKey = local ? 'siji:local-setup' : 'siji:room-setup';
   const matches: Rules['match'][] = ['one', 'bestOf3', 'points'];
   const numberChoices = {
     pointsTarget: [200, 500, 1000],
@@ -32,34 +34,39 @@
 
   // The last choices are remembered. Storage can hold anything, so the rules are checked whole;
   // fields added since they were saved take their usual value.
-  function remembered(): { names: string[]; rules: Rules } {
+  function remembered(): { names: string[]; rules: Rules; seats: number } {
+    const blank = local ? ['', ''] : [''];
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
       if (typeof saved !== 'object' || saved === null) throw new Error('nothing saved');
-      const { names, rules } = saved as { names?: unknown; rules?: object };
+      const { names, rules, seats } = saved as { names?: unknown; rules?: object; seats?: unknown };
       const name = (value: unknown) =>
         typeof value === 'string' ? value.slice(0, nameMaxLength) : '';
       const list: unknown[] = Array.isArray(names) ? names : [];
+      const count = local ? Math.min(Math.max(list.length, minPlayers), maxPlayers) : 1;
       const merged = { ...defaultRules, ...rules };
       return {
-        names: seats.map((index) => name(list[index])),
+        names: Array.from({ length: count }, (_, index) => name(list[index])),
         rules: isRules(merged) ? merged : defaultRules,
+        seats: seatCounts.find((choice) => choice === seats) ?? minPlayers,
       };
     } catch {
-      return { names: seats.map(() => ''), rules: defaultRules };
+      return { names: blank, rules: defaultRules, seats: minPlayers };
     }
   }
 
   const initial = remembered();
   let names = $state(initial.names);
   let rules = $state(initial.rules);
+  let seats = $state(initial.seats);
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    localStorage.setItem(storageKey, JSON.stringify({ names, rules }));
+    localStorage.setItem(storageKey, JSON.stringify({ names, rules, seats }));
     onStart(
       names.map((name, index) => name.trim() || strings.setup.player(index + 1)),
       { ...rules, wild4OnDraw2: rules.stack && rules.wild4OnDraw2 },
+      local ? names.length : seats,
     );
   }
 </script>
@@ -84,18 +91,60 @@
 
     <fieldset>
       <legend>{text.names}</legend>
-      <div class="row">
-        {#each seats as index (index)}
-          <input
-            aria-label={players === 2 ? strings.setup.player(index + 1) : text.names}
-            placeholder={strings.setup.player(index + 1)}
-            maxlength={nameMaxLength}
-            autocomplete="off"
-            bind:value={names[index]}
-          />
+      <div class={['names', { many: names.length > 2 }]}>
+        {#each names.keys() as index (index)}
+          <div class="name-field">
+            <input
+              aria-label={local ? strings.setup.player(index + 1) : text.names}
+              placeholder={strings.setup.player(index + 1)}
+              maxlength={nameMaxLength}
+              autocomplete="off"
+              bind:value={names[index]}
+            />
+            {#if local && index >= minPlayers}
+              <button
+                type="button"
+                class="remove"
+                aria-label={strings.setup.removePlayer(index + 1)}
+                onclick={() => (names = names.filter((_, other) => other !== index))}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M3 3 L13 13 M13 3 L3 13"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </button>
+            {/if}
+          </div>
         {/each}
       </div>
+      {#if local && names.length < maxPlayers}
+        <button type="button" class="add" onclick={() => (names = [...names, ''])}>
+          {strings.setup.addPlayer}
+        </button>
+      {/if}
     </fieldset>
+
+    {#if !local}
+      <fieldset>
+        <legend>{strings.createRoom.seats}</legend>
+        <div class="row">
+          {#each seatCounts as count (count)}
+            <button
+              type="button"
+              class="choice"
+              aria-pressed={seats === count}
+              onclick={() => (seats = count)}
+            >
+              {strings.createRoom.people(count)}
+            </button>
+          {/each}
+        </div>
+      </fieldset>
+    {/if}
 
     <fieldset>
       <legend>{strings.setup.matchLength}</legend>
@@ -247,6 +296,47 @@
   .row {
     display: flex;
     gap: 8px;
+  }
+
+  .names {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 8px;
+  }
+
+  .names.many {
+    grid-auto-flow: row;
+  }
+
+  .name-field {
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .remove {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 52px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--white);
+  }
+
+  .add {
+    width: 100%;
+    height: 48px;
+    margin-top: 8px;
+    border: 3px dashed var(--ink);
+    border-radius: 16px;
+    background: transparent;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 17px;
   }
 
   input {

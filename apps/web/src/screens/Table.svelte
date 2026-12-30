@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { playableCardIds, type Card as EngineCard, type PlayerView } from '@siji/engine';
+  import {
+    playableCardIds,
+    type Card as EngineCard,
+    type PlayerView,
+    type Seat,
+  } from '@siji/engine';
   import { flip } from 'svelte/animate';
   import { MediaQuery } from 'svelte/reactivity';
   import { fade } from 'svelte/transition';
@@ -19,21 +24,22 @@
     stampIn,
   } from '../lib/motion';
   import { noticeFor } from '../lib/notices';
-  import { setSound, sound } from '../lib/sound.svelte';
+  import { setSound, shoutSiji, sound } from '../lib/sound.svelte';
   import { strings } from '../strings';
+  import Avatar from './Avatar.svelte';
 
   let {
     view,
     client,
-    opponentName,
     onWild,
+    onSwap,
     onHelp,
     onExit,
   }: {
     view: PlayerView;
     client: GameClient;
-    opponentName: string;
     onWild: (cardId: string) => void;
+    onSwap: (cardId: string) => void;
     onHelp: () => void;
     onExit: () => void;
   } = $props();
@@ -45,7 +51,19 @@
       ? { back: 60, deck: 150, top: 160, hand: 124 }
       : { back: 40, deck: 112, top: 124, hand: 82 },
   );
-  const opponent = $derived(view.seat === 0 ? 1 : 0);
+  // The other players in seat order after this one. A player who left gives up the seat, so only
+  // players with a name show; one who timed out stays, marked as out.
+  const others = $derived(
+    view.handCounts
+      .map((_, offset) => ((view.seat + offset + 1) % view.handCounts.length) as Seat)
+      .slice(0, -1)
+      .filter((seat) => !view.out[seat] || client.nameOf(seat) !== ''),
+  );
+  // With one opponent the table shows their held cards; with more, a row of players.
+  const many = $derived(others.length > 1);
+  const opponent = $derived(others[0] ?? view.seat);
+  const opponentName = $derived(client.nameOf(opponent));
+  const playing = $derived(view.out.filter((out) => !out).length);
   const myTurn = $derived(view.turn === view.seat);
   const canDraw = $derived(myTurn && view.phase === 'turn');
   const canKeep = $derived(myTurn && view.phase === 'drawn');
@@ -53,7 +71,7 @@
   // Nothing in the hand fits: a bubble points at the deck.
   const mustDraw = $derived(canDraw && playable.size === 0);
   const opponentBacks = $derived(
-    Array.from({ length: Math.min(view.opponentCount, 7) }, (_, i) => i),
+    Array.from({ length: Math.min(view.handCounts[opponent] ?? 0, 7) }, (_, i) => i),
   );
   const timer = secondsLeft(() => client.deadline);
   const calledBy = $derived(client.events.find((event) => event.type === 'called')?.seat);
@@ -88,7 +106,15 @@
       return;
     }
     if (card.color === null) onWild(card.id);
+    else if (picksSwap(card)) onSwap(card.id);
     else client.play(card.id);
+  }
+
+  // With the 7-0 rule and three or more players, a 7 that is not the last card swaps with
+  // someone the player picks.
+  function picksSwap(card: EngineCard) {
+    const seven = card.face.kind === 'number' && card.face.value === 7;
+    return view.rules.sevenZero && seven && playing > 2 && view.hand.length > 1;
   }
 
   // New cards in the hand arrive one after another. The ids seen before are kept outside the
@@ -154,7 +180,10 @@
   }
 
   // A short line for events the cards do not show.
-  const notice = flash(() => noticeFor(client.events, view.seat, opponentName), motion.notice);
+  const notice = flash(
+    () => noticeFor(client.events, view.seat, (seat) => client.nameOf(seat)),
+    motion.notice,
+  );
   // An action card stamps its name on the table.
   const stamp = flash(() => {
     const played = client.events.find((event) => event.type === 'played');
@@ -165,7 +194,11 @@
   const bubble = flash(() => calledBy ?? null, motion.notice);
 
   // The last card makes the board beat like a heart and marks whoever holds it.
-  const lastCard = $derived({ mine: view.hand.length === 1, theirs: view.opponentCount === 1 });
+  const holdsLast = (seat: Seat) => !view.out[seat] && view.handCounts[seat] === 1;
+  const lastCard = $derived({ mine: view.hand.length === 1, theirs: others.some(holdsLast) });
+  const catchable = $derived(
+    view.catchable !== null && view.catchable !== view.seat ? view.catchable : null,
+  );
 
   function leftAction() {
     if (canKeep) client.decide('keep');
@@ -173,7 +206,9 @@
   }
 
   function rightAction() {
-    client.signal(view.catchable === opponent ? 'catch' : 'call');
+    if (catchable !== null) return client.signal('catch');
+    shoutSiji();
+    client.signal('call');
   }
 
   // Arrows choose among the playable cards, Enter plays, D draws or keeps, S says Siji.
@@ -207,7 +242,7 @@
   }
 
   const hint = $derived.by(() => {
-    if (!myTurn) return strings.table.waitFor(opponentName);
+    if (!myTurn) return strings.table.waitFor(client.nameOf(view.turn));
     if (view.phase === 'drawn') return strings.table.playOrKeep;
     const color = strings.colors[view.activeColor];
     const face = view.topCard?.face;
@@ -228,15 +263,39 @@
   style:--flip="{motion.flip}ms"
 >
   <header>
-    <div class={['avatar', { 'second-seat': opponent === 1 }]} aria-hidden="true">
-      {opponentName.charAt(0).toUpperCase()}
-    </div>
-    <div class="opponent">
-      <div class={['name', { pulse: calledBy === opponent, last: lastCard.theirs }]}>
-        {opponentName}
+    {#if many}
+      <ul
+        class={['players', { reversed: view.direction === -1 }]}
+        aria-label={strings.table.players(strings.table.directions[view.direction])}
+      >
+        {#each others as seat (seat)}
+          <li
+            class={[
+              'player',
+              { moving: view.turn === seat, last: holdsLast(seat), out: view.out[seat] },
+            ]}
+          >
+            <Avatar name={client.nameOf(seat)} {seat} size={40} />
+            <span class={['player-name', { pulse: calledBy === seat }]}>
+              {client.nameOf(seat)}
+            </span>
+            <span class="player-count">
+              {view.out[seat]
+                ? strings.table.out
+                : strings.table.cardCount(view.handCounts[seat] ?? 0)}
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <Avatar name={opponentName} seat={opponent} size={wide.current ? 56 : 48} />
+      <div class="opponent">
+        <div class={['name', { pulse: calledBy === opponent, last: lastCard.theirs }]}>
+          {opponentName}
+        </div>
+        <div>{strings.table.cardCount(view.handCounts[opponent] ?? 0)}</div>
       </div>
-      <div>{strings.table.cardCount(view.opponentCount)}</div>
-    </div>
+    {/if}
     <button
       class="icon-button"
       aria-label={strings.table.openMenu}
@@ -253,8 +312,8 @@
     </button>
   </header>
 
-  <div class={['opponent-cards', { dealing, thinking: !myTurn }]} aria-hidden="true">
-    {#each opponentBacks as index (index)}
+  <div class={['opponent-cards', { dealing, thinking: !myTurn, hidden: many }]} aria-hidden="true">
+    {#each many ? [] : opponentBacks as index (index)}
       <div
         class="opponent-card"
         style:rotate="{fan(index).angle}deg"
@@ -365,7 +424,7 @@
       <div class="message" aria-live="polite">
         {#key myTurn}
           <div class="turn" in:popIn>
-            {myTurn ? strings.table.yourTurn : strings.table.turnOf(opponentName)}
+            {myTurn ? strings.table.yourTurn : strings.table.turnOf(client.nameOf(view.turn))}
           </div>
         {/key}
         <div class="hint">{hint}</div>
@@ -448,9 +507,9 @@
       >
         {canKeep ? strings.table.keep : strings.table.draw}<span class="key">(D)</span>
       </button>
-      {#if view.catchable === opponent}
+      {#if catchable !== null}
         <button class="button catch" aria-keyshortcuts="S" onclick={rightAction}>
-          {strings.table.catch(opponentName)}<span class="key">(S)</span>
+          {strings.table.catch(client.nameOf(catchable))}<span class="key">(S)</span>
         </button>
       {:else}
         <button
@@ -507,24 +566,76 @@
     padding: 0 20px;
   }
 
-  .avatar {
+  /* Three or four players: the others in a row, in seat order, with arrows for the turn order. */
+  .players {
     display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 24px;
-    background: var(--laut);
-    color: var(--white);
-    font-family: var(--font-heading);
-    font-weight: 800;
-    font-size: 24px;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .avatar.second-seat {
+  .player {
+    position: relative;
+    display: flex;
+    flex: 0 1 140px;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: 6px 4px;
+    border: 3px solid transparent;
+    border-radius: 20px;
+    font-size: 13px;
+    line-height: 17px;
+    text-align: center;
+  }
+
+  /* An arrow between neighbours points the way the turn goes. */
+  .player + .player::before {
+    position: absolute;
+    left: -17px;
+    top: 18px;
+    content: '›';
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 22px;
+  }
+
+  .reversed .player + .player::before {
+    content: '‹';
+  }
+
+  .player.moving {
+    border-color: var(--ink);
+    background: var(--white);
+  }
+
+  .player.out {
+    opacity: 0.55;
+  }
+
+  .player-name {
+    max-width: 100%;
+    margin-top: 4px;
+    overflow: hidden;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 20px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .player.last .player-count {
+    padding: 0 8px;
+    border-radius: 10px;
     background: var(--koral);
-    color: var(--ink);
+  }
+
+  .opponent-cards.hidden {
+    display: none;
   }
 
   .opponent {
@@ -846,8 +957,9 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0 12px;
-    padding: 0 20px;
+    gap: 12px;
+    /* Clear of the board's edge and its shadow below. */
+    padding: 18px 20px 0;
   }
 
   .turn {
@@ -1058,13 +1170,6 @@
 
     header {
       padding: 0;
-    }
-
-    .avatar {
-      width: 56px;
-      height: 56px;
-      border-radius: 28px;
-      font-size: 28px;
     }
 
     .opponent {

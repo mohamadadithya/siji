@@ -14,7 +14,7 @@ function postRoom(address = newAddress()) {
   return exports.default.fetch('http://room.test/api/rooms', {
     method: 'POST',
     headers: { 'CF-Connecting-IP': address },
-    body: JSON.stringify({ rules }),
+    body: JSON.stringify({ rules, seats: 2 }),
   });
 }
 

@@ -64,11 +64,12 @@ Rencana dan keputusannya ada di `rencana-fitur.md`.
 
 ## 8. Tiga sampai empat pemain
 
-- [ ] Tes skenario arah giliran, lewati, balik arah, tumpuk, dan pemain yang dikeluarkan, dengan 3 dan 4 pemain
-- [ ] Engine dan `PlayerView` untuk banyak lawan; tes 10.000 match dengan 2, 3, dan 4 pemain
-- [ ] Room dengan jumlah kursi pilihan dan tombol Mulai; satu HP untuk 3–4 orang
-- [ ] Gambar layar meja baru, lalu meja, lobi, dan hasil untuk banyak lawan
-- [ ] E2E: match online empat browser dan match empat orang di satu HP
+- [x] Tes skenario arah giliran, lewati, balik arah, tumpuk, dan pemain yang dikeluarkan, dengan 3 dan 4 pemain
+- [x] Engine dan `PlayerView` untuk banyak lawan; tes 10.000 match dengan 2, 3, dan 4 pemain
+- [x] Room dengan jumlah kursi pilihan dan tombol Mulai; satu HP untuk 3–4 orang
+- [x] Meja, lobi, dan hasil untuk banyak lawan (tanpa gambar layar baru, lihat `keputusan.md`)
+- [x] E2E: match online empat browser dan match empat orang di satu HP
+- [ ] Ditinjau
 
 ## 9. Penonton
 

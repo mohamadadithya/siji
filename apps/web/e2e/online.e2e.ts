@@ -28,7 +28,8 @@ test('two browsers finish a match online, with one drop and reconnect', async ({
   let raniPage: Page = rani.page;
   let moves = 0;
   let reconnected = false;
-  for (let round = 0; round < 3_000; round++) {
+  // Rounds are counted, not timed: under load many are waits. The test timeout catches a hang.
+  for (let round = 0; round < 20_000; round++) {
     const results = await Promise.all([takeStep(adit.page), takeStep(raniPage)]);
     if (results.includes('finished')) break;
     if (results.includes('acted')) moves++;
@@ -51,6 +52,39 @@ test('two browsers finish a match online, with one drop and reconnect', async ({
     await expect(page.getByRole('button', { name: strings.results.playAgain })).toBeVisible();
   }
   await capture(adit.page, 'results-online');
+});
+
+test('four browsers fill a room of four, and the creator starts the match', async ({ browser }) => {
+  const adit = await phone(browser);
+  await adit.page.goto('/buat-room');
+  await adit.page.getByRole('textbox', { name: strings.createRoom.names }).fill('Adit');
+  await adit.page.getByRole('button', { name: strings.createRoom.people(4) }).click();
+  await adit.page.getByRole('button', { name: strings.createRoom.start }).click();
+  const start = adit.page.getByRole('button', { name: strings.lobby.start });
+  await expect(start).toBeDisabled();
+  const link = adit.page.url();
+
+  const pages = [adit.page];
+  for (const name of ['Rani', 'Budi', 'Sari']) {
+    const guest = await phone(browser);
+    await guest.page.goto(link);
+    await guest.page.getByRole('textbox').fill(name);
+    await guest.page.getByRole('button', { name: strings.joinRoom.start }).click();
+    await expect(guest.page.getByText(strings.lobby.waitForHost('Adit'))).toBeVisible();
+    pages.push(guest.page);
+  }
+  await capture(adit.page, 'lobby-four');
+  await start.click();
+
+  for (let round = 0; round < 20_000; round++) {
+    const results = await Promise.all(pages.map((page) => takeStep(page)));
+    if (results.includes('finished')) break;
+    if (!results.includes('acted')) await adit.page.waitForTimeout(50);
+  }
+  for (const page of pages) {
+    await expect(page.getByRole('button', { name: strings.results.playAgain })).toBeVisible();
+  }
+  await capture(adit.page, 'results-online-four');
 });
 
 test('a code without a room shows an error on the home screen', async ({ page }) => {

@@ -4,7 +4,12 @@ import type { ErrorCode } from '@siji/protocol';
 // Every piece of UI text lives in this file. The UI language is Indonesian.
 export const strings = {
   title: 'Siji',
-  tagline: 'Kartu cepat untuk dua orang. Buang semua kartumu lebih dulu.',
+  tagline: 'Kartu cepat untuk dua sampai empat orang. Buang semua kartumu lebih dulu.',
+  // "Adit", "Adit dan Rani", "Adit, Rani, dan Budi"
+  joinNames: (names: string[]) =>
+    names.length < 3
+      ? names.join(' dan ')
+      : `${names.slice(0, -1).join(', ')}, dan ${names.at(-1)}`,
   playOnOneDevice: 'Main di satu HP',
   back: 'Kembali',
 
@@ -72,7 +77,8 @@ export const strings = {
         'Curiga lawan menggertak? Kalau benar, dia yang ambil 4. Kalau salah, kamu ambil 6.',
       drawUntil: 'Terus ambil kartu sampai ada yang cocok.',
       wild4OnDraw2: 'Dengan Tumpuk +2 dan +4: +2 boleh dibalas dengan +4.',
-      sevenZero: 'Main 7 atau 0, dan tanganmu bertukar dengan tangan lawan.',
+      sevenZero:
+        'Main 7: tukar tangan dengan pemain pilihanmu. Main 0: semua tangan bergeser searah giliran.',
       timer: '20 atau 30 detik untuk setiap keputusan.',
     },
     tryLocal: 'Coba di satu HP',
@@ -101,10 +107,14 @@ export const strings = {
     cards: (count: number) => `${count} kartu`,
     turnTimer: 'Batas waktu giliran',
     start: 'Mulai main',
+    addPlayer: 'Tambah pemain',
+    removePlayer: (number: number) => `Hapus pemain ${number}`,
   },
   createRoom: {
     title: 'Buat room',
     names: 'Namamu',
+    seats: 'Jumlah pemain',
+    people: (count: number) => `${count} orang`,
     start: 'Buat dan undang teman',
     offline: 'Tidak ada internet. Periksa koneksimu, lalu coba lagi.',
     failed: 'Room belum bisa dibuat. Coba lagi sebentar lagi.',
@@ -128,6 +138,9 @@ export const strings = {
     waiting: 'Menunggu teman',
     rulesLabel: 'Aturan room ini:',
     autoStart: 'Mulai otomatis begitu temanmu masuk',
+    start: 'Mulai main',
+    needTwo: 'Mulai begitu ada minimal dua pemain',
+    waitForHost: (name: string) => `Menunggu ${name} memulai`,
   },
   rulesSummary: {
     match: { one: 'satu ronde', bestOf3: 'menang 2 dari 3' },
@@ -150,6 +163,10 @@ export const strings = {
       `${minutes}:${String(seconds).padStart(2, '0')}`,
     resendLink: 'Kirim ulang tautan room',
     endMatch: 'Akhiri match',
+    // Three or more players: the others may go on without whoever is away.
+    waitNoteGoOn: 'Setelah waktu habis, kalian boleh lanjut tanpa dia.',
+    endNoteGoOn: 'Waktunya habis. Kalian boleh lanjut tanpa dia.',
+    goOn: 'Lanjut tanpa dia',
     leave: 'Keluar dari room',
   },
   offline: {
@@ -166,7 +183,7 @@ export const strings = {
     challenge: { name: 'Tantang liar +4', note: 'Boleh menggertak, boleh ditantang' },
     drawUntil: { name: 'Ambil sampai dapat', note: 'Terus ambil sampai ada yang cocok' },
     wild4OnDraw2: { name: '+4 di atas +2', note: 'Nyalakan Tumpuk +2 dan +4 dulu' },
-    sevenZero: { name: 'Tukar tangan 7-0', note: 'Main 7 atau 0, tangan kalian bertukar' },
+    sevenZero: { name: 'Tukar tangan 7-0', note: 'Main 7 atau 0, tangan berpindah' },
   },
   turnTimers: { 0: 'Mati', 20: '20 detik', 30: '30 detik' } satisfies Record<
     Rules['timer'],
@@ -175,6 +192,10 @@ export const strings = {
 
   table: {
     cardCount: (count: number) => `${count} kartu`,
+    out: 'Keluar',
+    // Read out for the row of other players, in turn order.
+    players: (direction: string) => `Pemain lain, ${direction}`,
+    directions: { 1: 'giliran ke kanan', [-1]: 'giliran ke kiri' } as const,
     openMenu: 'Buka menu',
     drawFromDeck: 'Ambil kartu dari dek',
     deckLeft: (count: number) => `Dek, sisa ${count}`,
@@ -212,6 +233,9 @@ export const strings = {
     caught: (name: string, count: number) => `${name} tertangkap! Ambil ${count} kartu`,
     caughtYou: (count: number) => `Kamu tertangkap! Ambil ${count} kartu`,
     swapped: 'Tangan kalian bertukar!',
+    swappedBetween: (first: string, second: string) => `${first} dan ${second} bertukar tangan`,
+    passedAlong: 'Semua tangan bergeser!',
+    removed: (name: string) => `${name} keluar dari match`,
     bluff: 'Ketahuan menggertak!',
     noBluff: 'Bukan gertakan!',
     reshuffled: 'Tumpukan dikocok jadi dek baru',
@@ -223,6 +247,14 @@ export const strings = {
     howToPlay: 'Cara main',
     sound: 'Suara dan getar',
     leave: 'Keluar dari match',
+  },
+
+  // A 7 with the 7-0 rule and three or more players: who to swap hands with.
+  swapPicker: {
+    title: 'Tukar tangan dengan siapa?',
+    note: 'Kamu mendapat kartu mereka, mereka mendapat kartumu.',
+    player: (name: string, count: number) => `${name}, ${count} kartu`,
+    cancel: 'Batal',
   },
 
   colorPicker: {

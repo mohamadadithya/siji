@@ -134,7 +134,7 @@ describe('disconnecting', () => {
     room.game = {
       ...room.game,
       phase: 'respond',
-      pending: { kind: 'draw2', total: 2, canChallenge: false, bluff: false },
+      pending: { kind: 'draw2', total: 2, from: 0, canChallenge: false, bluff: false },
     };
     const seat = room.game.turn;
     presence(room, [other(seat)], start + 8_000);
@@ -172,5 +172,76 @@ describe('disconnecting', () => {
   test('a room nobody joined expires too', () => {
     const room = createRoom(rules, seed, start);
     expect(nextAlarm(room)).toBe(start + cleanupDelay);
+  });
+});
+
+describe('rooms of three and four seats', () => {
+  function bigRoom(seats: number, names: string[]): RoomRecord {
+    const room = createRoom(rules, seed, start, seats);
+    for (const name of names) join(room, { name }, start);
+    return room;
+  }
+
+  test('the room waits in the lobby even when full, until the first player starts it', () => {
+    const room = bigRoom(3, ['Adit', 'Rani', 'Budi']);
+    expect(room.game.phase).toBe('lobby');
+    expect(handle(room, 1, { type: 'start' }, start, [0, 1, 2])).toEqual({
+      ok: false,
+      code: 'illegal_action',
+    });
+    expect(handle(room, 0, { type: 'start' }, start, [0, 1, 2]).ok).toBe(true);
+    expect(room.game.phase).toBe('turn');
+    expect(room.game.hands.map((hand) => hand.length)).toEqual([7, 7, 7]);
+  });
+
+  test('started with two of four seats taken: the empty seats are left out', () => {
+    const room = bigRoom(4, ['Adit', 'Rani']);
+    handle(room, 0, { type: 'start' }, start, [0, 1]);
+    expect(room.game.out).toEqual([false, false, true, true]);
+    expect(stateFor(room, 0, []).names).toEqual(['Adit', 'Rani', '', '']);
+  });
+
+  test('one player cannot start alone', () => {
+    const room = bigRoom(3, ['Adit']);
+    expect(handle(room, 0, { type: 'start' }, start, [0]).ok).toBe(false);
+  });
+
+  test('nobody new sits down while a match is on', () => {
+    const room = bigRoom(4, ['Adit', 'Rani', 'Budi']);
+    handle(room, 0, { type: 'start' }, start, [0, 1, 2]);
+    expect(join(room, { name: 'Sari' }, start)).toEqual({ ok: false, code: 'room_full' });
+  });
+
+  test('a player who leaves gives up the seat, and the others play on', () => {
+    const room = bigRoom(3, ['Adit', 'Rani', 'Budi']);
+    handle(room, 0, { type: 'start' }, start, [0, 1, 2]);
+    const result = handle(room, 2, { type: 'leave' }, start, [0, 1, 2]);
+    expect(result.ok && result.events).toContainEqual({ type: 'removed', seat: 2 });
+    expect(room.game.phase).not.toBe('matchOver');
+    expect(room.tokens[2]).toBeNull();
+    expect(presence(room, [0, 1], start)).toEqual([]);
+  });
+
+  test('after the pause runs out, the match goes on without the player who is away', () => {
+    const room = bigRoom(3, ['Adit', 'Rani', 'Budi']);
+    handle(room, 0, { type: 'start' }, start, [0, 1, 2]);
+    presence(room, [0, 1], start);
+    expect(room.game.phase).toBe('paused');
+    const later = start + pauseLimit;
+    const result = handle(room, 0, { type: 'end' }, later, [0, 1]);
+    expect(result.ok && result.events).toContainEqual({ type: 'removed', seat: 2 });
+    presence(room, [0, 1], later);
+    expect(room.game.phase).toBe('turn');
+  });
+
+  test('a new match after the last one takes everyone still seated', () => {
+    const room = bigRoom(3, ['Adit', 'Rani', 'Budi']);
+    handle(room, 0, { type: 'start' }, start, [0, 1, 2]);
+    handle(room, 1, { type: 'leave' }, start, [0, 1, 2]);
+    handle(room, 2, { type: 'leave' }, start, [0, 2]);
+    expect(room.game.phase).toBe('matchOver');
+    expect(join(room, { name: 'Sari' }, start)).toMatchObject({ ok: true, seat: 1 });
+    expect(handle(room, 0, { type: 'next' }, start, [0, 1, 2]).ok).toBe(true);
+    expect(room.game.out).toEqual([false, false, false]);
   });
 });

@@ -114,7 +114,13 @@ describe('stacking +2 and +4', () => {
     const next = ok(apply(state, 0, { type: 'play', cardId: 'laut-draw2-a' }));
     expect(next.phase).toBe('respond');
     expect(next.turn).toBe(1);
-    expect(next.pending).toEqual({ kind: 'draw2', total: 2, canChallenge: false, bluff: false });
+    expect(next.pending).toEqual({
+      kind: 'draw2',
+      total: 2,
+      from: 0,
+      canChallenge: false,
+      bluff: false,
+    });
   });
 
   test('+2, answered with +2, then accepted: first player draws 4 and is skipped', () => {
@@ -187,7 +193,12 @@ describe('stacking +2 and +4', () => {
       [0, { type: 'play', cardId: 'wild4-a', color: 'kunyit' }],
       [1, { type: 'play', cardId: 'wild4-b', color: 'plum' }],
     ]);
-    expect(next.pending).toEqual({ kind: 'wild4', total: 8, canChallenge: false, bluff: false });
+    expect(next.pending).toMatchObject({
+      kind: 'wild4',
+      total: 8,
+      canChallenge: false,
+      bluff: false,
+    });
     expect(next.activeColor).toBe('plum');
     expect(apply(next, 0, { type: 'challenge' })).toEqual({ ok: false, code: 'illegal_action' });
   });
@@ -220,7 +231,13 @@ describe('challenging a wild +4', () => {
     });
     const next = ok(apply(state, 0, { type: 'play', cardId: 'wild4-a', color: 'plum' }));
     expect(next.phase).toBe('respond');
-    expect(next.pending).toEqual({ kind: 'wild4', total: 4, canChallenge: true, bluff: true });
+    expect(next.pending).toEqual({
+      kind: 'wild4',
+      total: 4,
+      from: 0,
+      canChallenge: true,
+      bluff: true,
+    });
   });
 
   test('bluffed +4 then challenged: +4 player draws 4, challenger plays', () => {

@@ -32,6 +32,11 @@ export async function takeStep(page: Page): Promise<'finished' | 'acted' | 'wait
     await tap(button(strings.passDevice.reveal));
     return 'acted';
   }
+  if (await page.getByRole('heading', { name: strings.swapPicker.title }).isVisible()) {
+    await capture(page, 'swap-picker');
+    await tap(page.getByRole('button', { name: /kartu$/ }).first());
+    return 'acted';
+  }
   if (await button(strings.colorPicker.cancel).isVisible()) {
     await capture(page, 'color-picker');
     await tap(button(new RegExp(`^${strings.colors.koral}$`)));

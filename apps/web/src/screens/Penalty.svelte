@@ -11,12 +11,12 @@
   let {
     view,
     client,
-    opponentName,
+    fromName,
     onWild,
   }: {
     view: PlayerView;
     client: GameClient;
-    opponentName: string;
+    fromName: string;
     onWild: (cardId: string) => void;
   } = $props();
 
@@ -33,9 +33,9 @@
   });
 
   const message = $derived.by(() => {
-    if (view.pending?.kind === 'draw2') return strings.penalty.gaveDraw(opponentName, total);
-    if (view.pending?.canChallenge) return strings.penalty.bluffQuestion(opponentName, color);
-    return strings.penalty.pickedColor(opponentName, color);
+    if (view.pending?.kind === 'draw2') return strings.penalty.gaveDraw(fromName, total);
+    if (view.pending?.canChallenge) return strings.penalty.bluffQuestion(fromName, color);
+    return strings.penalty.pickedColor(fromName, color);
   });
 
   function stackLabel(card: EngineCard) {
@@ -68,17 +68,14 @@
     {#if view.pending?.canChallenge}
       <button class="option challenge" onclick={() => client.decide('challenge')}>
         <span class="label">{strings.penalty.challenge}</span>
-        <span>{strings.penalty.challengeNote(opponentName, total)}</span>
+        <span>{strings.penalty.challengeNote(fromName, total)}</span>
       </button>
     {/if}
     {#each stackable as card (card.id)}
       <button class="option stack" onclick={() => stack(card)}>
         <span class="label">{strings.penalty.stack(stackLabel(card))}</span>
         <span>
-          {strings.penalty.stackNote(
-            opponentName,
-            total + stackAmount[view.pending?.kind ?? 'draw2'],
-          )}
+          {strings.penalty.stackNote(fromName, total + stackAmount[view.pending?.kind ?? 'draw2'])}
         </span>
       </button>
     {/each}

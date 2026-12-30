@@ -15,6 +15,8 @@ export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
   timer: fc.constantFrom(0, 20, 30),
 });
 
+export const playersArbitrary = fc.integer({ min: 2, max: 4 });
+
 export const rngArbitrary = fc.array(fc.nat({ max: 0xffffffff }), { minLength: 4, maxLength: 4 });
 
 // Test-only action picker (xorshift32), separate from the engine's rngState.
@@ -31,7 +33,6 @@ function chooser(seed: number) {
 }
 
 const colors: Color[] = ['koral', 'kunyit', 'laut', 'plum'];
-const other = (seat: Seat): Seat => (seat === 0 ? 1 : 0);
 
 function shuffled<T>(items: T[], pick: (n: number) => number): T[] {
   const copy = [...items];
@@ -49,15 +50,18 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
   if (state.phase === 'paused') return [[me, { type: pick(20) === 0 ? 'forfeit' : 'resume' }]];
   if (state.phase === 'roundOver') return [[me, { type: 'nextRound' }]];
 
+  const players = state.hands.map((_, seat) => seat as Seat).filter((seat) => !state.out[seat]);
+  const anyone = () => players[pick(players.length)] ?? me;
   const extras: [Seat, Action][] = [];
-  if (pick(10) === 0) extras.push([other(me), { type: 'catch' }]);
+  if (pick(10) === 0) extras.push([anyone(), { type: 'catch' }]);
+  if (pick(400) === 0) extras.push([anyone(), { type: 'forfeit' }]);
   if (pick(4) === 0) extras.push([me, { type: 'call' }]);
   if (pick(60) === 0) extras.push([me, { type: 'timeout' }]);
   if (pick(200) === 0) extras.push([me, { type: 'pause' }]);
 
-  const plays = shuffled(state.hands[me], pick).map((card): [Seat, Action] => [
+  const plays = shuffled(state.hands[me] ?? [], pick).map((card): [Seat, Action] => [
     me,
-    { type: 'play', cardId: card.id, color: colors[pick(4)], rev },
+    { type: 'play', cardId: card.id, color: colors[pick(4)], target: anyone(), rev },
   ]);
   const decisions = shuffled<[Seat, Action]>(
     [
@@ -88,9 +92,10 @@ export function runMatch(
   rngState: number[],
   seed: number,
   onStep: (step: Step) => void,
+  players = 2,
 ): GameState {
   const pick = chooser(seed);
-  let state = createGame(rules, rngState);
+  let state = createGame(rules, rngState, players);
   const first = apply(state, 0, { type: 'nextRound' });
   if (!first.ok) throw new Error(`First round failed: ${first.code}`);
   onStep({ before: state, state: first.state, events: first.events });

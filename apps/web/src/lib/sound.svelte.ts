@@ -1,3 +1,6 @@
+import loseJingle from '../assets/lose.mp3';
+import sijiVoice from '../assets/siji.mp3';
+import winJingle from '../assets/win.mp3';
 import type { Cue } from './cues';
 
 const storageKey = 'siji:sound';
@@ -45,20 +48,62 @@ function noise(length: number, frequency: number) {
   source.start();
 }
 
+// The win and lose jingles are recorded clips, decoded once the audio starts. They come with a
+// state update rather than a tap, so they play through the same audio context as the tones.
+const clips: Partial<Record<Cue, AudioBuffer>> = {};
+
+function loadClips(audio: AudioContext) {
+  for (const [cue, url] of [
+    ['win', winJingle],
+    ['lose', loseJingle],
+  ] as const) {
+    fetch(url)
+      .then((response) => response.arrayBuffer())
+      .then((data) => audio.decodeAudioData(data))
+      .then((buffer) => (clips[cue] = buffer))
+      .catch(() => undefined);
+  }
+}
+
+function clip(cue: Cue) {
+  const buffer = clips[cue];
+  if (!context || !buffer) return;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(context.destination);
+  source.start();
+}
+
 const sounds: Record<Cue, () => void> = {
   play: () => noise(0.06, 1_800), // card clap
   draw: () => noise(0.14, 600), // swish
   color: () => tone(660, 660, 0, 0.09, 'sine'),
   hit: () => tone(520, 200, 0, 0.32, 'triangle'),
   call: () => tone(440, 880, 0, 0.2, 'triangle'),
-  win: () => [523, 659, 784, 1_047].forEach((note, i) => tone(note, note, i * 0.12, 0.16, 'sine')),
+  win: () => clip('win'),
+  lose: () => clip('lose'),
 };
+
+// The shouted "Siji!", a recorded clip. Played from the click itself, since phones only start
+// audio in answer to a tap.
+// Loaded ahead (about 7 KB), so the first tap is not late.
+const voice = new Audio(sijiVoice);
+voice.preload = 'auto';
+
+export function shoutSiji() {
+  if (!sound.on) return;
+  voice.currentTime = 0;
+  void voice.play().catch(() => undefined);
+}
 
 const vibrations: Partial<Record<Cue, number>> = { play: 10, hit: 30 };
 
 export function playCues(cues: Cue[]) {
   if (!sound.on || cues.length === 0) return;
-  context ??= new AudioContext();
+  if (!context) {
+    context = new AudioContext();
+    loadClips(context);
+  }
   if (context.state === 'suspended') void context.resume();
   for (const cue of cues) sounds[cue]();
   const vibration = Math.max(0, ...cues.map((cue) => vibrations[cue] ?? 0));

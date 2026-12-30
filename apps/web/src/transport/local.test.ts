@@ -6,10 +6,14 @@ import type { TransportMessage } from './transport';
 
 type StateMessage = Extract<ServerMessage, { type: 'state' }>;
 const rules: Rules = defaultRules;
-const names: [string, string] = ['Adit', 'Rani'];
+const names = ['Adit', 'Rani'];
 
-function start(overrides: Partial<Rules> = {}, rngState = [1, 2, 3, 4]) {
-  const transport = createLocalTransport({ names, rules: { ...rules, ...overrides }, rngState });
+function start(overrides: Partial<Rules> = {}, rngState = [1, 2, 3, 4], players = names) {
+  const transport = createLocalTransport({
+    names: players,
+    rules: { ...rules, ...overrides },
+    rngState,
+  });
   const messages: TransportMessage[] = [];
   transport.subscribe((message) => messages.push(message));
   const last = () => {
@@ -148,6 +152,60 @@ describe('single-device transport', () => {
     const after: TransportMessage[] = [];
     resumed.subscribe((message) => after.push(message));
     expect(after[0]).toEqual({ ...lastBefore, events: [] });
+  });
+
+  test('a resumed match goes on with the turn time that was left', () => {
+    const saved: LocalMatch[] = [];
+    const first = createLocalTransport({
+      names,
+      rules: { ...rules, timer: 20 },
+      rngState: [1, 2, 3, 4],
+      onSave: (match) => saved.push(match),
+    });
+    first.subscribe(() => {});
+    vi.advanceTimersByTime(8_000);
+    first.close();
+    const match = saved.at(-1);
+    if (!match?.deadline) throw new Error('No deadline saved');
+    const deadline = match.deadline;
+
+    vi.advanceTimersByTime(2_000);
+    const resumed = createLocalTransport({
+      names,
+      rules,
+      saved: JSON.parse(JSON.stringify(match)),
+    });
+    const after: TransportMessage[] = [];
+    resumed.subscribe((message) => after.push(message));
+    const opened = after.findLast((m) => m.type === 'state');
+    expect(opened?.type === 'state' && opened.deadline).toBe(deadline);
+    const turn = opened?.type === 'state' ? opened.view.turn : null;
+    vi.advanceTimersByTime(10_000 - 1);
+    expect(after.findLast((m) => m.type === 'state')).toBe(opened);
+    vi.advanceTimersByTime(1 + handOverDelay);
+    const moved = after.findLast((m) => m.type === 'state');
+    expect(moved?.type === 'state' && moved.view.timeouts[turn ?? 0]).toBe(1);
+  });
+
+  test('three players pass the device round the table', () => {
+    const { act, last } = start({}, [1, 2, 3, 4], ['Adit', 'Rani', 'Budi']);
+    expect(last().names).toEqual(['Adit', 'Rani', 'Budi']);
+    expect(last().view.handCounts).toEqual([7, 7, 7]);
+    const turns = new Set<number>();
+    for (let i = 0; i < 60 && last().view.phase === 'turn'; i++) {
+      turns.add(last().view.turn);
+      act(nextMove(last()));
+    }
+    expect(turns).toEqual(new Set([0, 1, 2]));
+  });
+
+  test.each([3, 4])('a match of %i players can be played to the end', (players) => {
+    const table = ['Adit', 'Rani', 'Budi', 'Sari'].slice(0, players);
+    const { act, last } = start({ match: 'points', stack: true }, [5, 6, 7, 8], table);
+    for (let i = 0; i < 40_000 && last().view.phase !== 'matchOver'; i++) {
+      act(nextMove(last()));
+    }
+    expect(last().view.phase).toBe('matchOver');
   });
 
   test.each(['one', 'bestOf3', 'points'] as const)(

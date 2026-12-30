@@ -44,16 +44,16 @@ describe('points target', () => {
       ...fresh,
       turn: 0,
       scores: [score, 0],
-      hands: [[winning], [...fresh.hands[0], ...fresh.hands[1]]],
+      hands: [[winning], fresh.hands.flat()],
       drawPile: fresh.drawPile.filter((c) => c !== winning),
     };
   }
   const winRound = (state: GameState) =>
-    ok(apply(state, 0, { type: 'play', cardId: state.hands[0][0]?.id ?? '' }));
+    ok(apply(state, 0, { type: 'play', cardId: state.hands[0]?.[0]?.id ?? '' }));
 
   test.each([200, 500, 1000] as const)('to %i: one point short is not enough', (target) => {
     const state = lastCard(target, 0);
-    const gained = state.hands[1].reduce((sum, c) => sum + cardPoints(c), 0);
+    const gained = (state.hands[1] ?? []).reduce((sum, c) => sum + cardPoints(c), 0);
     expect(winRound(lastCard(target, target - gained - 1)).phase).toBe('roundOver');
     expect(winRound(lastCard(target, target - gained)).phase).toBe('matchOver');
   });

@@ -3,21 +3,26 @@ import { describe, expect, test } from 'vitest';
 import { apply, viewFor } from '../src/index';
 import type { GameState, Seat } from '../src/index';
 import { ok, table } from './helpers';
-import { check, quotedTokens, rngArbitrary, rulesArbitrary, runMatch } from './simulation';
+import {
+  check,
+  playersArbitrary,
+  quotedTokens,
+  rngArbitrary,
+  rulesArbitrary,
+  runMatch,
+} from './simulation';
 
-const seats: Seat[] = [0, 1];
-
-// Opponent cards may only show through `revealed` once the round or match is over.
+// Other players' cards may only show through `revealed` once the round or match is over.
 function expectNoSecrets(state: GameState, seat: Seat) {
   const { revealed, ...view } = viewFor(state, seat);
-  const opponent = state.hands[seat === 0 ? 1 : 0];
+  const others = state.hands.map((hand, other) => (other === seat ? [] : hand));
   const finished = state.phase === 'roundOver' || state.phase === 'matchOver';
   const visible = quotedTokens(view);
-  for (const card of [...opponent, ...state.drawPile]) {
+  for (const card of [...others.flat(), ...state.drawPile]) {
     check(!visible.has(card.id), `Card ${card.id} leaked to seat ${seat}`);
   }
   check(!visible.has('bluff'), 'bluff leaked');
-  const expected = JSON.stringify(finished ? opponent : null);
+  const expected = JSON.stringify(finished ? others : null);
   check(JSON.stringify(revealed) === expected, 'wrong revealed');
 }
 
@@ -31,7 +36,7 @@ describe('PlayerView', () => {
     const view = viewFor(state, 0);
     expect(view.seat).toBe(0);
     expect(view.hand).toEqual(state.hands[0]);
-    expect(view.opponentCount).toBe(1);
+    expect(view.handCounts).toEqual([2, 1]);
     expect(view.drawCount).toBe(2);
     expect(view.topCard?.id).toBe('laut-7-a');
     expect(view.activeColor).toBe('laut');
@@ -51,8 +56,13 @@ describe('PlayerView', () => {
         { type: 'play', cardId: 'wild4-a', color: 'plum' },
       ),
     );
-    expect(viewFor(state, 1).pending).toEqual({ kind: 'wild4', total: 4, canChallenge: true });
-    for (const seat of seats) expectNoSecrets(state, seat);
+    expect(viewFor(state, 1).pending).toEqual({
+      kind: 'wild4',
+      total: 4,
+      from: 0,
+      canChallenge: true,
+    });
+    for (const seat of [0, 1] as const) expectNoSecrets(state, seat);
   });
 
   test("opponent's drawn card is not visible", () => {
@@ -74,21 +84,33 @@ describe('PlayerView', () => {
         cardId: 'laut-1-a',
       }),
     );
-    expect(viewFor(state, 0).revealed?.map((c) => c.id)).toEqual(['plum-3-a', 'wild-a']);
-    expect(viewFor(state, 1).revealed).toEqual([]);
+    expect(viewFor(state, 0).revealed?.[1]?.map((c) => c.id)).toEqual(['plum-3-a', 'wild-a']);
+    expect(viewFor(state, 1).revealed).toEqual([[], []]);
   });
 
   test('random matches: views and events never leak secret cards', async () => {
     await fc.assert(
-      fc.property(rulesArbitrary, rngArbitrary, fc.nat(), (rules, rngState, seed) => {
-        runMatch(rules, rngState, seed, ({ state, events }) => {
-          for (const seat of seats) expectNoSecrets(state, seat);
-          const announced = quotedTokens(events);
-          for (const card of [...state.hands[0], ...state.hands[1], ...state.drawPile]) {
-            check(!announced.has(card.id), `Events leaked ${card.id}`);
-          }
-        });
-      }),
+      fc.property(
+        rulesArbitrary,
+        rngArbitrary,
+        fc.nat(),
+        playersArbitrary,
+        (rules, rngState, seed, players) => {
+          runMatch(
+            rules,
+            rngState,
+            seed,
+            ({ state, events }) => {
+              state.hands.forEach((_, seat) => expectNoSecrets(state, seat as Seat));
+              const announced = quotedTokens(events);
+              for (const card of [...state.hands.flat(), ...state.drawPile]) {
+                check(!announced.has(card.id), `Events leaked ${card.id}`);
+              }
+            },
+            players,
+          );
+        },
+      ),
       { numRuns: 1_000 },
     );
   }, 120_000);

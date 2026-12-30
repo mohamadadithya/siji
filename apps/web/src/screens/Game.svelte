@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Color } from '@siji/engine';
+  import { nextSeat, type Color, type Seat } from '@siji/engine';
   import { cardLabel } from '../cards/fromEngine';
   import type { GameClient } from '../lib/game-client.svelte';
   import { strings } from '../strings';
@@ -13,6 +13,7 @@
   import PassDevice from './PassDevice.svelte';
   import Penalty from './Penalty.svelte';
   import Results from './Results.svelte';
+  import SwapPicker from './SwapPicker.svelte';
   import Table from './Table.svelte';
 
   // `code` is set for an online room, for the lobby and the invite link.
@@ -22,16 +23,36 @@
     onExit,
   }: { client: GameClient; code?: string; onExit: () => void } = $props();
 
-  // A wild card waiting for its color; dropped by itself once the state moves on.
-  let picking = $state<{ cardId: string; rev: number } | null>(null);
+  // A wild card waiting for its color, or a 7 waiting for who to swap with; either is dropped by
+  // itself once the state moves on.
+  let picking = $state<{ cardId: string; rev: number; what: 'color' | 'swap' } | null>(null);
   const view = $derived(client.view);
-  const pickingFor = $derived(picking && picking.rev === view?.rev ? picking.cardId : null);
-  const opponentName = $derived(view ? client.names[view.seat === 0 ? 1 : 0] : '');
+  const current = $derived(picking && picking.rev === view?.rev ? picking : null);
+  const pickingFor = $derived(current?.what === 'color' ? current.cardId : null);
+  const swappingFor = $derived(current?.what === 'swap' ? current.cardId : null);
+  const nextName = $derived(view ? client.nameOf(nextSeat(view, view.seat)) : '');
+  const fromName = $derived(view?.pending ? client.nameOf(view.pending.from) : '');
+  const awayNames = $derived(strings.joinNames(client.away.map((seat) => client.nameOf(seat))));
+  // After the pause, the players still here go on without the ones away, if two or more are left.
+  const goOn = $derived(
+    view ? view.out.filter((out) => !out).length - client.away.length >= 2 : false,
+  );
+  const swapChoices = $derived(
+    view
+      ? view.handCounts
+          .map((count, index) => ({
+            seat: index as Seat,
+            name: client.nameOf(index as Seat),
+            count,
+          }))
+          .filter((player) => player.seat !== view.seat && !view.out[player.seat])
+      : [],
+  );
 
   const lastMove = $derived.by(() => {
     const played = client.lastPlayed;
     if (!played || !view || played.seat === view.seat) return null;
-    return strings.passDevice.lastMove(client.names[played.seat], cardLabel(played.card));
+    return strings.passDevice.lastMove(client.nameOf(played.seat), cardLabel(played.card));
   });
 
   // The guide covers the table while the match goes on underneath.
@@ -49,6 +70,7 @@
     if (view.phase === 'roundOver' || view.phase === 'matchOver') return 'results';
     if (client.covered) return 'passDevice';
     if (pickingFor) return 'colorPicker';
+    if (swappingFor) return 'swapPicker';
     if (view.phase === 'respond' && view.turn === view.seat) return 'penalty';
     return 'table';
   });
@@ -56,7 +78,7 @@
   // How the screen changes depends on where it comes from. The last screen is kept outside the
   // reactive graph; this is read once per change, by the transitions.
   let lastScreen = '';
-  const sheets = ['colorPicker', 'penalty'];
+  const sheets = ['colorPicker', 'swapPicker', 'penalty'];
   const screenMotion = $derived.by((): ScreenMotion => {
     const [from, to] = [lastScreen, screen];
     lastScreen = to;
@@ -69,11 +91,20 @@
   });
 
   function pickWild(cardId: string) {
-    if (view) picking = { cardId, rev: view.rev };
+    if (view) picking = { cardId, rev: view.rev, what: 'color' };
+  }
+
+  function pickSwap(cardId: string) {
+    if (view) picking = { cardId, rev: view.rev, what: 'swap' };
   }
 
   function pickColor(color: Color) {
     if (pickingFor) client.play(pickingFor, color);
+    picking = null;
+  }
+
+  function swapWith(seat: Seat) {
+    if (swappingFor) client.play(swappingFor, undefined, seat);
     picking = null;
   }
 </script>
@@ -88,10 +119,11 @@
       {:else if !view}
         <!-- Waiting for the first state. -->
       {:else if screen === 'lobby'}
-        <Lobby {view} names={client.names} {code} {onExit} />
+        <Lobby {view} names={client.names} {code} onStart={() => client.signal('start')} {onExit} />
       {:else if screen === 'paused'}
         <Disconnected
-          name={opponentName}
+          name={awayNames}
+          {goOn}
           {code}
           deadline={client.deadline}
           onEnd={() => client.signal('end')}
@@ -101,25 +133,27 @@
         <Results {view} names={client.names} onNext={() => client.signal('next')} {onExit} />
       {:else if screen === 'passDevice'}
         <PassDevice
-          name={client.names[view.seat]}
+          name={client.nameOf(view.seat)}
           {lastMove}
           onReveal={() => client.signal('reveal')}
         />
       {:else if screen === 'colorPicker' && pickingFor}
         <ColorPicker
           hand={view.hand.filter((card) => card.id !== pickingFor)}
-          {opponentName}
+          opponentName={nextName}
           onPick={pickColor}
           onCancel={() => (picking = null)}
         />
+      {:else if screen === 'swapPicker'}
+        <SwapPicker players={swapChoices} onPick={swapWith} onCancel={() => (picking = null)} />
       {:else if screen === 'penalty'}
-        <Penalty {view} {client} {opponentName} onWild={pickWild} />
+        <Penalty {view} {client} {fromName} onWild={pickWild} />
       {:else}
         <Table
           {view}
           {client}
-          {opponentName}
           onWild={pickWild}
+          onSwap={pickSwap}
           onHelp={() => (helping = true)}
           {onExit}
         />
