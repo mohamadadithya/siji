@@ -107,3 +107,18 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 - [x] **P12. Ikon aplikasi Siji Host yang lebih bagus.** Tumpeng di warung bertenda, ikon adaptif Android. Rinciannya di `keputusan.md`.
 - [x] **P13. Peringkat saat game selesai: juara 1, 2, 3, dan seterusnya.** Aturannya di bagian "Peringkat" di `desain-teknis.md`.
 - [x] **P14. Gaya UI/UX yang bernuansa Indonesia.** Warung tenda, lihat `keputusan.md`.
+
+## 12. Siji Numpuk
+
+Rancangannya ada di `rencana-fitur.md`, bagian "Siji Numpuk".
+
+- [ ] Rancangan ditinjau, terutama butir bertanda *(usulan)*
+- [ ] Coba rasa: rumus tarikan di `packages/tower` dan halaman percobaan, angkanya disetel di HP sungguhan
+- [ ] Aturan: tes skenario, `apply`, view tanpa `grip` rahasia dan `rngState`, 500 match acak
+- [ ] Room: `RoomRecord.kind`, `games.ts`, protokol, Worker, LAN, dan bundel sandbox; tes Siji kartu lulus tanpa diubah
+- [ ] Gambar layar baru di `docs/layar`, ditinjau
+- [ ] Layar pilih game, menara, tarik, taruh, dan hasil, termasuk satu HP, penonton, dan keyboard
+- [ ] Animasi roboh, bunyi, getar, dan Cara main
+- [ ] E2E satu HP dan online dua browser
+- [ ] Deploy dan rilis Siji Host
+- [ ] Ditinjau

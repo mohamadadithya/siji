@@ -326,3 +326,13 @@ Dipilih sendiri:
 - **"Lanjut tanpa dia" langsung melanjutkan match.** Sebelumnya, di room tiga pemain atau lebih, match tetap terjeda sampai ada yang tersambung atau terputus lagi.
 - **Notifikasi Siji Host punya tombol "Matikan server" (P11, 31 Desember 2026),** dengan teks yang sama seperti tombol di layarnya, dan sama-sama tanpa konfirmasi. Kalau layar Siji Host sedang terbuka di belakang notifikasi, layarnya ikut tertutup. Kalau layarnya ada di latar belakang, membukanya lagi menyalakan server lagi, seperti membuka aplikasi dari awal. Room yang sedang berjalan ikut hilang saat server dimatikan.
 - **Ikon Siji Host adalah tumpeng di warung bertenda (P12, 31 Desember 2026),** supaya beda dari ikon web yang berupa kartu. Bentuknya ikon adaptif, jadi tiap HP memotongnya sesuai bentuknya sendiri, dan ada versi satu warna untuk ikon bertema di Android 13 ke atas. Tumpengnya dibuat dari `snacks.ts` saat build (`apps/android/resources.ts`), dan warnanya dari `tokens.css`. Versi satu warna digambar terpisah karena harus lebih sederhana.
+
+## Siji Numpuk
+
+Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur.md`.
+
+- **Namanya Siji Numpuk,** bukan Siji Tumpuk, supaya tidak tertukar dengan aturan "Tumpuk +2 dan +4".
+- **Roboh dihitung dari keseimbangan dan gerakan jari,** dengan TypeScript murni di server. Fisika penuh ditolak karena Rapier menambah 1,66 MB setelah gzip, dan goyangan menurut peluang ditolak karena terasa untung-untungan.
+- **Warna balok diundi server tiap giliran.** Kalau warna itu tidak bisa ditarik lagi, warnanya bebas.
+- **Match selesai begitu menara roboh.** Perobohnya juara terakhir, yang lain menang bersama.
+- **Game dipilih di layar Buat room dan Main di satu HP,** dan tetap selama room hidup. Beranda tidak berubah.

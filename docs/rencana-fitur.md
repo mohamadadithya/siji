@@ -7,7 +7,7 @@ Fitur:
 1. Aturan main buatan pembuat room.
 2. Tiga sampai empat pemain.
 3. Penonton: hanya melihat jalannya permainan.
-4. Game baru: Siji Tumpuk (menara balok).
+4. Game baru: Siji Numpuk (menara balok).
 5. Game baru: Siji WANI! (kartu tantangan).
 6. Musik latar yang khas, bisa dimatikan.
 7. Aplikasi Android: HP jadi server lewat hotspot, tanpa internet.
@@ -97,46 +97,164 @@ Engine sekarang menganggap dua kursi di banyak tempat: `Seat = 0 | 1`, tuple `[x
 - **Engine:** perubahan dari tuple dua kursi menyentuh hampir semua fungsi. Tes skenario dua pemain yang ada menjadi jaring pengaman utama, jadi semuanya harus tetap lulus tanpa diubah.
 - **Waktu e2e:** match empat pemain jauh lebih panjang, jadi e2e-nya memakai target poin kecil atau satu ronde.
 
-## 4 dan 5. Game baru: Siji Tumpuk dan Siji WANI!
+## 4 dan 5. Game baru: Siji Numpuk dan Siji WANI!
 
-Keduanya dicatat 30 Desember 2026, belum dirancang rinci. Keduanya dikerjakan setelah fitur 1–3, karena butuh 3–4 pemain dan room yang sudah matang.
+Keduanya dicatat 30 Desember 2026. Siji Numpuk sudah dirancang, Siji WANI! belum. Keduanya dikerjakan setelah fitur 1–3, karena butuh 3–4 pemain dan room yang sudah matang.
 
 **Batas yang berlaku untuk keduanya:** yang diambil hanya jenis permainannya, yaitu menara balok bergiliran dan kartu tantangan. Nama, aturan tertulis, gambar, dan tampilan produk aslinya tidak dipakai. Aturan `CLAUDE.md` tentang nama dan gambar UNO juga berlaku untuk "Stacko" dan "Dare". Keduanya juga merek dagang Mattel, jadi tidak muncul di kode, UI, metadata, aset, maupun materi promosi. Mekaniknya dirancang sendiri dengan tokoh dan warna Siji, lalu dicek ulang di daftar "sebelum rilis publik".
 
-### Siji Tumpuk: menara balok
+### Siji Numpuk: menara balok
 
-Ide dasar: pemain bergiliran menarik satu balok dari menara dan menaruhnya di puncak. Warna balok yang boleh ditarik ditentukan oleh dadu atau kartu. Yang merobohkan menara kalah.
+Pemain bergiliran menarik satu balok dari menara dan menaruhnya di puncak. Yang merobohkan menara kalah. Dulu dicatat dengan nama "Siji Tumpuk"; namanya diganti supaya tidak tertukar dengan aturan "Tumpuk +2 dan +4".
 
-- **Ini game yang sama sekali berbeda dari Siji kartu.** Inti permainannya fisika (menara bisa goyah dan roboh) dan keterampilan jari, bukan aturan kartu. Engine kartu sekarang tidak bisa dipakai ulang. Yang bisa dipakai ulang: room, kursi, sambung ulang, lobi, penonton, dan gaya visual.
-- **Masalah teknis terbesar: server harus memutuskan hasil.** Kalau fisika dihitung di browser, pemain bisa curang. Ada dua pilihan, dan ini harus diputuskan dulu:
-  - **Fisika di server.** Server menjalankan simulasi deterministik, klien hanya mengirim "tarik balok X dengan gerakan Y". Adil, tapi berat untuk Durable Object, dan butuh pustaka fisika yang deterministik.
-  - **Tanpa fisika sungguhan.** Setiap balok yang ditarik menambah "goyangan" menurut aturan dan rngState. Server memutuskan kapan menara roboh. Mudah dan tetap adil, tapi terasa seperti game peluang, bukan keterampilan.
-- **Tampilan:** menara 3D atau isometrik di layar HP, dengan gerakan tarik yang bisa dipakai dengan satu jari dan juga lewat keyboard. Ini butuh desain layar baru di `docs/layar/`.
+**Status (31 Desember 2026):** rancangan, belum ada kode. Keputusan utamanya sudah dijawab pemilik proyek. Butir bertanda *(usulan)* dipilih saat merancang dan masih bisa diubah saat ditinjau.
 
-**Cara memulai (dicatat 30 Desember 2026):** kerjakan rancangan dulu, belum kode.
+#### Aturan
 
-1. Baca bagian ini, `docs/desain-teknis.md` (room, kursi, sambung ulang, `PlayerView`, protokol), dan `docs/keputusan.md`, terutama host room dan `setRules`, inti room offline di `apps/lan/src/host.ts`, Siji Host, dan updater.
-2. Tanyakan pertanyaan yang mengubah aturan main, satu per satu, dengan rekomendasi:
-   - fisika di server atau goyangan menurut aturan
-   - satu HP, online, atau keduanya
-   - nama game
-   - jumlah pemain, cara memilih balok, dan kapan seseorang kalah
-   - cara memilih game: dari Beranda atau saat membuat room
-3. Tulis rancangannya di bagian ini, berisi:
-   - aturan
-   - state dan `PlayerView`, termasuk apa yang tidak boleh dilihat pemain
-   - pesan protokol
-   - letak paket baru
-   - cara room tahu game mana yang dimainkannya
-   - layar yang perlu digambar (tarik balok dengan satu jari dan keyboard)
-   - urutan kerja bertahap seperti `tugas.md`, dengan tanda selesai tiap tahap
-4. Catat keputusan di `keputusan.md`, commit, lalu berhenti untuk ditinjau.
+- **Menara:** 48 balok, 16 tingkat, tiga balok per tingkat, arahnya bersilang tiap tingkat. Ada 12 balok untuk tiap warna Siji: koral, kunyit, laut, plum. *(usulan)*
+- **Pemain:** 2 sampai 10, online, LAN, Siji Host, dan satu HP. Penonton boleh. Belum ada main tim dan durasi. *(usulan)*
+- **Warna:** tiap giliran server mengundi satu warna. Pemain menarik balok warna itu. Kalau tidak ada lagi balok warna itu yang bisa diambil tanpa merobohkan menara, warnanya bebas.
+- **Balok yang boleh ditarik:** semua di bawah tingkat teratas yang penuh. Kalau tingkat teratas belum penuh, tingkat penuh di bawahnya juga tidak boleh. Game tidak menandai balok yang berbahaya; menilainya adalah bagian dari permainan. *(usulan)*
+- **Pegang dulu:** mengetuk balok memperlihatkan seberapa seret balok itu kepada semua orang. Pemain boleh memegang paling banyak tiga balok per giliran sebelum menarik salah satunya. *(usulan)*
+- **Tarik:** tarikan cepat atau miring menggeser balok di atasnya, dan geseran itu menetap. Melepas balok di tengah jalan mengembalikannya ke tempat semula, tetapi geserannya tetap terjadi. Tarikan lebih dari 4 detik membuat tangan gemetar. *(usulan)*
+- **Taruh:** pemain memilih satu dari tempat kosong di tingkat teratas. Pilihannya bisa mengimbangi menara yang miring. *(usulan)*
+- **Selesai:** yang merobohkan menara, saat menarik atau menaruh, menjadi juara terakhir, dan yang lain menang bersama. Kalau "Jujur atau Berani" menyala, ia yang kena.
+- **Menara habis:** kalau tidak ada satu balok pun yang bisa diambil dengan aman, match selesai dan semua selamat. *(usulan)*
+- **Waktu habis:** saat menarik, giliran lewat. Saat menaruh, server menaruh balok di tempat kosong pertama. Tiga kali habis waktu berarti keluar dari match, sama seperti Siji kartu. *(usulan)*
+- **Pengaturan room:** batas waktu giliran (mati, 20, 30 detik) dan "Jujur atau Berani". *(usulan)*
+- **Main lagi:** yang kalah jalan dulu, sama seperti Siji kartu. *(usulan)*
 
-Yang harus dijaga:
-- Engine baru murni dan jalan di sandbox Siji Host, yang tanpa `crypto` dan timer.
-- Room, kursi, host, lobi, sambung ulang, penonton, batas waktu, `Transport`, mode LAN, dan Siji Host dipakai ulang, bukan ditulis ulang.
-- Saat tahap kode, tes skenario ditulis dulu.
-- Semua tes dan e2e Siji kartu tetap lulus tanpa diubah.
+#### Teknologi
+
+| Bagian | Pilihan | Alasan | Ditolak |
+| --- | --- | --- | --- |
+| Penentu roboh | TypeScript murni di paket baru `packages/tower` | Jalan di Cloudflare, Node, browser, dan Siji Host tanpa pustaka. Hasilnya selalu sama untuk masukan yang sama | Rapier 3D 0.21 (WASM): 4,4 MB, 1,66 MB setelah gzip, padahal APK Siji Host 2,5 MB. `cannon-es` 36 KB gzip, tetapi tetap simulasi penuh yang tumpukannya harus dibuat stabil |
+| Gambar menara | SVG isometrik dari satu sudut tetap | 48 balok cukup ringan, bisa difokus keyboard dan diuji Playwright, dan memakai karakter serta motif yang sudah ada | Three.js: 138 KB gzip, butuh WebGL, dan balok di canvas tidak bisa difokus |
+| Gerak | Transisi Svelte dan Web Animations API | Sudah dipakai di proyek | Pustaka animasi baru |
+| Gestur | Pointer Events bawaan browser | Satu kode untuk jari, mouse, dan stylus | Pustaka gestur |
+| Room, chat, penonton, sambung ulang | `room.ts`, `host.ts`, dan `Transport` yang ada | Tidak ditulis ulang | |
+
+Tidak ada dependensi baru.
+
+**Kenapa satu sudut pandang cukup:** arah balok bersilang tiap tingkat, jadi dari satu sudut selalu terlihat ujung ketiga balok di setiap tingkat, di sisi kiri atau kanan. Menara tidak perlu diputar.
+
+#### Algoritma
+
+Satu balok berukuran 72 × 24 × 19 satuan. Posisinya boleh pecahan. Hanya server yang memutuskan, jadi hasil hitung di HP tidak harus sama persis.
+
+**1. Keseimbangan.** Dihitung untuk setiap batas antar tingkat, dari atas ke bawah:
+
+1. Jumlahkan berat dan posisi semua balok di atas batas itu untuk mendapat titik beratnya.
+2. Cari bidang sentuh antara balok di atas dan di bawah batas, yaitu irisan persegi panjangnya.
+3. Buat *convex hull* dari sudut-sudut bidang sentuh itu (monotone chain Andrew).
+4. Ruang aman = jarak titik berat ke tepi hull terdekat. Nilai negatif berarti di luar tumpuan.
+
+Bagian di atas batas dianggap satu benda kaku. Ini penyederhanaan: satu balok tidak bisa jatuh sendirian, hanya menara dari tingkat tertentu ke atas.
+
+**2. Gangguan dari tarikan.** Klien mengirim jejak jari `[ms, keluar, samping]`. Server menghitung, dengan `seret` 1 sampai 3 dan `beban` = 2 × tingkat di atas balok ÷ jumlah tingkat:
+
+```
+kecepatan  = |Δkeluar| ÷ Δms × 100
+kasar      = Σ max(0, kecepatan − (7 − seret)) × |Δkeluar| ÷ 72
+miring     = max(0, samping terjauh − 3)
+rapat      = (seret + beban) ÷ 2
+geser maju    = 0,4 × kasar × rapat      menetap pada semua tingkat di atas balok
+geser samping = 0,2 × miring × rapat     menetap pada semua tingkat di atas balok
+goyangan      = 0,65 × kasar × rapat + 0,32 × miring
+```
+
+**3. Roboh atau tidak.** Setelah balok dilepas, menara roboh kalau di salah satu batas ruang amannya tidak lebih besar dari goyangan × (tingkat di atas batas ÷ jumlah tingkat). Setelah balok ditaruh, pemeriksaan diulang tanpa goyangan. Tidak ada undian di sini. Yang acak hanya susunan warna, tingkat seret, dan warna giliran, semuanya dari `rngState`.
+
+**4. Animasi di klien.** Goyangan memakai pegas teredam, dan bagian menara yang lebih tinggi bergerak lebih jauh. Saat roboh, bagian di atas batas yang gagal miring ke arah titik beratnya, lalu tiap balok jatuh dengan rumus gerak parabola. Semua itu hanya tampilan. Dengan `prefers-reduced-motion`, menara langsung berganti ke gambar roboh.
+
+**Hasil uji prototipe** (200 match simulasi per baris, pemain tiruan yang selalu memilih balok aman):
+
+| Pemain | Tarikan sampai selesai (p10 / median / p90) | Yang kalah |
+| --- | --- | --- |
+| Dua pemain rata-rata | 16 / 23 / 30 | Seimbang |
+| Rapi lawan rata-rata | 27 / 39 / 51 | Rata-rata 94%; 14% match berakhir dengan menara habis |
+| Rata-rata, rapi, kasar, rata-rata | 6 / 12 / 20 | Yang kasar 96% |
+
+Satu pemeriksaan menara sekitar 0,08 ms dan mencari semua balok aman sekitar 2 ms di laptop. Menara tertinggi 36 tingkat.
+
+**Yang belum terbukti:** pemain tiruan bukan jari sungguhan. Tarikan yang pelan dan lurus sempurna selalu aman, jadi angka-angka di atas dan batas 4 detik harus disetel dengan HP sungguhan. Karena itu langkah pertama di bawah adalah mencoba rasa tarikannya.
+
+#### State dan yang boleh dilihat
+
+```ts
+type Block = { id: number; color: Color; grip: 1 | 2 | 3; slot: 0 | 1 | 2; x: number; y: number };
+type TowerRules = { timer: 0 | 20 | 30; punishment: boolean };
+type TowerPhase = 'lobby' | 'pull' | 'place' | 'paused' | 'matchOver';
+
+type TowerState = {
+  rev: number;
+  rules: TowerRules;
+  phase: TowerPhase;
+  pausedFrom: TowerPhase | null;
+  turn: Seat;
+  levels: Block[][];       // dari bawah ke atas
+  color: Color | null;     // warna giliran ini, null = bebas
+  grabbed: number | null;  // balok yang sedang dipegang
+  grabs: number;           // sudah berapa balok dipegang giliran ini
+  known: number[];         // balok yang seretnya sudah terlihat
+  held: Block | null;      // sudah ditarik, belum ditaruh
+  out: boolean[];
+  timeouts: number[];
+  loser: Seat | null;      // di matchOver; null = tidak ada yang merobohkan
+  punishments: Punishment[] | null;
+  rngState: number[];
+};
+```
+
+`TowerView` sama dengan state, ditambah kursi sendiri (`null` untuk penonton), kecuali dua hal yang tidak pernah dikirim: `grip` balok di luar `known` (diganti `null`) dan `rngState`, karena keduanya membocorkan balok seret dan warna berikutnya. Harus ada tes untuk ini, seperti invarian `PlayerView`.
+
+#### Protokol
+
+| Arah | Pesan | Isi |
+| --- | --- | --- |
+| HTTP | `POST /api/rooms` | Bentuk lama tetap berarti Siji kartu. Siji Numpuk menambah `game: 'tower'` dan `rules` miliknya |
+| Klien ke server | `grab` | `blockId`, `rev` |
+| Klien ke server | `pull` | `path`: paling banyak 100 titik `[ms, keluar, samping]`, waktu harus naik, angka dalam batas; `rev` |
+| Klien ke server | `place` | `slot`, `rev` |
+| Server ke klien | `tower` | `view: TowerView` dan kabar meja yang sama dengan `state` (`names`, `away`, `deadline`, `host`, dan lainnya) |
+
+- Pesan `join`, `watch`, `start`, `next`, `leave`, `end`, `close`, `rules`, `chat`, `punish`, dan `swapCard` dipakai bersama. Pesan milik game lain ditolak `illegal_action`.
+- Kejadian `pulled` membawa jejak jari dan tingkat yang roboh, supaya pemain lain melihat ulang tarikannya. Tarikan belum disiarkan langsung selagi jari bergerak.
+- **Batas kecurangan:** klien yang diubah bisa mengirim jejak yang sempurna, seperti bot. Server hanya menjamin hasilnya dihitung dengan aturan yang sama dan jejaknya masuk akal.
+
+#### Letak kode
+
+- `packages/tower` (`@siji/tower`): aturan, keseimbangan, dan `towerViewFor()`. Murni seperti engine dan dijaga aturan ESLint yang sama. Hanya boleh mengimpor `@siji/engine`, untuk `Seat`, `Color`, `Punishment`, dan pengacak (`randomInt` dan `shuffle` perlu diekspor).
+- **Room tahu gamenya dari `RoomRecord.kind`** (`'cards'` atau `'tower'`). Kalau tidak ada, berarti `'cards'`, jadi room yang tersimpan tetap terbaca. Game dipilih saat room dibuat dan tidak bisa diganti.
+- `apps/room/src/games.ts`: tabel kecil berisi `apply`, pembuat state, pembuat view, dan fase yang memakai batas waktu untuk tiap game. `room.ts` memanggil tabel ini, bukan engine kartu langsung.
+- `apps/room/src/index.ts` dan `apps/lan/src/host.ts` hanya meneruskan game saat membuat room dan mengirim view yang sesuai. `RoomSummary` mendapat `game`, supaya layar Siji Host menampilkan nama gamenya. Kode Java tidak berubah, tetapi APK baru harus dirilis.
+- `GameClient` mendapat `tower` di samping `view`, jadi komponen Siji kartu tidak berubah.
+- Satu HP memakai adapter `Transport` sendiri yang kecil. Layar oper HP tidak perlu, karena tidak ada yang rahasia antar pemain; cukup tulisan giliran siapa.
+
+#### Layar
+
+Digambar dulu di `docs/layar-sumber` dan `docs/layar`, dengan gaya warung tenda:
+
+1. **Pilih game** di atas layar Buat room dan Main di satu HP. Aturan di bawahnya mengikuti game.
+2. **Menara, giliran sendiri:** warna giliran, menara, dan balok yang dipilih. Di layar 390 px, ujung balok sekitar 50 × 46 px. Menara penuh lebih tinggi dari layar, jadi geseran di luar balok yang dipilih menggulir menara.
+3. **Menarik:** ketuk balok untuk memegang, lalu tarik ke arah ujungnya. Ada petunjuk seret dan goyangan, tidak hanya lewat warna.
+4. **Menaruh:** tiga tempat di puncak, yang terisi dimatikan.
+5. **Roboh dan hasil:** siapa yang merobohkan, lalu hukuman kalau menyala.
+
+Lobi, penonton, terputus, chat, dan Cara main memakai layar yang ada dengan isi tambahan.
+
+**Tanpa menarik dengan jari:** WCAG 2.2 AA (2.5.7) meminta pengganti untuk gerakan seret. Tombol "Tarik sedikit" mengeluarkan balok selangkah tiap ditekan, dan jeda antar tekanan menentukan kecepatannya. Dengan keyboard, panah memilih balok, Enter memegang, dan Spasi menekan tombol itu. Tingkat kesulitannya disetel supaya sebanding dengan jari.
+
+#### Urutan kerja
+
+Daftar centangnya ada di `tugas.md`, tahap 12.
+
+1. **Coba rasa.** Rumus di atas dalam `packages/tower` dan satu halaman percobaan yang tidak ikut rilis. Selesai kalau pemilik proyek sudah mencoba di HP dan angkanya disetel. Kalau rasanya tidak seru, rancangan diubah di sini, sebelum room dan layar disentuh.
+2. **Aturan.** Tes skenario dulu, lalu `apply` dan view. Selesai kalau semua aturan punya tes, view tidak membocorkan rahasia, dan 500 match acak selalu selesai dengan 48 balok utuh. Jumlahnya bukan 10.000 seperti Siji kartu, karena satu match makan sekitar 0,1 detik.
+3. **Room.** `RoomRecord.kind`, `games.ts`, protokol, Worker, LAN, dan bundel sandbox. Selesai kalau semua tes Siji kartu lulus tanpa diubah dan tes room Siji Numpuk lulus di workerd, LAN, dan sandbox tanpa `crypto` dan timer.
+4. **Layar.** Gambar layar ditinjau, lalu dibuat, termasuk satu HP dan keyboard. Selesai kalau kontras, area sentuh 44 px, dan gerak yang dikurangi terpenuhi.
+5. **Rasa main.** Animasi roboh, bunyi, getar, dan Cara main.
+6. **E2E dan rilis.** Satu match satu HP dan satu match online dua browser, lalu deploy dan Siji Host baru.
 
 ### Siji WANI!: kartu tantangan
 
@@ -151,10 +269,7 @@ Ide dasar: permainan Siji biasa, ditambah kartu tantangan. Saat kartu tertentu d
 
 ### Pertanyaan sebelum merancang
 
-1. **Siji Tumpuk:** fisika di server atau goyangan menurut aturan?
-2. **Siji Tumpuk:** satu HP saja, online, atau keduanya?
-3. **Siji WANI!:** tantangan dinilai oleh suara pemain lain, atau hanya tantangan yang bisa dinilai engine?
-4. **Nama:** "Tumpuk" sudah dipakai untuk aturan "Tumpuk +2 dan +4". Tetap "Siji Tumpuk", atau nama lain (misalnya "Siji Menara")?
+**Siji WANI!:** tantangan dinilai oleh suara pemain lain, atau hanya tantangan yang bisa dinilai engine?
 
 ## 6. Musik latar
 
