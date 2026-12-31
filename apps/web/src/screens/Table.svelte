@@ -1,3 +1,11 @@
+<script lang="ts" module>
+  import type { GameEvent } from '@siji/engine';
+
+  // The update whose drawn cards flew last. The table opens again after the color picker or the
+  // guide, and must not show the same draw twice.
+  let flownEvents: GameEvent[] | null = null;
+</script>
+
 <script lang="ts">
   import {
     playableCardIds,
@@ -16,8 +24,8 @@
   import { secondsLeft } from '../lib/countdown.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
   import {
-    drawCard,
     growColor,
+    handCardIn,
     motion,
     opponentCardIn,
     opponentCardOut,
@@ -33,6 +41,7 @@
   import { setSound, shoutSiji, sound } from '../lib/sound.svelte';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import DrawnCards, { type Flight } from './DrawnCards.svelte';
   import Icon from './Icon.svelte';
   import ScrollFade from './ScrollFade.svelte';
   import Toggle from './Toggle.svelte';
@@ -102,6 +111,8 @@
   const calledBy = $derived(client.events.find((event) => event.type === 'called')?.seat);
   let menu: HTMLDialogElement;
   let hand: HTMLDivElement;
+  let table: HTMLElement;
+  let deck: HTMLButtonElement;
 
   // First tap selects, second tap plays. A selection made before the state changed is dropped.
   let selection = $state<{ cardId: string; rev: number } | null>(null);
@@ -294,6 +305,82 @@
     const timer = setTimeout(() => (dealing = false), motion.deal);
     return () => clearTimeout(timer);
   });
+
+  // Every drawn card flies from the deck to its new holder, one after another: into the hand,
+  // the opponent's fan, or the avatar when there are more opponents. Its place waits empty.
+  let flights = $state.raw<Flight[]>([]);
+  const awaited = $derived(new Set(flights.map((flight) => flight.target)));
+  const drawnBy = (seat: Seat) =>
+    client.events.reduce(
+      (sum, event) => (event.type === 'drew' && event.seat === seat ? sum + event.count : sum),
+      0,
+    );
+  let opening = true;
+  $effect(() => {
+    const events = client.events;
+    // A table that just opened is still coming in, or dealing, and a +2 or +4 lands first.
+    let wait = events.some((event) => event.type === 'played') ? motion.play : 0;
+    if (opening) wait = dealing ? motion.deal : motion.screen;
+    opening = false;
+    if (events === flownEvents) return;
+    flownEvents = events;
+    if (reducedMotion.current) return;
+    const started = view.handCounts.flatMap((_, seat) => flightsTo(seat as Seat, wait));
+    if (started.length > 0) flights = [...flights, ...started];
+  });
+
+  function flightsTo(seat: Seat, wait: number): Flight[] {
+    const count = drawnBy(seat);
+    const held = view.handCounts[seat] ?? 0;
+    const start = middleOf(deck);
+    return Array.from({ length: count }, (_, order) => {
+      const { element, card, width, target } = landingFor(seat, held - count + order);
+      const end = middleOf(element);
+      return {
+        id: `${view.rev}-${seat}-${order}`,
+        card,
+        width,
+        // A place scrolled out of sight: the card goes to that side of the hand.
+        x: Math.min(table.clientWidth - width / 2, Math.max(width / 2, end.x)),
+        y: end.y,
+        from: { x: start.x, y: start.y, scale: start.width / width },
+        delay: wait + order * motion.drawGap,
+        target,
+      };
+    });
+  }
+
+  // Drawn cards join the end of the hand, so the place in the hand tells which card it is.
+  function landingFor(seat: Seat, index: number) {
+    const find = (selector: string) => table.querySelector(selector) ?? table;
+    if (seat === view.seat) {
+      const card = view.hand[index] ?? null;
+      const target = card?.id ?? '';
+      return { element: find(`[data-card="${target}"]`), card, width: size.hand, target };
+    }
+    if (many) {
+      const element = find(`[data-seat="${seat}"] > :first-child`);
+      return { element, card: null, width: 28, target: '' };
+    }
+    // Backs beyond the fan land on its last one, which is there already.
+    const last = opponentBacks.length - 1;
+    const target = index > last ? '' : `back-${index}`;
+    const element = find(`[data-back="${Math.min(index, last)}"]`);
+    return { element, card: null, width: size.back, target };
+  }
+
+  // Measured inside the table's border (the awning), as the table may still be growing into place.
+  function middleOf(element: Element) {
+    const box = element.getBoundingClientRect();
+    const frame = table.getBoundingClientRect();
+    const scale = frame.width / table.offsetWidth;
+    return {
+      x: (box.left + box.width / 2 - frame.left) / scale - table.clientLeft,
+      y: (box.top + box.height / 2 - frame.top) / scale - table.clientTop,
+      width: box.width / scale,
+    };
+  }
+
   const reshuffled = $derived(client.events.some((event) => event.type === 'reshuffled'));
 
   // Something shown for a moment after an update; it goes after `duration` or with the next update.
@@ -420,6 +507,7 @@
   style:--screen-bg="var(--table-{view.activeColor})"
   style:--hit="{motion.hit}ms"
   style:--flip="{motion.flip}ms"
+  bind:this={table}
 >
   <header>
     {#if many}
@@ -434,6 +522,7 @@
               'player',
               { moving: view.turn === seat, last: holdsLast(seat), out: view.out[seat] },
             ]}
+            data-seat={seat}
           >
             <Avatar name={client.nameOf(seat)} {seat} size={crowd ? 28 : 40} />
             <span
@@ -488,11 +577,15 @@
   <div class={['opponent-cards', { dealing, thinking: !myTurn, hidden: many }]} aria-hidden="true">
     {#each many ? [] : opponentBacks as index (index)}
       <div
-        class="opponent-card"
+        class={['opponent-card', { awaited: awaited.has(`back-${index}`) }]}
+        data-back={index}
         style:rotate="{fan(index).angle}deg"
         style:translate="0 {fan(index).drop}px"
         style:--order={index}
-        in:opponentCardIn={{ order: Math.max(0, index - firstNewBack) }}
+        in:opponentCardIn={{
+          order: Math.max(0, index - firstNewBack),
+          flies: drawnBy(opponent) > 0,
+        }}
         out:opponentCardOut
       >
         <Card suit="back" width={size.back} blink={(index * 1.3) % 4.6} />
@@ -517,6 +610,7 @@
         class={['deck', { shuffle: reshuffled }]}
         aria-label={strings.table.drawFromDeck}
         disabled={!canDraw}
+        bind:this={deck}
         onclick={() => client.decide('draw')}
       >
         {#each Array.from({ length: deckEdges }, (_, index) => index) as edge (edge)}
@@ -661,6 +755,7 @@
                 selected: selected === card.id,
                 lifted: drag?.card.id === card.id && drag.moving,
                 dropped: dropped?.id === card.id,
+                awaited: awaited.has(card.id),
               },
             ]}
             data-card={card.id}
@@ -674,7 +769,10 @@
             onpointerup={release}
             onpointercancel={cancelDrag}
             style:--order={index}
-            in:drawCard={{ order: Math.max(0, arrivals.indexOf(card.id)) }}
+            in:handCardIn={{
+              order: Math.max(0, arrivals.indexOf(card.id)),
+              flies: drawnBy(view.seat) > 0,
+            }}
             out:sendCard={{ key: card.id }}
             animate:flip={{ duration: motion.flip }}
           >
@@ -731,6 +829,11 @@
       <p class="keyboard-hint">{strings.table.keyboardHint}</p>
     </div>
   </div>
+
+  <DrawnCards
+    {flights}
+    onLand={(landed) => (flights = flights.filter((flight) => flight !== landed))}
+  />
 
   <dialog bind:this={menu} aria-label={strings.menu.title}>
     <ScrollFade direction="vertical">
@@ -1411,6 +1514,11 @@
 
   /* The card follows the finger; its place in the hand waits empty. */
   .card.lifted {
+    opacity: 0;
+  }
+
+  /* A drawn card is still on its way from the deck. */
+  .awaited {
     opacity: 0;
   }
 

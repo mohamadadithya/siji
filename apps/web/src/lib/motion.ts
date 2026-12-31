@@ -39,9 +39,33 @@ export function receiveCard(node: Element, params: Keyed) {
   return reduced.current ? brief(node) : receivePair(node, params);
 }
 
-// A drawn card slides in from the deck, one after another.
-export function drawCard(node: Element, { order }: { order: number }): TransitionConfig {
+// A drawn card flies from the deck to where it lands, above everything else on the table. The
+// player's own card turns face up on the way. Until its turn comes it stays out of sight.
+export function flyFromDeck(
+  node: Element,
+  {
+    x,
+    y,
+    scale,
+    delay,
+    turns,
+  }: { x: number; y: number; scale: number; delay: number; turns: boolean },
+): TransitionConfig {
+  return {
+    delay,
+    duration: motion.draw,
+    easing: cubicOut,
+    css: (t, u) =>
+      `visibility: ${t > 0 ? 'visible' : 'hidden'}; transform: translate(-50%, -50%) translate(${x * u}px, ${y * u}px) perspective(800px) rotateY(${turns ? 180 * u : 0}deg) scale(${1 + (scale - 1) * u})`,
+  };
+}
+
+// A card new in the hand slides in, one after another. One that flies in from the deck needs no
+// motion of its own.
+type Arrival = { order: number; flies: boolean };
+export function handCardIn(node: Element, { order, flies }: Arrival): TransitionConfig {
   if (reduced.current) return brief(node);
+  if (flies) return { duration: 0 };
   return fly(node, {
     x: -140,
     y: -260,
@@ -218,9 +242,10 @@ export function bubbleOut(node: Element): TransitionConfig {
   };
 }
 
-// An opponent card back lifts out of the fan when played, or slides in when drawn.
-export function opponentCardIn(node: Element, { order }: { order: number }): TransitionConfig {
+// An opponent card back lifts out of the fan when played, or slides in after a swap.
+export function opponentCardIn(node: Element, { order, flies }: Arrival): TransitionConfig {
   if (reduced.current) return brief(node);
+  if (flies) return { duration: 0 };
   return fly(node, {
     y: 120,
     duration: motion.draw,

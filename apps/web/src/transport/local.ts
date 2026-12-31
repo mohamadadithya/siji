@@ -20,6 +20,9 @@ type LocalSetup = {
 // are covered for the hand-over.
 export const handOverDelay = 700;
 
+// Drawn cards land one after another, so each one after the first keeps the table open longer.
+export const extraCardDelay = 120;
+
 // A mover left with one card gets this long to say Siji before the cards are covered. It is
 // longer than the online head start before a catch, so the next player may catch right away.
 export const callTime = 3_000;
@@ -104,12 +107,13 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   function landThenCover(events: GameEvent[]) {
     publish(events, shownSeat);
     clearTimeout(handOver);
+    const drawn = Math.max(1, ...events.map((event) => (event.type === 'drew' ? event.count : 0)));
     handOver = setTimeout(
       () => {
         handOver = undefined;
         publish([]);
       },
-      state.catchable === shownSeat ? callTime : handOverDelay,
+      state.catchable === shownSeat ? callTime : handOverDelay + (drawn - 1) * extraCardDelay,
     );
   }
 

@@ -1,7 +1,13 @@
 import { defaultRules, playableCardIds, type Rules } from '@siji/engine';
 import type { ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { callTime, createLocalTransport, handOverDelay, type LocalMatch } from './local';
+import {
+  callTime,
+  createLocalTransport,
+  extraCardDelay,
+  handOverDelay,
+  type LocalMatch,
+} from './local';
 import type { TransportMessage } from './transport';
 
 type StateMessage = Extract<ServerMessage, { type: 'state' }>;
@@ -69,6 +75,23 @@ describe('single-device transport', () => {
     expect(messages.at(-1)).toEqual({ type: 'error', code: 'illegal_action' });
     vi.advanceTimersByTime(handOverDelay);
     expect(last().view.seat).not.toBe(first);
+    expect(last().covered).toBe(true);
+  });
+
+  test('the table stays open longer when several cards are drawn', () => {
+    const { transport, last } = start({ match: 'points', stack: true });
+    const drawn = () => {
+      const event = last().events.find(({ type }) => type === 'drew');
+      return event?.type === 'drew' ? event.count : 0;
+    };
+    for (let i = 0; i < 500 && drawn() < 2; i++) {
+      if (last().view.turn !== last().view.seat) vi.advanceTimersByTime(callTime);
+      transport.send(nextMove(last()));
+    }
+    expect(drawn()).toBeGreaterThanOrEqual(2);
+    vi.advanceTimersByTime(handOverDelay + (drawn() - 1) * extraCardDelay - 1);
+    expect(last().covered).toBeFalsy();
+    vi.advanceTimersByTime(1);
     expect(last().covered).toBe(true);
   });
 

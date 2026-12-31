@@ -367,7 +367,7 @@ Koral berbentuk segitiga, Kunyit lingkaran, Laut kotak, dan Plum wajik. Angka at
 | Kejadian | Gerak | Suara dan getar |
 | --- | --- | --- |
 | Kartu dimainkan | Terbang ke buangan, memantul sekali, 280 ms | Tepuk kartu, getar 10 ms |
-| Kartu diambil | Meluncur dari dek ke tangan, 220 ms, jeda 80 ms antarkartu | Gesekan |
+| Kartu diambil | Terbang dari dek ke tangan pengambilnya, 220 ms, jeda 80 ms antarkartu; kartu sendiri terbuka di jalan, kartu lawan tetap tertutup | Gesekan |
 | Warna aktif berganti | Bidang di belakang buangan membesar dengan warna baru, 320 ms | Nada pendek |
 | Kena +2 atau +4 | Layar bergeser sedikit, angka membesar, 400 ms | Nada turun, getar 30 ms |
 | “Siji!” | Tombol memantul, nama pemain membesar | Nada naik |
