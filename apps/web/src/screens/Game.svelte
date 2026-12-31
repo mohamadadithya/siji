@@ -177,6 +177,7 @@
           {chat}
           onStart={() => client.signal('start')}
           onEditRules={() => (editingRules = true)}
+          onCloseRoom={() => client.closeRoom()}
           {onExit}
         />
       {:else if screen === 'paused'}
@@ -201,6 +202,7 @@
           {onExit}
           nextRules={client.host !== undefined && view.phase === 'matchOver' ? view.rules : null}
           onEditRules={hosting && view.phase === 'matchOver' ? () => (editingRules = true) : null}
+          onCloseRoom={() => client.closeRoom()}
         />
       {:else if screen === 'passDevice'}
         <PassDevice

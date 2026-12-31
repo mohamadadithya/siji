@@ -23,5 +23,12 @@
       radial-gradient(circle at 50% 0, #000 calc(var(--stripe) / 2), transparent 0) bottom left /
         var(--stripe) calc(var(--stripe) / 2) repeat-x;
     pointer-events: none;
+    animation: unroll 600ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  @keyframes unroll {
+    from {
+      translate: 0 -100%;
+    }
   }
 </style>

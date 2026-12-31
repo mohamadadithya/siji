@@ -225,6 +225,14 @@
     font-size: 14px;
     line-height: 21px;
     text-align: center;
+    animation: tick 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes tick {
+    from {
+      scale: 0;
+      rotate: -90deg;
+    }
   }
 
   .choice:focus-visible {

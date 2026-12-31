@@ -169,7 +169,6 @@ export const strings = {
   },
   lobby: {
     title: 'Pesan tempat',
-    close: 'Tutup room',
     qr: (code: string) => `Kode QR untuk room ${code}`,
     scanHint: 'Suruh temanmu scan ini, atau ketik kodenya di beranda.',
     share: 'Ajak teman',
@@ -185,6 +184,14 @@ export const strings = {
     start: 'Gas, main!',
     needTwo: 'Main sendirian sepi. Tunggu satu orang lagi, ya!',
     waitForHost: (name: string) => `Tinggal tunggu ${name} mulai`,
+  },
+  // The host closes the room for everyone, after a confirmation.
+  closeRoom: {
+    button: 'Tutup room',
+    title: 'Yakin tutup room?',
+    body: 'Semua orang ikut keluar, dan kode room ini nggak bisa dipakai lagi.',
+    confirm: 'Ya, tutup',
+    cancel: 'Nggak jadi',
   },
   // The host changes the rules of the next match, from the lobby or the results.
   rulesEditor: {
@@ -598,6 +605,7 @@ export const strings = {
     room_not_found:
       'Room itu nggak ketemu, atau sudah tutup. Room tutup sendiri kalau kosong 30 menit atau servernya mati. Cek lagi kodenya, atau bikin room baru, yuk!',
     rate_limited: 'Wah, semangat banget! Istirahat sebentar, terus coba lagi.',
+    room_closed: 'Roomnya sudah ditutup host. Makasih sudah main!',
     spectators_full: 'Yah, kursi penontonnya sudah penuh.',
     chat_too_fast: 'Pelan-pelan, jempolnya istirahat dulu sebentar.',
   } satisfies Record<ErrorCode, string>,

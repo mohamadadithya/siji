@@ -13,8 +13,20 @@
 </div>
 
 <style>
+  /* It hangs by its ropes and sways a little in the wind. */
   .banner {
     position: relative;
+    transform-origin: 50% -24px;
+    animation: sway 4.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes sway {
+    from {
+      rotate: -0.7deg;
+    }
+    to {
+      rotate: 0.7deg;
+    }
   }
 
   /* The ropes, from the top corners up to the awning. */

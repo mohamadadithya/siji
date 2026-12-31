@@ -140,6 +140,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       case 'end':
       case 'start':
       case 'rules':
+      case 'close':
       case 'chat':
         return fail('illegal_action');
       // The phone is passed around, so whoever holds it answers for the punished player.

@@ -166,6 +166,11 @@ export class GameClient {
     this.#transport.send({ type: 'rules', rules });
   }
 
+  // Rooms only, and only for the host: everyone is sent home.
+  closeRoom() {
+    this.#transport.send({ type: 'close' });
+  }
+
   // Leaving tells the server first: mid-match that forfeits it, in the lobby it frees the seat.
   leave() {
     clearTimeout(this.#incomingTimer);

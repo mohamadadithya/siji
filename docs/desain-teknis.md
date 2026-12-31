@@ -287,6 +287,7 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `catch` |  | Menangkap lawan yang lupa |
 | Klien ke server | `next` |  | Ronde berikutnya atau main lagi |
 | Klien ke server | `leave` |  | Keluar dari room |
+| Klien ke server | `close` |  | Host menutup room untuk semua orang; yang lain menerima `error` `room_closed` |
 | Klien ke server | `rules` | `rules` | Host mengubah aturan match berikutnya, di lobi atau setelah match |
 | Klien ke server | `punish` | `index`, `kind` | Yang kalah memilih jujur atau berani, setelah match |
 | Klien ke server | `swapCard` | `index` | Mengganti kartu hukuman, sekali |
@@ -371,6 +372,10 @@ Koral berbentuk segitiga, Kunyit lingkaran, Laut kotak, dan Plum wajik. Angka at
 | Kena +2 atau +4 | Layar bergeser sedikit, angka membesar, 400 ms | Nada turun, getar 30 ms |
 | “Siji!” | Tombol memantul, nama pemain membesar | Nada naik |
 | Menang | Keempat tokoh melompat dari tepi layar, 1,2 detik | Melodi singkat |
+| Pesan chat datang | Tombol chat bergoyang, lalu balon keluar dari ekornya, 340 ms; di panel tiap pesan muncul dari sisi pengirimnya, dan pesan emoji saja tampil besar dan menari | |
+| Match selesai | Nota tercetak dari atas, 700 ms, lalu dicap | Stempel |
+| Sisa waktu 5 detik | Lingkaran waktu berdetak tiap detik | |
+| Layar dibuka | Papan judul berayun lalu diam; spanduk berayun pelan; jajanan di etalase bergoyang | |
 
 Total animasi satu langkah tidak lebih dari 600 ms, kecuali saat mengambil banyak kartu. Suara menyala secara bawaan dan bisa dimatikan dari menu.
 

@@ -28,13 +28,14 @@ export type RoomRecord = {
 type ChatLine = Omit<ChatMessage, 'team'> & { at: number; to: string[] | null };
 
 export type Change = { ok: true; events: GameEvent[] } | { ok: false; code: ErrorCode };
-type Move = Exclude<ClientMessage, { type: 'join' | 'watch' | 'chat' }>;
+type Move = Exclude<ClientMessage, { type: 'join' | 'watch' | 'chat' | 'close' }>;
 
 export const cleanupDelay = 30 * 60_000;
 const seatsOf = (room: RoomRecord) => room.tokens.map((_, index) => index as Seat);
 const seated = (room: RoomRecord) => seatsOf(room).filter((seat) => room.tokens[seat] !== null);
 // The first seated player starts matches and sets the rules.
 const hostOf = (room: RoomRecord): Seat | undefined => seated(room)[0];
+export const mayClose = (room: RoomRecord, seat: Seat) => hostOf(room) === seat;
 // Seated players who are still in the current match.
 const playing = (room: RoomRecord) => seated(room).filter((seat) => !room.game.out[seat]);
 

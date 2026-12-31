@@ -187,3 +187,39 @@ test('players chat: everyone in the lobby, only the own team in a match', async 
   await sari.getByRole('button', { name: strings.chat.open }).click();
   await expect(log(sari).getByRole('listitem')).toHaveCount(2);
 });
+
+test('the host closes the room, and the others are told why', async ({ browser }) => {
+  const adit = await phone(browser);
+  await adit.page.goto('/buat-room');
+  await adit.page.getByRole('textbox', { name: strings.createRoom.names }).fill('Adit');
+  await adit.page.getByRole('button', { name: strings.createRoom.people(3) }).click();
+  await adit.page.getByRole('button', { name: strings.createRoom.start }).click();
+  const close = adit.page.getByRole('button', { name: strings.closeRoom.button });
+  await expect(close).toBeVisible();
+
+  const rani = await phone(browser);
+  await rani.page.goto(adit.page.url());
+  await rani.page.getByRole('textbox').fill('Rani');
+  await rani.page.getByRole('button', { name: strings.joinRoom.start }).click();
+
+  const sari = await phone(browser);
+  await sari.page.goto(`${adit.page.url()}/tonton`);
+
+  // The button is there for the host only.
+  await expect(rani.page.getByText(strings.lobby.waitForHost('Adit'))).toBeVisible();
+  await expect(rani.page.getByRole('button', { name: strings.closeRoom.button })).toHaveCount(0);
+  await close.click();
+  await capture(adit.page, 'close-room');
+  await adit.page.getByRole('button', { name: strings.closeRoom.cancel }).click();
+  await expect(rani.page.getByText(strings.lobby.waitForHost('Adit'))).toBeVisible();
+  await close.click();
+  await adit.page.getByRole('button', { name: strings.closeRoom.confirm }).click();
+
+  for (const { page } of [rani, sari]) {
+    await expect(page.locator('#join-error')).toHaveText(strings.errors.room_closed);
+    await expect(page.locator('#join-error')).toBeInViewport();
+    await expect(page.getByRole('textbox')).toHaveValue('');
+  }
+  await expect(adit.page.getByRole('button', { name: strings.home.createRoom })).toBeVisible();
+  await expect(adit.page.getByText(strings.errors.room_closed)).toHaveCount(0);
+});

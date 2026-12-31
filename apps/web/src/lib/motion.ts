@@ -12,6 +12,7 @@ export const motion = {
   win: 1_200,
   screen: 320,
   pop: 240,
+  bubble: 340,
   flip: 200,
   notice: 1_800,
   stamp: 1_000, // how long an action stamp stays on the table
@@ -182,12 +183,38 @@ export function popIn(node: Element, { delay = 0 }: { delay?: number } = {}): Tr
 }
 
 // An action stamp lands on the table like a rubber stamp: from large and tilted to its place.
-export function stampIn(node: Element): TransitionConfig {
+export function stampIn(node: Element, { delay = 0 }: { delay?: number } = {}): TransitionConfig {
   if (reduced.current) return brief(node);
   return {
+    delay,
     duration: motion.pop,
     easing: backOut,
     css: (t, u) => `opacity: ${Math.min(1, t * 3)}; scale: ${1 + u}; rotate: ${-8 - 10 * u}deg`,
+  };
+}
+
+// A chat bubble springs out of its tail, which `from` names, with a little wobble.
+export function bubbleIn(
+  node: Element,
+  { from }: { from: 'bottom left' | 'bottom right' | 'top right' },
+): TransitionConfig {
+  if (reduced.current) return brief(node);
+  const lean = from === 'bottom left' ? -1 : 1;
+  return {
+    duration: motion.bubble,
+    easing: backOut,
+    css: (t, u) =>
+      `transform-origin: ${from}; opacity: ${Math.min(1, t * 3)}; scale: ${0.2 + 0.8 * t}; rotate: ${lean * 14 * u}deg`,
+  };
+}
+
+// The bubble is sucked back into the button it came from.
+export function bubbleOut(node: Element): TransitionConfig {
+  if (reduced.current) return brief(node);
+  return {
+    duration: motion.bubble * 0.6,
+    easing: cubicIn,
+    css: (t) => `transform-origin: top right; opacity: ${t}; scale: ${0.3 + 0.7 * t}`,
   };
 }
 

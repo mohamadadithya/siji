@@ -606,7 +606,11 @@
         <div class="hint">{hint}</div>
       </div>
       {#if timer.value !== null}
-        <div class="timer" role="img" aria-label={strings.table.timeLeft(timer.value)}>
+        <div
+          class={['timer', { urgent: timer.value <= 5 }]}
+          role="img"
+          aria-label={strings.table.timeLeft(timer.value)}
+        >
           <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
             <circle
               cx="28"
@@ -846,6 +850,7 @@
   .player.moving {
     border-color: var(--ink);
     background: var(--white);
+    animation: your-go 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .player.out {
@@ -1322,6 +1327,26 @@
     line-height: 20px;
   }
 
+  @keyframes your-go {
+    from {
+      scale: 0.8;
+    }
+  }
+
+  /* The last five seconds beat once a second. */
+  .urgent {
+    animation: hurry 1s ease-in-out infinite;
+  }
+
+  @keyframes hurry {
+    15% {
+      scale: 1.18;
+    }
+    30% {
+      scale: 1;
+    }
+  }
+
   .timer circle {
     transition: stroke-dasharray 1s linear;
   }
@@ -1503,6 +1528,12 @@
     padding: 20px;
   }
 
+  @media (max-width: 340px) {
+    .menu {
+      padding: 12px 10px;
+    }
+  }
+
   dialog:not([open]) {
     display: none;
   }
@@ -1521,7 +1552,9 @@
 
   .sound {
     justify-content: space-between;
-    padding: 0 16px 0 20px;
+    gap: 8px;
+    padding: 0 12px 0 14px;
+    font-size: min(20px, 5vw);
   }
 
   /* A phone's browser toolbars leave less than the 844 px design height: the spacing tightens,

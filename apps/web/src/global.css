@@ -127,6 +127,24 @@ p {
   font-size: 28px;
   line-height: 32px;
   rotate: -1.2deg;
+  transform-origin: 20% 0;
+  animation: swing 900ms ease-out;
+}
+
+/* Just hung up: it swings a few times and comes to rest. */
+@keyframes swing {
+  0% {
+    rotate: -11deg;
+  }
+  35% {
+    rotate: 5deg;
+  }
+  65% {
+    rotate: -4deg;
+  }
+  85% {
+    rotate: 0.5deg;
+  }
 }
 
 /* A field to write in, as if cut into the board. */

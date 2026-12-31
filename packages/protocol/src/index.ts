@@ -89,6 +89,8 @@ export const clientMessageSchema = v.variant('type', [
   // `end`: after a disconnected player's pause runs out, the players still here go on without them.
   // `start`: the first seated player starts a room of three seats or more.
   v.strictObject({ type: v.picklist(['next', 'leave', 'end', 'start']) }),
+  // The host closes the room for everyone, at any time.
+  v.strictObject({ type: v.literal('close') }),
   // The host changes the rules of the next match, in the lobby or after a match.
   v.strictObject({ type: v.literal('rules'), rules: rulesSchema }),
   // After the match: the punished player, or their team, takes a card and may swap it once.
@@ -111,6 +113,7 @@ export type ErrorCode =
   | 'room_not_found'
   | 'rate_limited'
   | 'spectators_full'
+  | 'room_closed'
   | 'chat_too_fast';
 
 // What a room sends with every view, to players and spectators alike.

@@ -210,6 +210,12 @@
       screen = 'joinRoom';
       return;
     }
+    if (failure === 'room_closed') {
+      code = '';
+      // The host who closed the room knows why it is gone; a spectator has no view.
+      const closedByMe = client?.view && client.host === client.view.seat;
+      return exit(closedByMe ? null : strings.errors.room_closed);
+    }
     const refusals = ['room_not_found', 'rate_limited', 'spectators_full'] as const;
     const refusal = refusals.find((reason) => reason === failure);
     if (refusal) exit(strings.errors[refusal]);

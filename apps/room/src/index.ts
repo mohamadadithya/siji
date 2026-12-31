@@ -12,6 +12,7 @@ import {
   expired,
   handle,
   join,
+  mayClose,
   nextAlarm,
   presence,
   randomCode,
@@ -31,15 +32,23 @@ export class RoomServer extends Server<Env> {
   room: RoomRecord | null = null;
 
   override onStart() {
+    this.prepareTable();
     const sql = this.ctx.storage.sql;
-    sql.exec('CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, record TEXT NOT NULL)');
     const [row] = sql.exec<{ record: string }>('SELECT record FROM room WHERE id = 1').toArray();
     this.room = row ? (JSON.parse(row.record) as RoomRecord) : null;
+  }
+
+  prepareTable() {
+    this.ctx.storage.sql.exec(
+      'CREATE TABLE IF NOT EXISTS room (id INTEGER PRIMARY KEY, record TEXT NOT NULL)',
+    );
   }
 
   // Called once by the Worker right after it picks a code. False if the code is taken.
   async create(rules: Rules, seats: number) {
     if (this.room) return false;
+    // A room that closed took the table with it, and its code may come up again.
+    this.prepareTable();
     const rngState = Array.from(crypto.getRandomValues(new Uint32Array(4)));
     this.room = createRoom(rules, rngState, Date.now(), seats);
     await this.save();
@@ -101,6 +110,10 @@ export class RoomServer extends Server<Env> {
     }
 
     if (!seating) return send(connection, { type: 'error', code: 'illegal_action' });
+    if (message.type === 'close') {
+      if (mayClose(room, seating.seat)) return this.closeRoom();
+      return send(connection, { type: 'error', code: 'illegal_action' });
+    }
     if (message.type === 'chat') {
       const said = say(room, seating.seat, message.text, now);
       if (!said.ok) return send(connection, { type: 'error', code: said.code });
@@ -128,13 +141,24 @@ export class RoomServer extends Server<Env> {
     if (!this.room) return;
     const now = Date.now();
     if (expired(this.room, now)) {
-      this.room = null;
-      await this.ctx.storage.deleteAll();
-      return;
+      return this.forget();
     }
     const events = wake(this.room, now);
     await this.save();
     if (events.length > 0) this.publish(events);
+  }
+
+  async forget() {
+    this.room = null;
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+  }
+
+  // The room is gone before anyone hears of it, so nobody can come back to it.
+  async closeRoom() {
+    const everyone = this.connected();
+    await this.forget();
+    for (const connection of everyone) this.refuse(connection, 'room_closed');
   }
 
   // `leaving`: a connection that is closing but still listed.

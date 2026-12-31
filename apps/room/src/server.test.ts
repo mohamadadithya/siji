@@ -259,3 +259,22 @@ test('a chat message reaches both players, and a player who reconnects gets it a
   back.send({ type: 'join', name: 'Rani', token: welcome.type === 'welcome' && welcome.token });
   expect(await back.next((m) => m.type === 'chat')).toEqual({ type: 'chat', messages });
 });
+
+test('only the host closes the room, and then everyone is sent away for good', async () => {
+  const code = await createRoom();
+  const adit = await connect(code);
+  adit.send({ type: 'join', name: 'Adit' });
+  await adit.next((m) => m.type === 'welcome');
+  const rani = await connect(code);
+  rani.send({ type: 'join', name: 'Rani' });
+  await rani.next((m) => m.type === 'welcome');
+  rani.send({ type: 'close' });
+  expect(await rani.next((m) => m.type === 'error')).toMatchObject({ code: 'illegal_action' });
+
+  adit.send({ type: 'close' });
+  for (const player of [adit, rani]) {
+    expect(await player.next((m) => m.type === 'error')).toMatchObject({ code: 'room_closed' });
+  }
+  const late = await connect(code);
+  expect(await late.next((m) => m.type === 'error')).toMatchObject({ code: 'room_not_found' });
+});

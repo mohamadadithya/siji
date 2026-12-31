@@ -1,7 +1,10 @@
 <script lang="ts">
-  import { chatMaxLength } from '@siji/protocol';
+  import { chatMaxLength, type ChatMessage } from '@siji/protocol';
+  import { isEmoji } from '../lib/emoji';
   import type { GameClient } from '../lib/game-client.svelte';
+  import { bubbleIn } from '../lib/motion';
   import { strings } from '../strings';
+  import Avatar from './Avatar.svelte';
   import Icon from './Icon.svelte';
   import ScrollFade from './ScrollFade.svelte';
 
@@ -22,7 +25,8 @@
 
   // The newest message is at the bottom, and stays in sight.
   $effect(() => {
-    if (client.chatOpen && client.chat.length > 0) list?.lastElementChild?.scrollIntoView();
+    if (client.chatOpen && client.chat.length > 0)
+      list?.lastElementChild?.scrollIntoView({ block: 'end' });
   });
 
   const canSend = $derived(client.online && draft.trim() !== '');
@@ -34,6 +38,16 @@
     draft = '';
   }
 </script>
+
+{#snippet row(message: ChatMessage, own: boolean)}
+  <li class={{ mine: own, emoji: isEmoji(message.text) }}>
+    {#if !own}<Avatar name={message.name} seat={message.seat} size={30} />{/if}
+    <div class="bubble" in:bubbleIn={{ from: own ? 'bottom right' : 'bottom left' }}>
+      <span class="who">{message.name}{message.team ? ` · ${text.team}` : ''}</span>
+      <span class="text">{message.text}</span>
+    </div>
+  </li>
+{/snippet}
 
 <dialog bind:this={dialog} aria-label={text.title} onclose={() => client.closeChat()}>
   <div class="panel">
@@ -58,16 +72,13 @@
     <div class="messages" role="log" aria-label={text.messages} tabindex="0">
       {#if client.chat.length === 0}
         <p class="empty">{text.empty}</p>
-      {:else}
-        <ul bind:this={list}>
-          {#each client.chat as message (message.id)}
-            <li class={{ mine: message.seat === mine }}>
-              <span class="who">{message.name}{message.team ? ` · ${text.team}` : ''}</span>
-              <span class="text">{message.text}</span>
-            </li>
-          {/each}
-        </ul>
       {/if}
+      <!-- Always there, so that the first message springs in like the rest. -->
+      <ul bind:this={list}>
+        {#each client.chat as message (message.id)}
+          {@render row(message, message.seat === mine)}
+        {/each}
+      </ul>
     </div>
 
     <ScrollFade>
@@ -162,19 +173,83 @@
 
   li {
     display: flex;
-    flex-direction: column;
+    align-items: flex-end;
     align-self: flex-start;
-    max-width: 82%;
-    padding: 6px 14px 8px;
-    border-radius: 18px 18px 18px 6px;
-    background: var(--white);
+    gap: 10px;
+    max-width: 88%;
   }
 
   li.mine {
     align-self: flex-end;
-    border-radius: 18px 18px 6px 18px;
-    background: var(--ink);
-    color: var(--white);
+  }
+
+  /* A speech bubble whose tail points at whoever said it. */
+  .bubble {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-bottom: 4px;
+    padding: 6px 14px 8px;
+    border: 2px solid var(--ink);
+    border-radius: 16px 16px 16px 4px;
+    background: var(--cloth);
+  }
+
+  .mine .bubble {
+    margin-right: 8px;
+    border-radius: 16px 16px 4px 16px;
+    background: var(--kunyit);
+  }
+
+  .bubble::after {
+    content: '';
+    position: absolute;
+    bottom: 5px;
+    left: -7px;
+    width: 10px;
+    height: 10px;
+    border: solid var(--ink);
+    border-width: 0 0 2px 2px;
+    background: inherit;
+    rotate: 45deg;
+  }
+
+  .mine .bubble::after {
+    right: -7px;
+    left: auto;
+    border-width: 2px 2px 0 0;
+  }
+
+  /* Emoji alone need no bubble: they are large, and dance once. */
+  .emoji .bubble {
+    padding: 0 4px;
+    border-color: transparent;
+    background: none;
+  }
+
+  .emoji .bubble::after {
+    display: none;
+  }
+
+  .emoji .text {
+    font-size: 40px;
+    line-height: 48px;
+    animation: dance 900ms 200ms ease-in-out;
+  }
+
+  @keyframes dance {
+    20% {
+      rotate: -14deg;
+      scale: 1.2;
+    }
+    45% {
+      rotate: 12deg;
+      scale: 1.1;
+    }
+    70% {
+      rotate: -8deg;
+    }
   }
 
   .who {

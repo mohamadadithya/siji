@@ -1,6 +1,8 @@
 <script lang="ts">
   import { roomCodeLength, roomCodePattern } from '@siji/protocol';
+  import { prefersReducedMotion } from 'svelte/motion';
   import Character from '../cards/Character.svelte';
+  import { motion } from '../lib/motion';
   import { music, setMusic } from '../lib/music.svelte';
   import { strings } from '../strings';
   import Banner from './Banner.svelte';
@@ -38,6 +40,19 @@
   let code = $state(initialCode);
   // svelte-ignore state_referenced_locally
   let error = $state(initialError);
+  let errorLine: HTMLElement;
+
+  // On a short phone the reason for being sent here is below the fold. A new screen starts at its
+  // top, so this waits until the screen has arrived.
+  $effect(() => {
+    if (!initialError) return;
+    const behavior = prefersReducedMotion.current ? 'instant' : 'smooth';
+    const arrived = setTimeout(
+      () => errorLine.scrollIntoView({ block: 'nearest', behavior }),
+      motion.screen,
+    );
+    return () => clearTimeout(arrived);
+  });
 
   function join(event: SubmitEvent) {
     event.preventDefault();
@@ -132,7 +147,7 @@
       />
       <button type="submit"><Icon name="door" /> {strings.home.join}</button>
     </form>
-    <p id="join-error" class="error" aria-live="assertive">{error ?? ''}</p>
+    <p bind:this={errorLine} id="join-error" class="error" aria-live="assertive">{error ?? ''}</p>
     <div class="links">
       <button class="link" onclick={onPlayOnOneDevice}>
         <Icon name="phone" />
@@ -231,8 +246,11 @@
     animation: set-out 500ms calc(500ms + var(--i) * 70ms) var(--bounce) both;
   }
 
+  /* The snacks fidget on their plates, each on its own beat. */
   .snack > :global(svg) {
     display: block;
+    transform-origin: 50% 90%;
+    animation: fidget 1.9s calc(var(--i) * -0.7s) ease-in-out infinite alternate;
   }
 
   .snack.spin > :global(svg) {
@@ -308,6 +326,16 @@
     from {
       translate: 0 -40px;
       opacity: 0;
+    }
+  }
+
+  @keyframes fidget {
+    from {
+      rotate: -4deg;
+    }
+    to {
+      rotate: 4deg;
+      translate: 0 -2px;
     }
   }
 
@@ -427,6 +455,7 @@
 
   .error {
     min-height: 20px;
+    scroll-margin-bottom: 24px;
     margin-top: -6px;
     font-weight: 600;
     font-size: 15px;

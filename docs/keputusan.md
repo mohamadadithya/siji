@@ -205,6 +205,10 @@ Dipilih sendiri:
 - **Tiap warna punya motif sendiri:** koral parang, kunyit kawung, laut mega mendung, plum truntum. Kartu liar memakai truntum, punggung kartu kawung. Motifnya memudar di sekitar angka supaya angka tetap mudah dibaca. Warna dasar kartu dan warna teks tidak berubah, jadi tes kontras tetap berlaku.
 - **Motif digambar sebagai satu ubin SVG di latar CSS,** bukan sebagai elemen di setiap kartu, supaya browser cukup menggambarnya sekali walau ada puluhan kartu di layar.
 
+## Tutup room
+
+- **Tombol "Tutup room" hanya untuk host (31 Desember 2026),** di samping "Ubah aturan": di lobi dan di layar hasil setelah match selesai. Ada konfirmasi karena tidak bisa dibatalkan. Room langsung dihapus dari server, lalu semua pemain dan penonton kembali ke Beranda dengan penjelasan. Pemain lain tetap memakai tombol keluar, yang hanya mengeluarkan dirinya sendiri.
+
 ## Gaya UI warung tenda
 
 - **Dipilih pemilik proyek (31 Desember 2026)** dari enam contoh. Semua layar memakai dinding papan, atap terpal merah putih, dan tombol seperti papan nama berpaku. Beranda punya spanduk lukis dan etalase jajanan, meja memakai taplak kotak-kotak, dek di atas tampah, dan buangan di piring enamel. Layar hasil berupa nota yang disobek dengan stempel juara. Gambar di `docs/layar/` tidak berlaku lagi untuk gaya, hanya untuk susunan.
@@ -214,6 +218,7 @@ Dipilih sendiri:
 - **Tautan berupa label kertas krem bertepi gelap,** bukan teks bergaris bawah, dan warna dindingnya terang. Di percobaan pertama, teks gelap di atas dinding hijau sedang lulus angka kontras tetapi terasa kurang terbaca (masukan pemilik proyek).
 - **Semua teks UI ditulis ulang dengan nada santai (31 Desember 2026):** "kamu", "nggak", "bikin", "yuk". Aturan main dan langkah pemasangan tetap lengkap, hanya nadanya yang berubah. Teks baru mengikuti nada ini.
 - **Tidak ada komponen datar.** Pilihan seperti papan harga: timbul, lalu tertekan, kuning, dan bercentang saat dipilih. Sakelar digeser onde-onde yang tidur (mati) menjadi klepon yang bangun (nyala). Kolom isian cekung, panel aturan berupa papan menu berbingkai kayu, dan judul halaman berupa papan nama. Tepi, bayangan bawah, dan cekungannya memakai token `--edge`, `--lift`, dan `--sunk`.
+- **Balon chat menunjuk ke pengirimnya.** Di panel, ekor balon mengarah ke inisial pengirim, dan pesanmu sendiri di kanan berwarna kunyit. Di layar lain, balon pesan baru menunjuk ke tombol chat. Pesan yang isinya hanya emoji tampil besar tanpa balon (`lib/emoji.ts`). Semua gerak baru mengikuti `prefers-reduced-motion`.
 - **Teks di dalam tombol selalu satu baris.** Teksnya dibuat pendek, dan e2e memeriksanya di semua layar main dengan lebar 360 px. Tombol tangkap hanya bertuliskan "Tangkap!"; nama pemainnya dibacakan pembaca layar.
 - **Semua tombol bertulisan punya ikon** dari satu komponen, `Icon.svelte`: garis tebal bulat di petak 24 px, sama dengan ikon menu dan musik. Ikonnya hiasan, jadi nama tombol bagi pembaca layar tetap teksnya.
 - **Judul lobi menjadi "Pesan tempat".** Ajakannya pindah ke keterangan di bawah kode room.

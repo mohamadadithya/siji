@@ -6,6 +6,7 @@
   import { canShareRoom, roomLink, shareRoom } from '../lib/room-link';
   import { rulesSummary } from '../lib/rules';
   import { strings } from '../strings';
+  import CloseRoom from './CloseRoom.svelte';
   import Icon from './Icon.svelte';
 
   let {
@@ -17,6 +18,7 @@
     chat,
     onStart,
     onEditRules,
+    onCloseRoom,
     onExit,
   }: {
     view: PlayerView;
@@ -27,6 +29,7 @@
     chat?: Snippet;
     onStart: () => void;
     onEditRules: () => void;
+    onCloseRoom: () => void;
     onExit: () => void;
   } = $props();
 
@@ -61,7 +64,7 @@
 
 <main class="screen lobby">
   <div class="header">
-    <button class="icon-button" aria-label={strings.lobby.close} onclick={onExit}>
+    <button class="icon-button" aria-label={strings.disconnected.leave} onclick={onExit}>
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
         <path
           d="M5 5 L17 17 M17 5 L5 17"
@@ -116,10 +119,13 @@
 
     <p class="rules"><strong>{strings.lobby.rulesLabel}</strong> {rulesText}</p>
     {#if hosting}
-      <button class="link edit" onclick={onEditRules}>
-        <Icon name="edit" />
-        {strings.lobby.editRules}
-      </button>
+      <div class="host-links">
+        <button class="link" onclick={onEditRules}>
+          <Icon name="edit" />
+          {strings.lobby.editRules}
+        </button>
+        <CloseRoom onClose={onCloseRoom} />
+      </div>
     {/if}
     {#if spectators > 0}
       <p class="rules">{strings.watch.count(spectators)}</p>
@@ -272,8 +278,10 @@
     line-height: 22px;
   }
 
-  .edit {
-    align-self: flex-start;
+  .host-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .auto-start {

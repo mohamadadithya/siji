@@ -12,6 +12,7 @@ import {
   expired,
   handle,
   join,
+  mayClose,
   nextAlarm,
   presence,
   say,
@@ -186,6 +187,11 @@ export function createRoomHost() {
       send(commands, connection, { type: 'error', code: 'illegal_action' });
       return commands;
     }
+    if (message.type === 'close') {
+      if (mayClose(room.record, seating.seat)) return closeRoom(code, room);
+      send(commands, connection, { type: 'error', code: 'illegal_action' });
+      return commands;
+    }
     if (message.type === 'chat') {
       const said = say(room.record, seating.seat, message.text, now);
       if (!said.ok) {
@@ -207,6 +213,17 @@ export function createRoomHost() {
       room.seating.set(connection, null);
       commands.push({ type: 'close', connection, code: 1000, reason: 'left' });
     }
+    return commands;
+  }
+
+  // The host closed the room: everyone is told and sent away.
+  function closeRoom(code: string, room: Room): Command[] {
+    const commands: Command[] = [
+      { type: 'save', room: code, record: null },
+      { type: 'alarm', room: code, at: null },
+    ];
+    rooms.delete(code);
+    for (const connection of room.seating.keys()) refuse(commands, connection, 'room_closed');
     return commands;
   }
 

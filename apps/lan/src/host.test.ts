@@ -137,3 +137,32 @@ test('a team message reaches the team only, and a spectator can neither read nor
     { type: 'send', connection: 5, message: { type: 'error', code: 'illegal_action' } },
   ]);
 });
+
+test('the host closes the room: it is forgotten first, then everyone is told and sent away', () => {
+  const host = createRoomHost();
+  host.create(body, { code: 'ABCDE', seed, now: 0 });
+  const receive = (connection: number, message: object) =>
+    host.receive(connection, JSON.stringify(message), {
+      now: 10,
+      token: String(connection).repeat(32),
+    });
+  for (const connection of [1, 2, 3]) host.open(connection, 'ABCDE');
+  receive(1, { type: 'join', name: 'Adit' });
+  receive(2, { type: 'join', name: 'Rani' });
+  receive(3, { type: 'watch' });
+  expect(receive(2, { type: 'close' })).toEqual([
+    { type: 'send', connection: 2, message: { type: 'error', code: 'illegal_action' } },
+  ]);
+
+  const closed = receive(1, { type: 'close' });
+  expect(closed.slice(0, 2)).toEqual([
+    { type: 'save', room: 'ABCDE', record: null },
+    { type: 'alarm', room: 'ABCDE', at: null },
+  ]);
+  for (const connection of [1, 2, 3]) {
+    const message = { type: 'error', code: 'room_closed' };
+    expect(closed).toContainEqual({ type: 'send', connection, message });
+  }
+  expect(host.has('ABCDE')).toBe(false);
+  expect(host.close(2, 20)).toEqual([]);
+});

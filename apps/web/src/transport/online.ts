@@ -43,15 +43,19 @@ export function createOnlineTransport({
   socket.addEventListener('message', (event: MessageEvent<string>) => {
     const message = JSON.parse(event.data) as ServerMessage;
     if (message.type === 'welcome') localStorage.setItem(tokenKey(code), message.token);
+    emit(message);
+    if (message.type !== 'error') return;
     // The room is gone or taken: stop reconnecting. Too many tries: stop too, but keep the seat.
-    if (message.type === 'error' && message.code === 'rate_limited') socket.close();
-    const refused = ['room_full', 'room_not_found', 'spectators_full'] as const;
-    if (message.type === 'error' && refused.some((refusal) => refusal === message.code)) {
+    const refused = ['room_full', 'room_not_found', 'room_closed', 'spectators_full'] as const;
+    const isRefused = refused.some((refusal) => refusal === message.code);
+    if (isRefused) {
       localStorage.removeItem(tokenKey(code));
       localStorage.removeItem(watchKey(code));
-      socket.close();
     }
-    emit(message);
+    if (!isRefused && message.code !== 'rate_limited') return;
+    // The refusal is the last word: the close that follows is not a lost connection.
+    listeners.clear();
+    socket.close();
   });
 
   // A dead network can leave the socket looking open for a long time; reconnecting now shows it.

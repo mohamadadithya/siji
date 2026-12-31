@@ -20,6 +20,7 @@
   import { teamNames } from '../lib/teams';
   import { strings } from '../strings';
   import Banner from './Banner.svelte';
+  import CloseRoom from './CloseRoom.svelte';
   import Icon from './Icon.svelte';
   import Punishment from './Punishment.svelte';
   import Ranking from './Ranking.svelte';
@@ -36,6 +37,7 @@
     onExit,
     nextRules = null,
     onEditRules = null,
+    onCloseRoom,
   }: {
     view: PlayerView;
     names: string[];
@@ -48,6 +50,7 @@
     // In a room after the match: the rules of the next one, which the host may change.
     nextRules?: Rules | null;
     onEditRules?: (() => void) | null;
+    onCloseRoom: () => void; // next to `onEditRules`, so for the host only
   } = $props();
 
   const winner = $derived(view.winner ?? view.seat);
@@ -168,7 +171,7 @@
         <h2>{strings.results.nota}</h2>
         <p>{subtitle}</p>
       </div>
-      {#if stamp}<span class="rubber-stamp" in:stampIn|global>{stamp}</span>{/if}
+      {#if stamp}<span class="rubber-stamp" in:stampIn|global={{ delay: 750 }}>{stamp}</span>{/if}
     </div>
     {#if ranked}
       <Ranking table={view} {hands} {names} seat={view.seat} />
@@ -223,10 +226,13 @@
         {rulesSummary(nextRules)}
       </p>
       {#if onEditRules}
-        <button class="link" onclick={onEditRules}>
-          <Icon name="edit" />
-          {strings.lobby.editRules}
-        </button>
+        <div class="host-links">
+          <button class="link" onclick={onEditRules}>
+            <Icon name="edit" />
+            {strings.lobby.editRules}
+          </button>
+          <CloseRoom onClose={onCloseRoom} />
+        </div>
       {/if}
     {/if}
     {#if unevenTeams}<p class="next-rules">{strings.teams.needEven}</p>{/if}
@@ -296,8 +302,20 @@
     font-size: 14px;
     line-height: 20px;
     /* A bill torn off the pad: a zigzag along the bottom. */
+    animation: print 700ms ease-out;
     mask: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg)
       50% / 24px 100%;
+  }
+
+  /* The bill comes out of the printer line by line. */
+  @keyframes print {
+    from {
+      clip-path: inset(0 0 100%);
+      translate: 0 -14px;
+    }
+    to {
+      clip-path: inset(0);
+    }
   }
 
   .nota {
@@ -390,6 +408,13 @@
 
   .link {
     align-self: center;
+  }
+
+  .host-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
   }
 
   .next-rules {
