@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { remoteDareChallenges } from '@siji/engine';
 import { strings } from '../src/strings';
 import { capture, takeStep } from './player';
 
@@ -222,4 +223,71 @@ test('the host closes the room, and the others are told why', async ({ browser }
   }
   await expect(adit.page.getByRole('button', { name: strings.home.createRoom })).toBeVisible();
   await expect(adit.page.getByText(strings.errors.room_closed)).toHaveCount(0);
+});
+
+test('three browsers and a spectator go through a dare from afar', async ({ browser }) => {
+  const adit = await phone(browser);
+  await adit.page.goto('/buat-room');
+  await adit.page.getByRole('textbox', { name: strings.createRoom.names }).fill('Adit');
+  await adit.page.getByRole('button', { name: strings.createRoom.people(3) }).click();
+  // Several rounds, for the rare round in which nobody plays a WANI! card.
+  await adit.page.getByRole('button', { name: strings.matchLengths.points }).click();
+  await adit.page.getByRole('button', { name: strings.dareRule.choices.remote }).click();
+  await adit.page.getByRole('button', { name: strings.createRoom.start }).click();
+  await expect(adit.page.getByText(strings.rulesSummary.dare.remote)).toBeVisible();
+
+  const pages = [adit.page];
+  for (const name of ['Rani', 'Budi']) {
+    const guest = await phone(browser);
+    await guest.page.goto(adit.page.url());
+    await guest.page.getByRole('textbox').fill(name);
+    await guest.page.getByRole('button', { name: strings.joinRoom.start }).click();
+    await expect(guest.page.getByText(strings.lobby.waitForHost('Adit'))).toBeVisible();
+    pages.push(guest.page);
+  }
+  const sari = await phone(browser);
+  await sari.page.goto(`${adit.page.url()}/tonton`);
+  await adit.page.getByRole('button', { name: strings.lobby.start }).click();
+
+  const names = ['Adit', 'Rani', 'Budi'];
+  // Case matters: a WANI! card in the hand is a button too.
+  const accept = (page: Page) =>
+    page.getByRole('button', { name: new RegExp(`^${strings.dare.accept}`) });
+  const daredSeat = async () =>
+    (await Promise.all(pages.map((page) => accept(page).isVisible()))).indexOf(true);
+  let target = await daredSeat();
+  for (let round = 0; round < 20_000 && target === -1; round++) {
+    const results = await Promise.all(pages.map((page) => takeStep(page)));
+    expect(results).not.toContain('finished');
+    if (!results.includes('acted')) await adit.page.waitForTimeout(50);
+    target = await daredSeat();
+  }
+
+  // Everyone reads the same challenge, one that works in the chat.
+  const name = names[target]!;
+  const paper = await pages[target]!.locator('.paper p').innerText();
+  expect(strings.dare.challenges.slice(0, remoteDareChallenges)).toContain(paper);
+  for (const page of [...pages, sari.page]) await expect(page.getByText(paper)).toBeVisible();
+
+  await accept(pages[target]!).click();
+  await expect(pages[target]!.getByText(strings.dare.perform)).toBeVisible();
+  const fail = (page: Page) => page.getByRole('button', { name: strings.dare.fail });
+  const others = pages.filter((_, seat) => seat !== target);
+  await expect(sari.page.getByText(strings.dare.watchThem(name))).toBeVisible();
+  for (const page of others) await capture(page, `dare-online-${others.indexOf(page)}`);
+  // Only the player who did not play the card judges.
+  await expect(fail(others[0]!).or(others[0]!.getByText(strings.dare.notJuror))).toBeVisible();
+  const juror = (await fail(others[0]!).isVisible()) ? others[0]! : others[1]!;
+  const notJuror = others.find((page) => page !== juror)!;
+  await expect(notJuror.getByText(strings.dare.notJuror)).toBeVisible();
+  await expect(fail(notJuror)).toHaveCount(0);
+
+  // The first half second takes no votes.
+  await expect(async () => {
+    await fail(juror).click({ timeout: 500 });
+    await expect(notJuror.getByText(strings.notices.failed(name, 4))).toBeVisible({
+      timeout: 1_000,
+    });
+  }).toPass();
+  await expect(notJuror.getByRole('group', { name: strings.table.yourHand })).toBeVisible();
 });

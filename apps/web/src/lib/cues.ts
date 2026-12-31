@@ -1,7 +1,20 @@
 import { sameTeam, type Color, type GameEvent, type Seat } from '@siji/engine';
 
 // What the player should see, hear and feel for one state update.
-export type Cue = 'play' | 'draw' | 'color' | 'hit' | 'call' | 'turn' | 'stamp' | 'win' | 'lose';
+export type Cue =
+  | 'play'
+  | 'draw'
+  | 'color'
+  | 'hit'
+  | 'call'
+  | 'turn'
+  | 'stamp'
+  | 'win'
+  | 'lose'
+  | 'dare'
+  | 'dared'
+  | 'success'
+  | 'fail';
 
 // `responding`: the update leaves this player to answer a +2 or +4.
 export function cuesFor(
@@ -27,6 +40,12 @@ export function cuesFor(
       }
       case 'drew':
         cues.add('draw');
+        break;
+      case 'dared':
+        cues.add(event.seat === seat ? 'dared' : 'dare');
+        break;
+      case 'judged':
+        cues.add(event.success ? 'success' : 'fail');
         break;
       // The glass that also rings for a turn.
       case 'timeUp':

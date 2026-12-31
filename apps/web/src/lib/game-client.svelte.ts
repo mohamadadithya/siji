@@ -79,7 +79,9 @@ export class GameClient {
       const responding = view.phase === 'respond' && view.turn === view.seat;
       this.cues = cuesFor(message.events, view.seat, previousColor, responding, view.teams);
       const waited = this.view !== null && !decides(this.view);
-      if (waited && decides(view) && !message.covered) this.cues = [...this.cues, 'turn'];
+      // A dare and a success have a sound of their own, which already calls the player.
+      const calls = this.cues.some((cue) => cue === 'dared' || cue === 'success');
+      if (waited && decides(view) && !message.covered && !calls) this.cues = [...this.cues, 'turn'];
       this.view = view;
       this.covered = message.covered ?? false;
     }

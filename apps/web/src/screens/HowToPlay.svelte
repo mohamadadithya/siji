@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { failedCards, refusedCards } from '@siji/engine';
   import Card from '../cards/Card.svelte';
   import type { CardFace, CardSuit } from '../cards/cards';
   import { strings } from '../strings';
@@ -39,6 +40,7 @@
     { name: strings.houseRules.challenge.name, note: text.houseRules.challenge },
     { name: strings.houseRules.drawUntil.name, note: text.houseRules.drawUntil },
     { name: strings.houseRules.punishment.name, note: text.houseRules.punishment },
+    { name: strings.dareRule.title, note: text.houseRules.dare(refusedCards, failedCards) },
     { name: strings.houseRules.teams.name, note: text.houseRules.teams },
     { name: strings.houseRules.wild4OnDraw2.name, note: text.houseRules.wild4OnDraw2 },
     { name: strings.houseRules.sevenZero.name, note: text.houseRules.sevenZero },

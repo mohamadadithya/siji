@@ -79,6 +79,15 @@
     return text.timeLeft(timer.value);
   });
 
+  // The character plays along: it jumps up at the dare, sways while the jury watches, hops at a
+  // success and slumps at a failure.
+  const moods = { jump: 'surprised', sway: 'happy', hop: 'happy', slump: 'sleepy' } as const;
+  const act = $derived.by((): keyof typeof moods => {
+    if (phase === 'dared') return 'jump';
+    if (phase === 'judging') return 'sway';
+    return phase === 'reward' || judged?.success ? 'hop' : 'slump';
+  });
+
   // The vote buttons take the place of "Wani!", so a second tap there must not cast a vote.
   const voteDelay = 500;
   let judgingSince = 0;
@@ -112,7 +121,7 @@
     <Menu {client} {onHelp} {onExit} />
   </header>
   <div class="hero fit-region" aria-hidden="true" {@attach fitHeight(200)}>
-    <div><Character suit="dare" size={190} mood={phase === 'dared' ? 'surprised' : 'happy'} /></div>
+    <div class={act}><Character suit="dare" size={190} mood={moods[act]} /></div>
   </div>
   <div class="heading" role="status">
     <h1>{title}</h1>
@@ -220,6 +229,46 @@
 
   .hero > div {
     zoom: var(--fit, 1);
+  }
+
+  .jump {
+    animation: pop 480ms 240ms ease-out;
+  }
+
+  .sway {
+    transform-origin: 50% 100%;
+    animation: sway 1.4s ease-in-out infinite alternate;
+  }
+
+  .hop {
+    animation: hop 420ms ease-in-out 3;
+  }
+
+  .slump {
+    rotate: 14deg;
+    transform-origin: 50% 100%;
+    animation: slump 500ms ease-in;
+  }
+
+  @keyframes sway {
+    from {
+      rotate: -5deg;
+    }
+    to {
+      rotate: 5deg;
+    }
+  }
+
+  @keyframes hop {
+    50% {
+      translate: 0 -22px;
+    }
+  }
+
+  @keyframes slump {
+    from {
+      rotate: 0deg;
+    }
   }
 
   .heading {

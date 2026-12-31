@@ -32,6 +32,8 @@ export function rulesSummary(rules: Rules): string {
     rules.duration ? summary.duration(rules.duration) : null,
     rules.handSize === defaultRules.handSize ? null : summary.handSize(rules.handSize),
     ...switches.filter((rule) => rules[rule]).map((rule) => summary[rule]),
+    // Absent from a room made before the rule existed.
+    summary.dare[rules.dare ?? 'off'],
     rules.callPenalty === defaultRules.callPenalty ? null : summary.callPenalty(rules.callPenalty),
     summary.timer(rules.timer),
   ].filter((part) => part !== null);

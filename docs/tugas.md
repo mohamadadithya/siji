@@ -117,7 +117,7 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Siji WANI!".
 - [x] Room: protokol, batas waktu penilaian 60 detik, Worker, LAN, dan bundel sandbox
 - [x] Isi 40 tantangan, 20 yang pertama bisa dikerjakan lewat chat, ditinjau pemilik proyek
 - [x] Kartu WANI!, layar ditantang, dinilai, dan hadiah, termasuk satu HP, penonton, dan keyboard
-- [ ] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
-- [ ] E2E online tiga browser
+- [x] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
+- [x] E2E online tiga browser
 - [ ] Deploy dan rilis Siji Host
 - [ ] Ditinjau

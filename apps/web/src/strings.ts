@@ -101,6 +101,8 @@ export const strings = {
       drawUntil: 'Nggak ada yang cocok? Ambil terus satu per satu sampai ketemu.',
       punishment:
         'Juara terakhir pilih jujur atau berani, lalu dapat kartu yang dibaca semua orang. Boleh ganti sekali. Kalau main tim, tim yang kalah ngerjain satu kartu bareng-bareng.',
+      dare: (refused: number, failed: number) =>
+        `Kartu ini bisa main kapan aja dan kamu pilih warnanya. Pemain berikutnya dapat tantangan: wani atau nyerah? Nyerah ambil ${refused}. Wani tapi gagal ambil ${failed}. Wani dan berhasil boleh buang 1 kartu bebas! Yang menilai semua pemain lain, kecuali yang nantangin. "Sekumpul" buat yang duduk bareng atau video call, "Jarak jauh" buat yang cuma bisa chat.`,
       teams:
         'Dua tim, duduknya selang-seling. Satu orang habis kartunya, satu tim menang! Yang dihitung cuma sisa kartu tim lawan, dan teman setim nggak bisa saling tangkap.',
       wild4OnDraw2: 'Kalau Tumpuk +2 dan +4 nyala, +2 boleh dibalas pakai +4. Kejam!',
@@ -108,7 +110,7 @@ export const strings = {
         'Main 7: tukar semua kartu sama pemain pilihanmu. Main 0: kartu semua orang bergeser searah giliran.',
       timer: 'Mikirnya jangan kelamaan: 20 atau 30 detik tiap keputusan.',
       duration:
-        'Khusus satu ronde. Waktunya habis? Selesaikan giliran itu, lalu hitung poin sisa kartu: yang paling kecil menang! Angka sesuai angkanya, Lewati dan Balik arah 20, +2 40, Liar 50, Liar +4 60. Seri? Yang kartunya paling sedikit. Masih seri juga? Main terus sampai ada yang unggul.',
+        'Khusus satu ronde. Waktunya habis? Selesaikan giliran itu, lalu hitung poin sisa kartu: yang paling kecil menang! Angka sesuai angkanya, Lewati dan Balik arah 20, +2 40, Liar dan WANI! 50, Liar +4 60. Seri? Yang kartunya paling sedikit. Masih seri juga? Main terus sampai ada yang unggul.',
     },
     tryLocal: 'Coba yuk, di satu HP',
   },
@@ -221,6 +223,7 @@ export const strings = {
     drawUntil: 'ambil sampai dapat',
     teams: 'main tim',
     punishment: 'hukuman Jujur atau Berani',
+    dare: { off: null, together: 'kartu WANI! sekumpul', remote: 'kartu WANI! jarak jauh' },
     callPenalty: (count: number) => `lupa Siji ambil ${count}`,
     sevenZero: 'tukar tangan 7-0',
     timer: (seconds: number) => (seconds ? `giliran ${seconds} detik` : 'mikirnya santai'),

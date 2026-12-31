@@ -74,6 +74,13 @@ function clip(cue: Cue) {
   source.start();
 }
 
+// Two beats of a drum and a long low one: someone is in for it.
+function drums() {
+  tone(180, 70, 0, 0.14, 'triangle');
+  tone(180, 70, 0.17, 0.14, 'triangle');
+  tone(240, 55, 0.36, 0.45, 'triangle');
+}
+
 const sounds: Record<Cue, () => void> = {
   play: () => noise(0.06, 1_800), // card clap
   draw: () => noise(0.14, 600), // swish
@@ -86,6 +93,15 @@ const sounds: Record<Cue, () => void> = {
     tone(2_900, 2_850, 0.24, 0.3, 'sine');
   },
   stamp: () => tone(150, 45, 0.3, 0.2, 'sine'), // the rubber stamp on the bill
+  dare: drums,
+  dared: drums,
+  // Three quick steps up, or two slides down.
+  success: () =>
+    [523, 659, 1_047].forEach((note, step) => tone(note, note, step * 0.1, 0.2, 'triangle')),
+  fail: () => {
+    tone(330, 262, 0, 0.22, 'triangle');
+    tone(262, 131, 0.24, 0.45, 'triangle');
+  },
   win: () => clip('win'),
   lose: () => clip('lose'),
 };
@@ -102,7 +118,7 @@ export function shoutSiji() {
   void voice.play().catch(() => undefined);
 }
 
-const vibrations: Partial<Record<Cue, number>> = { play: 10, hit: 30 };
+const vibrations: Partial<Record<Cue, number>> = { play: 10, hit: 30, dared: 60 };
 
 export function playCues(cues: Cue[]) {
   if (!sound.on || cues.length === 0) return;

@@ -74,7 +74,7 @@ Dengan dua pemain, semua kartu aksi berakhir sama: giliran kembali ke orang yang
 
 | Situasi | Yang dilakukan engine |
 | --- | --- |
-| Mulai | 108 kartu dikocok, masing-masing dapat 7 |
+| Mulai | 108 kartu dikocok (112 dengan kartu WANI!), masing-masing dapat 7 |
 | Kartu pembuka | Diulang sampai keluar kartu angka (pilihan kita) |
 | Langkah sah | Warna sama, angka atau simbol sama, atau kartu liar |
 | Lewati dan Balik arah | Lawan kehilangan giliran, pemain jalan lagi |
@@ -189,6 +189,15 @@ Pilihan "Jujur atau Berani" memberi hukuman kepada yang kalah setelah match sele
 - **Tidak ada penilaian,** dan "Main lagi" tidak menunggu hukuman selesai. Match baru menghapusnya.
 - **State:** `punishments` di `GameState` dan `PlayerView`, berisi kursi yang kena, jenis, nomor kartu, dan apakah sudah diganti. Teks kartunya ada di `strings.ts`, engine hanya tahu nomornya.
 - **Pesan:** `punish` (`index`, `kind`) dan `swapCard` (`index`). Server menolak pemain lain dengan `illegal_action`. Di satu HP, siapa pun yang memegang HP bisa memilih.
+
+## Kartu WANI!
+
+Pilihan "Kartu WANI!" menambah empat kartu liar yang menantang pemain berikutnya. Rancangan dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Siji WANI!".
+
+- **Pilihan:** mati, sekumpul (semua dari 40 tantangan), atau jarak jauh (20 tantangan yang bisa dikerjakan lewat chat). Butuh minimal tiga pemain, dan tidak bisa bersama Main tim. Di satu HP tidak ada jarak jauh.
+- **Alurnya:** pelempar memilih warna, semua membaca tantangan, lalu yang ditantang memilih wani atau nyerah. Nyerah ambil 2. Kalau wani, pemain lain selain pelempar menjadi juri. Gagal ambil 4, berhasil membuang satu kartu pilihan ke bawah tumpukan. Sesudahnya giliran pindah.
+- **Penilaian:** hasil keluar begitu suara yang tersisa tidak bisa mengubahnya lagi. Seri berarti berhasil. Isi suara tidak dikirim ke siapa pun sebelum diputuskan.
+- **Batasnya:** kartu terakhir di tangan tidak bisa dibuang sebagai hadiah, dan WANI! sebagai kartu terakhir langsung memenangkan ronde.
 
 ## Chat
 
@@ -353,6 +362,7 @@ Gaya visualnya cerah dan playful: warna solid, bentuk tebal, dan gerak memantul.
 | Meja main | Kartu lawan, dek, buangan, tangan, dua tombol | Giliran lawan, tombol Tangkap, tangan lebih dari 7 |
 | Pilih warna | Empat warna, sisa kartu terlihat | Batal sebelum memilih |
 | Kena +2 atau +4 | Tantang, tumpuk, atau ambil | Tombol yang tidak berlaku disembunyikan |
+| Tantangan WANI! | Bunyi tantangan, lalu pilihan sesuai peran: wani atau nyerah, berhasil atau gagal, kartu hadiah | Menunggu, sudah menilai, penonton, dan hasil di satu HP |
 | Teman terputus | Hitung mundur 2 menit | Berubah jadi “Akhiri match” saat habis |
 | Hasil | Pemenang, skor, sisa kartu lawan | Akhir match: “Main lagi” |
 | Oper HP | Nama pemain berikutnya, langkah terakhir | Hanya di mode satu perangkat |
@@ -376,6 +386,7 @@ Tiap warna punya satu tokoh, yaitu bentuk warnanya yang diberi wajah. Kartu diga
 | +2 | Dua tokoh, kaget |
 | Liar | Keempat tokoh, tersenyum |
 | Liar +4 | Keempat tokoh, kaget |
+| WANI! | Lemper berikat kepala, siap menantang |
 | Belakang kartu | Lingkaran hijau, tersenyum |
 
 Koral berbentuk segitiga, Kunyit lingkaran, Laut kotak, dan Plum wajik. Angka atau simbol selalu di kiri atas, supaya tetap terlihat saat kartu bertumpuk.
@@ -389,6 +400,7 @@ Koral berbentuk segitiga, Kunyit lingkaran, Laut kotak, dan Plum wajik. Angka at
 | Warna aktif berganti | Bidang di belakang buangan membesar dengan warna baru, 320 ms | Nada pendek |
 | Kena +2 atau +4 | Layar bergeser sedikit, angka membesar, 400 ms | Nada turun, getar 30 ms |
 | “Siji!” | Tombol memantul, nama pemain membesar | Nada naik |
+| Tantangan WANI! | Lemper melompat saat menantang, bergoyang selama dinilai, lalu melonjak kalau berhasil atau terkulai kalau gagal | Tabuhan gendang, getar 60 ms untuk yang ditantang; nada naik kalau berhasil, nada turun kalau gagal |
 | Menang | Keempat tokoh melompat dari tepi layar, 1,2 detik | Melodi singkat |
 | Pesan chat datang | Tombol chat bergoyang, lalu balon keluar dari ekornya, 340 ms; di panel tiap pesan muncul dari sisi pengirimnya, dan pesan emoji saja tampil besar dan menari | |
 | Match selesai | Nota tercetak dari atas, 700 ms, lalu dicap | Stempel |

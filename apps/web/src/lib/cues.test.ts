@@ -54,6 +54,27 @@ describe('cues for player 0', () => {
     expect(cuesFor([{ type: 'matchOver', winner: 0 }], 0, 'laut')).toEqual(['stamp', 'win']);
   });
 
+  test('a dare drums for everyone, and the dared player gets a cue of their own', () => {
+    const dared = (seat: 0 | 1): GameEvent => ({ type: 'dared', seat, from: 2, challenge: 3 });
+    expect(cuesFor([played(1, { kind: 'dare' }, null), dared(1)], 0, 'koral')).toEqual([
+      'play',
+      'dare',
+    ]);
+    expect(cuesFor([dared(0)], 0, 'koral')).toEqual(['dared']);
+  });
+
+  test('the verdict of a dare sounds the same for everyone', () => {
+    const judged = (success: boolean): GameEvent => ({
+      type: 'judged',
+      seat: 1,
+      success,
+      yes: 1,
+      no: 0,
+    });
+    expect(cuesFor([judged(true)], 0, 'laut')).toEqual(['success']);
+    expect(cuesFor([judged(false)], 0, 'laut')).toEqual(['fail']);
+  });
+
   test('each cue is given once per update', () => {
     const drew: GameEvent = { type: 'drew', seat: 0, count: 1 };
     expect(cuesFor([drew, drew], 0, 'laut')).toEqual(['draw']);
