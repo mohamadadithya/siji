@@ -211,6 +211,7 @@ Empat puluh tantangan di `strings.ts`, 20 di antaranya tantangan kata-kata, ditu
 
 - Selesai dalam 30 detik, sambil duduk, tanpa alat.
 - Berhasil atau gagalnya jelas. "Sebut 5 nama buah dalam 10 detik" bisa dinilai, "jadi lucu" tidak.
+- Lucu karena situasinya: tugasnya konyol, tetapi harus dikerjakan dengan serius. Banyak yang gagal kalau pemainnya sendiri tertawa, jadi lucu dan sulitnya datang bersamaan.
 - Aman untuk semua umur: tidak berbahaya, tidak menyentuh orang lain, tidak mempermalukan, dan tidak meminta data pribadi.
 - Tidak sama dengan 60 kartu "Jujur atau Berani", karena keduanya bisa menyala bersama.
 
