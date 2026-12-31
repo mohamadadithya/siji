@@ -2,6 +2,9 @@ import type { ActionKind, Color, Rules } from '@siji/engine';
 import type { ErrorCode } from '@siji/protocol';
 
 // Every piece of UI text lives in this file. The UI language is Indonesian.
+// A real minus sign, as wide as the plus.
+const minus = (value: number | string) => String(value).replace('-', '−');
+
 export const strings = {
   title: 'Siji',
   tagline: 'Main kartu rame-rame, 2 sampai 10 orang. Siapa cepat habis, dia menang!',
@@ -43,6 +46,58 @@ export const strings = {
   howToPlay: {
     title: 'Cara main',
     intro: 'Gampang kok! Habiskan kartumu duluan sebelum yang lain. Semua mulai dengan 7 kartu.',
+    // The example match, one caption per scene in `lib/demos.ts`.
+    demo: {
+      title: 'Lihat contohnya',
+      me: 'Kamu',
+      rival: 'Lawan',
+      won: 'Menang!',
+      play: 'Putar',
+      pause: 'Jeda',
+      again: 'Ulangi',
+      previous: 'Adegan sebelumnya',
+      next: 'Adegan berikutnya',
+      sums: {
+        pair: '4 + 1 = 5',
+        taken: '6 − 8 teh = −2',
+        run: '5, bukan 11',
+        end: '5 − 8 teh = −3',
+      },
+      captions: {
+        siji: [
+          'Di meja ada Laut 7. Kamu punya Laut 3: warnanya sama, jadi boleh dimainkan.',
+          'Kartumu pindah ke meja. Sekarang giliran lawan.',
+          'Lawan main Plum 3. Warnanya beda, tapi angkanya sama, jadi boleh.',
+          'Nggak punya warna plum atau angka 3? Ambil satu kartu dari dek.',
+          'Dapat Kunyit 3, dan ternyata cocok. Langsung mainkan!',
+          'Lawan main Kunyit 5, warnanya sama.',
+          'Saatnya kartu jahil! Tambah dua bikin lawan ambil 2 kartu, dan kamu jalan lagi.',
+          'Kartumu tinggal satu? Buruan teriak Siji!',
+          'Kartu terakhir keluar. Yang kartunya habis duluan menang!',
+        ],
+        ngitung: [
+          'Di etalase ada 7, dan kamu punya 7. Angkanya sama, jadi cocok.',
+          'Masih giliranmu. Etalase satunya 5, dan kartumu 4 + 1 = 5. Dua kartu juga boleh!',
+          'Tiga kartu keluar dalam satu giliran. Sisa satu? Teriak Siji!',
+          'Kartu yang sudah dicocokkan diganti kartu baru. Lawan mencocokkan 8 dengan 8.',
+          'Giliranmu, tapi 9 nggak cocok sama 6 atau 10. Ambil satu dari dek: dapat 3.',
+          'Masih nggak ada yang cocok? Taruh satu kartumu di etalase.',
+          'Lawan mencocokkan 6 dan 10 dalam satu giliran.',
+          'Muncul 9 di etalase! Kartu terakhirmu cocok, dan kamu menang.',
+        ],
+        nolak: [
+          'Ada dua piring jajanan. Angkanya bikin kenyang, dan yang paling nggak kenyang menang.',
+          'Nggak mau? Tolak! Bayar 1 teh, taruh di salah satu piring. Tehmu jadi 6.',
+          'Lawan ikut nolak dan bayar 1 teh. Teh di piring makin banyak.',
+          'Sekarang untung! Kamu ambil Laut 6 dan 2 teh di atasnya. Tiap teh mengurangi kenyang 1.',
+          'Datang Laut 5, urut sama Laut 6 punyamu. Lawan nolak, jadi bisa kamu ambil!',
+          'Kamu ambil. Kartu sewarna yang urut cukup dihitung yang terkecil: 5, bukan 11.',
+          'Lawan nolak lagi? Teriak Siji! Sekali seronde, pemain berikutnya wajib ambil.',
+          'Lawan terpaksa ambil Koral 9 dan 3 teh di atasnya.',
+          'Dek habis dan sisa satu piring: hitung! Kamu −3, lawan 9 − 7 = 2. Kamu menang!',
+        ],
+      },
+    },
     match: {
       title: '1. Cari yang cocok',
       // Shown with the two conditions in bold.
@@ -117,6 +172,27 @@ export const strings = {
     tryLocal: 'Coba yuk, di satu HP',
 
     // The parts that are different in Siji Ngitung.
+    refusing: {
+      intro:
+        'Kamu lagi di hajatan, dan tuan rumah nawarin jajanan terus. Yang paling nggak kekenyangan menang!',
+      choose: {
+        title: '1. Ambil atau tolak',
+        text: 'Pilih satu dari dua piring. Ambil: kartu dan semua teh di atasnya jadi milikmu. Tolak: bayar 1 teh, taruh di piring mana aja. Semua mulai dengan 7 teh. Kalau habis, kamu nggak bisa nolak lagi.',
+      },
+      count: {
+        title: '2. Hitung kenyangmu',
+        text: 'Jumlahkan angka kartumu, lalu kurangi 1 untuk tiap teh yang tersisa. Kartu sewarna yang angkanya urut cukup dihitung yang terkecil. Jadi tiga kartu ini cuma bernilai 4:',
+      },
+      shout: {
+        title: '3. Teriak Siji!',
+        text: 'Sekali seronde, paksa pemain berikutnya ambil satu piring. Dia boleh balas pakai Siji! miliknya, jadi yang kena pemain sesudahnya.',
+      },
+      houseRules: '5. Aturan rumah',
+      finish: {
+        title: '4. Kapan selesainya?',
+        text: 'Begitu dek habis dan di meja tinggal siji piring. Seri? Yang kartunya paling sedikit menang, lalu yang tehnya paling banyak. Di awal ronde beberapa kartu disisihkan, jadi kartu yang kamu tunggu belum tentu ada.',
+      },
+    },
     counting: {
       intro:
         'Modalnya cuma bisa ngitung! Habiskan kartumu duluan sebelum yang lain. Semua mulai dengan 7 kartu.',
@@ -273,7 +349,6 @@ export const strings = {
     save: 'Oke, simpan',
   },
   rulesSummary: {
-    counting: 'Siji Ngitung',
     match: { one: 'satu ronde', bestOf3: 'menang 2 dari 3' },
     points: (target: number) => `sampai ${target} poin`,
     duration: (minutes: number) => `paling lama ${minutes} menit`,
@@ -356,6 +431,7 @@ export const strings = {
     out: 'Keluar',
     // Read out for the row of other players, in turn order.
     players: (direction: string) => `Pemain lain, ${direction}`,
+    everyone: 'Semua pemain',
     directions: { 1: 'giliran ke kanan', [-1]: 'giliran ke kiri' } as const,
     openMenu: 'Buka menu',
     drawFromDeck: 'Ambil kartu dari dek',
@@ -417,6 +493,34 @@ export const strings = {
   },
 
   // Online rooms only.
+  // Siji Nolak.
+  refusing: {
+    plates: 'Piring',
+    tea: (count: number) => `${count} teh`,
+    full: (value: number | string) => `Kenyang ${minus(value)}`,
+    deck: (count: number) => (count > 0 ? `Sisa ${count}` : 'Dek habis'),
+    take: 'Ambil',
+    refuse: 'Tolak',
+    takePlate: (card: string, tea: number, effect: string) =>
+      `Ambil ${card} dan ${tea} teh, kenyang ${minus(effect)}`,
+    refusePlate: (card: string) => `Tolak, taruh 1 teh di ${card}`,
+    choose: 'Ambil satu, atau bayar 1 teh buat nolak',
+    forced: 'Kena Siji! Wajib ambil satu piring',
+    forcedAnswer: 'Kena Siji! Ambil satu piring, atau balas pakai Siji!',
+    forcedOther: (name: string) => `Kena Siji! ${name} wajib ambil satu`,
+    noTea: 'Tehnya habis. Harus ambil satu piring',
+    noTeaShout: 'Tehnya habis. Ambil satu piring, atau teriak Siji!',
+    shouted: 'Siji! sudah dipakai',
+    shoutedButton: 'Terpakai',
+    canShout: 'masih punya Siji!',
+    everyone: 'Semua jajanan',
+    close: 'Tutup',
+    yourDishes: 'Jajananmu',
+    dishesOf: (name: string) => `Jajanan ${name}`,
+    sum: (points: number, tea: number, full: number) =>
+      `Kartu ${points}, dikurangi ${tea} teh: kenyang ${minus(full)}`,
+    keyboardHint: 'Ambil pakai 1 dan 2, tolak pakai Q dan W',
+  },
   chat: {
     title: 'Chat',
     open: 'Buka chat',
@@ -467,6 +571,11 @@ export const strings = {
     matched: (name: string, count: number) => `${name} mencocokkan ${count} kartu`,
     sameColorYou: (name: string) => `${name} dapat sewarna! Kamu ambil 1 kartu`,
     placed: (name: string) => `${name} taruh 1 kartu di etalase`,
+    took: (name: string, card: string, tea: number) =>
+      tea > 0 ? `${name} ambil ${card} dan ${tea} teh` : `${name} ambil ${card}`,
+    refusedPlate: (name: string, card: string) => `${name} nolak ${card}`,
+    forced: (name: string, next: string) => `${name} teriak Siji! ${next} wajib ambil`,
+    forcedYou: (name: string) => `${name} teriak Siji! Kamu wajib ambil`,
     reshuffled: 'Dek habis, dikocok lagi!',
     timeUp: 'Waktu habis! Giliran ini yang terakhir',
     tied: 'Seri! Lanjut sampai ada yang unggul',
@@ -558,6 +667,8 @@ export const strings = {
     tied: (score: number, points: number) => `skor ${score}, sisa ${points}`,
     left: (points: number) => `sisa ${points} poin`,
     finished: 'ludes!',
+    full: (value: number) => `kenyang ${minus(value)}`,
+    tiedFull: (score: number, value: number) => `skor ${score}, kenyang ${minus(value)}`,
   },
 
   // The punishment after a match. The engine picks a card by its number in these lists, so both

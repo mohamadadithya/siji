@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isCounting, nextSeat, sameTeam, type Color, type Seat } from '@siji/engine';
+  import { isCounting, isRefusing, nextSeat, sameTeam, type Color, type Seat } from '@siji/engine';
   import { cardLabel } from '../cards/fromEngine';
   import type { GameClient } from '../lib/game-client.svelte';
   import { strings } from '../strings';
@@ -18,6 +18,7 @@
   import HowToPlay from './HowToPlay.svelte';
   import PassDevice from './PassDevice.svelte';
   import Penalty from './Penalty.svelte';
+  import RefusingTable from './RefusingTable.svelte';
   import Results from './Results.svelte';
   import RulesEditor from './RulesEditor.svelte';
   import SwapPicker from './SwapPicker.svelte';
@@ -256,6 +257,15 @@
         <Dare {view} {client} oneDevice={!code} {chat} onHelp={() => (helping = true)} {onExit} />
       {:else if isCounting(view.rules)}
         <CountingTable {view} {client} {chat} onHelp={() => (helping = true)} {onExit} />
+      {:else if isRefusing(view.rules)}
+        <RefusingTable
+          {view}
+          {client}
+          oneDevice={!code}
+          {chat}
+          onHelp={() => (helping = true)}
+          {onExit}
+        />
       {:else}
         <Table
           {view}

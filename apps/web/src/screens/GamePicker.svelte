@@ -4,7 +4,7 @@
   import { strings } from '../strings';
 
   let { game, onPick }: { game: Rules['game']; onPick: (game: Rules['game']) => void } = $props();
-  const games: Rules['game'][] = ['siji', 'ngitung'];
+  const games: Rules['game'][] = ['siji', 'ngitung', 'nolak'];
 </script>
 
 <div class="games">

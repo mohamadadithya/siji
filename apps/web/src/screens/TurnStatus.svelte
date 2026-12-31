@@ -10,11 +10,13 @@
     view,
     client,
     hint,
+    title,
     hintLines = 1,
   }: {
     view: PlayerView;
     client: GameClient;
     hint: string;
+    title?: string; // instead of whose turn it is
     hintLines?: number; // room to keep, so a hint that changes does not move the table
   } = $props();
 
@@ -25,9 +27,13 @@
 
 <div class="status">
   <div class="message" aria-live="polite">
-    {#key myTurn}
+    {#key title ?? myTurn}
       <div class="turn" in:popIn>
-        {myTurn ? strings.table.yourTurn : strings.table.turnOf(client.nameOf(view.turn))}
+        {#if title}
+          {title}
+        {:else}
+          {myTurn ? strings.table.yourTurn : strings.table.turnOf(client.nameOf(view.turn))}
+        {/if}
       </div>
     {/key}
     <div class="hint" style:min-height="{hintLines}lh">{hint}</div>

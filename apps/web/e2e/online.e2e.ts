@@ -205,6 +205,7 @@ test('the host closes the room, and the others are told why', async ({ browser }
 
   const sari = await phone(browser);
   await sari.page.goto(`${adit.page.url()}/tonton`);
+  await expect(sari.page.getByText(strings.watch.waiting)).toBeVisible();
 
   // The button is there for the host only.
   await expect(rani.page.getByText(strings.lobby.waitForHost('Adit'))).toBeVisible();

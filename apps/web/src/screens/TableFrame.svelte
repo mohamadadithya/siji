@@ -16,6 +16,8 @@
     chat,
     onHelp,
     onExit,
+    detail,
+    everyone = false,
     children,
     bottom,
     element = $bindable(),
@@ -26,12 +28,19 @@
     chat?: Snippet;
     onHelp: () => void;
     onExit: () => void;
+    // What to say about a player instead of how many cards they hold; `short` is for a crowd.
+    detail?: (seat: Seat) => { short: string; label: string; extra: string };
+    // One device in the middle of the table: every player shows, always in the same place.
+    everyone?: boolean;
     children: Snippet;
     bottom: Snippet;
     element?: HTMLElement;
   } = $props();
 
-  const others = $derived(opponentsOf(view, (seat) => client.nameOf(seat)));
+  const opponents = $derived(opponentsOf(view, (seat) => client.nameOf(seat)));
+  const others = $derived(
+    everyone ? [view.seat, ...opponents].sort((one, other) => one - other) : opponents,
+  );
   // With one opponent the table shows their held cards; with more, a row of players.
   const many = $derived(others.length > 1);
   // More than three others are drawn smaller on a phone, and more than four take two rows.
@@ -43,7 +52,12 @@
   const opponentName = $derived(client.nameOf(opponent));
   const calledBy = $derived(client.events.find((event) => event.type === 'called')?.seat);
   const countLabel = (seat: Seat) =>
-    view.out[seat] ? strings.table.out : strings.table.cardCount(view.handCounts[seat] ?? 0);
+    view.out[seat]
+      ? strings.table.out
+      : (detail?.(seat).label ?? strings.table.cardCount(view.handCounts[seat] ?? 0));
+  const countNumber = (seat: Seat) =>
+    view.out[seat] ? '–' : (detail?.(seat).short ?? view.handCounts[seat]);
+  const isMate = (seat: Seat) => seat !== view.seat && sameTeam(view, seat, view.seat);
 </script>
 
 <main
@@ -58,7 +72,9 @@
       <ul
         class={['players', { reversed: view.direction === -1, crowd, packed }]}
         style:--columns={crowdColumns}
-        aria-label={strings.table.players(strings.table.directions[view.direction])}
+        aria-label={everyone
+          ? strings.table.everyone
+          : strings.table.players(strings.table.directions[view.direction])}
       >
         {#each others as seat (seat)}
           <li
@@ -69,24 +85,20 @@
             data-seat={seat}
           >
             <Avatar name={client.nameOf(seat)} {seat} size={crowd ? 28 : 40} />
-            <span
-              class={[
-                'player-name',
-                { pulse: calledBy === seat, mate: sameTeam(view, seat, view.seat) },
-              ]}
-            >
+            <span class={['player-name', { pulse: calledBy === seat, mate: isMate(seat) }]}>
               {client.nameOf(seat)}
-              {#if sameTeam(view, seat, view.seat)}
+              {#if isMate(seat)}
                 <span class="visually-hidden">({strings.teams.mate})</span>
               {/if}
             </span>
             {#if crowd}
               <span class="player-count" role="img" aria-label={countLabel(seat)}>
-                {view.out[seat] ? '–' : view.handCounts[seat]}
+                {countNumber(seat)}
               </span>
             {:else}
               <span class="player-count">{countLabel(seat)}</span>
             {/if}
+            {#if detail && !view.out[seat]}<span class="extra">{detail(seat).extra}</span>{/if}
           </li>
         {/each}
       </ul>
@@ -98,7 +110,9 @@
         <div class={['name', { pulse: calledBy === opponent, last: holdsLast(view, opponent) }]}>
           {opponentName}
         </div>
-        <div>{strings.table.cardCount(view.handCounts[opponent] ?? 0)}</div>
+        <div>
+          {countLabel(opponent)}{detail ? ` · ${detail(opponent).extra}` : ''}
+        </div>
       </div>
     {/if}
     <div class={['tools', { stacked: crowd && others.length > 4 }]}>
@@ -266,6 +280,19 @@
     color: var(--ink);
     font-weight: 700;
     font-size: 14px;
+  }
+
+  .crowd .extra {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    line-height: 16px;
+  }
+
+  /* No height for it; the list of everyone's cards still has it. */
+  @media (max-height: 699px) {
+    .crowd .extra {
+      display: none;
+    }
   }
 
   .crowd .player.last .player-count {

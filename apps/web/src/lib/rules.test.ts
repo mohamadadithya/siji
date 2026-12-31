@@ -29,6 +29,25 @@ test('Siji Ngitung goes without the rules about action and wild cards', () => {
   expect(rulesSummary(final)).toMatch(/^Siji Ngitung, /);
 });
 
+test('Siji Nolak keeps only the punishment, the turn timer and rounds', () => {
+  const chosen: Rules = {
+    ...rules,
+    game: 'nolak',
+    match: 'points',
+    teams: true,
+    stack: true,
+    handSize: 10,
+    callPenalty: 4,
+    duration: 5,
+    punishment: true,
+    timer: 20,
+  };
+  const final = finalRules(chosen, 4);
+  expect(final).toEqual({ ...defaultRules, game: 'nolak', punishment: true, timer: 20 });
+  expect(finalRules({ ...chosen, match: 'bestOf3' }, 4).match).toBe('bestOf3');
+  expect(rulesSummary(final)).toMatch(/^Siji Nolak, satu ronde, /);
+});
+
 test('the summary names the kind of WANI! cards, and nothing without them', () => {
   expect(rulesSummary(rules)).toContain('kartu WANI! jarak jauh');
   expect(rulesSummary(defaultRules)).not.toContain('WANI!');

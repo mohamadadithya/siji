@@ -31,7 +31,7 @@ const logos: Record<Rules['game'], (night: boolean) => Part[]> = {
       ...snackParts('koral', 'happy', { x: 57, y: 62, size: 21 }, night),
     ];
   },
-  // shortcut: a stand-in until the plate and tea are drawn; no screen shows it yet.
+  // shortcut: a stand-in until the plate and tea are drawn.
   nolak: (night) => [
     ...plate(lookOf('kunyit', night).bg),
     ...snackParts('kunyit', 'happy', { x: 50, y: 52, size: 30 }, night),

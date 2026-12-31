@@ -1,4 +1,5 @@
 import { failedCards, refusedCards, type GameEvent, type Seat } from '@siji/engine';
+import { cardLabel } from '../cards/fromEngine';
 import { strings } from '../strings';
 
 const text = strings.notices;
@@ -27,6 +28,8 @@ export function noticeFor(
   }
   const removed = find('removed');
   if (removed) return text.removed(nameOf(removed.seat));
+  const plate = plateText(events, seat, nameOf);
+  if (plate) return plate;
   const swapped = find('swapped');
   if (swapped) return swapText(swapped.seats, seat, nameOf);
   const matched = find('matched');
@@ -52,6 +55,23 @@ export function noticeFor(
   }
   const placed = find('placed');
   if (placed && placed.seat !== seat) return text.placed(nameOf(placed.seat));
+  return null;
+}
+
+// What someone else did with the plates of Siji Nolak.
+function plateText(events: GameEvent[], seat: Seat, nameOf: (seat: Seat) => string): string | null {
+  for (const event of events) {
+    if (event.type === 'forced' && event.from !== seat) {
+      if (event.seat === seat) return text.forcedYou(nameOf(event.from));
+      return text.forced(nameOf(event.from), nameOf(event.seat));
+    }
+    if (event.type === 'took' && event.seat !== seat) {
+      return text.took(nameOf(event.seat), cardLabel(event.card), event.tea);
+    }
+    if (event.type === 'refused' && event.seat !== seat) {
+      return text.refusedPlate(nameOf(event.seat), cardLabel(event.card));
+    }
+  }
   return null;
 }
 

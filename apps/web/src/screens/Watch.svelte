@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { isCounting, sameTeam, type Seat, type SpectatorView } from '@siji/engine';
+  import { isCounting, isRefusing, sameTeam, type Seat, type SpectatorView } from '@siji/engine';
   import Card from '../cards/Card.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
+  import { fullnessOf } from '../lib/dishes';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
   import DareCard from './DareCard.svelte';
+  import Dishes from './Dishes.svelte';
   import MatchClock from './MatchClock.svelte';
+  import Plates from './Plates.svelte';
   import Punishment from './Punishment.svelte';
   import Ranking from './Ranking.svelte';
   import Shelf from './Shelf.svelte';
@@ -29,8 +32,11 @@
   } = $props();
 
   const text = strings.watch;
-  // Siji Ngitung has no active color.
-  const wall = $derived(isCounting(view.rules) ? 'var(--room)' : `var(--wall-${view.activeColor})`);
+  const refusing = $derived(isRefusing(view.rules));
+  // Only Siji has an active color.
+  const wall = $derived(
+    isCounting(view.rules) || refusing ? 'var(--room)' : `var(--wall-${view.activeColor})`,
+  );
   const nameOf = (seat: Seat) => names[seat] ?? '';
   const seats = $derived(view.handCounts.map((_, index) => index as Seat));
   // In the lobby every seat shows, empty ones too; in a match only the players.
@@ -39,7 +45,7 @@
   const finished = $derived(view.phase === 'roundOver' || view.phase === 'matchOver');
   const showScores = $derived(view.rules.match !== 'one');
   const losers = $derived(
-    finished
+    finished && !refusing
       ? players
           .filter(
             (seat) =>
@@ -52,6 +58,12 @@
   const teamOf = (seat: Seat) => strings.teams.name(view.teams?.[seat] ?? 0);
   const sideOf = (seat: Seat) => (view.teams ? teamOf(seat) : nameOf(seat));
 
+  function holding(seat: Seat) {
+    if (!refusing) return strings.table.cardCount(view.handCounts[seat] ?? 0);
+    const tea = strings.refusing.tea(view.tea[seat] ?? 0);
+    return `${strings.refusing.full(fullnessOf(view, seat))} · ${tea.replace(' ', '\u00a0')}`;
+  }
+
   const status = $derived.by(() => {
     const winner = view.winner === null ? '' : sideOf(view.winner);
     if (lobby) return text.waiting;
@@ -63,6 +75,7 @@
     }
     if (view.phase === 'judging') return strings.dare.watchThem(nameOf(view.turn));
     if (view.phase === 'reward') return strings.dare.won(nameOf(view.turn));
+    if (view.forced) return strings.refusing.forcedOther(nameOf(view.turn));
     return text.turnOf(nameOf(view.turn));
   });
 </script>
@@ -107,9 +120,7 @@
               {:else if view.out[seat]}
                 {strings.table.out}
               {:else}
-                {strings.table.cardCount(view.handCounts[seat] ?? 0)}{view.teams
-                  ? ` · ${teamOf(seat)}`
-                  : ''}
+                {holding(seat)}{view.teams ? ` · ${teamOf(seat)}` : ''}
               {/if}
             </span>
           </div>
@@ -126,13 +137,15 @@
   </ul>
 
   {#if !lobby}
-    <div class={['board', { counting: isCounting(view.rules) }]}>
+    <div class={['board', { counting: isCounting(view.rules) || refusing }]}>
       <div class="deck">
-        <Card suit="back" width={isCounting(view.rules) ? 60 : 96} />
+        <Card suit="back" width={isCounting(view.rules) || refusing ? 60 : 96} />
         <span>{strings.table.deckLeft(view.drawCount)}</span>
       </div>
       {#if isCounting(view.rules)}
         <Shelf shelf={view.shelf} width={72} />
+      {:else if refusing}
+        <Plates plates={view.plates} width={88} />
       {:else if view.topCard}
         <div class="top" role="img" aria-label={strings.table.topCard(cardLabel(view.topCard))}>
           <Card {...cardProps(view.topCard)} width={136} />
@@ -161,6 +174,14 @@
     <div class="ranking"><Ranking table={view} hands={view.revealed} {names} /></div>
   {/if}
 
+  {#if refusing && !lobby}
+    {#each players.filter((seat) => (view.taken[seat] ?? []).length > 0) as seat (seat)}
+      <div class="loser">
+        <span>{strings.refusing.dishesOf(nameOf(seat))}</span>
+        <Dishes cards={view.taken[seat] ?? []} width={44} wrap />
+      </div>
+    {/each}
+  {/if}
   {#each losers as loser (loser.seat)}
     <div class="loser">
       <span>{strings.results.cardsOf(nameOf(loser.seat))}</span>

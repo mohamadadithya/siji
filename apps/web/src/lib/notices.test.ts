@@ -55,6 +55,16 @@ describe('notices for player 0 against Rani', () => {
     expect(notice([{ ...matched, seat: 0, sameColor: false }])).toBeNull();
   });
 
+  test('in Siji Nolak, what the others do with a plate, and who has to take one', () => {
+    const card = { id: 'six', color: 'laut', face: { kind: 'number', value: 6 } } as const;
+    const took: GameEvent = { type: 'took', seat: 1, card, tea: 2 };
+    expect(notice([took])).toBe(text.took('Rani', 'Laut 6', 2));
+    expect(notice([{ ...took, seat: 0 }])).toBeNull();
+    expect(notice([{ type: 'refused', seat: 1, card }])).toBe(text.refusedPlate('Rani', 'Laut 6'));
+    expect(notice([{ type: 'forced', seat: 0, from: 1 }])).toBe(text.forcedYou('Rani'));
+    expect(notice([{ type: 'forced', seat: 2, from: 1 }])).toBe(text.forced('Rani', 'Budi'));
+  });
+
   test('swapped hands are announced to both players', () => {
     expect(notice([{ type: 'swapped', seats: [0, 1] }])).toBe(text.swapped);
   });

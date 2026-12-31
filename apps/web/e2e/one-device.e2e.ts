@@ -177,6 +177,9 @@ for (const [height, players, game] of [
   [540, 2, 'ngitung'],
   [540, 10, 'ngitung'],
   [700, 4, 'ngitung'],
+  [540, 2, 'nolak'],
+  [540, 10, 'nolak'],
+  [700, 4, 'nolak'],
 ] as const) {
   const siji = game === 'siji';
   test(`every screen of ${game} fits a phone ${height} px tall with ${players} players`, async ({
@@ -199,7 +202,7 @@ for (const [height, players, game] of [
       await page.getByRole('button', { name: strings.turnTimers[30] }).click();
     }
     // A 7 then opens the screen that lists every other player, and the hand-over names the team.
-    if (players > 2) {
+    if (players > 2 && game !== 'nolak') {
       await page.getByRole('switch', { name: strings.houseRules.teams.name }).click();
     }
     if (players > 2 && siji) {

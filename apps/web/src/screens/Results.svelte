@@ -2,6 +2,8 @@
   import {
     canTeamUp,
     cardPoints,
+    dishPoints,
+    isRefusing,
     rankingOf,
     sameTeam,
     type Card as EngineCard,
@@ -20,8 +22,10 @@
   import { rulesSummary } from '../lib/rules';
   import { teamNames } from '../lib/teams';
   import { strings } from '../strings';
+  import { fullnessOf } from '../lib/dishes';
   import Banner from './Banner.svelte';
   import CloseRoom from './CloseRoom.svelte';
+  import Dishes from './Dishes.svelte';
   import Icon from './Icon.svelte';
   import Punishment from './Punishment.svelte';
   import Ranking from './Ranking.svelte';
@@ -82,10 +86,14 @@
       view.rules.teams &&
       !canTeamUp(names.filter((name) => name !== '').length),
   );
+  // Siji Nolak has no hands: everyone shows the cards they took.
+  const refusing = $derived(isRefusing(view.rules));
   const hands = $derived(
-    view.handCounts.map((_, seat) =>
-      seat === view.seat ? view.hand : (view.revealed?.[seat] ?? []),
-    ),
+    refusing
+      ? view.taken
+      : view.handCounts.map((_, seat) =>
+          seat === view.seat ? view.hand : (view.revealed?.[seat] ?? []),
+        ),
   );
   // Every player still in the round who did not win shows what they had left: their own hand,
   // or the others' cards from `revealed`.
@@ -98,9 +106,9 @@
       })),
   );
   // The match time ran out before a hand was empty: the points left decided, so every hand shows.
-  const timedOut = $derived(view.timeUp && (hands[winner]?.length ?? 0) > 0);
+  const timedOut = $derived(!refusing && view.timeUp && (hands[winner]?.length ?? 0) > 0);
   const shown = $derived(
-    timedOut
+    timedOut || refusing
       ? seats.filter((seat) => !view.out[seat]).map((seat) => ({ seat, cards: hands[seat] ?? [] }))
       : losers,
   );
@@ -149,6 +157,11 @@
   });
 
   const answersFor = (punished: Seat[]) => oneDevice || punished.includes(view.seat);
+
+  function cardsTitle(seat: Seat) {
+    if (refusing) return strings.refusing.dishesOf(nameOf(seat));
+    return seat === view.seat ? strings.results.yourCards : strings.results.cardsOf(nameOf(seat));
+  }
 
   function scoreNote(seat: Seat) {
     if (view.rules.match === 'bestOf3') return strings.results.roundsWon;
@@ -211,12 +224,17 @@
     {/if}
     {#each shown as loser (loser.seat)}
       <div class="loser">
-        <div class="name">
-          {loser.seat === view.seat
-            ? strings.results.yourCards
-            : strings.results.cardsOf(nameOf(loser.seat))}
-        </div>
-        {#if loser.cards.length === 0}
+        <div class="name">{cardsTitle(loser.seat)}</div>
+        {#if refusing}
+          <Dishes cards={loser.cards} width={44} wrap />
+          <p>
+            {strings.refusing.sum(
+              dishPoints(loser.cards),
+              view.tea[loser.seat] ?? 0,
+              fullnessOf(view, loser.seat),
+            )}
+          </p>
+        {:else if loser.cards.length === 0}
           <p>{strings.results.noCards}</p>
         {:else}
           <ScrollFade>

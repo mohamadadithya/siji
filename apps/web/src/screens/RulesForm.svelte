@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canTeamUp, hasDares, isCounting, type Rules } from '@siji/engine';
+  import { canTeamUp, hasDares, isCounting, isRefusing, type Rules } from '@siji/engine';
   import { seatCounts } from '@siji/protocol';
   import type { Snippet } from 'svelte';
   import { finalRules } from '../lib/rules';
@@ -25,7 +25,6 @@
     dareOptions?: Snippet; // shown while the WANI! cards are on
   } = $props();
 
-  const matches: Rules['match'][] = ['one', 'bestOf3', 'points'];
   const numberChoices = {
     pointsTarget: [200, 500, 1000],
     handSize: [5, 7, 10],
@@ -43,11 +42,14 @@
   const dare = $derived(canDare ? rules.dare : 'off');
   // Choices that the game does not have stay in `rules`, for when the player changes back.
   const counting = $derived(isCounting(rules));
+  const refusing = $derived(isRefusing(rules));
+  const siji = $derived(!counting && !refusing);
+  const matches = $derived<Rules['match'][]>(
+    refusing ? ['one', 'bestOf3'] : ['one', 'bestOf3', 'points'],
+  );
   const final = $derived(finalRules(rules, players));
   const houseRules = $derived(
-    counting
-      ? (['punishment'] as const)
-      : (['stack', 'challenge', 'drawUntil', 'punishment'] as const),
+    siji ? (['stack', 'challenge', 'drawUntil', 'punishment'] as const) : (['punishment'] as const),
   );
   const offered = $derived({
     ...numberChoices,
@@ -86,7 +88,7 @@
       <button
         type="button"
         class="choice"
-        aria-pressed={rules.match === match}
+        aria-pressed={final.match === match}
         onclick={() => (rules.match = match)}
       >
         {strings.matchLengths[match]}
@@ -95,9 +97,9 @@
   </div>
 </fieldset>
 
-{#if rules.match === 'one'}
+{#if final.match === 'one' && !refusing}
   {@render choices(strings.setup.duration, 'duration', strings.setup.minutes)}
-{:else if rules.match === 'points'}
+{:else if final.match === 'points'}
   {@render choices(strings.setup.pointsTarget, 'pointsTarget', String)}
 {/if}
 
@@ -118,11 +120,11 @@
         <Toggle on={rules[rule]} />
       </button>
     {/each}
-    {@render toggle('teams', !canTeamUp(players))}
+    {#if !refusing}{@render toggle('teams', !canTeamUp(players))}{/if}
   </div>
 </fieldset>
 
-{#if !counting}
+{#if siji}
   <fieldset>
     <legend>{strings.dareRule.title}</legend>
     <div class="row">
@@ -147,19 +149,21 @@
   {@render dareOptions?.()}
 {/if}
 
-<details class="advanced">
-  <summary>{strings.setup.advanced}</summary>
-  <div class="advanced-rules">
-    {@render choices(strings.setup.handSize, 'handSize', strings.setup.cards)}
-    {@render choices(strings.setup.callPenalty, 'callPenalty', strings.setup.cards)}
-    {#if !counting}
-      <div class="rules">
-        {@render toggle('wild4OnDraw2', !rules.stack)}
-        {@render toggle('sevenZero', false)}
-      </div>
-    {/if}
-  </div>
-</details>
+{#if !refusing}
+  <details class="advanced">
+    <summary>{strings.setup.advanced}</summary>
+    <div class="advanced-rules">
+      {@render choices(strings.setup.handSize, 'handSize', strings.setup.cards)}
+      {@render choices(strings.setup.callPenalty, 'callPenalty', strings.setup.cards)}
+      {#if siji}
+        <div class="rules">
+          {@render toggle('wild4OnDraw2', !rules.stack)}
+          {@render toggle('sevenZero', false)}
+        </div>
+      {/if}
+    </div>
+  </details>
+{/if}
 
 <fieldset>
   <legend>{strings.setup.turnTimer}</legend>

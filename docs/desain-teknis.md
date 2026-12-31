@@ -212,12 +212,14 @@ Game kedua di engine yang sama, dipilih lewat aturan `game`. Aturan lengkap, alg
 
 ## Siji Nolak
 
-Game ketiga di engine yang sama. Sudah ada di engine, protokol, dan room, belum di layar. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Nolak".
+Game ketiga di engine yang sama. Sudah bisa dimainkan online dan di satu HP dengan meja polos: gambar piring dan teh, bunyi, dan animasinya belum ada. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Nolak".
 
 - **Intinya:** ambil satu dari dua piring beserta tehnya, bayar 1 teh untuk menolak, atau "Siji!" sekali seronde supaya pemain berikutnya wajib mengambil. Yang paling tidak kenyang menang.
 - **State terbuka:** `plates`, `taken` (kartu yang diambil), `tea`, `shouted`, dan `forced`. **Rahasia:** `aside`, kartu yang disisihkan. Di game lain semuanya kosong.
 - **Aksi:** `take` dan `refuse` (`cardId` kartu di piring), serta `force`. Fasenya hanya `turn`.
-- **Satu HP:** tidak ada layar oper HP, karena tidak ada kartu yang dirahasiakan. Tampilannya langsung berganti ke pemain berikutnya.
+- **Satu HP:** tidak ada layar oper HP, karena tidak ada kartu yang dirahasiakan. Tampilannya langsung berganti ke pemain berikutnya, dan semua pemain selalu tampil di urutan yang sama.
+- **Meja:** tiap piring menulis akibatnya bagi pemain ("Kenyang +4") di atas tombol "Ambil" dan "Tolak". Tombol "Semua jajanan" membuka kartu semua pemain. Ketukan dalam 0,4 detik setelah meja berubah diabaikan, supaya ketukan ganda tidak menjadi langkah pemain berikutnya.
+- **Keyboard:** 1 dan 2 untuk mengambil piring kiri dan kanan, Q dan W untuk menolak, S untuk "Siji!".
 
 ## Versi 18+
 
@@ -392,7 +394,7 @@ Gaya visualnya cerah dan playful: warna solid, bentuk tebal, dan gerak memantul.
 | Layar | Isi utama | Keadaan lain yang harus ada |
 | --- | --- | --- |
 | Beranda | Buat room, isi kode, main di satu HP | Kode salah, room penuh, tanpa internet |
-| Cara main | Enam langkah bergambar, dari mencocokkan kartu sampai aturan rumah | Bisa dibuka dari beranda dan menu meja main tanpa menghentikan match. Di dalam match hanya game yang sedang dimainkan; dari beranda bisa memilih Siji atau Siji Ngitung |
+| Cara main | Contoh match yang berputar sendiri seperti video, lalu langkah bergambar sampai aturan rumah | Bisa dibuka dari beranda dan menu meja main tanpa menghentikan match. Di dalam match hanya game yang sedang dimainkan; dari beranda bisa memilih Siji atau Siji Ngitung |
 | Buat room | Nama, panjang match, aturan rumah, batas waktu | Pilihan terakhir diingat |
 | Lobi | QR, kode, bagikan tautan, dua kursi | Main otomatis saat pemain kedua masuk |
 | Meja main | Kartu lawan, dek, buangan, tangan, dua tombol | Giliran lawan, tombol Tangkap, tangan lebih dari 7 |

@@ -1,11 +1,14 @@
 <script lang="ts">
-  import { failedCards, refusedCards, type Rules } from '@siji/engine';
+  import { effectOf, failedCards, refusedCards, type Plate, type Rules } from '@siji/engine';
   import Card from '../cards/Card.svelte';
   import type { CardFace, CardSuit } from '../cards/cards';
+  import { signed } from '../lib/dishes';
   import { wide } from '../lib/table';
   import { strings } from '../strings';
+  import Demo from './Demo.svelte';
   import GamePicker from './GamePicker.svelte';
   import Icon from './Icon.svelte';
+  import Plates from './Plates.svelte';
 
   // Opened from home with both buttons and a choice between the games, or from a match with only
   // the back button and the guide of its game.
@@ -22,7 +25,9 @@
   } = $props();
 
   let chosen = $state<Rules['game']>('siji');
-  const counting = $derived((game ?? chosen) === 'ngitung');
+  const shown = $derived(game ?? chosen);
+  const counting = $derived(shown === 'ngitung');
+  const refusing = $derived(shown === 'nolak');
 
   const text = strings.howToPlay;
   const examples: { suit: CardSuit; face: CardFace; label: string; allowed: boolean }[] = [
@@ -32,6 +37,12 @@
     { suit: 'plum', face: '4', label: text.match.examples.none, allowed: false },
   ];
   const countingText = text.counting;
+  const refusingText = text.refusing;
+  const examplePlates: Plate[] = [
+    { card: { id: 'cheap', color: 'plum', face: { kind: 'number', value: 3 } }, tea: 4 },
+    { card: { id: 'dear', color: 'koral', face: { kind: 'number', value: 9 } }, tea: 1 },
+  ];
+  const intros = { siji: text.intro, ngitung: countingText.intro, nolak: refusingText.intro };
   const sums: { cards: { suit: CardSuit; face: CardFace }[]; label: string; allowed: boolean }[] = [
     {
       cards: [{ suit: 'kunyit', face: '7' }],
@@ -98,7 +109,12 @@
     { name: strings.setup.turnTimer, note: text.houseRules.timer },
     { name: strings.setup.duration, note: countingText.duration },
   ];
-  const houseRules = $derived(counting ? countingRules : allRules);
+  const refusingRules = [
+    { name: strings.houseRules.punishment.name, note: text.houseRules.punishment },
+    { name: strings.setup.turnTimer, note: text.houseRules.timer },
+  ];
+  const rulesOf = { siji: allRules, ngitung: countingRules, nolak: refusingRules };
+  const houseRules = $derived(rulesOf[shown]);
   const [m0, m1, m2, m3, m4] = text.match.text;
   const [c0, c1, c2] = text.call.caught;
 </script>
@@ -125,13 +141,34 @@
         <GamePicker game={chosen} onPick={(one) => (chosen = one)} />
       </div>
     {/if}
-    <p class="intro">{counting ? countingText.intro : text.intro}</p>
+    <p class="intro">{intros[shown]}</p>
   </div>
+
+  {#key shown}<Demo game={shown} />{/key}
 
   <!-- Two columns on a wide screen, read one after the other. -->
   <div class="steps">
     <div class="column">
-      {#if counting}
+      {#if refusing}
+        <section>
+          <h2>{refusingText.choose.title}</h2>
+          <p>{refusingText.choose.text}</p>
+          <Plates plates={examplePlates} width={72}>
+            {#snippet below(plate: Plate)}
+              <span class="effect">{strings.refusing.full(signed(effectOf([], plate)))}</span>
+            {/snippet}
+          </Plates>
+        </section>
+        <section>
+          <h2>{refusingText.count.title}</h2>
+          <p>{refusingText.count.text}</p>
+          <div class="row">
+            {#each ['4', '5', '6'] as const as face (face)}
+              <Card suit="laut" {face} width={60} />
+            {/each}
+          </div>
+        </section>
+      {:else if counting}
         <section>
           <h2>{countingText.match.title}</h2>
           <p>{s0}<strong>{s1}</strong>{s2}<strong>{s3}</strong>{s4}</p>
@@ -191,7 +228,14 @@
       {/if}
     </div>
     <div class="column">
-      {#if counting}
+      {#if refusing}
+        <section class="call">
+          <h2>{refusingText.shout.title}</h2>
+          <p>{refusingText.shout.text}</p>
+          {@render callButton()}
+        </section>
+        {@render rule(refusingText.finish)}
+      {:else if counting}
         <section>
           <h2>{countingText.special.title}</h2>
           {#each specials as special (special.name)}
@@ -225,22 +269,21 @@
         </section>
       {/if}
 
-      <section class="call">
-        <h2>{text.call.title}</h2>
-        <p>{text.call.text}</p>
-        <div class="fake-button" aria-hidden="true"><Icon name="call" /> {strings.table.call}</div>
-        <p>{c0}<strong>{c1}</strong>{c2}</p>
-      </section>
+      {#if !refusing}
+        <section class="call">
+          <h2>{text.call.title}</h2>
+          <p>{text.call.text}</p>
+          {@render callButton()}
+          <p>{c0}<strong>{c1}</strong>{c2}</p>
+        </section>
+      {/if}
     </div>
   </div>
 
-  <section>
-    <h2>{text.finish.title}</h2>
-    <p>{text.finish.text}</p>
-  </section>
+  {#if !refusing}{@render rule(text.finish)}{/if}
 
   <section>
-    <h2>{text.houseRules.title}</h2>
+    <h2>{refusing ? refusingText.houseRules : text.houseRules.title}</h2>
     <p>{text.houseRules.text}</p>
     <!-- Folded on a phone, where all of them together are a wall of text. -->
     <div class={['rules', { spread: wide.current }]}>
@@ -273,6 +316,20 @@
     </div>
   {/if}
 </main>
+
+{#snippet callButton()}
+  <div class="fake-button" aria-hidden="true">
+    <Icon name="call" />
+    {strings.table.call}
+  </div>
+{/snippet}
+
+{#snippet rule({ title, text }: { title: string; text: string })}
+  <section>
+    <h2>{title}</h2>
+    <p>{text}</p>
+  </section>
+{/snippet}
 
 {#snippet mark(allowed: boolean)}
   <svg
@@ -363,6 +420,13 @@
   .note {
     font-size: 15px;
     line-height: 21px;
+  }
+
+  .effect {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 24px;
   }
 
   .on-table {

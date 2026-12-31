@@ -48,6 +48,8 @@ export async function takeStep(page: Page): Promise<'finished' | 'acted' | 'wait
     await tap(accept);
     return 'acted';
   }
+  const plates = page.getByRole('group', { name: strings.refusing.plates });
+  if (await plates.isVisible()) return refusingStep(page, plates);
   const hand = page.getByRole('group', { name: strings.table.yourHand });
   if (!(await hand.isVisible())) return 'waiting';
   await capture(page, 'table');
@@ -74,6 +76,19 @@ export async function takeStep(page: Page): Promise<'finished' | 'acted' | 'wait
       .catch(() => false)
   ) {
     await tap(button(strings.table.draw));
+    return 'acted';
+  }
+  return 'waiting';
+}
+
+// One tap of a player of Siji Nolak who refuses while they have tea.
+async function refusingStep(page: Page, plates: Locator): Promise<'acted' | 'waiting'> {
+  await capture(page, 'refusing-table');
+  const enabled = (name: string) =>
+    plates.getByRole('button', { name: new RegExp(`^${name}`) }).and(page.locator(':enabled'));
+  for (const target of [enabled(strings.refusing.refuse), enabled(strings.refusing.take)]) {
+    if ((await target.count()) === 0) continue;
+    await tap(target.first());
     return 'acted';
   }
   return 'waiting';

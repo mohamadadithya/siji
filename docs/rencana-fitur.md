@@ -564,7 +564,7 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 Dicatat 31 Desember 2026. Kamu tamu di hajatan, dan tuan rumah terus menawarkan jajanan. Ambil satu piring, atau tolak dengan halus memakai segelas teh. Yang paling tidak kekenyangan menang.
 
-**Status (31 Desember 2026):** tema, nama, dan arti "Siji!" disetujui pemilik proyek. Uji kartu fisik diganti simulasi pemain mirip manusia, dan hasilnya layak dilanjutkan. Engine, protokol, dan room sudah jadi, layarnya belum.
+**Status (31 Desember 2026):** tema, nama, dan arti "Siji!" disetujui pemilik proyek. Uji kartu fisik diganti simulasi pemain mirip manusia, dan hasilnya layak dilanjutkan. Engine, protokol, room, dan meja polosnya sudah jadi. Gambar, bunyi, dan animasinya belum.
 
 **Asalnya:** mekanik "ambil atau bayar untuk menolak" sudah terbukti di permainan kartu No Thanks! (2004, 3 sampai 7 pemain). Yang diambil hanya jenis permainannya. Nama, aturan tertulis, dan gambarnya tidak muncul di kode, UI, metadata, aset, maupun materi promosi.
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { rankingOf, type Card, type Seat } from '@siji/engine';
+  import { isRefusing, rankingOf, type Card, type Rules, type Seat } from '@siji/engine';
   import { popIn } from '../lib/motion';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
@@ -12,7 +12,14 @@
     names,
     seat: own = null,
   }: {
-    table: { scores: number[]; out: boolean[]; winner: Seat | null };
+    table: {
+      rules: Rules;
+      taken: Card[][];
+      tea: number[];
+      scores: number[];
+      out: boolean[];
+      winner: Seat | null;
+    };
     hands: Card[][];
     names: string[];
     seat?: Seat | null;
@@ -23,6 +30,8 @@
   const ranks = $derived(
     rankingOf({ ...table, hands }).filter(({ seat }) => (names[seat] ?? '') !== ''),
   );
+  // In Siji Nolak the points are how full a player is.
+  const refusing = $derived(isRefusing(table.rules));
   const scored = $derived(table.scores.some((score) => score > 0));
 
   function result(seat: Seat, pointsLeft: number) {
@@ -37,8 +46,10 @@
           !table.out[rank.seat] &&
           table.scores[rank.seat] === score,
       );
-      return tied && seat !== table.winner ? text.tied(score, pointsLeft) : text.score(score);
+      if (!tied || seat === table.winner) return text.score(score);
+      return refusing ? text.tiedFull(score, pointsLeft) : text.tied(score, pointsLeft);
     }
+    if (refusing) return text.full(pointsLeft);
     return pointsLeft === 0 && seat === table.winner ? text.finished : text.left(pointsLeft);
   }
 </script>

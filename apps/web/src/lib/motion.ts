@@ -16,10 +16,11 @@ export const motion = {
   flip: 200,
   notice: 1_800,
   stamp: 1_000, // how long an action stamp stays on the table
+  demo: 600, // in "Cara main", slow enough to follow
   deal: 1_000, // 7 cards, 70 ms apart, 320 ms each
 };
 
-const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
+export const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
 // With reduced motion, a card that would fly fades briefly instead.
 const brief = (node: Element) => fade(node, { duration: 120 });
 
@@ -37,6 +38,25 @@ export function sendCard(node: Element, params: Keyed) {
 }
 export function receiveCard(node: Element, params: Keyed) {
   return reduced.current ? brief(node) : receivePair(node, params);
+}
+
+// The cards of the example match in "Cara main" fly from place to place too, only slower. A card
+// that comes from nowhere drops in from `y`, and one that is gone fades.
+type DemoCard = Keyed & { y?: number };
+const [sendDemo, receiveDemo] = crossfade({
+  duration: motion.demo,
+  easing: cubicOut,
+  fallback: (node, params, intro) =>
+    intro
+      ? fly(node, { y: (params as DemoCard).y, duration: motion.demo, easing: cubicOut })
+      : fade(node, { duration: motion.demo / 2 }),
+});
+const demoKey = (params: DemoCard) => ({ ...params, key: `demo ${params.key}` });
+export function demoCardIn(node: Element, params: DemoCard) {
+  return reduced.current ? brief(node) : receiveDemo(node, demoKey(params));
+}
+export function demoCardOut(node: Element, params: DemoCard) {
+  return reduced.current ? brief(node) : sendDemo(node, demoKey(params));
 }
 
 // A card new on the shelf of Siji Ngitung comes from a hand, unless it flies in from the deck.

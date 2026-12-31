@@ -177,6 +177,19 @@ export class GameClient {
     this.#transport.send({ type: 'place', cardId, rev: this.#rev });
   }
 
+  // Siji Nolak: the plate with this card.
+  take(cardId: string) {
+    this.#transport.send({ type: 'take', cardId, rev: this.#rev });
+  }
+
+  refuse(cardId: string) {
+    this.#transport.send({ type: 'refuse', cardId, rev: this.#rev });
+  }
+
+  force() {
+    this.#transport.send({ type: 'force', rev: this.#rev });
+  }
+
   decide(type: 'draw' | 'keep' | 'accept' | 'challenge' | 'endTurn') {
     this.#transport.send({ type, rev: this.#rev });
   }

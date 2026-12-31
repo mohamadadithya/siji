@@ -125,7 +125,7 @@ test('two browsers finish Siji Ngitung online while someone watches', async ({ b
   await adit.getByRole('button', { name: strings.games.names.ngitung, exact: true }).click();
   await adit.getByRole('button', { name: strings.createRoom.start }).click();
   await expect(adit.getByText(strings.lobby.autoStart)).toBeVisible();
-  await expect(adit.locator('.rules').getByText(strings.rulesSummary.counting)).toBeVisible();
+  await expect(adit.locator('.rules').getByText(strings.games.names.ngitung)).toBeVisible();
   await budi.goto(adit.url());
   await budi.getByRole('button', { name: strings.joinRoom.watch }).click();
   await expect(budi.getByText(strings.watch.waiting)).toBeVisible();
