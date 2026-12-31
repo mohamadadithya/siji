@@ -15,7 +15,7 @@ export function nextSeat(order: { out: boolean[]; direction: 1 | -1 }, seat: Sea
 }
 
 export function canPlay(table: Table, card: Card): boolean {
-  if (card.face.kind === 'wild') return true;
+  if (card.face.kind === 'wild' || card.face.kind === 'dare') return true;
   if (card.face.kind === 'wild4') {
     return table.rules.challenge || !table.hand.some((c) => c.color === table.activeColor);
   }
@@ -51,6 +51,8 @@ export function playableCardIds(view: PlayerView): string[] {
   switch (view.phase) {
     case 'turn':
       return ids((card) => canPlay(table, card));
+    case 'reward':
+      return ids(() => true);
     case 'drawn':
       return view.drawnCardId ? [view.drawnCardId] : [];
     case 'respond':

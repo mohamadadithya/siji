@@ -111,23 +111,23 @@ Dibatalkan pemilik proyek pada 31 Desember 2026, setelah sempat berganti nama me
 
 Siji biasa ditambah kartu WANI!. Pemain yang memainkannya menantang pemain berikutnya: kerjakan aksi nyata di depan yang lain, atau menolak dan mengambil kartu.
 
-**Status (31 Desember 2026):** rancangan, belum ada kode. Keputusan utamanya sudah dijawab pemilik proyek. Butir bertanda *(usulan)* dipilih saat merancang dan masih bisa diubah.
+**Status (31 Desember 2026):** rancangan disetujui pemilik proyek, termasuk semua butir yang awalnya usulan.
 
 #### Aturan
 
-- **Bentuknya aturan rumah,** saklar "Siji WANI!" di pengaturan room dan satu HP, bukan game terpisah. *(usulan)*
-- **Kartu:** dek ditambah 4 kartu liar WANI!. Kartu ini boleh dimainkan kapan saja, dan pemainnya memilih warna. Poinnya 50, sama seperti kartu liar. *(usulan: boleh kapan saja, dan poinnya)*
-- **Yang ditantang** adalah pemain berikutnya searah giliran. Tantangannya langsung terbaca semua orang, baru ia memilih **Wani!** atau **Nyerah**. *(usulan: terbaca sebelum memilih, supaya tidak ada yang terpaksa menyanggupi hal yang tidak ia mau)*
+- **Bentuknya aturan rumah,** pilihan "Siji WANI!" di pengaturan: mati, **sekumpul**, atau **jarak jauh**. Bukan game terpisah.
+- **Kartu:** dek ditambah 4 kartu liar WANI!. Kartu ini boleh dimainkan kapan saja, dan pemainnya memilih warna. Poinnya 50, sama seperti kartu liar.
+- **Yang ditantang** adalah pemain berikutnya searah giliran. Tantangannya langsung terbaca semua orang, baru ia memilih **Wani!** atau **Nyerah**.
 - **Juri** adalah semua pemain yang masih main, selain pelempar dan yang ditantang.
 - **Akibatnya:** menyerah ambil 2 kartu, gagal ambil 4. Kalau berhasil, ia membuang 1 kartu pilihannya, tanpa harus cocok. Setelah itu giliran pindah ke pemain sesudahnya, seperti pada +2.
-- **Kartu buangan hadiah** masuk ke bawah tumpukan buang. Kartu teratas, warna aktif, dan efek kartu tidak berubah. *(usulan)*
-- **Hadiah tidak bisa memenangkan ronde.** Kalau kartunya tinggal satu, ia tidak membuang apa pun. Kalau hadiah membuat kartunya tinggal satu, ia harus menekan "Siji!" seperti biasa. *(usulan: supaya kemenangan tidak ditentukan juri)*
-- **WANI! sebagai kartu terakhir** langsung memenangkan ronde, tanpa tantangan. *(usulan)*
-- **Minimal tiga pemain.** Kalau match dimulai berdua, kartu WANI! tidak masuk dek. Kalau pemain berkurang jadi dua di tengah match, WANI! bekerja seperti kartu liar biasa. *(usulan: cara menanganinya)*
-- **Tidak bisa digabung dengan Main tim,** karena semua juri berpihak. *(usulan)*
-- **Aturan Tumpuk dan Tantang** tidak berlaku untuk WANI!. *(usulan)*
+- **Kartu buangan hadiah** masuk ke bawah tumpukan buang. Kartu teratas, warna aktif, dan efek kartu tidak berubah.
+- **Hadiah tidak bisa memenangkan ronde.** Kalau kartunya tinggal satu, ia tidak membuang apa pun. Kalau hadiah membuat kartunya tinggal satu, ia harus menekan "Siji!" seperti biasa.
+- **WANI! sebagai kartu terakhir** langsung memenangkan ronde, tanpa tantangan.
+- **Minimal tiga pemain.** Kalau match dimulai berdua, kartu WANI! tidak masuk dek. Kalau pemain berkurang jadi dua di tengah match, WANI! bekerja seperti kartu liar biasa.
+- **Tidak bisa digabung dengan Main tim,** karena semua juri berpihak.
+- **Aturan Tumpuk dan Tantang** tidak berlaku untuk WANI!.
 
-**Batasnya:** juri harus bisa melihat aksinya. Siji tidak punya video, jadi mode ini untuk main sekumpul atau sambil telepon video. Itu ditulis di keterangan saklarnya.
+**Main jarak jauh.** Juri harus bisa melihat atau mendengar aksinya, padahal Siji tidak punya suara dan video. Karena itu pilihan "jarak jauh" hanya mengundi tantangan kata-kata, yang bisa dikerjakan dan dinilai lewat chat room. Pilihan "sekumpul" mengundi semua tantangan, untuk pemain di satu tempat atau yang sambil telepon video. Di satu HP hanya ada "sekumpul", karena tidak ada chat.
 
 #### Algoritma
 
@@ -148,7 +148,7 @@ stateDiagram-v2
 
 Selama `dared`, `judging`, dan `reward`, `turn` tetap menunjuk pemain yang ditantang. Dengan begitu batas waktu, jeda, dan sambung ulang memakai jalur yang sudah ada.
 
-**2. Undi tantangan tanpa pengulangan.** Engine hanya tahu nomor tantangan; teksnya di `strings.ts`. Nomor diambil acak lewat `rngState` dari yang belum muncul di room itu. Kalau semua sudah muncul, daftarnya dikosongkan kecuali yang terakhir, jadi tidak pernah ada tantangan yang sama dua kali berturut-turut. Daftarnya tetap terbawa ke match berikutnya.
+**2. Undi tantangan tanpa pengulangan.** Engine hanya tahu nomor tantangan; teksnya di `strings.ts`. Nomor 0–19 berisi tantangan kata-kata, jadi "jarak jauh" mengundi dari nomor itu saja. Nomor diambil acak lewat `rngState` dari yang belum muncul di room itu. Kalau semua sudah muncul, daftarnya dikosongkan kecuali yang terakhir, jadi tidak pernah ada tantangan yang sama dua kali berturut-turut. Daftarnya tetap terbawa ke match berikutnya.
 
 **3. Suara juri.** Dengan `n` juri, `b` suara berhasil, dan `g` suara gagal:
 
@@ -173,7 +173,7 @@ waktu habis: berhasil kalau b ≥ g, selain itu gagal
 | `judging` | selalu 60 detik, juga kalau batas waktu giliran mati | diputuskan dengan suara yang ada; tidak dihitung sebagai habis waktu |
 | `reward` | batas waktu giliran | hadiah hangus, dan dihitung sebagai habis waktu |
 
-Suara juri tidak mengulang hitungan waktu. *(usulan: 60 detik)*
+Suara juri tidak mengulang hitungan waktu.
 
 **6. Pemain keluar.** Kalau yang ditantang keluar, tantangan batal dan giliran pindah. Kalau pelempar keluar, tantangan tetap jalan.
 
@@ -182,7 +182,7 @@ Suara juri tidak mengulang hitungan waktu. *(usulan: 60 detik)*
 #### State, view, dan protokol
 
 ```ts
-type Rules = { /* ... */ dare: boolean };
+type Rules = { /* ... */ dare: 'off' | 'together' | 'remote' };
 type ActionKind = /* ... */ | 'dare'; // kartu WANI!, warna null
 type Phase = /* ... */ | 'dared' | 'judging' | 'reward';
 
@@ -197,8 +197,8 @@ type Dare = {
 - `PlayerView` dan `SpectatorView` mendapat `dare` dengan `voted: boolean[]` sebagai ganti `votes`. `daresSeen` tidak dikirim. Harus ada tes bahwa isi suara tidak bocor sebelum diputuskan.
 - **Pesan baru dari klien:** `answerDare` (`brave`, `rev`), `vote` (`success`, `challenge`), dan `dropCard` (`cardId`, `rev`).
 - `vote` tidak membawa `rev`, karena suara juri lain menaikkan `rev` dan membuat suara yang datang bersamaan tertolak. Sebagai gantinya server mencocokkan nomor tantangannya.
-- **Kejadian baru:** `dared`, `dareAnswered`, `judged` (dengan jumlah suara), dan `droppedCard`.
-- **Dek disusun saat match dimulai,** karena isinya sekarang bergantung pada aturan dan jumlah pemain. Sebelumnya dek dibuat sekali saat room dibuat.
+- **Kejadian baru:** `dared`, `dareAnswered`, `voted` (tanpa isi suaranya), `judged` (dengan jumlah suara), dan `droppedCard`.
+- **Dek disusun ulang saat match dimulai,** kalau kartu WANI! perlu masuk atau keluar karena aturan atau jumlah pemain berubah.
 - **Room lama** tidak punya `dare`, `daresSeen`, dan aturannya, jadi dibaca sebagai mati.
 
 #### Satu HP
@@ -207,7 +207,7 @@ Yang ditantang menerima HP dan memilih seperti biasa. Saat dinilai, layar tidak 
 
 #### Isi tantangan
 
-Empat puluh tantangan di `strings.ts`, ditulis sendiri dan ditinjau pemilik proyek. *(usulan: jumlahnya)* Syaratnya:
+Empat puluh tantangan di `strings.ts`, 20 di antaranya tantangan kata-kata, ditulis sendiri dan ditinjau pemilik proyek. Syaratnya:
 
 - Selesai dalam 30 detik, sambil duduk, tanpa alat.
 - Berhasil atau gagalnya jelas. "Sebut 5 nama buah dalam 10 detik" bisa dinilai, "jadi lucu" tidak.

@@ -120,7 +120,14 @@ export const strings = {
   cards: {
     back: 'Kartu tertutup',
     wild: 'Liar',
-    faces: { skip: 'Lewati', reverse: 'Balik arah', draw2: '+2', wild: 'Liar', wild4: 'Liar +4' },
+    faces: {
+      skip: 'Lewati',
+      reverse: 'Balik arah',
+      draw2: '+2',
+      wild: 'Liar',
+      wild4: 'Liar +4',
+      dare: 'WANI!',
+    },
   },
 
   setup: {
@@ -289,6 +296,7 @@ export const strings = {
       draw2: '+2!',
       wild: 'Ganti warna!',
       wild4: '+4!',
+      dare: 'WANI!',
     },
     yourHand: 'Kartumu',
     draw: 'Ambil kartu',

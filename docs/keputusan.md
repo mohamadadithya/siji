@@ -339,3 +339,5 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Dipicu 4 kartu liar WANI! baru di dek,** yang menantang pemain berikutnya.
 - **Menyerah ambil 2, gagal ambil 4, berhasil membuang 1 kartu pilihan,** supaya ada alasan untuk nekat maupun menyerah.
 - **Minimal tiga pemain,** supaya selalu ada juri yang bukan pelempar maupun yang ditantang.
+- **Ada pilihan jarak jauh,** yang hanya mengundi tantangan kata-kata untuk dikerjakan lewat chat. Suara dan video di dalam Siji ditolak: pekerjaannya besar, dan browser tidak memberi akses mikrofon dan kamera di alamat `http://` milik LAN dan Siji Host.
+- **Juri yang keluar bisa langsung memutuskan hasil,** karena jumlah juri dihitung ulang. Saat match dijeda, penghitungannya menunggu sampai match lanjut.

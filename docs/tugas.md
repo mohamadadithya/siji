@@ -112,10 +112,10 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 
 Rancangannya ada di `rencana-fitur.md`, bagian "Siji WANI!".
 
-- [ ] Rancangan ditinjau, terutama butir bertanda *(usulan)*
-- [ ] Engine: tes skenario, fase `dared`, `judging`, dan `reward`, suara juri yang rahasia, tes acak dengan aturan `dare`
+- [x] Rancangan ditinjau
+- [x] Engine: tes skenario, fase `dared`, `judging`, dan `reward`, suara juri yang rahasia, tes acak dengan aturan `dare`, pilihan sekumpul dan jarak jauh
 - [ ] Room: protokol, batas waktu penilaian 60 detik, Worker, LAN, dan bundel sandbox
-- [ ] Isi 40 tantangan, ditinjau pemilik proyek
+- [ ] Isi 40 tantangan, 20 yang pertama bisa dikerjakan lewat chat, ditinjau pemilik proyek
 - [ ] Kartu WANI!, layar ditantang, dinilai, dan hadiah, termasuk satu HP, penonton, dan keyboard
 - [ ] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
 - [ ] E2E online tiga browser

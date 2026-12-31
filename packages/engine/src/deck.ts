@@ -2,7 +2,8 @@ import type { ActionKind, Card, Color } from './types';
 
 export const colors: Color[] = ['koral', 'kunyit', 'laut', 'plum'];
 
-export function buildDeck(): Card[] {
+// `dares`: with the four WANI! cards.
+export function buildDeck(dares = false): Card[] {
   const cards: Card[] = [];
   for (const color of colors) {
     cards.push({ id: `${color}-0-a`, color, face: { kind: 'number', value: 0 } });
@@ -19,6 +20,7 @@ export function buildDeck(): Card[] {
     for (const kind of ['wild', 'wild4'] as const) {
       cards.push({ id: `${kind}-${copy}`, color: null, face: { kind } });
     }
+    if (dares) cards.push({ id: `dare-${copy}`, color: null, face: { kind: 'dare' } });
   }
   return cards;
 }
@@ -29,6 +31,7 @@ const actionPoints: Record<ActionKind, number> = {
   draw2: 40,
   wild: 50,
   wild4: 60,
+  dare: 50,
 };
 
 export function cardPoints(card: Card): number {

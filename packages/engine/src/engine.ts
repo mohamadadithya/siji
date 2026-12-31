@@ -1,3 +1,4 @@
+import { drawChallenge, failedCards, hasDares, jury, refusedCards, verdict } from './dare';
 import { buildDeck, cardPoints } from './deck';
 import { drawPunishment, punishmentsFor } from './punishment';
 import { canTeamUp, sameTeam, teamsFor } from './teams';
@@ -11,6 +12,7 @@ import type {
   GameEvent,
   GameState,
   Pending,
+  Phase,
   PunishmentKind,
   Result,
   Rules,
@@ -32,6 +34,7 @@ export const defaultRules: Rules = {
   drawUntil: false,
   teams: false,
   punishment: false,
+  dare: 'off',
   callPenalty: 2,
   sevenZero: false,
   timer: 0,
@@ -69,6 +72,8 @@ export function createGame(rules: Rules, rngState: number[], players = minPlayer
     discard: [],
     drawnCardId: null,
     pending: null,
+    dare: null,
+    daresSeen: [],
     catchable: null,
     called: perSeat(() => false),
     timeouts: perSeat(() => 0),
@@ -138,10 +143,12 @@ function copy(state: GameState): GameState {
     drawPile: [...state.drawPile],
     discard: [...state.discard],
     pending: state.pending && { ...state.pending },
+    // Absent from a room saved before the rule existed, like the punishments below.
+    dare: state.dare ? { ...state.dare, votes: [...state.dare.votes] } : null,
+    daresSeen: state.daresSeen ?? [],
     called: [...state.called],
     timeouts: [...state.timeouts],
     scores: [...state.scores],
-    // Absent from a room saved before the rule existed.
     punishments: state.punishments?.map((one) => ({ ...one })) ?? null,
     rngState: [...state.rngState],
   };
@@ -151,6 +158,8 @@ const seatsOf = (s: GameState) => s.hands.map((_, index) => index as Seat);
 const playing = (s: GameState) => seatsOf(s).filter((seat) => !s.out[seat]);
 
 const next = nextSeat;
+
+const deciding: Phase[] = ['turn', 'drawn', 'respond', 'dared', 'judging', 'reward'];
 
 function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Outcome {
   switch (action.type) {
@@ -171,11 +180,12 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
     case 'forfeit':
       return forfeit(s, seat, events);
   }
-  if (s.phase !== 'turn' && s.phase !== 'drawn' && s.phase !== 'respond') return 'illegal_action';
+  if (!deciding.includes(s.phase)) return 'illegal_action';
   if (s.out[seat]) return 'illegal_action';
   if (action.type === 'timeUp') return timeUp(s, events);
   if (action.type === 'call') return call(s, seat, events);
   if (action.type === 'catch') return catchPlayer(s, seat, events);
+  if (action.type === 'vote') return castVote(s, seat, action, events);
   if (seat !== s.turn) return 'not_your_turn';
 
   // Any action closes the chance to catch.
@@ -198,6 +208,10 @@ function decide(s: GameState, seat: Seat, action: Action, events: GameEvent[]): 
       return s.phase === 'respond' ? accept(s, seat, events) : 'illegal_action';
     case 'challenge':
       return challenge(s, seat, events);
+    case 'answerDare':
+      return s.phase === 'dared' ? answerDare(s, seat, action.brave, events) : 'illegal_action';
+    case 'dropCard':
+      return s.phase === 'reward' ? dropCard(s, seat, action.cardId, events) : 'illegal_action';
     default:
       return 'illegal_action';
   }
@@ -209,6 +223,7 @@ function play(
   action: { cardId: string; color?: Color; target?: Seat },
   events: GameEvent[],
 ): Outcome {
+  if (s.phase !== 'turn' && s.phase !== 'drawn' && s.phase !== 'respond') return 'illegal_action';
   const hand = s.hands[seat] ?? [];
   const card = hand.find((c) => c.id === action.cardId);
   if (!card) return 'illegal_card';
@@ -236,6 +251,9 @@ function play(
   if (s.pending) return stack(s, seat, card, events);
   const kind = card.face.kind;
   if (kind === 'draw2' || kind === 'wild4') return hit(s, seat, kind, bluff, events);
+  if (kind === 'dare' && hand.length > 0 && hasDares(s.rules, playing(s).length)) {
+    return dareNext(s, seat, events);
+  }
   s.phase = 'turn';
   s.turn = turnAfter(s, seat, kind);
   if (hand.length === 0) endRound(s, seat, events);
@@ -377,6 +395,72 @@ function passTurnFrom(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   return null;
 }
 
+function dareNext(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
+  const challenge = drawChallenge(s);
+  s.dare = { challenge, from: seat, votes: s.hands.map(() => null) };
+  s.phase = 'dared';
+  s.turn = next(s, seat);
+  events.push({ type: 'dared', seat: s.turn, from: seat, challenge });
+  return null;
+}
+
+function answerDare(s: GameState, seat: Seat, brave: boolean, events: GameEvent[]): Outcome {
+  events.push({ type: 'dareAnswered', seat, brave });
+  if (brave) {
+    s.phase = 'judging';
+    return null;
+  }
+  drawCards(s, seat, refusedCards, events);
+  return endDare(s, seat, events);
+}
+
+function endDare(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
+  s.dare = null;
+  return passTurnFrom(s, seat, events);
+}
+
+function castVote(
+  s: GameState,
+  seat: Seat,
+  { success, challenge }: { success: boolean; challenge: number },
+  events: GameEvent[],
+): Outcome {
+  if (s.phase !== 'judging' || s.dare?.challenge !== challenge) return 'illegal_action';
+  if (!jury(s).includes(seat) || s.dare.votes[seat] !== null) return 'illegal_action';
+  s.dare.votes[seat] = success;
+  events.push({ type: 'voted', seat });
+  judge(s, false, events);
+  return null;
+}
+
+// Settles the vote once it can no longer change, or `final`: now.
+function judge(s: GameState, final: boolean, events: GameEvent[]): void {
+  const settled = verdict(s, final);
+  if (!settled) return;
+  const seat = s.turn;
+  events.push({ type: 'judged', seat, ...settled });
+  if (!settled.success) {
+    drawCards(s, seat, failedCards, events);
+    endDare(s, seat, events);
+    return;
+  }
+  // The jury must not hand anyone the round, so a last card stays.
+  if ((s.hands[seat]?.length ?? 0) > 1) s.phase = 'reward';
+  else endDare(s, seat, events);
+}
+
+// The card goes under the pile, so what lies on top does not change.
+function dropCard(s: GameState, seat: Seat, cardId: string, events: GameEvent[]): Outcome {
+  const hand = s.hands[seat] ?? [];
+  const card = hand.find(({ id }) => id === cardId);
+  if (!card) return 'illegal_card';
+  hand.splice(hand.indexOf(card), 1);
+  s.discard.unshift(card);
+  events.push({ type: 'droppedCard', seat, card });
+  if (hand.length === 1) s.catchable = seat;
+  return endDare(s, seat, events);
+}
+
 function draw(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const table = tableOf(s, seat);
   const untilPlayable = s.rules.drawUntil && !table.hand.some((c) => canPlay(table, c));
@@ -399,10 +483,17 @@ function keep(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
 }
 
 function timeout(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
+  // The jury ran out of time, not the player on turn.
+  if (s.phase === 'judging') {
+    judge(s, true, events);
+    return null;
+  }
   s.timeouts[seat] = (s.timeouts[seat] ?? 0) + 1;
   if ((s.timeouts[seat] ?? 0) >= 3) return removePlayer(s, seat, events);
   if (s.phase === 'drawn') return keep(s, seat, events);
   if (s.phase === 'respond') return accept(s, seat, events);
+  if (s.phase === 'dared') return answerDare(s, seat, false, events);
+  if (s.phase === 'reward') return endDare(s, seat, events);
   drawCards(s, seat, 1, events);
   return passTurnFrom(s, seat, events);
 }
@@ -463,6 +554,7 @@ function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
   s.scores = s.scores.map((score, seat) => (won(seat) ? score + gained : score));
   s.winner = winner;
   s.pending = null;
+  s.dare = null;
   s.catchable = null;
   s.drawnCardId = null;
   s.phase = 'roundOver';
@@ -475,6 +567,7 @@ function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
   s.pausedFrom = null;
   s.winner = winner;
   s.pending = null;
+  s.dare = null;
   s.catchable = null;
   s.drawnCardId = null;
   s.punishments = s.rules.punishment ? punishmentsFor(s, winner) : null;
@@ -534,7 +627,18 @@ function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
   s.round = 0;
   s.punishments = null;
   s.timeUp = false;
+  useDeck(s, hasDares(s.rules, seats.length));
   return beginRound(s, events);
+}
+
+// The rules or the number of players may have changed since the last match, and with them
+// whether the WANI! cards are in the deck.
+function useDeck(s: GameState, dares: boolean): void {
+  const cards = [...s.hands.flat(), ...s.drawPile, ...s.discard];
+  if (cards.some(({ face }) => face.kind === 'dare') === dares) return;
+  s.hands = s.hands.map(() => []);
+  s.drawPile = buildDeck(dares);
+  s.discard = [];
 }
 
 // First round: random first player. After that, the player after the round winner goes first;
@@ -570,6 +674,7 @@ function deal(s: GameState, first: Seat): void {
   s.round += 1;
   s.winner = null;
   s.pending = null;
+  s.dare = null;
   s.drawnCardId = null;
   s.catchable = null;
   s.called = s.called.map(() => false);
@@ -591,6 +696,8 @@ function resume(s: GameState, events: GameEvent[]): Outcome {
   s.phase = s.pausedFrom;
   s.pausedFrom = null;
   events.push({ type: 'resumed' });
+  // A juror may have left during the pause.
+  if (s.phase === 'judging') judge(s, false, events);
   return null;
 }
 
@@ -619,14 +726,23 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   if (s.pending?.from === seat) s.pending.canChallenge = false;
   events.push({ type: 'removed', seat });
 
-  const deciding = s.phase === 'paused' ? s.pausedFrom : s.phase;
-  if (s.turn !== seat || (deciding !== 'turn' && deciding !== 'drawn' && deciding !== 'respond')) {
+  const phase = s.phase === 'paused' ? s.pausedFrom : s.phase;
+  if (!phase || !deciding.includes(phase)) return null;
+  if (s.turn !== seat) {
+    // Without a jury the dare lapses, and the dared player takes a normal turn.
+    if (s.dare && phase !== 'reward' && jury(s).length === 0) backToTurn(s);
+    if (s.phase === 'judging') judge(s, false, events);
     return null;
   }
   s.pending = null;
   s.drawnCardId = null;
   s.turn = next(s, seat);
+  backToTurn(s);
+  return null;
+}
+
+function backToTurn(s: GameState): void {
+  s.dare = null;
   if (s.phase === 'paused') s.pausedFrom = 'turn';
   else s.phase = 'turn';
-  return null;
 }

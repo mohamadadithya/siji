@@ -22,6 +22,14 @@ function tableView(state: GameState): TableView {
       from: state.pending.from,
       canChallenge: state.pending.canChallenge,
     },
+    // Absent from a room saved before the rule existed.
+    dare: state.dare
+      ? {
+          challenge: state.dare.challenge,
+          from: state.dare.from,
+          voted: state.dare.votes.map((vote) => vote !== null),
+        }
+      : null,
     catchable: state.catchable,
     called: state.called,
     timeouts: state.timeouts,

@@ -1,5 +1,5 @@
 export type Color = 'koral' | 'kunyit' | 'laut' | 'plum';
-export type ActionKind = 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4';
+export type ActionKind = 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4' | 'dare';
 export type Face = { kind: 'number'; value: number } | { kind: ActionKind };
 export type Card = { id: string; color: Color | null; face: Face };
 export type Seat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -14,6 +14,9 @@ export type Rules = {
   drawUntil: boolean;
   teams: boolean; // two teams; needs an even number of players, four or more
   punishment: boolean; // the last place takes a card, honest or brave, after the match
+  // Four more wild cards that dare the next player: 'together' for players in one place, 'remote'
+  // for only the challenges that work in the chat. Needs three players or more, and no teams.
+  dare: 'off' | 'together' | 'remote';
   callPenalty: 2 | 4; // cards drawn when caught without "Siji!"
   sevenZero: boolean; // 7 swaps hands with another player, 0 passes every hand along
   timer: 0 | 20 | 30; // seconds, 0 = off
@@ -29,7 +32,19 @@ export type Punishment = {
   swapped: boolean;
 };
 
-export type Phase = 'lobby' | 'turn' | 'drawn' | 'respond' | 'paused' | 'roundOver' | 'matchOver';
+// During a dare, `turn` is the player who was dared: 'dared' until they answer, 'judging' while
+// the jury votes, and 'reward' while they pick a card to drop.
+export type Phase =
+  | 'lobby'
+  | 'turn'
+  | 'drawn'
+  | 'respond'
+  | 'dared'
+  | 'judging'
+  | 'reward'
+  | 'paused'
+  | 'roundOver'
+  | 'matchOver';
 
 export type Pending = {
   kind: 'draw2' | 'wild4';
@@ -37,6 +52,12 @@ export type Pending = {
   from: Seat; // who played the last card of the stack
   canChallenge: boolean;
   bluff: boolean; // secret, not part of PlayerView
+};
+
+export type Dare = {
+  challenge: number; // the app holds the text
+  from: Seat; // who played the card
+  votes: (boolean | null)[]; // per seat: true for a success; secret until it is settled
 };
 
 export type GameState = {
@@ -54,6 +75,8 @@ export type GameState = {
   discard: Card[];
   drawnCardId: string | null;
   pending: Pending | null;
+  dare: Dare | null;
+  daresSeen: number[]; // challenges this room has had, the latest last
   catchable: Seat | null; // one card left, button not pressed yet
   called: boolean[]; // pressed "Siji!" with one card left
   timeouts: number[];
@@ -70,6 +93,10 @@ export type Action =
   | { type: 'play'; cardId: string; color?: Color; target?: Seat; rev?: number } // target: a 7 swaps with them
   | { type: 'draw' | 'keep' | 'accept' | 'challenge'; rev?: number }
   | { type: 'call' | 'catch' | 'nextRound' }
+  | { type: 'answerDare'; brave: boolean; rev?: number }
+  // Names the challenge instead of a rev, because other votes may arrive just before it.
+  | { type: 'vote'; success: boolean; challenge: number }
+  | { type: 'dropCard'; cardId: string; rev?: number } // the reward
   | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
   | { type: 'swapCard'; index: number }
   | { type: 'timeout' | 'timeUp' | 'pause' | 'resume' | 'forfeit' } // server only
@@ -87,6 +114,11 @@ export type GameEvent =
   | { type: 'called'; seat: Seat }
   | { type: 'caught'; seat: Seat }
   | { type: 'swapped'; seats: Seat[] }
+  | { type: 'dared'; seat: Seat; from: Seat; challenge: number }
+  | { type: 'dareAnswered'; seat: Seat; brave: boolean }
+  | { type: 'voted'; seat: Seat }
+  | { type: 'judged'; seat: Seat; success: boolean; yes: number; no: number }
+  | { type: 'droppedCard'; seat: Seat; card: Card }
   | { type: 'removed'; seat: Seat }
   | { type: 'challenged'; seat: Seat; bluff: boolean }
   | { type: 'roundStarted'; round: number; turn: Seat }
@@ -116,6 +148,7 @@ export type TableView = {
   drawCount: number;
   topCard: Card | null;
   pending: Omit<Pending, 'bluff'> | null;
+  dare: (Omit<Dare, 'votes'> & { voted: boolean[] }) | null;
   catchable: Seat | null;
   called: boolean[];
   timeouts: number[];

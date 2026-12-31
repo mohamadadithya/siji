@@ -41,6 +41,7 @@ export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
   drawUntil: v.boolean(),
   teams: v.boolean(),
   punishment: v.boolean(),
+  dare: v.picklist(['off', 'together', 'remote']),
   callPenalty: v.picklist([2, 4]),
   sevenZero: v.boolean(),
   timer: v.picklist([0, 20, 30]),

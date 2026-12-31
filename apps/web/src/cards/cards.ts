@@ -23,6 +23,7 @@ export type CardFace =
   | 'draw2'
   | 'wild'
   | 'wild4'
+  | 'dare'
   | '';
 export type Mood = 'happy' | 'sleepy' | 'surprised';
 // `eye` marks the open eyes of a character, so a card can make them blink.
@@ -51,10 +52,11 @@ const faceText: Partial<Record<CardFace, string>> = {
   draw2: '+2',
   wild4: '+4',
   wild: strings.cards.wild,
+  dare: strings.cards.faces.dare,
 };
 
 function textMetrics(face: CardFace, value: string): { y: number; size: number } {
-  if (face === 'wild') return { y: 31, size: 23 };
+  if (face === 'wild' || face === 'dare') return { y: 31, size: 23 };
   if (value.length > 1) return { y: 37.6, size: 35 };
   return { y: 40.5, size: 44 };
 }

@@ -19,6 +19,7 @@ describe('default rules', () => {
       drawUntil: false,
       teams: false,
       punishment: false,
+      dare: 'off',
       callPenalty: 2,
       sevenZero: false,
       timer: 0,

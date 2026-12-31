@@ -12,6 +12,7 @@ export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
   drawUntil: fc.boolean(),
   teams: fc.boolean(), // dropped by runMatch when the number of players does not allow it
   punishment: fc.boolean(),
+  dare: fc.constantFrom('off', 'together', 'remote'),
   callPenalty: fc.constantFrom(2, 4),
   sevenZero: fc.boolean(),
   timer: fc.constantFrom(0, 20, 30),
@@ -73,9 +74,25 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
       [me, { type: 'accept', rev }],
       [me, { type: 'challenge', rev }],
       [me, { type: 'keep', rev }],
+      [me, { type: 'answerDare', brave: pick(3) > 0, rev }],
     ],
     pick,
   );
+  if (state.phase === 'judging') {
+    const challenge = state.dare?.challenge ?? -1;
+    const votes = shuffled(players, pick).map((seat): [Seat, Action] => [
+      seat,
+      { type: 'vote', success: pick(2) === 0, challenge },
+    ]);
+    return [...extras, ...votes];
+  }
+  if (state.phase === 'reward') {
+    const drops = shuffled(state.hands[me] ?? [], pick);
+    return [
+      ...extras,
+      ...drops.map(({ id }): [Seat, Action] => [me, { type: 'dropCard', cardId: id, rev }]),
+    ];
+  }
   const draw: [Seat, Action] = [me, { type: 'draw', rev }];
   const main = pick(5) === 0 ? [draw, ...plays, ...decisions] : [...plays, ...decisions, draw];
   return [...extras, ...main];

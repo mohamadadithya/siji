@@ -537,8 +537,9 @@
     if (view.phase === 'drawn') return strings.table.playOrKeep;
     const color = strings.colors[view.activeColor];
     const face = view.topCard?.face;
+    const isWild = view.topCard?.color === null;
     if (face?.kind === 'number') return strings.table.matchNumber(color, face.value);
-    if (face && face.kind !== 'wild' && face.kind !== 'wild4') {
+    if (face && !isWild) {
       return strings.table.matchSymbol(color, strings.cards.faces[face.kind]);
     }
     return strings.table.matchColor(color);
