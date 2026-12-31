@@ -70,6 +70,8 @@
     --toward: to right;
     overflow-x: auto;
     overflow-y: hidden;
+    /* Focus moved by keyboard scrolls its target clear of the fade. */
+    scroll-padding-inline: var(--fade);
   }
 
   .horizontal > :global(*) {

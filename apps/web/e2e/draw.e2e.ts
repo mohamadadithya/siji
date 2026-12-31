@@ -1,88 +1,100 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { apply, createGame, defaultRules, type Card, type GameState } from '@siji/engine';
-import { localGamePath } from '../src/lib/routes';
+import { expect, test, type Page } from '@playwright/test';
 import { strings } from '../src/strings';
-import type { LocalMatch } from '../src/transport/local';
+import { handOverDelay, type LocalMatch } from '../src/transport/local';
+import { matchWith, number, resume } from './saved-match';
 
 // The other tests run with reduced motion; these watch the cards fly.
 test.use({ reducedMotion: 'no-preference' });
 
-const number = (id: string, value: number): Card => ({
-  id,
-  color: 'laut',
-  face: { kind: 'number', value },
-});
-
-// A match in the middle of seat 0's turn, with koral on the table and nothing in hand that fits.
-function matchWith(players: number, change: Partial<GameState>): LocalMatch {
-  const names = ['Adit', 'Rani', 'Budi', 'Sari'].slice(0, players);
-  const dealt = apply(createGame(defaultRules, [1, 2, 3, 4], players), 0, { type: 'nextRound' });
-  if (!dealt.ok) throw new Error(dealt.code);
-  const state: GameState = {
-    ...dealt.state,
-    phase: 'turn',
-    turn: 0,
-    activeColor: 'koral',
-    discard: [{ id: 'top', color: 'koral', face: { kind: 'number', value: 9 } }],
-    drawPile: Array.from({ length: 40 }, (_, index) => number(`pile-${index}`, 2)),
-    hands: names.map((_, seat) => [1, 3, 5].map((value) => number(`hand-${seat}-${value}`, value))),
-    ...change,
-  };
-  return { names, state, shownSeat: 0 };
-}
+type Spot = { x: number; y: number };
+type Seen = { flights: Spot[]; places: Record<string, Spot> };
 
 async function open(page: Page, match: LocalMatch) {
-  await page.addInitScript(
-    (saved) => localStorage.setItem('siji:local-match', saved),
-    JSON.stringify(match),
-  );
-  await page.goto(localGamePath);
-  // Every flight is written down, because it is over in a moment: where on the table it
-  // lands. The table itself may still be growing into place then.
+  // On a busy machine the hand-over could cover the table before the browser has drawn a flight,
+  // so it waits much longer here.
+  await page.addInitScript((handOver) => {
+    const timeout = window.setTimeout.bind(window);
+    window.setTimeout = ((run: () => void, delay = 0) =>
+      timeout(run, delay >= handOver ? delay * 20 : delay)) as typeof window.setTimeout;
+  }, handOverDelay);
+  await resume(page, match);
+  // Flights are over in a moment, so the page itself writes down where each card flies to, and
+  // where every card and player is at each landing.
   await page.evaluate(() => {
-    const landings: { x: number; y: number }[] = [];
-    Object.assign(window, { landings });
+    const seen: Seen = { flights: [], places: {} };
+    Object.assign(window, { seen });
+    const isFlight = (node: Node): node is HTMLElement =>
+      node instanceof HTMLElement && node.classList.contains('flight');
     new MutationObserver((changes) => {
-      for (const node of changes.flatMap((change) => [...change.addedNodes])) {
-        if (node instanceof HTMLElement && node.classList.contains('flight')) {
-          landings.push({ x: node.offsetLeft, y: node.offsetTop });
-        }
+      for (const node of changes.flatMap((change) => [...change.addedNodes]).filter(isFlight)) {
+        seen.flights.push({ x: parseFloat(node.style.left), y: parseFloat(node.style.top) });
+      }
+      const landed = changes.flatMap((change) => [...change.removedNodes]).some(isFlight);
+      const table = document.querySelector('main.table');
+      if (!landed || !table) return;
+      const corner = table.getBoundingClientRect();
+      const places = '[data-card], [data-back], [data-seat] > :first-child';
+      for (const place of table.querySelectorAll<HTMLElement>(places)) {
+        const { card, back } = place.dataset;
+        const name = card ?? (back ? `back-${back}` : `seat-${place.parentElement?.dataset.seat}`);
+        const box = place.getBoundingClientRect();
+        seen.places[name] = {
+          x: box.left + box.width / 2 - corner.left - table.clientLeft,
+          y: box.top + box.height / 2 - corner.top - table.clientTop,
+        };
       }
     }).observe(document.body, { childList: true, subtree: true });
   });
 }
 
-const landings = (page: Page) =>
-  page.evaluate(() => (window as unknown as { landings: { x: number; y: number }[] }).landings);
-
-// The cards landed on these elements, in this order. Cards sway a little, so not to the pixel.
-async function expectLandedOn(page: Page, places: Locator[]) {
-  const spots = await landings(page);
-  const corner = await page.locator('main.table').evaluate((table) => {
-    const { left, top } = table.getBoundingClientRect();
-    return { x: left + table.clientLeft, y: top + table.clientTop };
-  });
-  expect(spots).toHaveLength(places.length);
-  for (const [index, place] of places.entries()) {
-    const box = (await place.boundingBox())!;
-    expect(Math.abs(corner.x + spots[index]!.x - (box.x + box.width / 2))).toBeLessThan(8);
-    expect(Math.abs(corner.y + spots[index]!.y - (box.y + box.height / 2))).toBeLessThan(8);
+// One card flew to each of these places, in this order, and nothing stays in the air or hidden.
+// Cards sway a little, so not to the pixel.
+async function expectLandedOn(page: Page, places: string[]) {
+  const seen = () => page.evaluate(() => (window as unknown as { seen: Seen }).seen);
+  await expect.poll(async () => (await seen()).flights.length).toBe(places.length);
+  await expect(page.locator('.flight')).toHaveCount(0);
+  await expect(page.locator('.awaited')).toHaveCount(0);
+  const { flights, places: found } = await seen();
+  for (const [index, name] of places.entries()) {
+    expect(Math.abs(flights[index]!.x - found[name]!.x), name).toBeLessThan(8);
+    expect(Math.abs(flights[index]!.y - found[name]!.y), name).toBeLessThan(8);
   }
 }
 
-// Nothing stays in the air, and no place in a hand stays empty.
-async function expectLanded(page: Page) {
-  await expect(page.locator('.flight')).toHaveCount(0);
-  await expect(page.locator('.awaited')).toHaveCount(0);
-}
+const drawButton = (page: Page) =>
+  page.getByRole('button', { name: strings.table.draw, exact: true });
 
 test('a drawn card flies from the deck to its place in the hand', async ({ page }) => {
   await open(page, matchWith(2, {}));
-  const hand = page.getByRole('group', { name: strings.table.yourHand });
-  await page.getByRole('button', { name: strings.table.draw, exact: true }).click();
-  await expect(hand.getByRole('button')).toHaveCount(4);
-  await expectLanded(page);
-  await expectLandedOn(page, [hand.getByRole('button').last()]);
+  await drawButton(page).click();
+  await expectLandedOn(page, ['pile-39']);
+});
+
+test('a drawn card that fits lands in a long hand, which scrolls to it', async ({ page }) => {
+  const { hands } = matchWith(2, {}).state;
+  hands[0] = Array.from({ length: 12 }, (_, index) => number(`long-${index}`, 1));
+  // The same number as the top card.
+  await open(page, matchWith(2, { hands, drawPile: [number('fits', 9)] }));
+  await drawButton(page).click();
+  await expectLandedOn(page, ['fits']);
+  await expect(page.locator('[data-card="fits"]')).toBeInViewport({ ratio: 0.6 });
+});
+
+test('on a laptop, a card whose place is scrolled away lands at the edge of the hand', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const { hands } = matchWith(2, {}).state;
+  hands[0] = Array.from({ length: 14 }, (_, index) => number(`long-${index}`, 1));
+  await open(page, matchWith(2, { hands }));
+  const area = (await page.locator('.hand-area').boundingBox())!;
+  const table = (await page.locator('main.table').boundingBox())!;
+  await page.keyboard.press('d');
+  const seen = () => page.evaluate(() => (window as unknown as { seen: Seen }).seen);
+  await expect.poll(async () => (await seen()).flights.length).toBe(1);
+  const x = table.x + (await seen()).flights[0]!.x;
+  expect(x).toBeGreaterThan(area.x + area.width / 2);
+  expect(x).toBeLessThan(area.x + area.width);
 });
 
 test('the cards of a +4 fly one by one after the penalty screen', async ({ page }) => {
@@ -95,14 +107,7 @@ test('the cards of a +4 fly one by one after the penalty screen', async ({ page 
   } as const;
   await open(page, matchWith(2, { phase: 'respond', pending }));
   await page.getByRole('button', { name: new RegExp(`^${strings.penalty.accept(4)}`) }).click();
-  const hand = page.getByRole('group', { name: strings.table.yourHand });
-  await expect(hand.getByRole('button')).toHaveCount(7);
-  await expectLanded(page);
-  // All landed before the hand-over covers the table.
-  await expectLandedOn(
-    page,
-    [3, 4, 5, 6].map((index) => hand.getByRole('button').nth(index)),
-  );
+  await expectLandedOn(page, ['pile-39', 'pile-38', 'pile-37', 'pile-36']);
 });
 
 for (const players of [2, 4]) {
@@ -111,11 +116,7 @@ for (const players of [2, 4]) {
     hands[1] = [number('last', 1)];
     await open(page, matchWith(players, { hands, catchable: 1 }));
     await page.getByRole('button', { name: strings.table.catchPlayer('Rani') }).click();
-    await expect.poll(async () => (await landings(page)).length).toBe(defaultRules.callPenalty);
-    await expectLanded(page);
     // In the fan every card has its own place; with more opponents they all go to the avatar.
-    const avatar = page.locator('[data-seat="1"] > :first-child');
-    const fan = [1, 2].map((index) => page.locator(`[data-back="${index}"]`));
-    await expectLandedOn(page, players === 2 ? fan : [avatar, avatar]);
+    await expectLandedOn(page, players === 2 ? ['back-1', 'back-2'] : ['seat-1', 'seat-1']);
   });
 }

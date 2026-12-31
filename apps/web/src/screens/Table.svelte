@@ -14,8 +14,10 @@
     type PlayerView,
     type Seat,
   } from '@siji/engine';
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { flip } from 'svelte/animate';
+  import { cubicOut } from 'svelte/easing';
+  import { Tween } from 'svelte/motion';
   import { MediaQuery } from 'svelte/reactivity';
   import { innerHeight } from 'svelte/reactivity/window';
   import { fade } from 'svelte/transition';
@@ -306,6 +308,45 @@
     return () => clearTimeout(timer);
   });
 
+  // When none of the cards that can be played shows in a long hand, the hand scrolls to the nearest
+  // one. Only a change of what can be played does this, so it never undoes the player's own scroll.
+  const handScroll = new Tween(0, { easing: cubicOut });
+  const playableKey = $derived([...playable].join());
+  let opening = true;
+  $effect(() => {
+    if (playableKey === '') return;
+    untrack(() => {
+      const area = hand.parentElement!;
+      const left = revealingScroll();
+      if (left === area.scrollLeft) return;
+      void handScroll.set(area.scrollLeft, { duration: 0 });
+      // The same time as a flight, so a drawn card and its place arrive together.
+      const duration = opening || reducedMotion.current ? 0 : motion.draw;
+      void handScroll.set(left, { duration });
+    });
+  });
+  $effect(() => {
+    hand.parentElement!.scrollLeft = handScroll.current;
+  });
+
+  // Where the hand has to scroll to, or already is. A card counts as showing when all of it is
+  // clear of the faded edges.
+  const handFade = 48; // --fade in ScrollFade
+  function revealingScroll() {
+    const area = hand.parentElement!;
+    const end = area.scrollWidth - area.clientWidth;
+    const stops = [...hand.querySelectorAll<HTMLElement>('[data-card]')]
+      .filter((card) => playable.has(card.dataset.card ?? ''))
+      .map((card) => {
+        const left = card.offsetLeft - hand.offsetLeft;
+        const first = Math.max(0, left + card.offsetWidth + handFade - area.clientWidth);
+        const last = Math.max(0, left - handFade);
+        return Math.min(end, last, Math.max(first, area.scrollLeft));
+      });
+    const distance = (stop: number) => Math.abs(stop - area.scrollLeft);
+    return stops.sort((a, b) => distance(a) - distance(b))[0] ?? area.scrollLeft;
+  }
+
   // Every drawn card flies from the deck to its new holder, one after another: into the hand,
   // the opponent's fan, or the avatar when there are more opponents. Its place waits empty.
   let flights = $state.raw<Flight[]>([]);
@@ -315,7 +356,6 @@
       (sum, event) => (event.type === 'drew' && event.seat === seat ? sum + event.count : sum),
       0,
     );
-  let opening = true;
   $effect(() => {
     const events = client.events;
     // A table that just opened is still coming in, or dealing, and a +2 or +4 lands first.
@@ -333,15 +373,19 @@
     const count = drawnBy(seat);
     const held = view.handCounts[seat] ?? 0;
     const start = middleOf(deck);
+    // The hand may be about to scroll, and the card's place with it.
+    const scrolled = seat === view.seat ? revealingScroll() - hand.parentElement!.scrollLeft : 0;
+    const area = middleOf(seat === view.seat ? hand.parentElement! : table);
     return Array.from({ length: count }, (_, order) => {
       const { element, card, width, target } = landingFor(seat, held - count + order);
       const end = middleOf(element);
+      const reach = (area.width - width) / 2;
       return {
         id: `${view.rev}-${seat}-${order}`,
         card,
         width,
         // A place scrolled out of sight: the card goes to that side of the hand.
-        x: Math.min(table.clientWidth - width / 2, Math.max(width / 2, end.x)),
+        x: Math.min(area.x + reach, Math.max(area.x - reach, end.x - scrolled)),
         y: end.y,
         from: { x: start.x, y: start.y, scale: start.width / width },
         delay: wait + order * motion.drawGap,

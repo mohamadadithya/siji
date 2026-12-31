@@ -105,7 +105,7 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
   - Sekarang: +2 bernilai 20, +4 dan Liar 50 (`cardPoints`). Engine tidak punya jam, jadi server yang mengirim tanda waktu habis.
   - Tanya: poin terkecil yang menang? Liar biasa berapa? Poin baru ini juga dipakai di match dengan target poin? Durasinya per ronde atau per match, dan apa saja pilihannya? Bagaimana kalau seri?
 - [x] **P9. Animasi pengambilan tiap kartu dari dek.** Berlaku untuk ambil biasa, +2, +4, dan hukuman lupa Siji, untuk pemain sendiri maupun lawan. Rinciannya di `keputusan.md`.
-- [ ] **P10. Gulir otomatis ke kartu yang bisa dimainkan.** Kalau kartu balasan atau kartu aktif tersembunyi di tangan, tangan bergulir sampai kartu itu terlihat.
+- [x] **P10. Gulir otomatis ke kartu yang bisa dimainkan.** Kalau kartu balasan atau kartu aktif tersembunyi di tangan, tangan bergulir sampai kartu itu terlihat. Rinciannya di `keputusan.md`.
 - [ ] **P11. Tombol Stop server di notifikasi Siji Host.**
   - Sekarang: notifikasi di `HostService.java` hanya membuka aplikasi. Teksnya ditambahkan di bagian `android` di `strings.ts`.
 - [ ] **P12. Ikon aplikasi Siji Host yang lebih bagus.** Sebaiknya setelah P7, supaya karakternya sama.
