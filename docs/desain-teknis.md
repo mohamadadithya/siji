@@ -224,13 +224,14 @@ Game ketiga di engine yang sama. Sudah bisa dimainkan online dan di satu HP deng
 
 ## Siji-do
 
-Game papan semacam ludo untuk dua sampai empat orang. Baru engine-nya yang ada. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji-do".
+Game papan semacam ludo untuk dua sampai empat orang. Engine, protokol, dan room-nya sudah ada; bot dan layarnya belum. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji-do".
 
 - **Intinya:** lempar dua dadu dan pakai keduanya untuk memajukan pion mengelilingi 24 petak. Berhenti di petak pion lawan menggusurnya ke gerobak, sekali per pion. Yang keempat pionnya pulang duluan menang.
 - **State:** `race`, berisi `seats` (urutan jalan, yang juga menentukan letak gerobak), `pawns` (`steps` dan `covered`), `dice` yang belum dipakai, dan `shouts` (sisa "Siji!"). Semuanya terbuka. Di game lain `race` bernilai `null`.
 - **Aksi:** `roll`, `makeOne` ("Siji!", `die` angka dadunya), dan `move` (`pawn` dan `die`). Fasenya hanya `turn`.
 - **Langkah yang sah** dihitung `raceMoves(race, seat)`, termasuk pion siapa yang akan tergusur. Engine, bot, dan layar memakai fungsi yang sama.
-- **Lebih dari empat pemain:** `start` dan `nextRound` ditolak dengan `illegal_action`.
+- **Paling banyak empat pemain** (`seatLimit(rules)`). Room baru dengan lebih dari empat kursi ditolak. Di room yang lebih besar, orang kelima mendapat `room_full` dan menonton, dan host tidak bisa memilih game ini selama pemainnya lebih dari empat.
+- **Satu HP:** tidak ada layar oper HP, seperti Siji Nolak.
 
 ## Lawan bot
 
@@ -376,6 +377,9 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `place` | `cardId`, `rev` | Siji Ngitung: menaruh satu kartu di etalase |
 | Klien ke server | `take`, `refuse` | `cardId`, `rev` | Siji Nolak: mengambil piring dengan kartu itu, atau menaruh 1 teh di atasnya |
 | Klien ke server | `force` | `rev` | "Siji!" di Siji Nolak: pemain berikutnya wajib mengambil |
+| Klien ke server | `roll` | `rev` | Siji-do: melempar dua dadu |
+| Klien ke server | `makeOne` | `die`, `rev` | "Siji!" di Siji-do: dadu berangka `die` menjadi 1 |
+| Klien ke server | `move` | `pawn`, `die`, `rev` | Siji-do: memajukan pion `pawn` (0 sampai 3) dengan dadu berangka `die` |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
 | Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |

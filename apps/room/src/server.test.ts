@@ -339,3 +339,39 @@ test('Siji Nolak is played over the connection, and refusing without a plate is 
   if (taken.type !== 'state') throw new Error('expected a state');
   expect(taken.view.taken[forced.view.turn]?.map(({ id }) => id)).toEqual([cardId]);
 });
+
+test('Siji-do is played over the connection, and its rooms have four seats at most', async () => {
+  const racing = { ...rules, game: 'sijido' } as const;
+  const tooBig = await exports.default.fetch('http://room.test/api/rooms', {
+    method: 'POST',
+    headers: { 'CF-Connecting-IP': newAddress() },
+    body: JSON.stringify({ rules: racing, seats: 5 }),
+  });
+  expect(tooBig.status).toBe(400);
+
+  const code = await createRoom(racing);
+  const players = [await connect(code), await connect(code)];
+  for (const player of players) {
+    player.send({ type: 'join', name: 'P' });
+    await player.next((m) => m.type === 'welcome');
+  }
+  const [adit, rani] = players;
+  if (!adit || !rani) throw new Error('expected two players');
+  const dealt = await adit.next(isState('turn'));
+  if (dealt.type !== 'state') throw new Error('expected a state');
+  const mover = dealt.view.turn === 0 ? adit : rani;
+  const waiting = dealt.view.turn === 0 ? rani : adit;
+
+  mover.send({ type: 'move', pawn: 0, die: 7, rev: dealt.rev });
+  expect(await mover.next((m) => m.type === 'error')).toMatchObject({ code: 'bad_message' });
+
+  mover.send({ type: 'roll', rev: dealt.rev });
+  const rolled = await mover.next((m) => m.type === 'state' && m.view.race?.dice.length === 2);
+  if (rolled.type !== 'state') throw new Error('expected a state');
+  mover.send({ type: 'move', pawn: 1, die: rolled.view.race?.dice[0], rev: rolled.rev });
+  const moved = await waiting.next(
+    (m) => m.type === 'state' && m.events.some((event) => event.type === 'moved'),
+  );
+  if (moved.type !== 'state') throw new Error('expected a state');
+  expect(moved.view.race?.pawns[dealt.view.turn]?.[1]).toEqual({ steps: 0, covered: false });
+});

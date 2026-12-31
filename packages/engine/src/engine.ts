@@ -69,6 +69,7 @@ export const defaultRules: Rules = {
 
 export const minPlayers = 2;
 export const maxPlayers = 10;
+export const seatLimit = (rules: Rules) => (isRacing(rules) ? maxRacers : maxPlayers);
 
 function matchTarget(rules: Rules): number {
   if (rules.match === 'points') return rules.pointsTarget;
@@ -974,7 +975,7 @@ function setRules(s: GameState, rules: Rules, events: GameEvent[]): Outcome {
 
 function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
   if (s.rules.teams && !canTeamUp(seats.length)) return 'illegal_action';
-  if (isRacing(s.rules) && seats.length > maxRacers) return 'illegal_action';
+  if (seats.length > seatLimit(s.rules)) return 'illegal_action';
   s.out = seatsOf(s).map((seat) => !seats.includes(seat));
   s.teams = s.rules.teams ? teamsFor(s.hands.length, seats) : null;
   s.scores = s.scores.map(() => 0);

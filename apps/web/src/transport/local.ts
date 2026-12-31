@@ -1,5 +1,5 @@
 import { callChance, catchChance, chooseMove, type Level } from '@siji/bot';
-import { apply, createGame, inPlay, isRefusing, jury, viewFor } from '@siji/engine';
+import { apply, createGame, inPlay, isRacing, isRefusing, jury, viewFor } from '@siji/engine';
 import type { Action, GameEvent, GameState, Result, Rules, Seat } from '@siji/engine';
 import {
   matchTime,
@@ -92,8 +92,9 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     if (bots) return 0;
     return finished() && state.winner !== null ? state.winner : state.turn;
   };
-  // Siji Nolak has no cards to hide, so there the phone is never handed over.
-  const covered = () => !isRefusing(state.rules) && !finished() && activeSeat() !== shownSeat;
+  // Siji Nolak and Siji-do have nothing to hide, so there the phone is never handed over.
+  const open = () => isRefusing(state.rules) || isRacing(state.rules);
+  const covered = () => !open() && !finished() && activeSeat() !== shownSeat;
 
   function message(events: GameEvent[], seat = activeSeat()): ServerMessage {
     return {

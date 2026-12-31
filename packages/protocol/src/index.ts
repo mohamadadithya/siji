@@ -1,4 +1,4 @@
-import { colors, defaultRules, inPlay } from '@siji/engine';
+import { colors, defaultRules, inPlay, seatLimit } from '@siji/engine';
 import type {
   ErrorCode as EngineErrorCode,
   GameEvent,
@@ -40,7 +40,7 @@ export const chatLimit = 200;
 const rev = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
-  game: v.picklist(['siji', 'ngitung', 'nolak']),
+  game: v.picklist(['siji', 'ngitung', 'nolak', 'sijido']),
   match: v.picklist(['one', 'bestOf3', 'points']),
   pointsTarget: v.picklist([200, 500, 1000]),
   handSize: v.picklist([5, 7, 10]),
@@ -65,10 +65,10 @@ export const isRules = (value: unknown): value is Rules => v.is(rulesSchema, val
 const seat = v.picklist([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const);
 
 export const seatCounts = [2, 3, 4, 5, 6, 7, 8, 9, 10] as const satisfies readonly number[];
-export const createRoomSchema = v.strictObject({
-  rules: rulesSchema,
-  seats: v.picklist(seatCounts),
-});
+export const createRoomSchema = v.pipe(
+  v.strictObject({ rules: rulesSchema, seats: v.picklist(seatCounts) }),
+  v.check(({ rules, seats }) => seats <= seatLimit(rules)),
+);
 export type CreateRoomRequest = v.InferOutput<typeof createRoomSchema>;
 export type CreateRoomResponse = { code: string };
 
@@ -86,6 +86,8 @@ export type RoomSummary = {
 const cardId = v.pipe(v.string(), v.maxLength(16));
 // Which punishment or challenge; the engine rejects one that is not there.
 const index = v.pipe(v.number(), v.integer(), v.minValue(0));
+
+const die = v.picklist([1, 2, 3, 4, 5, 6]);
 
 // Sent by someone who confirmed they are 18 or older; a room for adults takes nobody without it.
 const adult = v.optional(v.literal(true));
@@ -117,6 +119,10 @@ export const clientMessageSchema = v.variant('type', [
   // Siji Nolak: the card names the plate. `force` is its "Siji!".
   v.strictObject({ type: v.picklist(['take', 'refuse']), cardId, rev }),
   v.strictObject({ type: v.literal('force'), rev }),
+  // Siji-do: `die` is the number on it. `makeOne` is its "Siji!".
+  v.strictObject({ type: v.literal('roll'), rev }),
+  v.strictObject({ type: v.literal('makeOne'), die, rev }),
+  v.strictObject({ type: v.literal('move'), pawn: v.picklist([0, 1, 2, 3]), die, rev }),
   v.strictObject({ type: v.picklist(['call', 'catch']) }),
   v.strictObject({ type: v.literal('answerDare'), brave: v.boolean(), rev }),
   // No rev: another juror's vote may arrive just before this one. The challenge stands in for it.

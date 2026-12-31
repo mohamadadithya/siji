@@ -9,7 +9,15 @@ export {
   type Match,
 } from './counting';
 export { buildCountingDeck, buildDeck, buildDishDeck, cardPoints, colors } from './deck';
-export { apply, createGame, defaultRules, maxPlayers, minPlayers, inPlay } from './engine';
+export {
+  apply,
+  createGame,
+  defaultRules,
+  maxPlayers,
+  minPlayers,
+  seatLimit,
+  inPlay,
+} from './engine';
 export {
   crowdChallenges,
   crowdSize,

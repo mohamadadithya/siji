@@ -1,4 +1,4 @@
-import { apply, createGame, sameTeam, spectatorView, viewFor } from '@siji/engine';
+import { apply, createGame, sameTeam, seatLimit, spectatorView, viewFor } from '@siji/engine';
 import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
 import {
   catchDelay,
@@ -134,16 +134,18 @@ export function join(
   // New players sit down between matches only.
   const between = room.game.phase === 'lobby' || room.game.phase === 'matchOver';
   const seat = seatsOf(room).find((s) => room.tokens[s] === null);
-  if (seat === undefined || !between) return { ok: false, code: 'room_full' };
+  // A room with more seats than its game takes players lets the rest watch.
+  const full = seated(room).length >= seatLimit(room.game.rules);
+  if (seat === undefined || full || !between) return { ok: false, code: 'room_full' };
   if (needsAge(room, input)) return { ok: false, code: 'adult_room' };
 
   const token = newPlayerToken;
   room.tokens[seat] = token;
   room.names[seat] = input.name;
   // A two-seat room starts by itself once both are in; bigger rooms wait for `start`.
-  const full = room.tokens.every((t) => t !== null);
+  const allIn = room.tokens.every((t) => t !== null);
   const started =
-    full && room.tokens.length === 2 && room.game.phase === 'lobby'
+    allIn && room.tokens.length === 2 && room.game.phase === 'lobby'
       ? run(room, seat, { type: 'start', seats: seated(room) }, now)
       : null;
   return { ok: true, seat, token, events: started?.ok ? started.events : [] };
@@ -173,6 +175,10 @@ export function handle(
       if (hostOf(room) !== seat) return { ok: false, code: 'illegal_action' };
       // Everyone here came in knowing what kind of room it is.
       if (message.rules.adult !== Boolean(room.game.rules.adult)) {
+        return { ok: false, code: 'illegal_action' };
+      }
+      // Nobody loses their seat to a game for fewer players.
+      if (seated(room).length > seatLimit(message.rules)) {
         return { ok: false, code: 'illegal_action' };
       }
       return run(room, seat, { type: 'setRules', rules: message.rules }, now);

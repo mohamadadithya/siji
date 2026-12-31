@@ -1,4 +1,4 @@
-import { defaultRules, matchesFor, type Rules, type Seat } from '@siji/engine';
+import { defaultRules, matchesFor, raceMoves, type Rules, type Seat } from '@siji/engine';
 import { catchDelay, chatLimit, pauseLimit } from '@siji/protocol';
 import { describe, expect, test } from 'vitest';
 import {
@@ -682,5 +682,89 @@ describe('a room of Siji Nolak', () => {
         expect(text).not.toContain(`"${id}"`);
       }
     }
+  });
+});
+
+describe('a room of Siji-do', () => {
+  const racing = { game: 'sijido', timer: 20 } as const;
+  const act = (room: RoomRecord, message: Parameters<typeof handle>[2], now = start) => {
+    const change = handle(room, room.game.turn, message, now, [0, 1]);
+    if (!change.ok) throw new Error(`${message.type} refused: ${change.code}`);
+  };
+  const seat = (room: RoomRecord, names: string[]) =>
+    names.map((name) => join(room, { name }, start).ok);
+
+  test('a round can be played to its end with the messages of the players', () => {
+    const room = fullRoom(racing);
+    for (let step = 0; step < 500 && room.game.phase !== 'matchOver'; step++) {
+      const { view, rev } = stateFor(room, room.game.turn, []);
+      const [first] = view.race ? raceMoves(view.race, view.seat) : [];
+      const [die] = view.race?.dice ?? [];
+      if (!first) act(room, { type: 'roll', rev });
+      else if (die && die > 1 && view.race?.dice.length === 2 && view.race.shouts[view.seat]) {
+        act(room, { type: 'makeOne', die: die as 2, rev });
+      } else act(room, { type: 'move', pawn: first.pawn as 0, die: first.die as 1, rev });
+    }
+    expect(room.game.phase).toBe('matchOver');
+  });
+
+  test('running out of time plays the whole turn, dice included', () => {
+    const room = fullRoom(racing);
+    const { turn } = room.game;
+    act(room, { type: 'roll', rev: room.game.rev }, start + 5_000);
+    expect(room.deadline).toBe(start + 25_000);
+    wake(room, start + 25_000);
+    expect(room.game).toMatchObject({ turn: other(turn), race: { dice: [] } });
+    expect(room.deadline).toBe(start + 45_000);
+  });
+
+  test('a pause keeps the dice on the table', () => {
+    const room = fullRoom(racing);
+    act(room, { type: 'roll', rev: room.game.rev });
+    const dice = room.game.race?.dice;
+    const { turn } = room.game;
+    presence(room, [other(turn)], start + 5_000);
+    expect(room.game.phase).toBe('paused');
+    presence(room, [0, 1], start + 60_000);
+    expect(room.game).toMatchObject({ phase: 'turn', turn, race: { dice } });
+    expect(room.deadline).toBe(start + 75_000);
+  });
+
+  test('a roll sent twice counts once', () => {
+    const room = fullRoom(racing);
+    const { rev, turn } = room.game;
+    act(room, { type: 'roll', rev });
+    const again = handle(room, turn, { type: 'roll', rev }, start, [0, 1]);
+    expect(again).toEqual({ ok: false, code: 'stale_rev' });
+  });
+
+  test('a fifth player finds no seat, however big the room is', () => {
+    const room = createRoom({ ...rules, ...racing }, seed, start, 6);
+    expect(seat(room, ['Adit', 'Rani', 'Budi', 'Sari', 'Tono'])).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(handle(room, 0, { type: 'start' }, start, [0, 1, 2, 3]).ok).toBe(true);
+    expect(room.game.race?.seats).toHaveLength(4);
+  });
+
+  test('the host cannot pick it with five players in the room', () => {
+    const room = createRoom(rules, seed, start, 6);
+    seat(room, ['Adit', 'Rani', 'Budi', 'Sari', 'Tono']);
+    const pick = { type: 'rules', rules: { ...rules, ...racing } } as const;
+    expect(handle(room, 0, pick, start, [0])).toEqual({ ok: false, code: 'illegal_action' });
+    handle(room, 4, { type: 'leave' }, start, [0]);
+    expect(handle(room, 0, pick, start, [0]).ok).toBe(true);
+  });
+
+  test('spectators see the board and the dice', () => {
+    const room = fullRoom(racing);
+    act(room, { type: 'roll', rev: room.game.rev });
+    const { view } = spectatorStateFor(room, [], { online: [0, 1], spectators: 1 });
+    expect(view.race).toEqual(room.game.race);
+    expect(JSON.stringify(view)).not.toContain('rngState');
   });
 });

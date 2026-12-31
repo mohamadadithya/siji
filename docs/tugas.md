@@ -176,7 +176,7 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji-do".
 
 - [x] Rancangan disetujui pemilik proyek
 - [x] Engine: tes skenario, `racing.ts`, tes rahasia, dan tes acak
-- [ ] Protokol dan room, termasuk batas empat kursi
+- [x] Protokol dan room, termasuk batas empat kursi
 - [ ] Bot dan papan polos: pilihan game, satu HP tanpa oper, penonton, dan keyboard
 - [ ] Dicoba pemilik proyek sebelum lanjut
 - [ ] Gambar, bunyi, animasi, dan Cara main

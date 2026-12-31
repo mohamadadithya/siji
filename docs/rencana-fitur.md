@@ -822,7 +822,7 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 Dicatat 31 Desember 2026. Game papan semacam ludo untuk satu sampai empat orang.
 
-**Status (31 Desember 2026):** nama, dadu, dan empat pion sudah diputuskan pemilik proyek. Aturannya sudah disetel lewat simulasi dan disetujui. Engine-nya sudah jadi; protokol, room, bot, dan layarnya belum.
+**Status (31 Desember 2026):** nama, dadu, dan empat pion sudah diputuskan pemilik proyek. Aturannya sudah disetel lewat simulasi dan disetujui. Engine, protokol, dan room-nya sudah jadi; bot dan layarnya belum.
 
 ### Temanya
 
