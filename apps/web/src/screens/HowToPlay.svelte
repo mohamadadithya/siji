@@ -18,6 +18,15 @@
     { suit: 'wild', face: 'wild', label: text.match.examples.wild, allowed: true },
     { suit: 'plum', face: '4', label: text.match.examples.none, allowed: false },
   ];
+  // Side by side, the example cards shrink together on a narrow phone.
+  const exampleGap = 14;
+  let examplesWidth = $state(0);
+  const exampleWidth = $derived(
+    Math.max(
+      0,
+      Math.min(68, (examplesWidth - exampleGap * (examples.length - 1)) / examples.length),
+    ),
+  );
   const actionCards = [
     { suit: 'laut', face: 'skip', ...text.actions.skip },
     { suit: 'plum', face: 'reverse', ...text.actions.reverse },
@@ -65,10 +74,10 @@
       <div class="framed"><Card suit="laut" face="7" width={72} /></div>
       <div>{text.match.onTable}<br />{strings.colors.laut} 7</div>
     </div>
-    <ul class="examples">
+    <ul class="examples" style:gap="{exampleGap}px" bind:clientWidth={examplesWidth}>
       {#each examples as example (example.label)}
         <li>
-          <Card suit={example.suit} face={example.face} width={68} />
+          <Card suit={example.suit} face={example.face} width={exampleWidth} />
           <svg
             width="28"
             height="28"
@@ -242,7 +251,6 @@
 
   .examples {
     display: flex;
-    gap: 6px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -254,6 +262,7 @@
     flex-direction: column;
     align-items: center;
     gap: 8px;
+    min-width: 0;
     text-align: center;
     font-size: 14px;
     line-height: 18px;
