@@ -155,7 +155,7 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Nolak".
 - [ ] Gambar piring, gelas teh, dan logo, siang dan malam, ditinjau pemilik proyek
 - [ ] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
 - [ ] E2E satu HP dan online dua browser
-- [ ] Deploy dan rilis Siji Host
+- [x] Deploy dan rilis Siji Host 1.8
 - [ ] Ditinjau
 
 ## 15. Lawan bot
@@ -167,7 +167,7 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Lawan bot". Dikerjakan sesudah m
 - [x] Mode satu HP: giliran bot, "Siji!", menangkap, dan match tersimpan
 - [x] Layar: tombol di Beranda, jumlah bot, tingkat kesulitan, dan nama bot
 - [x] E2E satu match melawan bot
-- [ ] Deploy dan rilis Siji Host
+- [x] Deploy dan rilis Siji Host 1.8
 - [ ] Ditinjau
 
 ## 16. Siji-do
@@ -183,5 +183,5 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji-do".
 - [x] Satu dadu per giliran, dan dadunya adalah tombolnya
 - [ ] Dicoba pemilik proyek sebelum lanjut
 - [ ] Logo, bunyi, dan contoh match di Cara main
-- [ ] E2E, deploy, dan rilis Siji Host
+- [x] E2E, deploy, dan rilis Siji Host 1.8
 - [ ] Ditinjau
