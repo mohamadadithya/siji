@@ -5,34 +5,43 @@ import type { GameState, Rules, Seat } from './types';
 // done in words, so they also work in the chat, for players who are not in one place.
 export const dareChallenges = 40;
 export const remoteDareChallenges = 20;
+// After those come the ones for two players, who have no jury of others. Again, the first ones
+// work in the chat.
+export const duelChallenges = 20;
+export const remoteDuelChallenges = 10;
+
+const pools = {
+  group: { first: 0, together: dareChallenges, remote: remoteDareChallenges },
+  duel: { first: dareChallenges, together: duelChallenges, remote: remoteDuelChallenges },
+};
 
 export const refusedCards = 2;
 export const failedCards = 4;
 
-// The jury needs someone besides the two players in the dare, and no side to be on. The rule is
-// absent from a room saved before it existed.
-export const hasDares = (rules: Rules, players: number) =>
-  (rules.dare ?? 'off') !== 'off' && !rules.teams && players >= 3;
+// The jury must not have a side to be on. The rule is absent from a room saved before it existed.
+export const hasDares = (rules: Rules) => (rules.dare ?? 'off') !== 'off' && !rules.teams;
 
 // A challenge this room has not had yet. Once all have been played they start over, without the
 // last one, so none comes twice in a row.
 export function drawChallenge(s: GameState): number {
-  const count = s.rules.dare === 'remote' ? remoteDareChallenges : dareChallenges;
-  const all = Array.from({ length: count }, (_, challenge) => challenge);
+  const pool = s.out.filter((out) => !out).length === 2 ? pools.duel : pools.group;
+  const length = s.rules.dare === 'remote' ? pool.remote : pool.together;
+  const all = Array.from({ length }, (_, index) => pool.first + index);
   if (all.every((challenge) => s.daresSeen.includes(challenge))) {
     s.daresSeen = s.daresSeen.slice(-1);
   }
   const free = all.filter((challenge) => !s.daresSeen.includes(challenge));
-  const challenge = free[randomInt(s.rngState, free.length)] ?? 0;
+  const challenge = free[randomInt(s.rngState, free.length)] ?? pool.first;
   s.daresSeen = [...s.daresSeen, challenge];
   return challenge;
 }
 
-// Everyone still playing except the player who dares and the one who is dared.
+// Everyone still playing except the player who dares and the one who is dared. With only those
+// two left, the player who dares judges.
 export function jury(s: { out: boolean[]; turn: Seat; dare: { from: Seat } | null }): Seat[] {
-  return s.out.flatMap((out, seat) =>
-    out || seat === s.turn || seat === s.dare?.from ? [] : [seat as Seat],
-  );
+  const others = s.out.flatMap((out, seat) => (out || seat === s.turn ? [] : [seat as Seat]));
+  const neutral = others.filter((seat) => seat !== s.dare?.from);
+  return neutral.length > 0 ? neutral : others;
 }
 
 export type Verdict = { success: boolean; yes: number; no: number };

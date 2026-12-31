@@ -34,7 +34,7 @@
   );
   // Whether there could be dares at all; `rules` still holds the choice while there cannot.
   const teams = $derived(rules.teams && canTeamUp(players));
-  const canDare = $derived(hasDares({ ...rules, teams, dare: 'together' }, players));
+  const canDare = $derived(hasDares({ ...rules, teams, dare: 'together' }));
   const dare = $derived(canDare ? rules.dare : 'off');
   const houseRules = ['stack', 'challenge', 'drawUntil', 'punishment'] as const;
 </script>

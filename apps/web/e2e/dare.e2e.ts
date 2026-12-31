@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { defaultRules, type Card, type Seat } from '@siji/engine';
+import { dareChallenges, defaultRules, type Card, type Seat } from '@siji/engine';
 import { strings } from '../src/strings';
 import { capture } from './player';
 import { matchWith, resume } from './saved-match';
@@ -69,5 +69,27 @@ test('a refused dare costs two cards, and the menu can be opened meanwhile', asy
   await button(page, text.refuse).click();
   await expect(
     page.getByRole('heading', { name: strings.passDevice.turnOf('Rani') }),
+  ).toBeVisible();
+});
+
+test('two players get a challenge of their own, judged by the one who dares', async ({ page }) => {
+  const { hands } = matchWith(2, {}).state;
+  const wani: Card = { id: 'dare-a', color: null, face: { kind: 'dare' } };
+  hands[0] = [wani, ...(hands[0] ?? [])];
+  await resume(page, matchWith(2, { hands, rules }));
+  const card = button(page, strings.cards.faces.dare);
+  await card.click({ position: { x: 20, y: 40 } });
+  await card.click({ position: { x: 20, y: 40 } });
+  await button(page, strings.colors.koral).click();
+  await button(page, strings.passDevice.reveal).click();
+  await expect(page.getByRole('heading', { name: text.daredYou('Adit') })).toBeVisible();
+  const paper = await page.locator('.paper p').innerText();
+  expect(text.challenges.slice(dareChallenges)).toContain(paper);
+  await button(page, text.accept).click();
+  await expect(page.getByText(text.challengerJudges('Adit'))).toBeVisible();
+  await capture(page, 'dare-two');
+  await vote(page, text.fail, text.failed('Rani'));
+  await expect(
+    page.getByRole('heading', { name: strings.passDevice.turnOf('Adit') }),
   ).toBeVisible();
 });

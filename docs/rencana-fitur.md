@@ -123,7 +123,7 @@ Siji biasa ditambah kartu WANI!. Pemain yang memainkannya menantang pemain berik
 - **Kartu buangan hadiah** masuk ke bawah tumpukan buang. Kartu teratas, warna aktif, dan efek kartu tidak berubah.
 - **Hadiah tidak bisa memenangkan ronde.** Kalau kartunya tinggal satu, ia tidak membuang apa pun. Kalau hadiah membuat kartunya tinggal satu, ia harus menekan "Siji!" seperti biasa.
 - **WANI! sebagai kartu terakhir** langsung memenangkan ronde, tanpa tantangan.
-- **Minimal tiga pemain.** Kalau match dimulai berdua, kartu WANI! tidak masuk dek. Kalau pemain berkurang jadi dua di tengah match, WANI! bekerja seperti kartu liar biasa.
+- **Berdua,** penantang yang menilai, dengan 20 tantangan satu lawan satu sendiri. Rancangan awalnya minimal tiga pemain.
 - **Tidak bisa digabung dengan Main tim,** karena semua juri berpihak.
 - **Aturan Tumpuk dan Tantang** tidak berlaku untuk WANI!.
 
@@ -161,7 +161,7 @@ waktu habis: berhasil kalau b ≥ g, selain itu gagal
 - Seri menguntungkan yang berani, dan juri yang diam dihitung abstain.
 - Keputusan keluar begitu hasilnya tidak bisa berubah lagi, jadi tidak perlu menunggu semua juri.
 - Tiap juri memilih sekali. Sebelum diputuskan, yang terlihat hanya siapa yang sudah memilih, bukan pilihannya, supaya juri tidak saling ikut.
-- Kalau juri keluar, `n` dihitung ulang. Kalau tidak ada juri tersisa, tantangan batal dan yang ditantang jalan seperti biasa.
+- Kalau juri keluar, `n` dihitung ulang. Kalau tidak ada juri tersisa, penantang yang menilai.
 
 **4. Taruhan.** Dihitung dalam jumlah kartu, menyerah bernilai −2, gagal −4, dan berhasil +1. Mencoba lebih menguntungkan kalau peluang berhasilnya di atas 40%, karena `p × 1 − 4 × (1 − p) > −2` berarti `p > 0,4`. Jadi tantangan sebaiknya terasa sulit tetapi mungkin.
 

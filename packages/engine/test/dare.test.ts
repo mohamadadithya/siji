@@ -6,8 +6,10 @@ import {
   createGame,
   dareChallenges,
   defaultRules,
+  duelChallenges,
   playableCardIds,
   remoteDareChallenges,
+  remoteDuelChallenges,
   spectatorView,
   viewFor,
 } from '../src/index';
@@ -38,6 +40,8 @@ const answer = (state: GameState, brave: boolean) =>
 const judging = (state = before()) => answer(dare(state), true);
 const vote = (state: GameState, seat: Seat, success: boolean) =>
   apply(state, seat, { type: 'vote', success, challenge: state.dare?.challenge ?? -1 });
+// Seats 2 and 3 are out, which leaves the player who dares and the one who is dared.
+const two = { out: [false, false, true, true] };
 const succeeded = (state = before()) => ok(vote(judging(state), 2, true));
 
 describe('the WANI! cards', () => {
@@ -59,11 +63,11 @@ describe('the WANI! cards', () => {
     expect(cardPoints(card('dare-a'))).toBe(50);
   });
 
-  test('are in the deck only with the rule, three players or more, and no teams', () => {
+  test('are in the deck only with the rule, and without teams', () => {
     expect(count(started({ dare: 'together' }, [0, 1, 2]))).toBe(4);
     expect(count(started({ dare: 'remote' }, [0, 1, 2, 3]))).toBe(4);
     expect(count(started({ dare: 'off' }, [0, 1, 2]))).toBe(0);
-    expect(count(started({ dare: 'together' }, [0, 3]))).toBe(0);
+    expect(count(started({ dare: 'together' }, [0, 3]))).toBe(4);
     expect(count(started({ dare: 'together', teams: true }, [0, 1, 2, 3]))).toBe(0);
   });
 
@@ -116,9 +120,16 @@ describe('daring', () => {
     expect(state).toMatchObject({ phase: 'matchOver', winner: 0, dare: null });
   });
 
-  test('with two players left it is a plain wild card', () => {
-    const state = dare(before([], {}, { out: [false, false, true, true] }));
-    expect(state).toMatchObject({ phase: 'turn', turn: 1, activeColor: 'plum', dare: null });
+  test('with two players the one who dares is the jury, and their one vote decides', () => {
+    const state = judging(before([], {}, two));
+    expect(vote(state, 1, true)).toEqual(illegal);
+    expect(vote(state, 2, true)).toEqual(illegal);
+    expect(ok(vote(state, 0, true))).toMatchObject({ phase: 'reward', turn: 1 });
+    const failed = ok(vote(state, 0, false));
+    expect(failed).toMatchObject({ phase: 'turn', turn: 0, dare: null });
+    expect(failed.hands[1]).toHaveLength(7);
+    // Not judging in time favors the player who dared.
+    expect(ok(apply(state, 1, { type: 'timeout' })).phase).toBe('reward');
   });
 
   test('no card can be played or drawn until it is over', () => {
@@ -267,28 +278,29 @@ describe('time and leaving', () => {
     expect(ok(apply(left, 0, { type: 'resume' }))).toMatchObject({ phase: 'turn', turn: 2 });
   });
 
-  test('without a jury the dare lapses, and the dared player takes a normal turn', () => {
+  test('once the whole jury has left, the player who dared judges', () => {
     const steps: [Seat, Action][] = [
       [2, { type: 'forfeit' }],
       [3, { type: 'forfeit' }],
     ];
     for (const state of [dare(), judging()]) {
       const next = play(state, steps);
-      expect(next).toMatchObject({ phase: 'turn', turn: 1, dare: null });
-      expect(next.hands[1]).toHaveLength(3);
+      expect(next).toMatchObject({ phase: state.phase, turn: 1 });
+      const judged = next.phase === 'dared' ? answer(next, true) : next;
+      expect(ok(vote(judged, 0, true)).phase).toBe('reward');
     }
     const paused = ok(apply(judging(), 0, { type: 'pause' }));
     const resumed = play(paused, [...steps, [0, { type: 'resume' }]]);
-    expect(resumed).toMatchObject({ phase: 'turn', turn: 1, dare: null });
+    expect(resumed).toMatchObject({ phase: 'judging', turn: 1 });
   });
 });
 
 describe('which challenge', () => {
-  const challenges = (rules: Partial<Rules>, count: number) => {
-    let state = before([], rules);
+  const challenges = (rules: Partial<Rules>, count: number, more = {}) => {
+    let state = before([], rules, more);
     return Array.from({ length: count }, () => {
       const dared = dare(state);
-      state = { ...before([], rules), daresSeen: dared.daresSeen, rngState: dared.rngState };
+      state = { ...before([], rules, more), daresSeen: dared.daresSeen, rngState: dared.rngState };
       return dared.dare?.challenge ?? -1;
     });
   };
@@ -303,6 +315,16 @@ describe('which challenge', () => {
     const drawn = challenges({ dare: 'remote' }, remoteDareChallenges * 2);
     expect(new Set(drawn).size).toBe(remoteDareChallenges);
     expect(Math.max(...drawn)).toBeLessThan(remoteDareChallenges);
+  });
+
+  test.each([
+    ['together', duelChallenges],
+    ['remote', remoteDuelChallenges],
+  ] as const)('two players have their own, %s', (kind, count) => {
+    const drawn = challenges({ dare: kind }, count * 2, two);
+    expect(new Set(drawn).size).toBe(count);
+    expect(Math.min(...drawn)).toBe(dareChallenges);
+    expect(Math.max(...drawn)).toBe(dareChallenges + count - 1);
   });
 });
 

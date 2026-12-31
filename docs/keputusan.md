@@ -338,7 +338,7 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Tantangannya aksi nyata, dinilai pemain lain** dengan suara terbanyak. Tantangan yang dinilai game ditolak karena kurang lucu.
 - **Dipicu 4 kartu liar WANI! baru di dek,** yang menantang pemain berikutnya.
 - **Menyerah ambil 2, gagal ambil 4, berhasil membuang 1 kartu pilihan,** supaya ada alasan untuk nekat maupun menyerah.
-- **Minimal tiga pemain,** supaya selalu ada juri yang bukan pelempar maupun yang ditantang.
+- **Berdua juga bisa, dan penantang yang menilai.** Awalnya WANI! butuh minimal tiga pemain. Berdua mendapat 20 tantangan sendiri yang hasilnya jelas terlihat, karena jurinya berkepentingan. Kalau ia tidak menilai sampai waktunya habis, tantangan dianggap berhasil.
 - **Ada pilihan jarak jauh,** yang hanya mengundi tantangan kata-kata untuk dikerjakan lewat chat. Suara dan video di dalam Siji ditolak: pekerjaannya besar, dan browser tidak memberi akses mikrofon dan kamera di alamat `http://` milik LAN dan Siji Host.
 - **Juri yang keluar bisa langsung memutuskan hasil,** karena jumlah juri dihitung ulang. Saat match dijeda, penghitungannya menunggu sampai match lanjut.
 - **Di satu HP, satu jawaban berlaku untuk semua juri.** Semua orang duduk bersama, jadi mereka sepakat dulu lalu menekan sekali.

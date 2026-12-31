@@ -20,7 +20,7 @@ test('10,000 matches with random options and 2 to 10 players finish without gett
           ({ before, state }) => {
             const cards = allCards(state);
             // Teams are dropped when the number of players does not allow them.
-            const size = hasDares(state.rules, players) ? 112 : 108;
+            const size = hasDares(state.rules) ? 112 : 108;
             check(cards.length === size, `Card count ${cards.length}`);
             check(new Set(cards.map((c) => c.id)).size === size, 'Duplicate card');
             check(state.rev >= before.rev, 'rev went backwards');

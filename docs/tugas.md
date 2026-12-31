@@ -121,6 +121,8 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Siji WANI!".
 - [x] E2E online tiga browser
 - [x] Waktu juri bisa dipilih
 - [x] Versi 18+: isi kartu, tema pasar malam, kartu dan tokoh malam, dan konfirmasi umur untuk semua yang masuk
+- [x] Tantangan khusus untuk dua pemain, dinilai penantang
+- [ ] Isi 20 tantangan berdua ditinjau pemilik proyek
 - [ ] Isi kartu 18+ ditinjau pemilik proyek
 - [ ] Deploy dan rilis Siji Host
 - [ ] Ditinjau

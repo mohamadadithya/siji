@@ -9,7 +9,7 @@ export function finalRules(rules: Rules, players: number): Rules {
   return {
     ...rules,
     teams,
-    dare: hasDares({ ...rules, teams }, players) ? rules.dare : 'off',
+    dare: hasDares({ ...rules, teams }) ? rules.dare : 'off',
     wild4OnDraw2: rules.stack && rules.wild4OnDraw2,
     duration: rules.match === 'one' ? rules.duration : 0,
   };

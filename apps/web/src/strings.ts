@@ -102,7 +102,7 @@ export const strings = {
       punishment:
         'Juara terakhir pilih jujur atau berani, lalu dapat kartu yang dibaca semua orang. Boleh ganti sekali. Kalau main tim, tim yang kalah ngerjain satu kartu bareng-bareng.',
       dare: (refused: number, failed: number) =>
-        `Kartu ini bisa main kapan aja dan kamu pilih warnanya. Pemain berikutnya dapat tantangan: wani atau nyerah? Nyerah ambil ${refused}. Wani tapi gagal ambil ${failed}. Wani dan berhasil boleh buang 1 kartu bebas! Yang menilai semua pemain lain, kecuali yang nantangin. "Sekumpul" buat yang duduk bareng atau video call, "Jarak jauh" buat yang cuma bisa chat. Waktu juri bisa kamu atur.`,
+        `Kartu ini bisa main kapan aja dan kamu pilih warnanya. Pemain berikutnya dapat tantangan: wani atau nyerah? Nyerah ambil ${refused}. Wani tapi gagal ambil ${failed}. Wani dan berhasil boleh buang 1 kartu bebas! Yang menilai semua pemain lain, kecuali yang nantangin. Kalau cuma berdua, yang nantangin jadi jurinya. "Sekumpul" buat yang duduk bareng atau video call, "Jarak jauh" buat yang cuma bisa chat. Waktu juri bisa kamu atur.`,
       adult:
         'Warungnya pindah ke pasar malam, dan isi kartu WANI! serta Jujur atau Berani jadi genit dan nakal. Semua yang masuk room harus bilang dulu kalau sudah 18 tahun ke atas. Nggak bisa diganti setelah room dibuat.',
       teams:
@@ -271,13 +271,13 @@ export const strings = {
     title: 'Kartu WANI!',
     choices: { off: 'Nggak dulu', together: 'Sekumpul', remote: 'Jarak jauh' },
     notes: {
-      off: 'Kartu jahil yang nantangin pemain berikutnya, dan yang lain jadi juri.',
+      off: 'Kartu jahil yang nantangin pemain berikutnya. Yang lain jadi juri. Main berdua? Penantangnya yang menilai.',
       together: 'Buat yang duduk bareng, atau sambil video call.',
       remote: 'Cuma tantangan yang bisa dikerjakan lewat chat.',
     },
     juryTime: 'Waktu juri',
     juryChoice: (seconds: number) => (seconds < 60 ? `${seconds} detik` : `${seconds / 60} menit`),
-    unavailable: 'Butuh 3 orang atau lebih, dan nggak bisa bareng Main tim.',
+    unavailable: 'Nggak bisa bareng Main tim, soalnya jurinya jadi berpihak.',
   },
   // Two teams, named by letter.
   teams: {
@@ -548,7 +548,7 @@ export const strings = {
   // The challenges on the WANI! cards. The engine picks one by its number in this list, so the
   // order matters: the first `remoteDareChallenges` need only words, said aloud or typed in the
   // chat. All of them fit in 30 seconds, sitting down and without props, for all ages, and the
-  // jury can tell whether they were done.
+  // jury can tell whether they were done. The ones for two players come last, in the same order.
   dare: {
     for: (name: string) => `Tantangan buat ${name}`,
     // The player who dared may have left since; their name is empty then.
@@ -566,6 +566,7 @@ export const strings = {
     jurorsWatch: 'Kerjakan sekarang. Juri lagi menilai!',
     judge: 'Kamu jurinya. Berhasil nggak, nih?',
     agree: 'Tonton bareng, sepakat, terus tekan satu:',
+    challengerJudges: (from: string) => `${from} yang menilai. Jujur, ya!`,
     notJuror: 'Kamu yang nantangin, jadi nggak ikut menilai.',
     voteIn: 'Suaramu masuk! Tunggu juri lain, ya.',
     success: 'Berhasil!',
@@ -628,6 +629,30 @@ export const strings = {
       'Lamar benda terdekatmu selama 15 detik seperti di film romantis, tanpa tertawa.',
       'Tertawalah seperti kakek, bayi, kuda, dan hantu. Gagal kalau kamu tertawa sungguhan.',
       'Suit melawan penantangmu, dua kali menang. Yang kalah tiap babak harus mengembik.',
+
+      // For two players: the one who dares is the jury. These work in the chat.
+      'Sambung kata dengan penantangmu: suku kata terakhir jadi awal kata berikutnya. Berhasil kalau ia buntu duluan.',
+      'Bergantian sebut nama gorengan dengan penantangmu. Berhasil kalau ia mengulang atau diam lima detik.',
+      'Penantangmu memikirkan satu hewan. Tebak hewannya dengan paling banyak tujuh pertanyaan ya atau tidak.',
+      'Jawab lima pertanyaan penantangmu tanpa kata "ya", "tidak", dan "nggak".',
+      'Penantangmu memilih satu huruf. Buat kalimat lima kata yang semuanya berawalan huruf itu.',
+      'Tebak angka 1 sampai 20 pilihan penantangmu dalam empat tebakan. Ia cuma bilang "naik" atau "turun".',
+      'Sebutkan dua fakta nyata dan satu karangan tentangmu. Berhasil kalau penantangmu salah tebak.',
+      'Balas tiga kalimat penantangmu dengan kalimat yang berima, makin lama makin ngawur.',
+      'Penantangmu menyebut tiga benda. Buat cerita tiga kalimat yang memuat semuanya dan berakhir dengan "lalu aku dipecat".',
+      'Penantangmu menuduhmu mencuri gorengan. Beri lima alibi, dan semuanya harus menyebut nama hewan.',
+
+      // For two players in one place.
+      'Adu tatap dengan penantangmu. Berhasil kalau ia tertawa atau berkedip duluan.',
+      'Suit melawan penantangmu, dua kali menang. Yang kalah tiap babak harus berkokok.',
+      'Penantangmu bebas melucu 20 detik tanpa menyentuhmu. Berhasil kalau kamu tidak tersenyum sama sekali.',
+      'Jadi cermin: tirukan semua gerakan penantangmu selama 20 detik. Gagal kalau kamu salah arah atau tertawa.',
+      'Nyanyikan "Cicak di Dinding" sampai habis selagi penantangmu menyanyikan "Balonku". Gagal kalau kamu terbawa.',
+      'Penantangmu menunjuk lima benda di sekitar kalian. Sebut semuanya dengan nama yang salah, tanpa jeda.',
+      'Pejamkan mata, lalu sebutkan lima benda yang ada di dekat penantangmu. Gagal kalau ada yang salah.',
+      'Penantangmu berjoget sambil menghitung mundur dari 15. Tatap dia sampai habis tanpa tertawa.',
+      'Tirukan tiga irama tepuk tangan penantangmu, makin lama makin panjang, tanpa salah.',
+      'Sambil duduk, angkat kedua kaki dari lantai bersama penantangmu. Berhasil kalau kakinya turun duluan.',
     ],
   },
 
@@ -691,6 +716,30 @@ export const strings = {
       'Beri pengakuan dosa kecil soal asmara dengan gaya pembaca berita, tanpa tersenyum.',
       'Bilang "aku bisa jelaskan" dengan empat perasaan: panik, genit, marah, dan mengantuk.',
       'Suit melawan penantangmu, dua kali menang. Yang kalah tiap babak harus menggombali pemenangnya.',
+
+      // For two players: the one who dares is the jury. These work in the chat.
+      'Balas-balasan gombalan dengan penantangmu. Berhasil kalau ia tertawa atau kehabisan gombalan duluan.',
+      'Jawab lima pertanyaan penantangmu soal mantan tanpa kata "dia", "mantan", dan "sayang".',
+      'Sebutkan dua kisah asmaramu yang nyata dan satu karangan. Berhasil kalau penantangmu salah tebak.',
+      'Penantangmu memilih satu kata. Buat pantun genit yang berakhir dengan kata itu.',
+      'Penantangmu memilih jumlah mantan khayalannya, 1 sampai 20. Tebak dalam empat kali, ia cuma bilang "lebih" atau "kurang".',
+      'Balas lima kalimat biasa dari penantangmu seperti pacar yang cemburu. Tidak boleh ada balasan yang sama.',
+      'Penantangmu menyebut tiga benda dapur. Selipkan semuanya ke dalam satu gombalan.',
+      'Bergantian sebut alasan putus paling konyol. Berhasil kalau penantangmu mengulang atau diam lima detik.',
+      'Penantangmu memilih satu pekerjaan. Rayu dia dengan tiga istilah dari pekerjaan itu.',
+      'Penantangmu jadi mantan yang mengajak balikan. Tolak tiga kali tanpa kata "tidak", "nggak", dan "maaf".',
+
+      // For two players in one place.
+      'Adu tatapan paling menggoda. Berhasil kalau penantangmu tertawa atau membuang muka duluan.',
+      'Suit melawan penantangmu, dua kali menang. Yang kalah tiap babak harus memanggil pemenangnya "sayangku".',
+      'Penantangmu menggombalimu selama 20 detik. Berhasil kalau kamu tidak tersenyum dan tidak membuang muka.',
+      'Bergantian ucapkan "kamu sudah makan?", makin lama makin genit. Berhasil kalau penantangmu tertawa duluan.',
+      'Kamu ketahuan pulang jam tiga pagi. Jawab lima pertanyaan penantangmu tanpa jeda dan tanpa tertawa.',
+      'Berkedip genit tiap kali penantangmu bertepuk tangan, selama 20 detik. Gagal kalau ada yang terlewat.',
+      'Penantangmu menunjuk lima benda di sekitar kalian. Puji semuanya seperti memuji gebetan, tanpa tertawa.',
+      'Bisikkan menu warteg semesra mungkin sambil menatap penantangmu, 15 detik. Gagal kalau kamu tertawa.',
+      'Jadi cermin: tirukan semua pose genit penantangmu selama 20 detik. Gagal kalau kamu tertawa.',
+      'Bertengkar mesra dengan penantangmu 15 detik, hanya dengan kata "sayang". Gagal kalau kamu tertawa duluan.',
     ],
     punishments: {
       honest: [

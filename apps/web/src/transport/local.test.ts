@@ -300,15 +300,14 @@ describe('single-device transport', () => {
   );
 
   describe('a WANI! dare', () => {
-    // Four players around one phone; seat 1 was dared and holds the phone.
-    function dared(overrides: Partial<Rules> = {}) {
+    // Four players around one phone, or those given; seat 1 was dared and holds the phone.
+    function dared(overrides: Partial<Rules> = {}, table = ['Adit', 'Rani', 'Budi', 'Sari']) {
       const saved: LocalMatch[] = [];
-      const table = ['Adit', 'Rani', 'Budi', 'Sari'];
       const setup = { names: table, rules: { ...rules, dare: 'together' as const, ...overrides } };
       createLocalTransport({ ...setup, onSave: (match) => saved.push(match) }).close();
       const match = saved.at(-1);
       if (!match) throw new Error('Nothing saved');
-      const dare = { challenge: 7, from: 0 as const, votes: [null, null, null, null] };
+      const dare = { challenge: 7, from: 0 as const, votes: table.map(() => null) };
       const state = { ...match.state, phase: 'dared' as const, turn: 1 as const, dare };
       const transport = createLocalTransport({
         ...setup,
@@ -345,6 +344,16 @@ describe('single-device transport', () => {
       expect(last().view.hand).toHaveLength(11);
       vi.advanceTimersByTime(verdictTime);
       expect(last()).toMatchObject({ covered: true, view: { seat: 2 } });
+    });
+
+    test('with two players the one who dares judges, and the phone goes back to them', () => {
+      const { transport, last } = dared({}, ['Adit', 'Rani']);
+      transport.send({ type: 'vote', success: false, challenge: 7 });
+      expect(last().events).toContainEqual(
+        expect.objectContaining({ type: 'judged', seat: 1, success: false, no: 1 }),
+      );
+      vi.advanceTimersByTime(verdictTime);
+      expect(last()).toMatchObject({ covered: true, view: { phase: 'turn', seat: 0 } });
     });
 
     test('a vote without a dare is refused', () => {

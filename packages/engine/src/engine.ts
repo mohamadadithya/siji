@@ -256,7 +256,7 @@ function play(
   if (s.pending) return stack(s, seat, card, events);
   const kind = card.face.kind;
   if (kind === 'draw2' || kind === 'wild4') return hit(s, seat, kind, bluff, events);
-  if (kind === 'dare' && hand.length > 0 && hasDares(s.rules, playing(s).length)) {
+  if (kind === 'dare' && hand.length > 0 && hasDares(s.rules)) {
     return dareNext(s, seat, events);
   }
   s.phase = 'turn';
@@ -632,11 +632,11 @@ function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
   s.round = 0;
   s.punishments = null;
   s.timeUp = false;
-  useDeck(s, hasDares(s.rules, seats.length));
+  useDeck(s, hasDares(s.rules));
   return beginRound(s, events);
 }
 
-// The rules or the number of players may have changed since the last match, and with them
+// The rules may have changed since the last match, and with them
 // whether the WANI! cards are in the deck.
 function useDeck(s: GameState, dares: boolean): void {
   const cards = [...s.hands.flat(), ...s.drawPile, ...s.discard];
@@ -734,8 +734,6 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const phase = s.phase === 'paused' ? s.pausedFrom : s.phase;
   if (!phase || !inPlay(phase)) return null;
   if (s.turn !== seat) {
-    // Without a jury the dare lapses, and the dared player takes a normal turn.
-    if (s.dare && phase !== 'reward' && jury(s).length === 0) backToTurn(s);
     if (s.phase === 'judging') judge(s, false, events);
     return null;
   }

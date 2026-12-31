@@ -194,8 +194,9 @@ Pilihan "Jujur atau Berani" memberi hukuman kepada yang kalah setelah match sele
 
 Pilihan "Kartu WANI!" menambah empat kartu liar yang menantang pemain berikutnya. Rancangan dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Siji WANI!".
 
-- **Pilihan:** mati, sekumpul (semua dari 40 tantangan), atau jarak jauh (20 tantangan yang bisa dikerjakan lewat chat). Butuh minimal tiga pemain, dan tidak bisa bersama Main tim. Di satu HP tidak ada jarak jauh.
+- **Pilihan:** mati, sekumpul (semua dari 40 tantangan), atau jarak jauh (20 tantangan yang bisa dikerjakan lewat chat). Tidak bisa bersama Main tim. Di satu HP tidak ada jarak jauh.
 - **Alurnya:** pelempar memilih warna, semua membaca tantangan, lalu yang ditantang memilih wani atau nyerah. Nyerah ambil 2. Kalau wani, pemain lain selain pelempar menjadi juri. Gagal ambil 4, berhasil membuang satu kartu pilihan ke bawah tumpukan. Sesudahnya giliran pindah.
+- **Berdua:** penantang yang menilai, dan suaranya langsung memutuskan. Tantangannya dari kumpulan sendiri: 20 tantangan satu lawan satu, 10 di antaranya bisa lewat chat. Ini juga berlaku kalau pemain tinggal dua di tengah match. Kalau semua juri keluar saat tantangan berjalan, tantangannya tetap dan penantang yang menilai.
 - **Penilaian:** hasil keluar begitu suara yang tersisa tidak bisa mengubahnya lagi. Seri berarti berhasil. Isi suara tidak dikirim ke siapa pun sebelum diputuskan.
 - **Batasnya:** kartu terakhir di tangan tidak bisa dibuang sebagai hadiah, dan WANI! sebagai kartu terakhir langsung memenangkan ronde.
 
