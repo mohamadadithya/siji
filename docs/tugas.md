@@ -169,3 +169,16 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Lawan bot". Dikerjakan sesudah m
 - [x] E2E satu match melawan bot
 - [ ] Deploy dan rilis Siji Host
 - [ ] Ditinjau
+
+## 16. Siji-do
+
+Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji-do".
+
+- [ ] Rancangan disetujui pemilik proyek
+- [ ] Engine: tes skenario, `racing.ts`, tes rahasia, dan tes acak
+- [ ] Protokol dan room, termasuk batas empat kursi
+- [ ] Bot dan papan polos: pilihan game, satu HP tanpa oper, penonton, dan keyboard
+- [ ] Dicoba pemilik proyek sebelum lanjut
+- [ ] Gambar, bunyi, animasi, dan Cara main
+- [ ] E2E, deploy, dan rilis Siji Host
+- [ ] Ditinjau
