@@ -117,6 +117,46 @@ test('a pawn walks over every cell on its way', async ({ page }) => {
   expect(await walked).toBe(6);
 });
 
+test('every cell a pawn walks sounds, and so does the pawn it kicks out', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    const tones: number[] = [];
+    const from = AudioParam.prototype.setValueAtTime;
+    AudioParam.prototype.setValueAtTime = function (value, time) {
+      tones.push(value);
+      return from.call(this, value, time);
+    };
+    Object.assign(window, { tones });
+  });
+  await resume(page, racing());
+  await expect(turn(page, 'Adit')).toBeVisible();
+  await pawnButton(page, 1).click();
+  await expect(turn(page, 'Rani')).toBeVisible();
+  const count = (tone: number) =>
+    page.evaluate(
+      (wanted) =>
+        (window as unknown as { tones: number[] }).tones.filter((one) => one === wanted).length,
+      tone,
+    );
+  await expect.poll(() => count(780)).toBe(1); // the kick
+  expect(await count(620)).toBe(5);
+});
+
+test('the example match of Siji-do walks to the end', async ({ page }) => {
+  const { demo } = strings.howToPlay;
+  await page.goto('/cara-main');
+  await button(page, strings.games.names.sijido).click();
+  for (const [scene, caption] of demo.captions.sijido.entries()) {
+    if (scene > 0) await button(page, demo.next).click();
+    await expect(page.getByText(caption, { exact: true })).toBeVisible();
+    await capture(page, `racing-demo-${scene}`);
+  }
+  await expect(button(page, demo.next)).toBeDisabled();
+  await expect(page.locator('.demo .won')).toBeVisible();
+  // Nothing in the picture can be tapped.
+  await expect(page.locator('.demo .stage button:enabled')).toHaveCount(0);
+});
+
 test('the die is the button: one tap rolls it, and pawns wait until it lands', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await resume(page, racing({ die: null }));

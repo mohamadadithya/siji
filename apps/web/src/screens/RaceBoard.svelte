@@ -14,7 +14,7 @@
     type Stand,
   } from '../lib/race';
   import { wide } from '../lib/table';
-  import { framesOf, type Frame } from '../lib/walk';
+  import { cueOf, framesOf, type Frame } from '../lib/walk';
   import { strings } from '../strings';
   import Icon from './Icon.svelte';
   import Pawn from './Pawn.svelte';
@@ -28,6 +28,7 @@
     moves = [],
     labelOf,
     onPawn,
+    onCue,
     walking = $bindable(false),
   }: {
     race: Race;
@@ -36,6 +37,7 @@
     moves?: RaceMove[]; // what this player can do with the chosen die
     labelOf?: (pawn: number) => string;
     onPawn?: (pawn: number) => void;
+    onCue?: (cue: NonNullable<ReturnType<typeof cueOf>>) => void; // for the sound
     walking?: boolean;
   } = $props();
 
@@ -62,6 +64,8 @@
     const frames = framesOf(last.race, next);
     if (reduced.current || document.hidden || queue.length + frames.length > mostFrames) {
       queue = [{ race: next, time: 0, mover: null }];
+      const cue = frames.map(cueOf).findLast((one) => one !== null);
+      if (cue) onCue?.(cue);
     } else queue.push(...frames);
     if (!walking) advance();
   }
@@ -70,6 +74,8 @@
     walking = next !== undefined && next.time > 0;
     if (!next) return;
     frame = next;
+    const cue = cueOf(next);
+    if (cue) onCue?.(cue);
     if (next.time > 0) timer = setTimeout(advance, next.time);
     else advance();
   }
@@ -360,7 +366,6 @@
     stroke-width: 2px;
   }
 
-  /* The four sides meet in the middle; the pawns that got home line up along the outside. */
   /* The four sides meet in the middle. */
   .home {
     position: absolute;

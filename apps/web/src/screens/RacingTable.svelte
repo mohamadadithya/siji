@@ -14,7 +14,7 @@
   import type { Snippet } from 'svelte';
   import type { GameClient } from '../lib/game-client.svelte';
   import { onlyMove } from '../lib/race';
-  import { shoutSiji } from '../lib/sound.svelte';
+  import { playCues, shoutSiji } from '../lib/sound.svelte';
   import { shortcutKey } from '../lib/table';
   import { strings } from '../strings';
   import Icon from './Icon.svelte';
@@ -156,6 +156,7 @@
         {moves}
         {labelOf}
         onPawn={move}
+        onCue={(cue) => playCues([cue])}
         bind:walking
       />
       <TableNews {view} {client} stamp={() => null} waits={rolling} />

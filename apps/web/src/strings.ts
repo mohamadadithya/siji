@@ -98,6 +98,18 @@ export const strings = {
           'Lawan terpaksa ambil Koral 9 dan 3 teh di atasnya.',
           'Dek habis dan sisa satu piring: hitung! Kamu −3, lawan 9 − 7 = 2. Kamu menang!',
         ],
+        sijido: [
+          'Semua pion mulai di gerobak, dan cuma angka 6 yang bisa mengeluarkannya.',
+          'Kamu dapat 6! Satu pion keluar. Jalan pakai 6 juga dapat lempar sekali lagi.',
+          'Lemparan kedua dapat 4, jadi pionmu jalan 4 petak.',
+          'Lawan dapat 3, padahal semua pionnya masih di gerobak. Gilirannya lewat.',
+          'Beberapa giliran kemudian, pion lawan ada 5 petak di depanmu.',
+          'Dapat 5, pas di petaknya. Gusur! Dia balik ke gerobak, dan tudung sajinya bikin dia nggak bisa digusur lagi.',
+          'Kamu dapat 4, padahal petak bintang yang aman cuma 1 langkah lagi.',
+          'Teriak Siji! Dadunya jadi 1, dan pionmu aman di petak bintang.',
+          'Tiga pionmu sudah pulang. Yang terakhir ada di lorong warnamu, jadi nggak bisa digusur.',
+          'Dapat 5. Angkanya nggak harus pas buat masuk ke tengah. Semua pulang, kamu menang!',
+        ],
       },
     },
     match: {

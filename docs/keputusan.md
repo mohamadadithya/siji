@@ -419,3 +419,6 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Pion jalan sendiri kalau pilihannya cuma satu,** setelah jeda 0,7 detik. Ini tidak terjadi selama "Siji!" masih bisa dipakai.
 - **Beberapa pion di satu petak digambar berdampingan dan mengecil,** supaya masing-masing bisa diketuk dan berjalan sendiri.
 - **Bot Jago** memberi nilai tiap langkah dengan bobot hasil simulasi, yang disetel waktu dadunya masih dua. Peluang digusur dihitung per pion lawan seolah masing-masing punya lemparan sendiri; cukup teliti untuk membandingkan langkah.
+- **Logonya dadu bermata satu dan pedagang bercaping.** Mata satu berarti "siji", dan pedagangnya sama dengan pion di papan.
+- **Getar saat ada yang tergusur dirasakan semua pemain,** bukan hanya korbannya, karena di satu HP tidak bisa dibedakan.
+- **Contoh match melompat tiga kali ke bagian berikutnya,** supaya gusur, "Siji!", dan pulang terlihat tanpa menonton satu putaran penuh. Contohnya sendiri tidak berbunyi.

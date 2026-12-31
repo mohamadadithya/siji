@@ -1,5 +1,16 @@
-import type { Rules } from '@siji/engine';
+import {
+  armLengths,
+  copyRace,
+  homeSteps,
+  inCart,
+  moveInRace,
+  raceMoves,
+  type Race,
+  type Rules,
+  type Seat,
+} from '@siji/engine';
 import { strings } from '../strings';
+import type { Roll } from './game-client.svelte';
 
 // The short example match of each game in "Cara main". A card is written "suit-face", which is
 // also what it is known by while it moves, so no two cards in a demo are the same.
@@ -192,7 +203,60 @@ const nolak: DemoScene[] = [
   },
 ];
 
-// shortcut: Siji-do has no guide yet; it comes with the drawings of its board.
-export type GuideGame = Exclude<Rules['game'], 'sijido'>;
+export const demos: Record<Exclude<Rules['game'], 'sijido'>, DemoScene[]> = {
+  siji,
+  ngitung,
+  nolak,
+};
 
-export const demos: Record<GuideGame, DemoScene[]> = { siji, ngitung, nolak };
+// Siji-do plays on its small board. The match skips ahead between parts. A new roll
+// tumbles before the pawn moves.
+export type RaceScene = {
+  turn: 'me' | 'rival';
+  part: number;
+  race: Race;
+  rolled: Roll | null;
+  shout?: boolean;
+  won?: boolean;
+};
+
+const me: Seat = 0;
+const rival: Seat = 1;
+const home = homeSteps({ arm: armLengths.near });
+const raceWith = (mine: number[], theirs: number[]): Race => ({
+  arm: armLengths.near,
+  seats: [me, rival],
+  pawns: [mine, theirs].map((pawns) => pawns.map((steps) => ({ steps, covered: false }))),
+  die: null,
+  shouts: [true, true],
+});
+// By the rules of the engine, so the example cannot show a move that is not allowed.
+function moved(race: Race, die: number, pawn = 0): Race {
+  const next = { ...copyRace(race), die };
+  const move = raceMoves(next, me).find((one) => one.pawn === pawn);
+  if (!move) throw new Error('The example match makes an illegal move');
+  moveInRace(next, me, move);
+  return next;
+}
+
+const carts = raceWith(Array<number>(4).fill(inCart), Array<number>(4).fill(inCart));
+const left = moved(carts, 6);
+const ahead = moved(left, 4);
+const beforeKick = raceWith([5, inCart, inCart, inCart], [24, inCart, inCart, inCart]);
+const beforeStar = raceWith([8, 0, inCart, inCart], [18, inCart, inCart, inCart]);
+const atStar = moved(beforeStar, 1);
+atStar.shouts[me] = false;
+const lastPawn = raceWith([home - 2, home, home, home], [home, home, 12, inCart]);
+
+export const raceDemo: RaceScene[] = [
+  { turn: 'me', part: 0, race: carts, rolled: null },
+  { turn: 'me', part: 0, race: left, rolled: { die: 6, seat: me } },
+  { turn: 'me', part: 0, race: ahead, rolled: { die: 4, seat: me } },
+  { turn: 'rival', part: 0, race: ahead, rolled: { die: 3, seat: rival } },
+  { turn: 'me', part: 1, race: beforeKick, rolled: null },
+  { turn: 'me', part: 1, race: moved(beforeKick, 5), rolled: { die: 5, seat: me } },
+  { turn: 'me', part: 2, race: beforeStar, rolled: { die: 4, seat: me } },
+  { turn: 'me', part: 2, race: atStar, rolled: { die: 1, seat: me }, shout: true },
+  { turn: 'me', part: 3, race: lastPawn, rolled: null },
+  { turn: 'me', part: 3, race: moved(lastPawn, 5), rolled: { die: 5, seat: me }, won: true },
+];

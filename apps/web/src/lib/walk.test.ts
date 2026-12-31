@@ -1,6 +1,6 @@
 import type { Race } from '@siji/engine';
 import { expect, test } from 'vitest';
-import { framesOf, kickTime, stepTime, walkTime } from './walk';
+import { cueOf, framesOf, kickTime, stepTime, walkTime } from './walk';
 
 const pawn = (steps: number, covered = false) => ({ steps, covered });
 const race = (...pawns: Race['pawns']): Race => ({
@@ -26,6 +26,13 @@ test('a pawn walks a cell at a time, and the one it kicks out leaves last', () =
   ]);
   expect(frames.map(({ time }) => time)).toEqual([stepTime, stepTime, stepTime, kickTime]);
   expect(frames[0]?.mover).toEqual({ seat: 0, pawn: 0 });
+});
+
+test('steps, a kick and coming home each sound different', () => {
+  const kick = framesOf(race([pawn(3)], [pawn(8)]), race([pawn(5)], [pawn(-1, true)]));
+  expect(kick.map(cueOf)).toEqual(['step', 'step', 'kick']);
+  const home = framesOf(race([pawn(27)], []), race([pawn(29)], []));
+  expect(home.map(cueOf)).toEqual(['step', 'home', null]);
 });
 
 test('leaving the cart is one step, and two moves at once go one after the other', () => {

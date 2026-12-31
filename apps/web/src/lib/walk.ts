@@ -1,4 +1,4 @@
-import { inCart, type GameEvent, type Race, type Seat } from '@siji/engine';
+import { homeSteps, inCart, type GameEvent, type Race, type Seat } from '@siji/engine';
 
 // How the pawns of Siji-do get from one state of the board to the next: a cell at a time, and
 // whoever is kicked out goes back once the other pawn has arrived.
@@ -39,6 +39,13 @@ export function framesOf(before: Race, after: Race): Frame[] {
     }
   }
   return [...frames, { race: after, time: kicked ? kickTime : 0, mover: null }];
+}
+
+// What a frame sounds like. Kicking someone out is the only frame that takes time without a mover.
+export function cueOf({ race, time, mover }: Frame): 'step' | 'home' | 'kick' | null {
+  if (!mover) return time > 0 ? 'kick' : null;
+  const steps = race.pawns[mover.seat]?.[mover.pawn]?.steps ?? inCart;
+  return steps >= homeSteps(race) ? 'home' : 'step';
 }
 
 // How long the board is busy with these events.

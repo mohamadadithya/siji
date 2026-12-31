@@ -44,6 +44,18 @@ describe('cues for player 0', () => {
     expect(cuesFor([{ type: 'roundOver', winner: 1, points: 12 }], 0, 'laut')).toEqual(['lose']);
   });
 
+  test('a roll rattles, and one that moves nothing says so', () => {
+    expect(cuesFor([{ type: 'rolled', seat: 1, die: 4, stuck: false }], 0, 'laut')).toEqual([
+      'roll',
+    ]);
+    expect(cuesFor([{ type: 'rolled', seat: 1, die: 4, stuck: true }], 0, 'laut')).toEqual([
+      'roll',
+      'stuck',
+    ]);
+    expect(cuesFor([{ type: 'madeOne', seat: 1, die: 4 }], 0, 'laut')).toEqual(['roll', 'call']);
+    expect(cuesFor([{ type: 'madeOne', seat: 0, die: 4 }], 0, 'laut')).toEqual(['roll']);
+  });
+
   test('a round won by a teammate is a win', () => {
     const over: GameEvent = { type: 'roundOver', winner: 2, points: 12 };
     expect(cuesFor([over], 0, 'laut', false, [0, 1, 0, 1])).toEqual(['win']);

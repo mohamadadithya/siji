@@ -182,6 +182,6 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji-do".
 - [x] Pion berjalan petak demi petak dan diketuk langsung di papan
 - [x] Satu dadu per giliran, dan dadunya adalah tombolnya
 - [ ] Dicoba pemilik proyek sebelum lanjut
-- [ ] Logo, bunyi, dan contoh match di Cara main
+- [x] Logo, bunyi, dan contoh match di Cara main
 - [x] E2E, deploy, dan rilis Siji Host 1.8
 - [ ] Ditinjau

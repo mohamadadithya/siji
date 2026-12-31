@@ -6,8 +6,10 @@
   import { wide } from '../lib/table';
   import { strings } from '../strings';
   import Demo from './Demo.svelte';
+  import Die from './Die.svelte';
   import GamePicker from './GamePicker.svelte';
   import Icon from './Icon.svelte';
+  import Pawn from './Pawn.svelte';
   import Plates from './Plates.svelte';
 
   // Opened from home with both buttons and a choice between the games, or from a match with only
@@ -158,17 +160,26 @@
     <p class="intro">{intros[shown]}</p>
   </div>
 
-  <!-- shortcut: Siji-do has no example match yet, until its board is drawn. -->
-  {#if shown !== 'sijido'}
-    {#key shown}<Demo game={shown} />{/key}
-  {/if}
+  {#key shown}<Demo game={shown} />{/key}
 
   <!-- Two columns on a wide screen, read one after the other. -->
   <div class="steps">
     <div class="column">
       {#if racing}
-        {@render rule(racingText.roll)}
-        {@render rule(racingText.kick)}
+        <section>
+          <h2>{racingText.roll.title}</h2>
+          <div class="row top">
+            <Die value={6} size={56} />
+            <p>{racingText.roll.text}</p>
+          </div>
+        </section>
+        <section>
+          <h2>{racingText.kick.title}</h2>
+          <div class="row top">
+            <Pawn seat={1} size={84} covered />
+            <p>{racingText.kick.text}</p>
+          </div>
+        </section>
       {:else if refusing}
         <section>
           <h2>{refusingText.choose.title}</h2>
@@ -499,6 +510,10 @@
     display: flex;
     align-items: center;
     gap: 14px;
+  }
+
+  .top {
+    align-items: flex-start;
   }
 
   .row > :global(svg) {

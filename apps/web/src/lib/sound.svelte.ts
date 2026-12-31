@@ -34,7 +34,7 @@ function tone(from: number, to: number, start: number, length: number, type: Osc
   oscillator.stop(time + length);
 }
 
-function noise(length: number, frequency: number) {
+function noise(length: number, frequency: number, start = 0) {
   if (!context) return;
   const samples = Math.floor(context.sampleRate * length);
   const buffer = context.createBuffer(1, samples, context.sampleRate);
@@ -48,7 +48,7 @@ function noise(length: number, frequency: number) {
   filter.frequency.value = frequency;
   gain.gain.value = 0.5;
   source.connect(filter).connect(gain).connect(context.destination);
-  source.start();
+  source.start(context.currentTime + start);
 }
 
 // The win and lose jingles are clips rendered by scripts/music.mjs, decoded once the audio starts. They come with a
@@ -116,6 +116,21 @@ const sounds: Record<Cue, () => void> = {
   },
   bonus: () =>
     [784, 1_175].forEach((note, step) => tone(note, note, 0.2 + step * 0.09, 0.16, 'sine')),
+  // The die rattles while it is up in the air, then lands and bounces once.
+  roll: () => {
+    [0, 0.08, 0.15, 0.24, 0.34].forEach((start) => noise(0.03, 2_400, start));
+    tone(210, 120, 0.52, 0.09, 'triangle');
+    tone(190, 120, 0.66, 0.05, 'triangle');
+  },
+  stuck: () => tone(262, 196, 0, 0.2, 'triangle'),
+  step: () => tone(620, 480, 0.11, 0.05, 'triangle'), // as the pawn comes down
+  // A bump, and a slide all the way back to the cart.
+  kick: () => {
+    noise(0.08, 900);
+    tone(780, 150, 0.04, 0.4, 'triangle');
+  },
+  home: () =>
+    [659, 880, 1_319].forEach((note, step) => tone(note, note, 0.12 + step * 0.09, 0.18, 'sine')),
   win: () => clip(theme.night ? 'winNight' : 'win'),
   lose: () => clip(theme.night ? 'loseNight' : 'lose'),
 };
@@ -132,7 +147,13 @@ export function shoutSiji() {
   void voice.play().catch(() => undefined);
 }
 
-const vibrations: Partial<Record<Cue, number>> = { play: 10, match: 10, hit: 30, dared: 60 };
+const vibrations: Partial<Record<Cue, number>> = {
+  play: 10,
+  match: 10,
+  hit: 30,
+  kick: 30,
+  dared: 60,
+};
 
 export function playCues(cues: Cue[]) {
   if (!sound.on || cues.length === 0) return;

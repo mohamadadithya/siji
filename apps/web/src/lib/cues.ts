@@ -16,7 +16,12 @@ export type Cue =
   | 'success'
   | 'fail'
   | 'match'
-  | 'bonus';
+  | 'bonus'
+  | 'roll'
+  | 'stuck'
+  | 'step'
+  | 'kick'
+  | 'home';
 
 // `responding`: the update leaves this player to answer a +2 or +4.
 export function cuesFor(
@@ -66,6 +71,15 @@ export function cuesFor(
       // The glass that also rings for a turn.
       case 'timeUp':
         cues.add('turn');
+        break;
+      // Siji-do. The board itself sounds the steps of a pawn, as it walks.
+      case 'rolled':
+        cues.add('roll');
+        if (event.stuck) cues.add('stuck');
+        break;
+      case 'madeOne':
+        cues.add('roll');
+        if (event.seat !== seat) cues.add('call');
         break;
       case 'called':
         if (event.seat !== seat) cues.add('call');

@@ -1,6 +1,15 @@
+import { pawnsLeft } from '@siji/engine';
 import { expect, test } from 'vitest';
 import { strings } from '../strings';
-import { demos } from './demos';
+import { demos, raceDemo } from './demos';
+
+test('the demo of Siji-do has a caption for every scene, and ends with all pawns at home', () => {
+  expect(strings.howToPlay.demo.captions.sijido).toHaveLength(raceDemo.length);
+  // Someone is kicked out along the way.
+  expect(raceDemo.some(({ race }) => race.pawns[1]?.some(({ covered }) => covered))).toBe(true);
+  const last = raceDemo.at(-1);
+  expect(last?.won && pawnsLeft(last.race, 0)).toBe(0);
+});
 
 test.each(Object.entries(demos))('the demo of %s can be shown', (game, scenes) => {
   expect(strings.howToPlay.demo.captions[game as keyof typeof demos]).toHaveLength(scenes.length);

@@ -103,6 +103,7 @@ export class GameClient {
       if (waited && decides(view) && !message.covered && !calls) this.cues = [...this.cues, 'turn'];
       this.view = view;
       this.covered = message.covered ?? false;
+      this.#holdCues(walkTime(message.events));
     }
     this.events = message.events;
     this.names = message.names;
@@ -122,6 +123,15 @@ export class GameClient {
     this.#rememberTurn(message.events, message.view.turn);
     this.#rememberRoll(message.events, message.view.race?.die ?? null);
     this.#waitForWalk(message.events);
+  }
+
+  // Siji-do: whose turn it is and who won only sound once the die has landed and the pawns are there.
+  #holdCues(time: number) {
+    if (time === 0 || reduced.current) return;
+    const atOnce = (cue: Cue) => cue === 'roll' || cue === 'call';
+    const held = this.cues.filter((cue) => !atOnce(cue));
+    this.cues = this.cues.filter(atOnce);
+    if (held.length > 0) setTimeout(() => (this.cues = held), time);
   }
 
   #waitForWalk(events: GameEvent[]) {

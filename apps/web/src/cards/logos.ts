@@ -36,11 +36,35 @@ const logos: Record<Rules['game'], (night: boolean) => Part[]> = {
     ...plate(lookOf('kunyit', night).bg),
     ...snackParts('kunyit', 'happy', { x: 50, y: 52, size: 30 }, night),
   ],
-  // shortcut: a stand-in until the board and dice are drawn.
-  sijido: (night) => [
-    ...plate(lookOf('plum', night).bg),
-    ...snackParts('plum', 'happy', { x: 50, y: 52, size: 30 }, night),
-  ],
+  // The die on a one, which is "siji", and a seller in a straw hat like the pawns.
+  sijido: (night) => {
+    const koral = lookOf('koral', night).bg;
+    const seller = 'translate(62 47) scale(0.47) translate(-50 -53)';
+    const die = 'translate(36 62) rotate(-12)';
+    return [
+      ...plate(lookOf('plum', night).bg),
+      {
+        d: 'M50 60 C62 60 66 72 70 88 C73 98 84 100 84 109 Q84 117 74 117 H26 Q16 117 16 109 C16 100 27 98 30 88 C34 72 38 60 50 60 Z',
+        f: koral,
+        s: ink,
+        sw: 7,
+        t: seller,
+      },
+      { d: oval(50, 45, 27, 27), f: '#E3A673', s: ink, sw: 7, t: seller },
+      { d: oval(40, 49, 5, 5), f: ink, s: 'none', sw: 0, t: seller },
+      { d: oval(61, 49, 5, 5), f: ink, s: 'none', sw: 0, t: seller },
+      stroke('M44 59 Q51 66 58 59', ink, 5, seller),
+      { d: 'M50 -8 L94 33 Q50 46 6 33 Z', f: '#F0C98A', s: ink, sw: 7, t: seller },
+      {
+        d: 'M-11 -17 H11 Q17 -17 17 -11 V11 Q17 17 11 17 H-11 Q-17 17 -17 11 V-11 Q-17 -17 -11 -17 Z',
+        f: '#FFFFFF',
+        s: ink,
+        sw: 4,
+        t: die,
+      },
+      { d: oval(0, 0, 6, 6), f: koral, s: 'none', sw: 0, t: die },
+    ];
+  },
   // A counting frame with a face, and what you do with it.
   ngitung: (night) => [
     ...plate(lookOf('laut', night).bg),

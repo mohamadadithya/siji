@@ -224,7 +224,7 @@ Game ketiga di engine yang sama. Sudah bisa dimainkan online dan di satu HP deng
 
 ## Siji-do
 
-Game papan semacam ludo untuk dua sampai empat orang. Engine, protokol, room, bot, dan papan polosnya sudah ada, dan pionnya sudah berjalan petak demi petak; logo, bunyi, dan contoh match di Cara main belum. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji-do".
+Game papan semacam ludo untuk dua sampai empat orang. Bisa dimainkan online, di satu HP, dan melawan bot. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji-do".
 
 - **Intinya:** lempar satu dadu dan majukan satu pion, satu putaran keliling papan, lalu lewat lorong warnanya sendiri ke tengah papan. Semua pion mulai di gerobak dan hanya keluar dengan angka 6. Jalan dengan angka 6 memberi satu lemparan lagi. Lemparan yang tidak bisa menjalankan pion langsung mengakhiri giliran (`stuck` di event `rolled`). Berhenti di petak pion lawan menggusurnya ke gerobak, sekali per pion. Yang keempat pionnya pulang duluan menang.
 - **Ukuran papan:** aturan `board`, di layar bernama "Jarak pulang". Bentuknya selalu silang empat lengan selebar tiga petak: `near` ("Dekat", 9 × 9, 28 petak keliling), `middle` ("Sedang", 11 × 11, 36 petak), dan `far` ("Jauh", 15 × 15, 52 petak, seukuran ludo biasa). Bawaannya `far`.
@@ -237,6 +237,8 @@ Game papan semacam ludo untuk dua sampai empat orang. Engine, protokol, room, bo
 - **Dadunya adalah tombolnya** (`RollingDie.svelte`): di giliranmu ia berbingkai kuning dan bergoyang. Sekali ketuk ia melompat dan berputar 0,7 detik, lalu berhenti di angkanya. Angka aslinya sudah tampil selagi dadu masih di udara, jadi tidak berganti setelah mendarat. Lemparan pemain lain juga terlihat berputar. Angkanya tetap dari server. Di laptop papan memakai seluruh tinggi layar, dan panelnya di samping.
 - **Memilih langkah** (`RacingTable.svelte`): setelah dadunya berhenti, pion yang bisa jalan bergoyang dan bergaris putus-putus di kakinya, lalu diketuk langsung di papan. Petak bisa lebih kecil dari 44 px, jadi ketukan dalam jarak 40 px menuju pion atau petak tujuan terdekat. Kalau tidak ada yang perlu dipilih, pionnya jalan sendiri. Tiap pion adalah tombol yang menyebut akibatnya untuk pembaca layar, misalnya "Gusur Rani!".
 - **Pion berjalan petak demi petak** (`apps/web/src/lib/walk.ts`), 170 ms per petak, lalu pion yang tergusur kembali ke kandang. Sesudah itu baru pion berikutnya bisa dipilih. Bot menunggu sampai pionnya sampai, dan layar Hasil menunggu pion terakhir pulang. Dengan `prefers-reduced-motion` pion langsung pindah.
+- **Bunyi:** dadu bergemeretak lalu mendarat, tiap petak yang diinjak pion mengetuk, pion yang tergusur berbunyi meluncur turun (dengan getar 30 ms), dan pion yang pulang berbunyi tiga nada naik. Bunyi langkah dimainkan papan mengikuti gerakan pionnya (`cueOf` di `walk.ts`). Denting giliran, nada lemparan tanpa langkah, dan jingle hasil menunggu sampai dadu dan pionnya berhenti.
+- **Contoh match di Cara main** (`DemoRace.svelte`, `raceDemo` di `demos.ts`) memakai papan dan dadu asli di ukuran Dekat. Langkah pemainnya dihitung engine, jadi contohnya tidak bisa melanggar aturan.
 - **Ketukan ganda aman:** satu giliran hanya satu lemparan dan satu langkah, jadi ketukan kedua tidak menjadi langkah pemain berikutnya.
 
 ## Lawan bot
