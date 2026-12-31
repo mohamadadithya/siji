@@ -125,5 +125,5 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Siji WANI!".
 - [x] Tantangan rombongan untuk enam orang atau lebih, kartu hukuman untuk berdua, dan musik malam di lobi dan hasil
 - [ ] Isi tantangan berdua dan rombongan ditinjau pemilik proyek
 - [ ] Isi kartu 18+ ditinjau pemilik proyek
-- [ ] Deploy dan rilis Siji Host
+- [x] Deploy dan rilis Siji Host 1.6
 - [ ] Ditinjau
