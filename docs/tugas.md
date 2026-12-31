@@ -134,7 +134,7 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Ngitung".
 
 - [x] Rancangan ditinjau
 - [x] Engine: tes skenario, `counting.ts`, dek kedua, fase `place`, tes rahasia, dan tes acak untuk kedua game
-- [ ] Room: protokol, Worker, LAN, dan bundel sandbox
+- [x] Room: protokol, Worker, LAN, dan bundel sandbox
 - [ ] Kartu 10, Loro, dan Bebas, siang dan malam, ditinjau pemilik proyek
 - [ ] Layar: pilihan game, meja, satu HP, penonton, dan keyboard
 - [ ] Bunyi, getar, animasi, Cara main, dan ringkasan aturan

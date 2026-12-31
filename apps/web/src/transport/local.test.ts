@@ -1,4 +1,4 @@
-import { defaultRules, playableCardIds, type Rules } from '@siji/engine';
+import { defaultRules, matchesFor, playableCardIds, type Rules } from '@siji/engine';
 import type { ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -362,4 +362,25 @@ describe('single-device transport', () => {
       expect(messages.at(-1)).toEqual({ type: 'error', code: 'illegal_action' });
     });
   });
+});
+
+test('a match of Siji Ngitung is played to its end on one device', () => {
+  const { transport, last } = start({ game: 'ngitung' });
+  const move = ({ view, covered }: StateMessage) => {
+    const { rev } = view;
+    if (covered) return { type: 'reveal' } as const;
+    if (view.phase === 'place')
+      return { type: 'place', cardId: view.hand[0]?.id ?? '', rev } as const;
+    const [match] = matchesFor(view.shelf, view.hand);
+    if (match) return { type: 'match', ...match, rev } as const;
+    const done = view.drew || view.shelf.some(({ matched }) => matched.length > 0);
+    return { type: done ? 'endTurn' : 'draw', rev } as const;
+  };
+  for (let step = 0; step < 2_000 && last().view.phase !== 'matchOver'; step++) {
+    transport.send(move(last()));
+    // Long enough for a player with one card, who may still say Siji.
+    vi.advanceTimersByTime(callTime);
+  }
+  expect(last().view.phase).toBe('matchOver');
+  expect(last().view.hand).toEqual([]);
 });

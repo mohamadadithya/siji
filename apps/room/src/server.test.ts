@@ -10,16 +10,16 @@ const rules = defaultRules;
 const newAddress = () =>
   `10.0.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`;
 
-function postRoom(address = newAddress()) {
+function postRoom(address = newAddress(), chosen = rules) {
   return exports.default.fetch('http://room.test/api/rooms', {
     method: 'POST',
     headers: { 'CF-Connecting-IP': address },
-    body: JSON.stringify({ rules, seats: 2 }),
+    body: JSON.stringify({ rules: chosen, seats: 2 }),
   });
 }
 
-async function createRoom() {
-  const response = await postRoom();
+async function createRoom(chosen = rules) {
+  const response = await postRoom(newAddress(), chosen);
   expect(response.status).toBe(201);
   const { code } = await response.json<{ code: string }>();
   return code;
@@ -277,4 +277,35 @@ test('only the host closes the room, and then everyone is sent away for good', a
   }
   const late = await connect(code);
   expect(await late.next((m) => m.type === 'error')).toMatchObject({ code: 'room_not_found' });
+});
+
+test('Siji Ngitung is played over the connection, and a match of three cards is malformed', async () => {
+  const code = await createRoom({ ...rules, game: 'ngitung' });
+  const players = [await connect(code), await connect(code)];
+  for (const player of players) {
+    player.send({ type: 'join', name: 'P' });
+    await player.next((m) => m.type === 'welcome');
+  }
+  const [adit, rani] = players;
+  if (!adit || !rani) throw new Error('expected two players');
+  const dealt = await adit.next(isState('turn'));
+  if (dealt.type !== 'state') throw new Error('expected a state');
+  expect(dealt.view.shelf).toHaveLength(2);
+  const mover = dealt.view.turn === 0 ? adit : rani;
+  const waiting = dealt.view.turn === 0 ? rani : adit;
+
+  const cardIds = ['koral-1-a', 'koral-1-b', 'koral-1-c'];
+  mover.send({ type: 'match', targetId: 'koral-3-a', cardIds, rev: dealt.rev });
+  expect(await mover.next((m) => m.type === 'error')).toMatchObject({ code: 'bad_message' });
+
+  mover.send({ type: 'draw', rev: dealt.rev });
+  mover.send({ type: 'endTurn', rev: dealt.rev + 1 });
+  const placing = await mover.next(isState('place'));
+  if (placing.type !== 'state') throw new Error('expected a state');
+  const cardId = placing.view.hand[0]?.id;
+  mover.send({ type: 'place', cardId, rev: placing.rev });
+  const placed = await waiting.next(
+    (m) => m.type === 'state' && m.events.some((event) => event.type === 'placed'),
+  );
+  expect(placed.type === 'state' && placed.view.shelf.at(-1)?.card.id).toBe(cardId);
 });

@@ -128,3 +128,37 @@ test('a dare is answered and judged through the bundle alone', () => {
     expect.objectContaining({ view: expect.objectContaining({ phase: 'reward', turn: 1 }) }),
   );
 });
+
+test('a turn of Siji Ngitung is played through the bundle alone', () => {
+  const body = JSON.stringify({ rules: { ...defaultRules, game: 'ngitung' }, seats: 2 });
+  const { code } = dispatch({ type: 'create', body, random: bytes(64, 40), now: 0 }) as {
+    code: string;
+  };
+  const receive = (connection: number, message: object) => {
+    const commands = dispatch({
+      type: 'receive',
+      connection,
+      text: JSON.stringify(message),
+      random: bytes(16, connection),
+      now: 10,
+    }) as Command[];
+    const state = messagesTo(commands, connection).findLast(({ type }) => type === 'state');
+    if (state?.type !== 'state') throw new Error('No state came back');
+    return state;
+  };
+  for (const connection of [31, 32]) dispatch({ type: 'open', connection, code });
+  receive(31, { type: 'join', name: 'Adit' });
+  const { view } = receive(32, { type: 'join', name: 'Rani' });
+  const mover = view.turn === 0 ? 31 : 32;
+
+  const drawn = receive(mover, { type: 'draw', rev: view.rev });
+  const ended = receive(mover, { type: 'endTurn', rev: drawn.rev });
+  expect(ended.view).toMatchObject({ phase: 'place', owed: 1 });
+  const placed = receive(mover, {
+    type: 'place',
+    cardId: ended.view.hand[0]?.id,
+    rev: ended.rev,
+  });
+  expect(placed.view).toMatchObject({ phase: 'turn', turn: 1 - view.turn });
+  expect(placed.view.shelf).toHaveLength(3);
+});

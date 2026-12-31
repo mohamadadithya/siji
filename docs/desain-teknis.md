@@ -201,6 +201,15 @@ Pilihan "Kartu WANI!" menambah empat kartu liar yang menantang pemain berikutnya
 - **Penilaian:** hasil keluar begitu suara yang tersisa tidak bisa mengubahnya lagi. Seri berarti berhasil. Isi suara tidak dikirim ke siapa pun sebelum diputuskan.
 - **Batasnya:** kartu terakhir di tangan tidak bisa dibuang sebagai hadiah, dan WANI! sebagai kartu terakhir langsung memenangkan ronde.
 
+## Siji Ngitung
+
+Game kedua di engine yang sama, dipilih lewat aturan `game`. Aturan lengkap, algoritma, dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Ngitung".
+
+- **Intinya:** kartu tangan dicocokkan dengan kartu terbuka di etalase, satu kartu berangka sama atau dua kartu yang jumlahnya sama. Tidak ada warna aktif, kartu aksi, atau WANI!.
+- **State:** `shelf` (kartu etalase dan kartu yang sudah dicocokkan di giliran ini), `owed` (kartu yang masih harus ditaruh), dan `drew` (sudah mengambil). Ketiganya terbuka untuk semua orang. Di Siji biasa isinya kosong.
+- **Fase:** `turn`, lalu `place` kalau ada kartu yang harus ditaruh. Tiap langkah mendapat batas waktu giliran sendiri. Kalau waktunya habis, bonus atau kewajiban menaruh hangus dan giliran pindah.
+- **Ganti game** hanya di antara match, lewat pesan `rules` dari host.
+
 ## Versi 18+
 
 Pilihan "Versi 18+" (`adult`) mengganti isi kartu WANI! dan "Jujur atau Berani" dengan teks yang genit dan nakal, lalu memindahkan tampilannya ke pasar malam. Aturan mainnya tidak berubah. Pilihan ini hanya muncul kalau kartu WANI! menyala.
@@ -331,6 +340,9 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `answerDare` | `brave`, `rev` | Yang kena kartu WANI! memilih wani atau menyerah |
 | Klien ke server | `vote` | `success`, `challenge` | Juri menilai. Tanpa `rev`, supaya suara juri lain yang datang bersamaan tidak membuatnya tertolak; server mencocokkan nomor tantangannya |
 | Klien ke server | `dropCard` | `cardId`, `rev` | Hadiah: membuang satu kartu pilihan |
+| Klien ke server | `match` | `targetId`, `cardIds` (1 atau 2), `rev` | Siji Ngitung: mencocokkan kartu tangan dengan satu kartu etalase |
+| Klien ke server | `endTurn` | `rev` | Siji Ngitung: menyelesaikan giliran, setelah mencocokkan atau mengambil |
+| Klien ke server | `place` | `cardId`, `rev` | Siji Ngitung: menaruh satu kartu di etalase |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
 | Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |

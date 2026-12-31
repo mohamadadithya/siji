@@ -1,4 +1,4 @@
-import { defaultRules, type Rules, type Seat } from '@siji/engine';
+import { defaultRules, matchesFor, type Rules, type Seat } from '@siji/engine';
 import { catchDelay, chatLimit, pauseLimit } from '@siji/protocol';
 import { describe, expect, test } from 'vitest';
 import {
@@ -537,5 +537,79 @@ describe('a WANI! dare', () => {
     handle(dropped, 0, { type: 'end' }, start + pauseLimit, [0, 2, 3]);
     expect(dropped.game).toMatchObject({ phase: 'turn', turn: 2, dare: null });
     expect(dropped.deadline).toBe(start + pauseLimit + 20_000);
+  });
+});
+
+describe('a room of Siji Ngitung', () => {
+  const counting = { game: 'ngitung', timer: 20 } as const;
+  const act = (room: RoomRecord, message: Parameters<typeof handle>[2], now = start) => {
+    const seat = room.game.turn;
+    const change = handle(room, seat, message, now, [0, 1]);
+    if (!change.ok) throw new Error(`${message.type} refused: ${change.code}`);
+  };
+  // Seat `turn` has drawn and must now put a card on the shelf.
+  function placing(now = start) {
+    const room = fullRoom(counting);
+    act(room, { type: 'draw', rev: room.game.rev }, now);
+    act(room, { type: 'endTurn', rev: room.game.rev }, now);
+    return room;
+  }
+  const firstCard = (room: RoomRecord) => room.game.hands[room.game.turn]?.[0]?.id ?? '';
+
+  test('a round can be played to its end with the messages of the players', () => {
+    const room = fullRoom(counting);
+    for (let step = 0; step < 2_000 && room.game.phase !== 'matchOver'; step++) {
+      const { view, rev } = stateFor(room, room.game.turn, []);
+      const [match] = matchesFor(view.shelf, view.hand);
+      const matched = view.shelf.some((spot) => spot.matched.length > 0);
+      if (view.phase === 'place') act(room, { type: 'place', cardId: firstCard(room), rev });
+      else if (match) act(room, { type: 'match', ...match, rev });
+      else act(room, { type: matched || view.drew ? 'endTurn' : 'draw', rev });
+    }
+    expect(room.game.phase).toBe('matchOver');
+  });
+
+  test('putting a card down has a turn time of its own, and running out passes the turn', () => {
+    const room = placing(start + 15_000);
+    const { turn } = room.game;
+    expect(room.deadline).toBe(start + 35_000);
+    wake(room, start + 35_000);
+    expect(room.game).toMatchObject({ phase: 'turn', turn: other(turn), owed: 0 });
+    expect(room.deadline).toBe(start + 55_000);
+  });
+
+  test('a pause goes back to the card that must be put down, with the time left', () => {
+    const room = placing();
+    presence(room, [room.game.turn], start + 5_000);
+    expect(room.game).toMatchObject({ phase: 'paused', pausedFrom: 'place' });
+    presence(room, [0, 1], start + 60_000);
+    expect(room.game).toMatchObject({ phase: 'place', owed: 1 });
+    expect(room.deadline).toBe(start + 75_000);
+  });
+
+  test('a move sent twice counts once', () => {
+    const room = placing();
+    const { rev, turn } = room.game;
+    const move = { type: 'place', cardId: firstCard(room), rev } as const;
+    act(room, move);
+    expect(handle(room, turn, move, start, [0, 1])).toEqual({ ok: false, code: 'stale_rev' });
+  });
+
+  test('a spectator sees the shelf, and no hand', () => {
+    const room = placing();
+    const message = spectatorStateFor(room, [], { online: [0, 1], spectators: 1 });
+    expect(message.view.shelf).toEqual(room.game.shelf);
+    const text = JSON.stringify(message);
+    for (const { id } of room.game.hands.flat()) expect(text).not.toContain(`"${id}"`);
+  });
+
+  test('the host switches games between matches', () => {
+    const room = fullRoom();
+    handle(room, 1, { type: 'leave' }, start, [0, 1]);
+    const change = { type: 'rules', rules: { ...rules, ...counting } } as const;
+    expect(handle(room, 0, change, start, [0, 1]).ok).toBe(true);
+    handle(room, 0, { type: 'next' }, start, [0, 1]);
+    expect(room.game.phase).toBe('turn');
+    expect(room.game.shelf).toHaveLength(2);
   });
 });
