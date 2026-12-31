@@ -13,6 +13,7 @@ Fitur:
 7. Aplikasi Android: HP jadi server lewat hotspot, tanpa internet.
 8. Game baru: Siji Ngitung (mencocokkan dan menjumlahkan angka).
 9. Game baru: Siji Nolak (ambil jajanannya, atau bayar untuk menolak).
+10. Lawan bot: main sendirian melawan komputer.
 
 ## Urutan yang disarankan
 
@@ -734,3 +735,84 @@ Dijawab pemilik proyek, 31 Desember 2026.
 1. **Temanya hajatan,** dengan teh dan angka kenyang, bukan koin dan poin.
 2. **Namanya Siji Nolak.**
 3. **"Siji!" di game ini berarti "ambil satu!",** bukan "kartuku tinggal satu". Rekaman suaranya sama.
+
+## 10. Lawan bot
+
+Dicatat 31 Desember 2026. Satu orang bermain melawan satu sampai sembilan bot, di semua game Siji, tanpa internet.
+
+**Status (31 Desember 2026):** rancangan disetujui pemilik proyek. Belum ada kode. `desain-teknis.md` menyebut lawan komputer di luar rilis pertama, jadi bagian itu diperbarui saat fiturnya dikerjakan.
+
+### Bentuknya
+
+- **Tombol baru di Beranda:** "Lawan bot". Isinya nama pemain, pilihan game, jumlah bot, tingkat, dan aturan rumah yang berlaku.
+- **HP tidak pernah dioper.** Layar selalu dari sisi pemain manusia, seperti main online.
+- **Tiga tingkat kesulitan,** dipilih sebelum match dan berlaku untuk semua bot:
+  - **Gampang:** sering asal pilih, sering lupa "Siji!", dan jarang menangkap pemain yang lupa.
+  - **Biasa** (bawaan): bermain wajar, tetapi sesekali meleset.
+  - **Jago:** bermain sebaik mungkin dan tidak pernah lupa.
+- **Pilihan terakhir diingat,** dan tingkatnya tertulis di meja dan di Hasil.
+- **Nama bot memakai tokoh kartu,** misalnya Tumpeng, Klepon, dan Lemper, supaya jelas bukan orang.
+- **Bot berpikir 0,8 sampai 1,6 detik per langkah,** supaya langkahnya sempat terbaca. Ia memencet "Siji!" setelah jeda singkat, dan baru menangkap pemain yang lupa setelah 2 sampai 4 detik.
+
+### Bot tidak boleh curang
+
+Bot menerima `PlayerView` miliknya, yaitu data yang sama dengan yang dikirim ke pemain lain. Ia tidak pernah menerima `GameState`, jadi tidak bisa melihat kartu lawan atau isi dek. Langkahnya lewat `apply` seperti langkah pemain, jadi langkah yang tidak sah tetap ditolak.
+
+### Algoritma
+
+Satu fungsi murni, tanpa waktu dan tanpa `Math.random`:
+
+```ts
+chooseMove(view: PlayerView, level: 'easy' | 'normal' | 'hard', random: () => number): Action
+```
+
+| Game | Gampang | Jago |
+| --- | --- | --- |
+| Siji | Kartu sah acak | Memberi nilai tiap kartu: menyimpan kartu liar, memilih warna yang paling banyak dipegang, dan menahan +2 atau +4 untuk lawan yang kartunya tinggal sedikit |
+| Siji Ngitung | Kecocokan pertama yang ada | Mengutamakan dua kartu sewarna, lalu kecocokan yang paling banyak menghabiskan kartu dan poin |
+| Siji Nolak | Mengambil kalau akibatnya di bawah ambang tertentu | Strategi "pintar" dari simulasi. Kalau perlu lebih kuat, memainkan tiap pilihan sampai selesai beberapa kali seperti "ahli" |
+
+**Biasa** memakai strategi Jago, tetapi di sebagian giliran memilih seperti Gampang. Besar bagiannya disetel lewat simulasi sampai kekuatannya kira-kira di tengah. Jadi yang ditulis hanya dua strategi per game, bukan tiga.
+
+Bot Jago dimulai dari aturan nilai yang sederhana. Cara yang lebih berat hanya dipakai kalau simulasi menunjukkan aturan itu kurang kuat.
+
+### Cara memasangnya
+
+| Bagian | Perubahan |
+| --- | --- |
+| `packages/bot` (baru) | `chooseMove` untuk ketiga game. Hanya bergantung pada `@siji/engine` |
+| `apps/web/src/transport/local.ts` | Menerima daftar kursi bot, menjadwalkan langkahnya, dan selalu mengirim tampilan kursi manusia tanpa layar oper HP |
+| Match tersimpan | Mencatat kursi bot dan tingkatnya, jadi match bisa dilanjutkan setelah halaman dimuat ulang |
+| `Home.svelte`, `Setup.svelte`, `strings.ts` | Tombol, pilihan jumlah dan tingkat kesulitan, serta nama bot |
+
+Engine, protokol, room, dan Siji Host tidak berubah. UI tetap hanya bicara ke `Transport`.
+
+### Aturan rumah
+
+- **Berlaku:** semua aturan kartu, panjang match, batas waktu giliran untuk manusia, dan durasi match.
+- **Tidak berlaku:** WANI! dan versi 18+ (butuh juri dan tantangan sungguhan), "Jujur atau Berani" (bot tidak bisa menjalani hukuman), dan main tim.
+
+### Pengujian
+
+- **Tidak macet:** 10.000 match acak ketiga game, semuanya bot, selesai tanpa langkah yang ditolak.
+- **Tingkatnya terasa:** satu Jago melawan meja Gampang menang minimal 1,3 kali jatah adil di tiap game, dan Biasa ada di antara keduanya. Angka Siji mungkin paling kecil karena hokinya besar.
+- **Cukup ringan:** paling lama 50 ms per langkah di laptop, supaya HP murah tetap lancar.
+- **Tidak curang:** bot memilih langkah yang sama walau kartu lawan dan isi dek diacak ulang.
+- **E2E:** satu match penuh melawan bot, termasuk memuat ulang halaman di tengah match.
+
+### Urutan kerja
+
+1. **`packages/bot`** beserta simulasi kekuatannya.
+2. **`local.ts`,** termasuk jeda, "Siji!", menangkap, dan match tersimpan.
+3. **Layar** dan E2E.
+4. **Deploy dan rilis Siji Host.**
+
+**Waktunya:** sesudah meja polos Siji Nolak, sebelum gambar dan bunyinya. Dengan begitu Siji Nolak bisa dicoba sendirian melawan bot, tanpa kartu fisik dan tanpa mengumpulkan teman.
+
+### Keputusan
+
+Dijawab pemilik proyek, 31 Desember 2026.
+
+1. **Ada pilihan tingkat kesulitan:** Gampang, Biasa, dan Jago.
+2. **Satu orang saja per HP.** Beberapa orang ditambah bot di satu HP belum dibuat, supaya tidak perlu layar oper HP.
+3. **Bot belum mengisi kursi kosong di room online.** Server harus menjalankan bot, jadi pekerjaannya tersendiri.
