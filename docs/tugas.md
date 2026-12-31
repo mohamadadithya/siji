@@ -141,3 +141,18 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Ngitung".
 - [x] E2E satu HP dan online dua browser
 - [x] Deploy dan rilis Siji Host 1.7
 - [ ] Ditinjau
+
+## 14. Siji Nolak
+
+Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Nolak".
+
+- [x] Rancangan, simulasi, tema, dan nama
+- [ ] Dicoba dengan kartu fisik, 2 sampai 3 ronde
+- [ ] Engine: tes skenario, `refusing.ts`, tes rahasia, dan tes acak untuk ketiga game
+- [ ] Room: protokol, Worker, LAN, dan bundel sandbox
+- [ ] Gambar piring, gelas teh, dan logo, siang dan malam, ditinjau pemilik proyek
+- [ ] Layar: pilihan game, meja, satu HP tanpa oper, penonton, dan keyboard
+- [ ] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
+- [ ] E2E satu HP dan online dua browser
+- [ ] Deploy dan rilis Siji Host
+- [ ] Ditinjau
