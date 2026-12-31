@@ -56,6 +56,7 @@ export function table(setup: Setup): GameState {
     shouted: setup.hands.map(() => false),
     forced: false,
     aside: [],
+    race: null,
     catchable: null,
     called: setup.hands.map(() => false),
     timeouts: setup.hands.map(() => 0),

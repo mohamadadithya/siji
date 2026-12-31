@@ -4,6 +4,7 @@
   import type { CardFace, CardSuit } from '../cards/cards';
   import { signed } from '../lib/dishes';
   import { wide } from '../lib/table';
+  import type { GuideGame } from '../lib/demos';
   import { strings } from '../strings';
   import Demo from './Demo.svelte';
   import GamePicker from './GamePicker.svelte';
@@ -25,7 +26,8 @@
   } = $props();
 
   let chosen = $state<Rules['game']>('siji');
-  const shown = $derived(game ?? chosen);
+  const asked = $derived(game ?? chosen);
+  const shown: GuideGame = $derived(asked === 'sijido' ? 'siji' : asked);
   const counting = $derived(shown === 'ngitung');
   const refusing = $derived(shown === 'nolak');
 

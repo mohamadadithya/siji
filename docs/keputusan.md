@@ -398,3 +398,13 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Lawan 
 - **Bot Jago menantang +4 di 30% kesempatan.** Ia tidak tahu apakah lawannya bohong, dan kalau tidak pernah menantang, pemain bisa selalu bohong.
 - **Bobot Jago di Siji Nolak dicari lewat duel antar-bot,** satu set untuk berdua dan satu untuk bertiga ke atas.
 - **Empat pilihan di bawah Beranda dijadikan satu baris** dengan huruf 14 px, supaya "Lawan bot" muat tanpa baris baru.
+
+## Siji-do
+
+Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game baru: Siji-do".
+
+- **Pion yang tergusur bersama-sama semuanya kembali ke gerobak,** kecuali yang sudah bertudung.
+- **"Siji!" tidak bisa dipakai pada dadu yang sudah 1,** supaya tidak terbuang.
+- **Pemain yang keluar membawa pergi pionnya,** tetapi petak gerobaknya tetap aman sampai ronde selesai.
+- **Kalau durasi match habis,** yang pion pulangnya terbanyak menang begitu giliran itu selesai, lalu yang sisa langkahnya paling sedikit. Pilihannya belum ditampilkan di layar.
+- **Nilai kemenangan ronde adalah jumlah sisa langkah semua lawan.** Hanya untuk layar Hasil, karena target poin tidak ditawarkan.

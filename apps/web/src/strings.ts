@@ -259,14 +259,17 @@ export const strings = {
   // Which game the match is.
   games: {
     title: 'Mau main apa?',
-    names: { siji: 'Siji', ngitung: 'Siji Ngitung', nolak: 'Siji Nolak' } satisfies Record<
-      Rules['game'],
-      string
-    >,
+    names: {
+      siji: 'Siji',
+      ngitung: 'Siji Ngitung',
+      nolak: 'Siji Nolak',
+      sijido: 'Siji-do',
+    } satisfies Record<Rules['game'], string>,
     notes: {
       siji: 'Cocokkan warna atau angka, plus kartu jahil.',
       ngitung: 'Cocokkan angka di etalase, pakai satu kartu atau jumlah dua kartu.',
       nolak: 'Ambil jajanannya, atau bayar teh untuk menolak. Yang paling tidak kenyang menang.',
+      sijido: 'Balapan pulang pakai dua dadu. Pion lawan di petak yang sama kena gusur!',
     } satisfies Record<Rules['game'], string>,
   },
 

@@ -3,7 +3,9 @@ import { test } from 'vitest';
 import {
   hasDares,
   isCounting,
+  isRacing,
   isRefusing,
+  raceMoves,
   shelfLimit,
   type GameState,
   type Rules,
@@ -11,6 +13,7 @@ import {
 import { check, playersArbitrary, rngArbitrary, rulesArbitrary, runMatch } from './simulation';
 
 function deckSize(rules: Rules): number {
+  if (isRacing(rules)) return 0;
   if (isRefusing(rules)) return 40;
   return hasDares(rules) ? 112 : 108;
 }
@@ -24,6 +27,24 @@ const allCards = (state: GameState) => [
   ...state.taken.flat(),
   ...state.aside,
 ];
+
+function checkRace({ rules, race, out, turn, phase, pausedFrom }: GameState): void {
+  check((race !== null) === isRacing(rules), 'a race in the wrong game');
+  if (!race) return;
+  race.pawns.forEach((pawns, seat) => {
+    check(pawns.length === (out[seat] ? 0 : 4), `${pawns.length} pawns`);
+    check(
+      pawns.every(({ steps }) => steps >= -1 && steps <= 24),
+      'a pawn off the board',
+    );
+  });
+  check(
+    race.dice.length <= 2 && race.dice.every((die) => die >= 1 && die <= 6),
+    `dice ${race.dice.join()}`,
+  );
+  if ((pausedFrom ?? phase) !== 'turn' || race.dice.length === 0) return;
+  check(raceMoves(race, turn).length > 0, 'dice without a move');
+}
 
 test('10,000 matches with random options and 2 to 10 players finish without getting stuck, no card is lost', async () => {
   await fc.assert(
@@ -49,6 +70,7 @@ test('10,000 matches with random options and 2 to 10 players finish without gett
               'less than no tea',
             );
             check(!state.forced || (state.pausedFrom ?? state.phase) === 'turn', 'still forced');
+            checkRace(state);
             check(state.rev >= before.rev, 'rev went backwards');
             check(
               state.drawnCardId === null || [state.phase, state.pausedFrom].includes('drawn'),

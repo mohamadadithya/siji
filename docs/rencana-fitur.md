@@ -822,7 +822,7 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 Dicatat 31 Desember 2026. Game papan semacam ludo untuk satu sampai empat orang.
 
-**Status (31 Desember 2026):** nama, dadu, dan empat pion sudah diputuskan pemilik proyek. Aturannya sudah disetel lewat simulasi dan menunggu persetujuan. Belum ada kode.
+**Status (31 Desember 2026):** nama, dadu, dan empat pion sudah diputuskan pemilik proyek. Aturannya sudah disetel lewat simulasi dan disetujui. Engine-nya sudah jadi; protokol, room, bot, dan layarnya belum.
 
 ### Temanya
 
@@ -957,7 +957,4 @@ Dijawab pemilik proyek, 31 Desember 2026.
 1. **Pakai dadu,** bukan kartu langkah.
 2. **Namanya Siji-do.**
 3. **Empat pion per orang,** untuk semua jumlah pemain.
-
-### Yang perlu diputuskan
-
-1. **Aturan di atas,** terutama kedua dadu dipakai, tudung saji, dan "Siji!" yang mengubah satu dadu menjadi 1.
+4. **Aturan di atas disetujui,** termasuk kedua dadu dipakai, tudung saji, dan "Siji!" yang mengubah satu dadu menjadi 1.

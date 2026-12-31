@@ -1,9 +1,19 @@
 import * as fc from 'fast-check';
-import { apply, canTeamUp, createGame, matchesFor, maxPlayers, minPlayers } from '../src/index';
+import {
+  apply,
+  canTeamUp,
+  createGame,
+  isRacing,
+  matchesFor,
+  maxPlayers,
+  maxRacers,
+  minPlayers,
+  raceMoves,
+} from '../src/index';
 import type { Action, Color, GameEvent, GameState, Rules, Seat } from '../src/index';
 
 export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
-  game: fc.constantFrom('siji', 'ngitung', 'nolak'),
+  game: fc.constantFrom('siji', 'ngitung', 'nolak', 'sijido'),
   match: fc.constantFrom('one', 'bestOf3', 'points'),
   pointsTarget: fc.constantFrom(200, 500, 1000),
   handSize: fc.constantFrom(5, 7, 10),
@@ -108,6 +118,17 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
     if (pick(10) === 0) extras.push([me, { type: 'force', rev }]);
     return [...extras, ...shuffled(moves, pick)];
   }
+  if (state.race && state.phase === 'turn') {
+    const { dice } = state.race;
+    if (dice.length === 0) return [...extras, [me, { type: 'roll', rev }]];
+    if (pick(5) === 0)
+      extras.push([me, { type: 'makeOne', die: dice[pick(dice.length)] ?? 0, rev }]);
+    const moves = shuffled(raceMoves(state.race, me), pick);
+    return [
+      ...extras,
+      ...moves.map(({ pawn, die }): [Seat, Action] => [me, { type: 'move', pawn, die, rev }]),
+    ];
+  }
   if (state.phase === 'judging') {
     const challenge = state.dare?.challenge ?? -1;
     const votes = shuffled(players, pick).map((seat): [Seat, Action] => [
@@ -144,9 +165,10 @@ export function runMatch(
   rngState: number[],
   seed: number,
   onStep: (step: Step) => void,
-  players = 2,
+  seats = 2,
 ): GameState {
   const pick = chooser(seed);
+  const players = isRacing(rules) ? Math.min(seats, maxRacers) : seats;
   let state = createGame({ ...rules, teams: rules.teams && canTeamUp(players) }, rngState, players);
   const first = apply(state, 0, { type: 'nextRound' });
   if (!first.ok) throw new Error(`First round failed: ${first.code}`);

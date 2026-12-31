@@ -36,6 +36,11 @@ const logos: Record<Rules['game'], (night: boolean) => Part[]> = {
     ...plate(lookOf('kunyit', night).bg),
     ...snackParts('kunyit', 'happy', { x: 50, y: 52, size: 30 }, night),
   ],
+  // shortcut: a stand-in until the board and dice are drawn.
+  sijido: (night) => [
+    ...plate(lookOf('plum', night).bg),
+    ...snackParts('plum', 'happy', { x: 50, y: 52, size: 30 }, night),
+  ],
   // A counting frame with a face, and what you do with it.
   ngitung: (night) => [
     ...plate(lookOf('laut', night).bg),

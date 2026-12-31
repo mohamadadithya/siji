@@ -1,4 +1,5 @@
 import { isCounting } from './counting';
+import { isRacing } from './racing';
 import { isRefusing } from './refusing';
 import { randomInt } from './rng';
 import type { GameState, Rules, Seat } from './types';
@@ -21,7 +22,11 @@ export const failedCards = 4;
 
 // The jury must not have a side to be on. The rule is absent from a room saved before it existed.
 export const hasDares = (rules: Rules) =>
-  (rules.dare ?? 'off') !== 'off' && !rules.teams && !isCounting(rules) && !isRefusing(rules);
+  (rules.dare ?? 'off') !== 'off' &&
+  !rules.teams &&
+  !isCounting(rules) &&
+  !isRefusing(rules) &&
+  !isRacing(rules);
 
 const range = (first: number, length: number) =>
   Array.from({ length }, (_, index) => first + index);

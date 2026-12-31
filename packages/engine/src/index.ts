@@ -25,6 +25,18 @@ export {
 } from './dare';
 export { nextSeat, playableCardIds } from './legal';
 export { groupPunishmentCards, punishmentCards } from './punishment';
+export {
+  cellOf,
+  inCart,
+  isRacing,
+  isSafe,
+  maxRacers,
+  pawnsLeft,
+  raceMoves,
+  ringLength,
+  stepsLeft,
+  type RaceMove,
+} from './racing';
 export { rankingOf, type Rank } from './ranking';
 export { dishPoints, effectOf, fullness, isRefusing, plateCount } from './refusing';
 export { canTeamUp, sameTeam, teamsFor } from './teams';

@@ -1,9 +1,8 @@
 <script lang="ts">
-  import type { Rules } from '@siji/engine';
   import { flip } from 'svelte/animate';
   import Card from '../cards/Card.svelte';
   import type { CardFace, CardSuit } from '../cards/cards';
-  import { demos } from '../lib/demos';
+  import { demos, type GuideGame } from '../lib/demos';
   import { demoCardIn, demoCardOut, motion, popIn, reduced } from '../lib/motion';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
@@ -11,7 +10,7 @@
 
   // A short example match that plays by itself like a video, one caption per scene. It is made of
   // the real cards, so it stays sharp and needs nothing to download. It plays once.
-  let { game }: { game: Rules['game'] } = $props();
+  let { game }: { game: GuideGame } = $props();
 
   const text = strings.howToPlay.demo;
   const scenes = $derived(demos[game]);

@@ -222,6 +222,16 @@ Game ketiga di engine yang sama. Sudah bisa dimainkan online dan di satu HP deng
 - **Meja:** tiap piring menulis akibatnya bagi pemain ("Kenyang +4") di atas tombol "Ambil" dan "Tolak". Tombol "Semua jajanan" membuka kartu semua pemain. Ketukan dalam 0,4 detik setelah meja berubah diabaikan, supaya ketukan ganda tidak menjadi langkah pemain berikutnya.
 - **Keyboard:** 1 dan 2 untuk mengambil piring kiri dan kanan, Q dan W untuk menolak, S untuk "Siji!".
 
+## Siji-do
+
+Game papan semacam ludo untuk dua sampai empat orang. Baru engine-nya yang ada. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji-do".
+
+- **Intinya:** lempar dua dadu dan pakai keduanya untuk memajukan pion mengelilingi 24 petak. Berhenti di petak pion lawan menggusurnya ke gerobak, sekali per pion. Yang keempat pionnya pulang duluan menang.
+- **State:** `race`, berisi `seats` (urutan jalan, yang juga menentukan letak gerobak), `pawns` (`steps` dan `covered`), `dice` yang belum dipakai, dan `shouts` (sisa "Siji!"). Semuanya terbuka. Di game lain `race` bernilai `null`.
+- **Aksi:** `roll`, `makeOne` ("Siji!", `die` angka dadunya), dan `move` (`pawn` dan `die`). Fasenya hanya `turn`.
+- **Langkah yang sah** dihitung `raceMoves(race, seat)`, termasuk pion siapa yang akan tergusur. Engine, bot, dan layar memakai fungsi yang sama.
+- **Lebih dari empat pemain:** `start` dan `nextRound` ditolak dengan `illegal_action`.
+
 ## Lawan bot
 
 Satu orang melawan satu sampai sembilan bot di ketiga game, tanpa internet. Rancangannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Lawan bot".

@@ -192,4 +192,7 @@ const nolak: DemoScene[] = [
   },
 ];
 
-export const demos: Record<Rules['game'], DemoScene[]> = { siji, ngitung, nolak };
+// shortcut: Siji-do has no guide yet; it comes with the drawings of its board.
+export type GuideGame = Exclude<Rules['game'], 'sijido'>;
+
+export const demos: Record<GuideGame, DemoScene[]> = { siji, ngitung, nolak };
