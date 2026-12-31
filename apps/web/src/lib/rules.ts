@@ -1,14 +1,19 @@
-import { canTeamUp, defaultRules, type Rules } from '@siji/engine';
+import { canTeamUp, defaultRules, hasDares, type Rules } from '@siji/engine';
 import { strings } from '../strings';
 
 // +4 on a +2 is a stacking rule, so it only counts while stacking is on. Teams need the right
-// number of players, and only a match of one round has a match time.
-export const finalRules = (rules: Rules, players: number): Rules => ({
-  ...rules,
-  teams: rules.teams && canTeamUp(players),
-  wild4OnDraw2: rules.stack && rules.wild4OnDraw2,
-  duration: rules.match === 'one' ? rules.duration : 0,
-});
+// number of players, a dare needs a jury without a side, and only a match of one round has a
+// match time.
+export function finalRules(rules: Rules, players: number): Rules {
+  const teams = rules.teams && canTeamUp(players);
+  return {
+    ...rules,
+    teams,
+    dare: hasDares({ ...rules, teams }, players) ? rules.dare : 'off',
+    wild4OnDraw2: rules.stack && rules.wild4OnDraw2,
+    duration: rules.match === 'one' ? rules.duration : 0,
+  };
+}
 
 // One sentence for the lobby and the results. Choices left at their usual value are not listed.
 export function rulesSummary(rules: Rules): string {

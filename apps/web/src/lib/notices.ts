@@ -1,4 +1,4 @@
-import type { GameEvent, Seat } from '@siji/engine';
+import { failedCards, refusedCards, type GameEvent, type Seat } from '@siji/engine';
 import { strings } from '../strings';
 
 const text = strings.notices;
@@ -29,6 +29,8 @@ export function noticeFor(
   if (removed) return text.removed(nameOf(removed.seat));
   const swapped = find('swapped');
   if (swapped) return swapText(swapped.seats, seat, nameOf);
+  const dared = dareText(events, seat, nameOf);
+  if (dared) return dared;
   const challenged = find('challenged');
   if (challenged) return challenged.bluff ? text.bluff : text.noBluff;
   if (find('reshuffled')) return text.reshuffled;
@@ -38,6 +40,22 @@ export function noticeFor(
   if (kept && kept.seat !== seat) return text.kept(nameOf(kept.seat));
   const drew = find('drew');
   if (drew && drew.seat !== seat) return text.drew(nameOf(drew.seat), drew.count);
+  return null;
+}
+
+// How a dare ended, over the cards it cost.
+function dareText(events: GameEvent[], seat: Seat, nameOf: (seat: Seat) => string): string | null {
+  for (const event of events) {
+    if (event.type === 'dareAnswered' && !event.brave && event.seat !== seat) {
+      return text.refused(nameOf(event.seat), refusedCards);
+    }
+    if (event.type === 'droppedCard' && event.seat !== seat)
+      return text.dropped(nameOf(event.seat));
+    if (event.type !== 'judged') continue;
+    const mine = event.seat === seat;
+    if (event.success) return mine ? text.succeededYou : text.succeeded(nameOf(event.seat));
+    return mine ? text.failedYou(failedCards) : text.failed(nameOf(event.seat), failedCards);
+  }
   return null;
 }
 

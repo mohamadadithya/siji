@@ -342,3 +342,7 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Ada pilihan jarak jauh,** yang hanya mengundi tantangan kata-kata untuk dikerjakan lewat chat. Suara dan video di dalam Siji ditolak: pekerjaannya besar, dan browser tidak memberi akses mikrofon dan kamera di alamat `http://` milik LAN dan Siji Host.
 - **Juri yang keluar bisa langsung memutuskan hasil,** karena jumlah juri dihitung ulang. Saat match dijeda, penghitungannya menunggu sampai match lanjut.
 - **Di satu HP, satu jawaban berlaku untuk semua juri.** Semua orang duduk bersama, jadi mereka sepakat dulu lalu menekan sekali.
+- **Tokoh kartu WANI! adalah lemper berikat kepala,** sejalan dengan jajanan pasar di kartu lain.
+- **Satu layar untuk seluruh tantangan** (`Dare.svelte`), dengan isi sesuai peran. Menu, chat, tombol "Siji!", dan "Tangkap!" tetap ada di sana, karena tantangan bisa berlangsung lama.
+- **Di satu HP, kartu hadiah tertutup sampai pemiliknya menekan "Lihat kartuku",** karena HP baru saja dilihat semua juri. Kalau gagal, hasilnya tampil 2,5 detik tanpa kartu, lalu HP dioper.
+- **Tombol suara mengabaikan ketukan setengah detik pertama,** karena letaknya menggantikan tombol "Wani!".

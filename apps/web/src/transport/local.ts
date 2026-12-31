@@ -39,6 +39,9 @@ export const extraCardDelay = 120;
 // longer than the online head start before a catch, so the next player may catch right away.
 export const callTime = 3_000;
 
+// The jury reads its verdict this long before the cards are covered for the next player.
+export const verdictTime = 2_500;
+
 // Single-device mode: the engine runs in this tab, and this adapter plays the server's role.
 export function createLocalTransport(setup: LocalSetup): Transport {
   const { rules, rngState, saved, onSave } = setup;
@@ -170,8 +173,14 @@ export function createLocalTransport(setup: LocalSetup): Transport {
         handOver = undefined;
         publish([]);
       },
-      state.catchable === shownSeat ? callTime : handOverDelay + (drawn - 1) * extraCardDelay,
+      tableTime(events, drawn),
     );
+  }
+
+  function tableTime(events: GameEvent[], drawn: number) {
+    if (state.catchable === shownSeat) return callTime;
+    if (events.some((event) => event.type === 'judged')) return verdictTime;
+    return handOverDelay + (drawn - 1) * extraCardDelay;
   }
 
   function callBeforeCover() {

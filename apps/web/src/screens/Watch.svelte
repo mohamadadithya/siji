@@ -4,6 +4,7 @@
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import DareCard from './DareCard.svelte';
   import MatchClock from './MatchClock.svelte';
   import Punishment from './Punishment.svelte';
   import Ranking from './Ranking.svelte';
@@ -54,6 +55,11 @@
     if (view.phase === 'paused') return text.paused(strings.joinNames(away.map(nameOf)));
     if (view.phase === 'roundOver') return text.roundWinner(winner);
     if (view.phase === 'matchOver') return text.matchWinner(winner);
+    if (view.phase === 'dared' && view.dare) {
+      return strings.dare.dared(nameOf(view.dare.from), nameOf(view.turn));
+    }
+    if (view.phase === 'judging') return strings.dare.watchThem(nameOf(view.turn));
+    if (view.phase === 'reward') return strings.dare.won(nameOf(view.turn));
     return text.turnOf(nameOf(view.turn));
   });
 </script>
@@ -131,6 +137,9 @@
   {/if}
 
   <p class="status" role="status">{status}</p>
+  {#if view.dare}
+    <DareCard challenge={view.dare.challenge} name={nameOf(view.turn)} />
+  {/if}
   {#if !lobby && !finished}
     <div class="match-clock"><MatchClock ends={matchEnds} timeUp={view.timeUp} /></div>
   {/if}

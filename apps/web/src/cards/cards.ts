@@ -103,6 +103,7 @@ export function cardArt(suit: CardSuit, face: CardFace): CardArt {
 
 function characters(suit: CardSuit, face: CardFace): Part[] {
   if (suit === 'back') return snackParts('back', 'happy', { x: 50, y: 72, size: 32 });
+  if (face === 'dare') return snackParts('dare', 'happy', { x: 50, y: 90, size: 36 });
   if (suit === 'wild') {
     const mood: Mood = face === 'wild4' ? 'surprised' : 'happy';
     const places: [Suit, number, number][] = [

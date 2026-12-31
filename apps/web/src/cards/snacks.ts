@@ -4,7 +4,7 @@
 import type { Mood, Part, Suit } from './cards';
 import { oval } from './paths';
 
-export type Snack = Suit | 'back';
+export type Snack = Suit | 'back' | 'dare';
 type Shape = Omit<Part, 't'>;
 
 const ink = '#23123A';
@@ -143,6 +143,19 @@ const bodies: Record<Snack, Shape[]> = {
       67,
     ),
   ],
+  // Lemper: sticky rice rolled in a banana leaf, with a headband and a determined look, for the
+  // WANI! cards.
+  dare: [
+    fill(oval(0, -0.98, 0.5, 0.2), '#FFF4D6'),
+    fill(oval(0, 1, 0.5, 0.2), '#FFF4D6'),
+    rounded('M-.7 -.94 Q0 -.78 .7 -.94 V.96 Q0 1.12 -.7 .96 Z', '#3FA35B', 0.12),
+    fill('M.28 -.86 L.7 -.94 V.96 L.28 1.04 Z', '#2F8549'),
+    line('M-.48 -.2 V.92 M-.2 .5 V1 M.12 .5 V1 M.5 -.2 V.92', '#7CC98E', 0.05),
+    fill('M.7 -.66 L1.16 -.92 L1.08 -.6 L1.22 -.34 L.7 -.48 Z', '#D63A2E'),
+    fill('M-.78 -.74 Q0 -.58 .78 -.74 V-.42 Q0 -.26 -.78 -.42 Z', '#D63A2E'),
+    fill(oval(0, -0.5, 0.13, 0.13), '#FFFFFF'),
+    line('M-.56 -.3 L-.16 -.16 M.56 -.3 L.16 -.16', ink, 0.1),
+  ],
 };
 
 // Where the eyes sit and how large the face is: triangles and diamonds are narrow.
@@ -152,6 +165,7 @@ const faces: Record<Snack, { y: number; size: number }> = {
   laut: { y: -0.12, size: 0.94 },
   plum: { y: -0.12, size: 0.76 },
   back: { y: -0.1, size: 0.94 },
+  dare: { y: 0.1, size: 0.86 },
 };
 
 function face(snack: Snack, mood: Mood): Shape[] {

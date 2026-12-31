@@ -258,6 +258,17 @@ export const strings = {
     wild4OnDraw2: { name: '+4 di atas +2', note: 'Nyalakan Tumpuk dulu, ya' },
     sevenZero: { name: 'Tukar tangan 7-0', note: 'Main 7 atau 0, kartu pindah' },
   },
+  // Whether the deck holds the WANI! cards, and which challenges they bring.
+  dareRule: {
+    title: 'Kartu WANI!',
+    choices: { off: 'Nggak dulu', together: 'Sekumpul', remote: 'Jarak jauh' },
+    notes: {
+      off: 'Kartu jahil yang nantangin pemain berikutnya, dan yang lain jadi juri.',
+      together: 'Buat yang duduk bareng, atau sambil video call.',
+      remote: 'Cuma tantangan yang bisa dikerjakan lewat chat.',
+    },
+    unavailable: 'Butuh 3 orang atau lebih, dan nggak bisa bareng Main tim.',
+  },
   // Two teams, named by letter.
   teams: {
     name: (team: number) => `Tim ${team === 0 ? 'A' : 'B'}`,
@@ -354,6 +365,12 @@ export const strings = {
     removed: (name: string) => `Dadah, ${name}!`,
     bluff: 'Hayo, ketahuan bohong!',
     noBluff: 'Ternyata jujur!',
+    refused: (name: string, count: number) => `${name} nyerah, ambil ${count} kartu`,
+    succeeded: (name: string) => `${name} berhasil!`,
+    succeededYou: 'Kamu berhasil!',
+    failed: (name: string, count: number) => `${name} gagal! Kena ${count} kartu`,
+    failedYou: (count: number) => `Yah, gagal! Kamu kena ${count} kartu`,
+    dropped: (name: string) => `${name} buang satu kartu`,
     reshuffled: 'Dek habis, dikocok lagi!',
     timeUp: 'Waktu habis! Giliran ini yang terakhir',
     tied: 'Seri! Lanjut sampai ada yang unggul',
@@ -523,6 +540,41 @@ export const strings = {
   // chat. All of them fit in 30 seconds, sitting down and without props, for all ages, and the
   // jury can tell whether they were done.
   dare: {
+    for: (name: string) => `Tantangan buat ${name}`,
+    // The player who dared may have left since; their name is empty then.
+    daredYou: (from: string) => (from ? `${from} nantangin kamu!` : 'Kamu ditantang!'),
+    youDared: (target: string) => `Kamu nantangin ${target}!`,
+    dared: (from: string, target: string) =>
+      from ? `${from} nantangin ${target}!` : `${target} ditantang!`,
+    waitAnswer: (target: string) => `${target} lagi mikir, wani atau nyerah…`,
+    accept: 'Wani!',
+    acceptNote: (count: number) => `Berhasil: buang 1 kartu. Gagal: ambil ${count}.`,
+    refuse: 'Nyerah deh',
+    refuseNote: (count: number) => `Ambil ${count} kartu, giliranmu lewat.`,
+    perform: 'Tunjukkan!',
+    watchThem: (target: string) => `Ayo, ${target}!`,
+    jurorsWatch: 'Kerjakan sekarang. Juri lagi menilai!',
+    judge: 'Kamu jurinya. Berhasil nggak, nih?',
+    agree: 'Tonton bareng, sepakat, terus tekan satu:',
+    notJuror: 'Kamu yang nantangin, jadi nggak ikut menilai.',
+    voteIn: 'Suaramu masuk! Tunggu juri lain, ya.',
+    success: 'Berhasil!',
+    fail: 'Gagal!',
+    votes: (count: number, total: number) => `${count} dari ${total} juri sudah menilai`,
+    youWon: 'Kamu berhasil!',
+    won: (target: string) => `${target} berhasil!`,
+    failed: (target: string) => `Yah, ${target} gagal!`,
+    drew: (count: number) => `Ambil ${count} kartu, deh.`,
+    keptLast: 'Kartunya tinggal satu, jadi nggak ada yang dibuang.',
+    handBack: (target: string) => `Balikin HP-nya ke ${target}. Yang lain jangan ngintip!`,
+    showHand: 'Lihat kartuku',
+    pick: 'Pilih 1 kartu buat dibuang. Bebas!',
+    drop: (card: string) => `Buang ${card}`,
+    dropNone: 'Pilih kartunya dulu',
+    waitDrop: (target: string) => `${target} lagi pilih kartu buat dibuang.`,
+    timeLeft: (seconds: number) => `${seconds} detik lagi`,
+    timeToAnswer: (seconds: number) => `${seconds} detik lagi, terus dianggap nyerah`,
+    timeToDrop: (seconds: number) => `${seconds} detik lagi, terus hadiahnya hangus`,
     challenges: [
       'Jual kerupuk melempem ke juri. Berhasil kalau ada juri yang bilang "beli".',
       'Kamu ketahuan makan lemper milik penantangmu. Beri tiga alasan, makin lama makin ngawur.',

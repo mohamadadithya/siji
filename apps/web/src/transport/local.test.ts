@@ -6,6 +6,7 @@ import {
   createLocalTransport,
   extraCardDelay,
   handOverDelay,
+  verdictTime,
   type LocalMatch,
 } from './local';
 import type { TransportMessage } from './transport';
@@ -342,7 +343,7 @@ describe('single-device transport', () => {
       );
       expect(last().view.seat).toBe(1);
       expect(last().view.hand).toHaveLength(11);
-      vi.advanceTimersByTime(handOverDelay + 3 * extraCardDelay);
+      vi.advanceTimersByTime(verdictTime);
       expect(last()).toMatchObject({ covered: true, view: { seat: 2 } });
     });
 

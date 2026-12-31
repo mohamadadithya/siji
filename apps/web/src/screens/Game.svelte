@@ -6,6 +6,7 @@
   import Chat from './Chat.svelte';
   import ChatButton from './ChatButton.svelte';
   import ColorPicker from './ColorPicker.svelte';
+  import Dare from './Dare.svelte';
   import Disconnected from './Disconnected.svelte';
   import Lobby from './Lobby.svelte';
   import Offline from './Offline.svelte';
@@ -78,6 +79,15 @@
 
   $effect(() => playCues(client.cues));
 
+  // Around one phone, whoever plays the card first sees it land on the table, and a verdict stays
+  // up before the phone moves on.
+  const showsDare = $derived.by(() => {
+    if (!view) return false;
+    if (code) return view.dare !== null;
+    if (view.dare) return view.turn === view.seat;
+    return client.events.some((event) => event.type === 'judged');
+  });
+
   // Which screen shows; a change of screen is what plays the screen transition.
   const screen = $derived.by(() => {
     if (helping) return 'help';
@@ -92,6 +102,7 @@
     if (pickingFor) return 'colorPicker';
     if (swappingFor) return 'swapPicker';
     if (view.phase === 'respond' && view.turn === view.seat) return 'penalty';
+    if (showsDare) return 'dare';
     return 'table';
   });
 
@@ -108,7 +119,7 @@
   // How the screen changes depends on where it comes from. The last screen is kept outside the
   // reactive graph; this is read once per change, by the transitions.
   let lastScreen = '';
-  const sheets = ['colorPicker', 'swapPicker', 'penalty'];
+  const sheets = ['colorPicker', 'swapPicker', 'penalty', 'dare'];
   const screenMotion = $derived.by((): ScreenMotion => {
     const [from, to] = [lastScreen, screen];
     lastScreen = to;
@@ -229,6 +240,8 @@
         <SwapPicker players={swapChoices} onPick={swapWith} onCancel={() => (picking = null)} />
       {:else if screen === 'penalty'}
         <Penalty {view} {client} {fromName} onWild={pickWild} />
+      {:else if screen === 'dare'}
+        <Dare {view} {client} oneDevice={!code} {chat} onHelp={() => (helping = true)} {onExit} />
       {:else}
         <Table
           {view}

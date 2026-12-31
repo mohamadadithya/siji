@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canTeamUp, type Rules } from '@siji/engine';
+  import { canTeamUp, hasDares, type Rules } from '@siji/engine';
   import { seatCounts } from '@siji/protocol';
   import { strings } from '../strings';
   import Toggle from './Toggle.svelte';
@@ -11,11 +11,13 @@
     players,
     seats,
     onSeats,
+    oneDevice = false,
   }: {
     rules: Rules;
     players: number; // how many the match is for
     seats?: number;
     onSeats?: (count: number) => void;
+    oneDevice?: boolean; // no chat, so no dares from afar
   } = $props();
 
   const matches: Rules['match'][] = ['one', 'bestOf3', 'points'];
@@ -26,6 +28,13 @@
     duration: [0, 5, 10, 15],
   } as const satisfies { [K in keyof Rules]?: readonly Rules[K][] };
   const timers: Rules['timer'][] = [0, 20, 30];
+  const dares = $derived<Rules['dare'][]>(
+    oneDevice ? ['off', 'together'] : ['off', 'together', 'remote'],
+  );
+  // Whether there could be dares at all; `rules` still holds the choice while there cannot.
+  const teams = $derived(rules.teams && canTeamUp(players));
+  const canDare = $derived(hasDares({ ...rules, teams, dare: 'together' }, players));
+  const dare = $derived(canDare ? rules.dare : 'off');
   const houseRules = ['stack', 'challenge', 'drawUntil', 'punishment'] as const;
 </script>
 
@@ -88,6 +97,24 @@
     {/each}
     {@render toggle('teams', !canTeamUp(players))}
   </div>
+</fieldset>
+
+<fieldset>
+  <legend>{strings.dareRule.title}</legend>
+  <div class="row">
+    {#each dares as choice (choice)}
+      <button
+        type="button"
+        class="choice"
+        aria-pressed={dare === choice}
+        disabled={!canDare}
+        onclick={() => (rules.dare = choice)}
+      >
+        {strings.dareRule.choices[choice]}
+      </button>
+    {/each}
+  </div>
+  <p class="note">{canDare ? strings.dareRule.notes[dare] : strings.dareRule.unavailable}</p>
 </fieldset>
 
 <details class="advanced">
@@ -236,6 +263,16 @@
       scale: 0;
       rotate: -90deg;
     }
+  }
+
+  .choice:disabled {
+    opacity: 0.55;
+  }
+
+  .note {
+    padding-top: 8px;
+    font-size: 15px;
+    line-height: 20px;
   }
 
   .choice:focus-visible {

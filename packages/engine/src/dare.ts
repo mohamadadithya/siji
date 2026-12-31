@@ -29,7 +29,7 @@ export function drawChallenge(s: GameState): number {
 }
 
 // Everyone still playing except the player who dares and the one who is dared.
-export function jury(s: GameState): Seat[] {
+export function jury(s: { out: boolean[]; turn: Seat; dare: { from: Seat } | null }): Seat[] {
   return s.out.flatMap((out, seat) =>
     out || seat === s.turn || seat === s.dare?.from ? [] : [seat as Seat],
   );

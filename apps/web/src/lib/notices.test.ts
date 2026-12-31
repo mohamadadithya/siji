@@ -80,3 +80,21 @@ test('a round with teams starts by naming the teammates', () => {
   expect(noticeFor([started], 0, nameOf, ['Budi'])).toBe(strings.teams.with('Budi'));
   expect(noticeFor([started], 0, nameOf)).toBeNull();
 });
+
+test('the end of a dare outranks the cards it costs', () => {
+  const drew: GameEvent = { type: 'drew', seat: 1, count: 4 };
+  const judged = (seat: 0 | 1, success: boolean): GameEvent => ({
+    type: 'judged',
+    seat,
+    success,
+    yes: 1,
+    no: 1,
+  });
+  expect(notice([judged(1, false), drew])).toBe(text.failed('Rani', 4));
+  expect(notice([judged(0, false)])).toBe(text.failedYou(4));
+  expect(notice([judged(1, true)])).toBe(text.succeeded('Rani'));
+  expect(notice([{ type: 'dareAnswered', seat: 1, brave: false }, drew])).toBe(
+    text.refused('Rani', 2),
+  );
+  expect(notice([{ type: 'dareAnswered', seat: 1, brave: true }])).toBeNull();
+});

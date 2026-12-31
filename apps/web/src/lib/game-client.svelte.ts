@@ -154,6 +154,19 @@ export class GameClient {
     this.#transport.send({ type, rev: this.#rev });
   }
 
+  answerDare(brave: boolean) {
+    this.#transport.send({ type: 'answerDare', brave, rev: this.#rev });
+  }
+
+  vote(success: boolean) {
+    if (!this.view?.dare) return;
+    this.#transport.send({ type: 'vote', success, challenge: this.view.dare.challenge });
+  }
+
+  dropCard(cardId: string) {
+    this.#transport.send({ type: 'dropCard', cardId, rev: this.#rev });
+  }
+
   signal(type: 'call' | 'catch' | 'next' | 'reveal' | 'end' | 'start') {
     this.#transport.send({ type });
   }

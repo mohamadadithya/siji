@@ -131,6 +131,7 @@
       {players}
       seats={local ? undefined : seats}
       onSeats={(count) => (seats = count)}
+      oneDevice={local}
     />
 
     <p class="error" aria-live="assertive">{error ?? ''}</p>
