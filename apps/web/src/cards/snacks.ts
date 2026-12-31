@@ -340,8 +340,31 @@ const abacus: Shape[] = [
   ...beadRow(0.2, [-1.04, -0.02, 0.57, 0.8, 1.03]),
 ];
 
-export const abacusParts = (place: { x: number; y: number; size: number }): Part[] =>
-  abacus.map((shape) => ({
+const placed = (shapes: Shape[], place: { x: number; y: number; size: number }): Part[] =>
+  shapes.map((shape) => ({
     ...shape,
     t: `translate(${place.x} ${place.y}) scale(${place.size})`,
   }));
+export const abacusParts = (place: { x: number; y: number; size: number }) => placed(abacus, place);
+
+function bigBeads(y: number, places: number[]): Shape[] {
+  const colors = ['#FF6B57', '#FFC83D', '#5C90F2'];
+  return places.map((x, index) => line(`M${x} ${y - 0.1} v.2`, colors[index] ?? ink, 0.26));
+}
+
+// The counting frame as a character, for the logo of Siji Ngitung: beads above and below a face.
+const abacusFace: Shape[] = [
+  rounded('M-.98 -.86 H.98 V.86 H-.98 Z', '#8A5A34', 0.26),
+  fill('M-.9 -.78 H.9 V.78 H-.9 Z', '#FFF4D6'),
+  line('M-.9 -.5 H.9 M-.9 .56 H.9', '#6B4226', 0.07),
+  ...bigBeads(-0.5, [-0.66, -0.36, 0.66]),
+  ...bigBeads(0.56, [-0.66, 0.36, 0.66]),
+  ...[-1, 1].flatMap((side) => [
+    fill(oval(side * 0.36, -0.06, 0.19, 0.19), ink),
+    fill(oval(side * 0.36 + 0.06, -0.12, 0.07, 0.07), '#FFFFFF'),
+  ]),
+  fill('M-.17 .06 q.17 .28 .34 0 Z', ink),
+];
+
+export const abacusFaceParts = (place: { x: number; y: number; size: number }) =>
+  placed(abacusFace, place);

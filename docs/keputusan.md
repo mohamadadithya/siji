@@ -369,3 +369,4 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Kartu belum bisa diseret di Siji Ngitung,** karena satu kecocokan bisa memakai dua kartu.
 - **Tombol "Selesai" mengabaikan ketukan selama setengah detik pertama,** supaya ketukan ganda di "Ambil kartu" tidak mengakhiri giliran.
 - **Untuk dua pemain, target poin Siji Ngitung hanya 200.** Rata-rata satu ronde hanya bernilai 17 poin.
+- **Tiap game punya logo sendiri (31 Desember 2026),** digambar di `apps/web/src/cards/logos.ts` di atas piring enamel yang sama. Siji memakai dua kartu dan tumpeng seperti ikon aplikasi, Siji Ngitung memakai sempoa berwajah dan tanda tambah. Logonya tampil di pilihan game saat membuat match dan di Cara main. Ikon aplikasi dan situs tetap satu.

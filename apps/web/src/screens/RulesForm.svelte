@@ -4,6 +4,7 @@
   import type { Snippet } from 'svelte';
   import { finalRules } from '../lib/rules';
   import { strings } from '../strings';
+  import GamePicker from './GamePicker.svelte';
   import Toggle from './Toggle.svelte';
 
   // The rule choices, for creating a room or a match on one device, and for changing a room's
@@ -24,7 +25,6 @@
     dareOptions?: Snippet; // shown while the WANI! cards are on
   } = $props();
 
-  const games: Rules['game'][] = ['siji', 'ngitung'];
   const matches: Rules['match'][] = ['one', 'bestOf3', 'points'];
   const numberChoices = {
     pointsTarget: [200, 500, 1000],
@@ -57,18 +57,7 @@
 
 <fieldset>
   <legend>{strings.games.title}</legend>
-  <div class="row">
-    {#each games as game (game)}
-      <button
-        type="button"
-        class="choice"
-        aria-pressed={rules.game === game}
-        onclick={() => (rules.game = game)}
-      >
-        {strings.games.names[game]}
-      </button>
-    {/each}
-  </div>
+  <GamePicker game={rules.game} onPick={(game) => (rules.game = game)} />
   <p class="note">{strings.games.notes[rules.game]}</p>
 </fieldset>
 
@@ -254,72 +243,10 @@
     row-gap: 14px;
   }
 
-  /* A price tag: raised until it is chosen, then pressed in, painted and ticked. */
-  .choice {
-    position: relative;
-    flex: 1 1 0;
-    height: 52px;
-    border: var(--edge);
-    border-radius: 12px;
-    background: var(--cloth);
-    box-shadow: var(--lift);
-    font-family: var(--font-heading);
-    font-weight: 700;
-    font-size: 17px;
-    line-height: 20px;
-    white-space: nowrap;
-    transition:
-      background-color 180ms,
-      translate 120ms ease-out,
-      box-shadow 120ms ease-out;
-  }
-
-  .choice:active,
-  .choice[aria-pressed='true'] {
-    translate: 0 4px;
-    box-shadow: var(--sunk);
-  }
-
-  .choice[aria-pressed='true'] {
-    background: var(--kunyit);
-  }
-
-  .choice[aria-pressed='true']::after {
-    content: '✓' / '';
-    position: absolute;
-    top: -10px;
-    right: -6px;
-    width: 24px;
-    height: 24px;
-    border: 2px solid var(--white);
-    border-radius: 50%;
-    background: var(--ink);
-    color: var(--white);
-    font-size: 14px;
-    line-height: 21px;
-    text-align: center;
-    animation: tick 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  @keyframes tick {
-    from {
-      scale: 0;
-      rotate: -90deg;
-    }
-  }
-
-  .choice:disabled {
-    opacity: 0.55;
-  }
-
   .note {
     padding-top: 8px;
     font-size: 15px;
     line-height: 20px;
-  }
-
-  .choice:focus-visible {
-    box-shadow: 0 0 0 2px var(--white);
   }
 
   .rules {
