@@ -107,3 +107,17 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 - [x] **P12. Ikon aplikasi Siji Host yang lebih bagus.** Tumpeng di warung bertenda, ikon adaptif Android. Rinciannya di `keputusan.md`.
 - [x] **P13. Peringkat saat game selesai: juara 1, 2, 3, dan seterusnya.** Aturannya di bagian "Peringkat" di `desain-teknis.md`.
 - [x] **P14. Gaya UI/UX yang bernuansa Indonesia.** Warung tenda, lihat `keputusan.md`.
+
+## 12. Siji WANI!
+
+Rancangannya ada di `rencana-fitur.md`, bagian "Siji WANI!".
+
+- [ ] Rancangan ditinjau, terutama butir bertanda *(usulan)*
+- [ ] Engine: tes skenario, fase `dared`, `judging`, dan `reward`, suara juri yang rahasia, tes acak dengan aturan `dare`
+- [ ] Room: protokol, batas waktu penilaian 60 detik, Worker, LAN, dan bundel sandbox
+- [ ] Isi 40 tantangan, ditinjau pemilik proyek
+- [ ] Kartu WANI!, layar ditantang, dinilai, dan hadiah, termasuk satu HP, penonton, dan keyboard
+- [ ] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
+- [ ] E2E online tiga browser
+- [ ] Deploy dan rilis Siji Host
+- [ ] Ditinjau

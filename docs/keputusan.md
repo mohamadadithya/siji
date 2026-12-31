@@ -330,3 +330,12 @@ Dipilih sendiri:
 ## Siji Numpuk
 
 - **Game menara balok dibatalkan (31 Desember 2026),** karena kurang seru kalau bukan benda fisik. Kodenya dikeluarkan sebelum pernah dirilis dan tersimpan di commit `deb6d38`.
+
+## Siji WANI!
+
+Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur.md`.
+
+- **Tantangannya aksi nyata, dinilai pemain lain** dengan suara terbanyak. Tantangan yang dinilai game ditolak karena kurang lucu.
+- **Dipicu 4 kartu liar WANI! baru di dek,** yang menantang pemain berikutnya.
+- **Menyerah ambil 2, gagal ambil 4, berhasil membuang 1 kartu pilihan,** supaya ada alasan untuk nekat maupun menyerah.
+- **Minimal tiga pemain,** supaya selalu ada juri yang bukan pelempar maupun yang ditantang.

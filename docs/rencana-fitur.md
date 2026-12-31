@@ -99,7 +99,7 @@ Engine sekarang menganggap dua kursi di banyak tempat: `Seat = 0 | 1`, tuple `[x
 
 ## 4 dan 5. Game baru: Siji Tumpuk dan Siji WANI!
 
-Keduanya dicatat 30 Desember 2026, belum dirancang rinci. Keduanya dikerjakan setelah fitur 1–3, karena butuh 3–4 pemain dan room yang sudah matang.
+Keduanya dicatat 30 Desember 2026. Siji Tumpuk dibatalkan, Siji WANI! sudah dirancang. Keduanya dikerjakan setelah fitur 1–3, karena butuh 3–4 pemain dan room yang sudah matang.
 
 **Batas yang berlaku untuk keduanya:** yang diambil hanya jenis permainannya, yaitu menara balok bergiliran dan kartu tantangan. Nama, aturan tertulis, gambar, dan tampilan produk aslinya tidak dipakai. Aturan `CLAUDE.md` tentang nama dan gambar UNO juga berlaku untuk "Stacko" dan "Dare". Keduanya juga merek dagang Mattel, jadi tidak muncul di kode, UI, metadata, aset, maupun materi promosi. Mekaniknya dirancang sendiri dengan tokoh dan warna Siji, lalu dicek ulang di daftar "sebelum rilis publik".
 
@@ -109,18 +109,123 @@ Dibatalkan pemilik proyek pada 31 Desember 2026, setelah sempat berganti nama me
 
 ### Siji WANI!: kartu tantangan
 
-Ide dasar: permainan Siji biasa, ditambah kartu tantangan. Saat kartu tertentu dimainkan, pemain berikutnya memilih: mengerjakan tantangan, atau menolak dan menerima hukuman kartu.
+Siji biasa ditambah kartu WANI!. Pemain yang memainkannya menantang pemain berikutnya: kerjakan aksi nyata di depan yang lain, atau menolak dan mengambil kartu.
 
-- **Bisa dibangun di atas engine sekarang,** sebagai mode atau set aturan baru, sama seperti katalog aturan di fitur 1.
-- **Masalah utama: server tidak bisa menilai tantangan sungguhan** (bernyanyi, menirukan sesuatu). Pilihannya:
-  - Pemain lain memilih "berhasil/gagal" lewat tombol, dan suara terbanyak menang. Butuh 3–4 pemain supaya adil.
-  - Hanya tantangan yang bisa dinilai engine. Contoh: "mainkan dua kartu sekaligus", atau "tebak warna kartu teratas dek". Adil dan otomatis, tapi kurang lucu.
-- **Teks tantangan** ditulis sendiri dalam bahasa Indonesia, di `strings.ts`, aman untuk semua umur, dan tidak meminta pemain melakukan hal berbahaya.
-- **Tambahan kartu:** kartu baru (wajah, warna, poin) harus digambar dengan gaya `referensi/`. Menambah kartu ke dek juga mengubah `buildDeck` dan tes jumlah kartu.
+**Status (31 Desember 2026):** rancangan, belum ada kode. Keputusan utamanya sudah dijawab pemilik proyek. Butir bertanda *(usulan)* dipilih saat merancang dan masih bisa diubah.
 
-### Pertanyaan sebelum merancang
+#### Aturan
 
-**Siji WANI!:** tantangan dinilai oleh suara pemain lain, atau hanya tantangan yang bisa dinilai engine?
+- **Bentuknya aturan rumah,** saklar "Siji WANI!" di pengaturan room dan satu HP, bukan game terpisah. *(usulan)*
+- **Kartu:** dek ditambah 4 kartu liar WANI!. Kartu ini boleh dimainkan kapan saja, dan pemainnya memilih warna. Poinnya 50, sama seperti kartu liar. *(usulan: boleh kapan saja, dan poinnya)*
+- **Yang ditantang** adalah pemain berikutnya searah giliran. Tantangannya langsung terbaca semua orang, baru ia memilih **Wani!** atau **Nyerah**. *(usulan: terbaca sebelum memilih, supaya tidak ada yang terpaksa menyanggupi hal yang tidak ia mau)*
+- **Juri** adalah semua pemain yang masih main, selain pelempar dan yang ditantang.
+- **Akibatnya:** menyerah ambil 2 kartu, gagal ambil 4. Kalau berhasil, ia membuang 1 kartu pilihannya, tanpa harus cocok. Setelah itu giliran pindah ke pemain sesudahnya, seperti pada +2.
+- **Kartu buangan hadiah** masuk ke bawah tumpukan buang. Kartu teratas, warna aktif, dan efek kartu tidak berubah. *(usulan)*
+- **Hadiah tidak bisa memenangkan ronde.** Kalau kartunya tinggal satu, ia tidak membuang apa pun. Kalau hadiah membuat kartunya tinggal satu, ia harus menekan "Siji!" seperti biasa. *(usulan: supaya kemenangan tidak ditentukan juri)*
+- **WANI! sebagai kartu terakhir** langsung memenangkan ronde, tanpa tantangan. *(usulan)*
+- **Minimal tiga pemain.** Kalau match dimulai berdua, kartu WANI! tidak masuk dek. Kalau pemain berkurang jadi dua di tengah match, WANI! bekerja seperti kartu liar biasa. *(usulan: cara menanganinya)*
+- **Tidak bisa digabung dengan Main tim,** karena semua juri berpihak. *(usulan)*
+- **Aturan Tumpuk dan Tantang** tidak berlaku untuk WANI!. *(usulan)*
+
+**Batasnya:** juri harus bisa melihat aksinya. Siji tidak punya video, jadi mode ini untuk main sekumpul atau sambil telepon video. Itu ditulis di keterangan saklarnya.
+
+#### Algoritma
+
+Tetap di engine kartu yang ada, TypeScript murni, tanpa dependensi baru.
+
+**1. Alur giliran**
+
+```mermaid
+stateDiagram-v2
+  turn --> dared: main WANI!, tantangan diundi
+  dared --> turn: nyerah, ambil 2
+  dared --> judging: wani
+  judging --> turn: gagal, ambil 4
+  judging --> reward: berhasil
+  judging --> turn: berhasil, kartu tinggal satu
+  reward --> turn: buang 1 kartu
+```
+
+Selama `dared`, `judging`, dan `reward`, `turn` tetap menunjuk pemain yang ditantang. Dengan begitu batas waktu, jeda, dan sambung ulang memakai jalur yang sudah ada.
+
+**2. Undi tantangan tanpa pengulangan.** Engine hanya tahu nomor tantangan; teksnya di `strings.ts`. Nomor diambil acak lewat `rngState` dari yang belum muncul di room itu. Kalau semua sudah muncul, daftarnya dikosongkan kecuali yang terakhir, jadi tidak pernah ada tantangan yang sama dua kali berturut-turut. Daftarnya tetap terbawa ke match berikutnya.
+
+**3. Suara juri.** Dengan `n` juri, `b` suara berhasil, dan `g` suara gagal:
+
+```
+2 × b ≥ n   berhasil, langsung diputuskan
+2 × g > n   gagal, langsung diputuskan
+waktu habis: berhasil kalau b ≥ g, selain itu gagal
+```
+
+- Seri menguntungkan yang berani, dan juri yang diam dihitung abstain.
+- Keputusan keluar begitu hasilnya tidak bisa berubah lagi, jadi tidak perlu menunggu semua juri.
+- Tiap juri memilih sekali. Sebelum diputuskan, yang terlihat hanya siapa yang sudah memilih, bukan pilihannya, supaya juri tidak saling ikut.
+- Kalau juri keluar, `n` dihitung ulang. Kalau tidak ada juri tersisa, tantangan batal dan yang ditantang jalan seperti biasa.
+
+**4. Taruhan.** Dihitung dalam jumlah kartu, menyerah bernilai −2, gagal −4, dan berhasil +1. Mencoba lebih menguntungkan kalau peluang berhasilnya di atas 40%, karena `p × 1 − 4 × (1 − p) > −2` berarti `p > 0,4`. Jadi tantangan sebaiknya terasa sulit tetapi mungkin.
+
+**5. Batas waktu**
+
+| Fase | Waktu | Kalau habis |
+| --- | --- | --- |
+| `dared` | batas waktu giliran | dianggap menyerah, dan dihitung sebagai habis waktu |
+| `judging` | selalu 60 detik, juga kalau batas waktu giliran mati | diputuskan dengan suara yang ada; tidak dihitung sebagai habis waktu |
+| `reward` | batas waktu giliran | hadiah hangus, dan dihitung sebagai habis waktu |
+
+Suara juri tidak mengulang hitungan waktu. *(usulan: 60 detik)*
+
+**6. Pemain keluar.** Kalau yang ditantang keluar, tantangan batal dan giliran pindah. Kalau pelempar keluar, tantangan tetap jalan.
+
+**Berapa sering muncul:** di simulasi 1.000 match per baris, dengan kartu liar biasa yang jumlahnya sama-sama 4 sebagai pembanding, satu ronde berisi rata-rata 3,2 kartu (3 pemain), 3,6 (4 pemain), 4,5 (6 pemain), dan 7,0 (10 pemain). Ronde tanpa kartu itu 6% dengan 3 pemain dan 1% dengan 6 pemain. Pemain simulasi memilih langkah acak, jadi ronde sungguhan lebih pendek dan angkanya sedikit lebih kecil.
+
+#### State, view, dan protokol
+
+```ts
+type Rules = { /* ... */ dare: boolean };
+type ActionKind = /* ... */ | 'dare'; // kartu WANI!, warna null
+type Phase = /* ... */ | 'dared' | 'judging' | 'reward';
+
+type Dare = {
+  challenge: number;           // nomor tantangan, teksnya di strings.ts
+  from: Seat;                  // pelempar
+  votes: (boolean | null)[];   // per kursi, rahasia sampai diputuskan
+};
+// GameState mendapat: dare: Dare | null; daresSeen: number[]
+```
+
+- `PlayerView` dan `SpectatorView` mendapat `dare` dengan `voted: boolean[]` sebagai ganti `votes`. `daresSeen` tidak dikirim. Harus ada tes bahwa isi suara tidak bocor sebelum diputuskan.
+- **Pesan baru dari klien:** `answerDare` (`brave`, `rev`), `vote` (`success`, `challenge`), dan `dropCard` (`cardId`, `rev`).
+- `vote` tidak membawa `rev`, karena suara juri lain menaikkan `rev` dan membuat suara yang datang bersamaan tertolak. Sebagai gantinya server mencocokkan nomor tantangannya.
+- **Kejadian baru:** `dared`, `dareAnswered`, `judged` (dengan jumlah suara), dan `droppedCard`.
+- **Dek disusun saat match dimulai,** karena isinya sekarang bergantung pada aturan dan jumlah pemain. Sebelumnya dek dibuat sekali saat room dibuat.
+- **Room lama** tidak punya `dare`, `daresSeen`, dan aturannya, jadi dibaca sebagai mati.
+
+#### Satu HP
+
+Yang ditantang menerima HP dan memilih seperti biasa. Saat dinilai, layar tidak menampilkan kartu siapa pun, dan meja sepakat lalu menekan **Berhasil** atau **Gagal** sekali. Adapter lokal mengirimnya sebagai suara semua juri, jadi aturannya tetap satu di engine.
+
+#### Isi tantangan
+
+Empat puluh tantangan di `strings.ts`, ditulis sendiri dan ditinjau pemilik proyek. *(usulan: jumlahnya)* Syaratnya:
+
+- Selesai dalam 30 detik, sambil duduk, tanpa alat.
+- Berhasil atau gagalnya jelas. "Sebut 5 nama buah dalam 10 detik" bisa dinilai, "jadi lucu" tidak.
+- Aman untuk semua umur: tidak berbahaya, tidak menyentuh orang lain, tidak mempermalukan, dan tidak meminta data pribadi.
+- Tidak sama dengan 60 kartu "Jujur atau Berani", karena keduanya bisa menyala bersama.
+
+#### Yang perlu digambar
+
+Kartu WANI! dengan karakter baru di `apps/web/src/cards/`, lalu tiga keadaan layar: ditantang, dinilai (yang ditantang, juri, pelempar, dan penonton melihat hal yang berbeda), dan memilih kartu hadiah.
+
+#### Urutan kerja
+
+1. **Engine.** Tes skenario dulu, lalu aturan. Selesai kalau semua tes Siji lama lulus, tes rahasia mencakup suara juri, dan 10.000 match acak menyertakan aturan `dare`.
+2. **Room.** Protokol, batas waktu 60 detik, Worker, LAN, dan sandbox Siji Host.
+3. **Isi.** Empat puluh tantangan, ditinjau pemilik proyek.
+4. **Layar.** Kartu, tiga keadaan layar, satu HP, penonton, dan keyboard.
+5. **Rasa main.** Bunyi, getar, animasi, Cara main, dan ringkasan aturan di lobi.
+6. **E2E dan rilis.** Satu match online tiga browser dengan WANI!, lalu deploy dan Siji Host baru.
 
 ## 6. Musik latar
 
