@@ -563,7 +563,7 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 Dicatat 31 Desember 2026. Kamu tamu di hajatan, dan tuan rumah terus menawarkan jajanan. Ambil satu piring, atau tolak dengan halus memakai segelas teh. Yang paling tidak kekenyangan menang.
 
-**Status (31 Desember 2026):** tema, nama, dan arti "Siji!" disetujui pemilik proyek. Uji kartu fisik diganti simulasi pemain mirip manusia, dan hasilnya layak dilanjutkan. Belum ada kode.
+**Status (31 Desember 2026):** tema, nama, dan arti "Siji!" disetujui pemilik proyek. Uji kartu fisik diganti simulasi pemain mirip manusia, dan hasilnya layak dilanjutkan. Engine sudah jadi, belum bisa dimainkan.
 
 **Asalnya:** mekanik "ambil atau bayar untuk menolak" sudah terbukti di permainan kartu No Thanks! (2004, 3 sampai 7 pemain). Yang diambil hanya jenis permainannya. Nama, aturan tertulis, dan gambarnya tidak muncul di kode, UI, metadata, aset, maupun materi promosi.
 
@@ -654,7 +654,7 @@ Pemain mirip manusia: kemampuannya berbeda-beda, salah menilai, dan sesekali asa
 
 - **Simulasi tidak bisa mengukur tawa dan kesal.** Karena itu meja polos dicoba orang sungguhan di HP sebelum gambar, bunyi, dan animasi dibuat.
 - **Pemula bertiga dan berempat lebih sering kalah.** Cara main harus menjelaskan urutan sewarna dan kapan menolak.
-- **Dengan 8 sampai 10 pemain hokinya tetap lebih besar,** dan sebagian kursi masih untung atau rugi sampai seperempat dari jatah adil. Kursi pertama digilir tiap ronde.
+- **Dengan 8 sampai 10 pemain hokinya tetap lebih besar,** dan sebagian kursi masih untung atau rugi sampai seperempat dari jatah adil. Ronde berikutnya dimulai pemain sesudah pemenang.
 - **Duduk sesudah pemain yang ceroboh menguntungkan.** Ini bawaan semua game bergiliran.
 - **Pemain yang suka menghitung bisa lama berpikir,** karena semuanya terbuka. Batas waktu yang sudah ada menanganinya.
 

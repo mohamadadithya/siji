@@ -375,3 +375,13 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Cara main punya dua isi, bukan satu halaman panjang.** Di dalam match hanya tampil isi game yang sedang dimainkan.
 - **Tiap game punya logo sendiri (31 Desember 2026),** digambar di `apps/web/src/cards/logos.ts` di atas piring enamel yang sama. Siji memakai dua kartu dan tumpeng seperti ikon aplikasi, Siji Ngitung memakai sempoa berwajah dan tanda tambah. Logonya tampil di pilihan game saat membuat match dan di Cara main. Ikon aplikasi dan situs tetap satu.
 - **Cara main dibaca berurutan di semua ukuran layar.** Di layar lebar bagian 1 dan 2 di kolom kiri, 3 dan 4 di kolom kanan, lalu 5 dan 6 selebar halaman. Di HP tiap aturan rumah terlipat dan dibuka dengan ketukan, karena semuanya sekaligus terlalu panjang. Di layar lebar semuanya langsung terbuka dalam tiga kolom yang sama panjang, dan teksnya boleh berlanjut ke kolom berikutnya supaya tidak ada ruang kosong.
+
+## Siji Nolak
+
+Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game baru: Siji Nolak".
+
+- **Kartu yang diambil disimpan di `taken`, bukan `hands`,** karena terbuka untuk semua. `hands` selalu kosong di game ini, jadi aturan kerahasiaannya tidak punya pengecualian baru.
+- **Kartu yang disisihkan ada di `aside`,** tidak pernah dikirim ke siapa pun, juga setelah ronde selesai.
+- **Kartu pemain yang keluar ikut disisihkan,** tidak kembali ke dek, supaya panjang ronde tidak berubah.
+- **Kalau waktu match habis, yang paling tidak kenyang menang** begitu giliran itu selesai. Pilihannya belum ditampilkan di layar.
+- **Nilai kemenangan ronde adalah jumlah selisih kenyang pemenang dengan tiap lawan.** Hanya dipakai di layar Hasil, karena target poin tidak ditawarkan di game ini.

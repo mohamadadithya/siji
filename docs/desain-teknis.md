@@ -210,6 +210,14 @@ Game kedua di engine yang sama, dipilih lewat aturan `game`. Aturan lengkap, alg
 - **Fase:** `turn`, lalu `place` kalau ada kartu yang harus ditaruh. Tiap langkah mendapat batas waktu giliran sendiri. Kalau waktunya habis, bonus atau kewajiban menaruh hangus dan giliran pindah.
 - **Ganti game** hanya di antara match, lewat pesan `rules` dari host.
 
+## Siji Nolak
+
+Game ketiga di engine yang sama. Baru ada di engine, belum di protokol dan layar. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Nolak".
+
+- **Intinya:** ambil satu dari dua piring beserta tehnya, bayar 1 teh untuk menolak, atau "Siji!" sekali seronde supaya pemain berikutnya wajib mengambil. Yang paling tidak kenyang menang.
+- **State terbuka:** `plates`, `taken` (kartu yang diambil), `tea`, `shouted`, dan `forced`. **Rahasia:** `aside`, kartu yang disisihkan. Di game lain semuanya kosong.
+- **Aksi:** `take` dan `refuse` (`cardId` kartu di piring), serta `force`. Fasenya hanya `turn`.
+
 ## Versi 18+
 
 Pilihan "Versi 18+" (`adult`) mengganti isi kartu WANI! dan "Jujur atau Berani" dengan teks yang genit dan nakal, lalu memindahkan tampilannya ke pasar malam. Aturan mainnya tidak berubah. Pilihan ini hanya muncul kalau kartu WANI! menyala.

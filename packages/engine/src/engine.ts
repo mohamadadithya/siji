@@ -1,9 +1,19 @@
 import { fits, isCounting, sameColor, shelfLimit, shelfSize } from './counting';
 import { drawChallenge, failedCards, hasDares, jury, refusedCards, verdict } from './dare';
-import { buildCountingDeck, buildDeck, cardPoints } from './deck';
+import { buildCountingDeck, buildDeck, buildDishDeck, cardPoints } from './deck';
 import { drawPunishment, punishmentsFor } from './punishment';
 import { canTeamUp, sameTeam, teamsFor } from './teams';
 import { canPlay, canStack, nextSeat, type Table } from './legal';
+import { compare } from './ranking';
+import {
+  cardsAside,
+  effectOf,
+  fullness,
+  isRefusing,
+  mealOrder,
+  plateCount,
+  startingTea,
+} from './refusing';
 import { randomInt, shuffle } from './rng';
 import type {
   Action,
@@ -14,6 +24,7 @@ import type {
   GameState,
   Pending,
   Phase,
+  Plate,
   PunishmentKind,
   Result,
   Rules,
@@ -81,6 +92,12 @@ export function createGame(rules: Rules, rngState: number[], players = minPlayer
     shelf: [],
     owed: 0,
     drew: false,
+    plates: [],
+    taken: perSeat(() => []),
+    tea: perSeat(() => 0),
+    shouted: perSeat(() => false),
+    forced: false,
+    aside: [],
     catchable: null,
     called: perSeat(() => false),
     timeouts: perSeat(() => 0),
@@ -126,6 +143,7 @@ function endedTurn(before: GameState, after: GameState, action: Action): boolean
 // A team counts per player still in, so a player who leaves does not take points off the team.
 // If the lead is still shared, play goes on until the next turn is over.
 function settle(s: GameState, events: GameEvent[]): void {
+  if (isRefusing(s.rules)) return finishMeal(s, events);
   const players = playing(s);
   const sides = players
     .filter((seat) => players.find((player) => sameTeam(s, player, seat)) === seat)
@@ -156,6 +174,12 @@ function copy(state: GameState): GameState {
     shelf: (state.shelf ?? []).map(({ card, matched }) => ({ card, matched: [...matched] })),
     owed: state.owed ?? 0,
     drew: state.drew ?? false,
+    plates: (state.plates ?? []).map((plate) => ({ ...plate })),
+    taken: state.hands.map((_, seat) => [...(state.taken?.[seat] ?? [])]),
+    tea: state.hands.map((_, seat) => state.tea?.[seat] ?? 0),
+    shouted: state.hands.map((_, seat) => state.shouted?.[seat] ?? false),
+    forced: state.forced ?? false,
+    aside: [...(state.aside ?? [])],
     called: [...state.called],
     timeouts: [...state.timeouts],
     scores: [...state.scores],
@@ -204,12 +228,18 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
   // Any action closes the chance to catch.
   s.catchable = null;
   if (action.type === 'timeout') return timeout(s, seat, events);
-  const outcome = isCounting(s.rules)
-    ? decideCounting(s, seat, action, events)
-    : decide(s, seat, action, events);
+  const outcome = deciders[s.rules.game ?? 'siji'](s, seat, action, events);
   if (!outcome) s.timeouts[seat] = 0;
   return outcome;
 }
+
+type Decider = (s: GameState, seat: Seat, action: Action, events: GameEvent[]) => Outcome;
+// The rule is absent from a room saved before it existed.
+const deciders: Record<Rules['game'], Decider> = {
+  siji: decide,
+  ngitung: decideCounting,
+  nolak: decideRefusing,
+};
 
 function decide(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Outcome {
   switch (action.type) {
@@ -578,6 +608,84 @@ function timeoutCounting(s: GameState, seat: Seat, events: GameEvent[]): Outcome
   return null;
 }
 
+function decideRefusing(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Outcome {
+  switch (action.type) {
+    case 'take':
+      return takePlate(s, seat, action.cardId, events);
+    case 'refuse':
+      return refusePlate(s, seat, action.cardId, events);
+    case 'force':
+      return forceNext(s, seat, events);
+    default:
+      return 'illegal_action';
+  }
+}
+
+// The card and its tea go to the player, and a new card takes its place. The round ends with one
+// plate left, which nobody has to eat.
+function takePlate(s: GameState, seat: Seat, cardId: string, events: GameEvent[]): Outcome {
+  const index = s.plates.findIndex(({ card }) => card.id === cardId);
+  const plate = s.plates[index];
+  if (!plate) return 'illegal_card';
+  s.taken[seat]?.push(plate.card);
+  s.tea[seat] = (s.tea[seat] ?? 0) + plate.tea;
+  s.forced = false;
+  events.push({ type: 'took', seat, card: plate.card, tea: plate.tea });
+  const card = s.drawPile.pop();
+  if (card) {
+    s.plates[index] = { card, tea: 0 };
+    events.push({ type: 'served', card });
+  } else {
+    s.plates.splice(index, 1);
+  }
+  s.turn = next(s, seat);
+  if (s.plates.length < plateCount) finishMeal(s, events);
+  return null;
+}
+
+const canRefuse = (s: GameState, seat: Seat) => !s.forced && (s.tea[seat] ?? 0) > 0;
+
+function refusePlate(s: GameState, seat: Seat, cardId: string, events: GameEvent[]): Outcome {
+  if (!canRefuse(s, seat)) return 'illegal_action';
+  const plate = s.plates.find(({ card }) => card.id === cardId);
+  if (!plate) return 'illegal_card';
+  s.tea[seat] = (s.tea[seat] ?? 0) - 1;
+  plate.tea += 1;
+  events.push({ type: 'refused', seat, card: plate.card });
+  s.turn = next(s, seat);
+  return null;
+}
+
+// Also the answer of a player who was forced. Everyone has one, so somebody ends up taking.
+function forceNext(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
+  if (s.shouted[seat]) return 'illegal_action';
+  s.shouted[seat] = true;
+  s.forced = true;
+  s.turn = next(s, seat);
+  events.push({ type: 'forced', seat: s.turn, from: seat });
+  return null;
+}
+
+function timeoutRefusing(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
+  const refusing = canRefuse(s, seat);
+  const cost = (plate: Plate) => (refusing ? plate.tea : effectOf(s.taken[seat] ?? [], plate));
+  const [best] = [...s.plates].sort((one, other) => cost(one) - cost(other));
+  if (!best) return 'illegal_action';
+  if (refusing) return refusePlate(s, seat, best.card.id, events);
+  return takePlate(s, seat, best.card.id, events);
+}
+
+// The least full player wins. A full tie goes to whoever would play first now.
+function finishMeal(s: GameState, events: GameEvent[]): void {
+  const seats = s.hands.length;
+  const order = (seat: Seat) => [
+    ...mealOrder(s.taken[seat] ?? [], s.tea[seat] ?? 0),
+    (seat - s.turn + seats) % seats,
+  ];
+  const [winner] = playing(s).sort((one, other) => compare(order(one), order(other)));
+  if (winner !== undefined) endRound(s, winner, events);
+}
+
 function draw(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const table = tableOf(s, seat);
   const untilPlayable = s.rules.drawUntil && !table.hand.some((c) => canPlay(table, c));
@@ -608,6 +716,7 @@ function timeout(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   s.timeouts[seat] = (s.timeouts[seat] ?? 0) + 1;
   if ((s.timeouts[seat] ?? 0) >= 3) return removePlayer(s, seat, events);
   if (isCounting(s.rules)) return timeoutCounting(s, seat, events);
+  if (isRefusing(s.rules)) return timeoutRefusing(s, seat, events);
   if (s.phase === 'drawn') return keep(s, seat, events);
   if (s.phase === 'respond') return accept(s, seat, events);
   if (s.phase === 'dared') return answerDare(s, seat, false, events);
@@ -666,12 +775,23 @@ function drawOne(s: GameState, seat: Seat, events: GameEvent[]): Card | undefine
   return card;
 }
 
+// What the others still hold; in Siji Nolak, how much fuller they are than the winner.
+function pointsWon(s: GameState, winner: Seat): number {
+  const losers = seatsOf(s).filter((seat) => !sameTeam(s, winner, seat));
+  if (isRefusing(s.rules)) {
+    const full = (seat: Seat) => fullness(s.taken[seat] ?? [], s.tea[seat] ?? 0);
+    return losers
+      .filter((seat) => !s.out[seat])
+      .reduce<number>((sum, seat) => sum + full(seat) - full(winner), 0);
+  }
+  return losers
+    .flatMap((seat) => s.hands[seat] ?? [])
+    .reduce((sum, card) => sum + cardPoints(card), 0);
+}
+
 function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
   const won = (seat: number) => sameTeam(s, winner, seat as Seat);
-  const points = s.hands
-    .filter((_, seat) => !won(seat))
-    .flat()
-    .reduce((sum, card) => sum + cardPoints(card), 0);
+  const points = pointsWon(s, winner);
   const gained = { one: 0, bestOf3: 1, points }[s.rules.match];
   s.scores = s.scores.map((score, seat) => (won(seat) ? score + gained : score));
   s.winner = winner;
@@ -681,6 +801,7 @@ function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
   s.drawnCardId = null;
   s.owed = 0;
   s.drew = false;
+  s.forced = false;
   s.phase = 'roundOver';
   events.push({ type: 'roundOver', winner, points });
   if ((s.scores[winner] ?? 0) >= matchTarget(s.rules)) endMatch(s, winner, events);
@@ -696,6 +817,7 @@ function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
   s.drawnCardId = null;
   s.owed = 0;
   s.drew = false;
+  s.forced = false;
   s.punishments = s.rules.punishment ? punishmentsFor(s, winner) : null;
   events.push({ type: 'matchOver', winner });
   return null;
@@ -762,7 +884,16 @@ function useDeck(s: GameState): void {
   s.hands = s.hands.map(() => []);
   s.shelf = [];
   s.discard = [];
-  s.drawPile = isCounting(s.rules) ? buildCountingDeck() : buildDeck(hasDares(s.rules));
+  s.plates = [];
+  s.taken = s.hands.map(() => []);
+  s.aside = [];
+  s.drawPile = deckFor(s.rules);
+}
+
+function deckFor(rules: Rules): Card[] {
+  if (isCounting(rules)) return buildCountingDeck();
+  if (isRefusing(rules)) return buildDishDeck();
+  return buildDeck(hasDares(rules));
 }
 
 // First round: random first player. After that, the player after the round winner goes first;
@@ -779,15 +910,11 @@ function beginRound(s: GameState, events: GameEvent[]): Outcome {
 
 function deal(s: GameState, first: Seat): void {
   const onShelf = s.shelf.flatMap(({ card, matched }) => [card, ...matched]);
-  const cards = [...s.hands.flat(), ...s.drawPile, ...s.discard, ...onShelf];
+  const onPlates = s.plates.map(({ card }) => card);
+  const dishes = [...onPlates, ...s.taken.flat(), ...s.aside];
+  const cards = [...s.hands.flat(), ...s.drawPile, ...s.discard, ...onShelf, ...dishes];
   shuffle(s.rngState, cards);
-  s.hands = seatsOf(s).map((seat) => (s.out[seat] ? [] : cards.splice(-s.rules.handSize)));
-  if (isCounting(s.rules)) {
-    s.shelf = cards.splice(-shelfSize).map((card) => ({ card, matched: [] }));
-    s.discard = [];
-  } else {
-    openDiscard(s, cards);
-  }
+  layOut(s, cards);
   s.drawPile = cards;
   s.phase = 'turn';
   s.pausedFrom = null;
@@ -800,6 +927,27 @@ function deal(s: GameState, first: Seat): void {
   s.catchable = null;
   s.called = s.called.map(() => false);
   s.timeouts = s.timeouts.map(() => 0);
+}
+
+// Takes the hands and the open cards off the shuffled cards; the rest is the draw pile.
+function layOut(s: GameState, cards: Card[]): void {
+  s.forced = false;
+  s.shouted = s.shouted.map(() => false);
+  if (isRefusing(s.rules)) {
+    s.taken = s.taken.map(() => []);
+    s.tea = seatsOf(s).map((seat) => (s.out[seat] ? 0 : startingTea));
+    s.aside = cards.splice(-cardsAside(playing(s).length));
+    // One tea each makes up for going first.
+    s.plates = cards.splice(-plateCount).map((card) => ({ card, tea: 1 }));
+    return;
+  }
+  s.hands = seatsOf(s).map((seat) => (s.out[seat] ? [] : cards.splice(-s.rules.handSize)));
+  if (isCounting(s.rules)) {
+    s.shelf = cards.splice(-shelfSize).map((card) => ({ card, matched: [] }));
+    s.discard = [];
+    return;
+  }
+  openDiscard(s, cards);
 }
 
 // Redraws the opening card until it is a number; others go back and are reshuffled.
@@ -843,7 +991,8 @@ function forfeit(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
 
 // With one player or one team left after this, they win the match. Otherwise the player is
 // out: their cards go back into the draw pile and the others play on. A penalty waiting for
-// them lapses.
+// them lapses. In Siji Nolak the deck sets the length of the round, so there the cards go aside,
+// and a "Siji!" aimed at them hits the next player.
 function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const others = playing(s).filter((player) => player !== seat);
   const [survivor] = others;
@@ -854,6 +1003,9 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   s.drawPile.push(...(s.hands[seat] ?? []));
   shuffle(s.rngState, s.drawPile);
   s.hands[seat] = [];
+  s.aside.push(...(s.taken[seat] ?? []));
+  s.taken[seat] = [];
+  s.tea[seat] = 0;
   s.called[seat] = false;
   s.timeouts[seat] = 0;
   if (s.catchable === seat) s.catchable = null;

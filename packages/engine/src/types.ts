@@ -7,7 +7,7 @@ export type Card = { id: string; color: Color | null; face: Face };
 export type Seat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export type Rules = {
-  game: 'siji' | 'ngitung'; // Siji Ngitung has none of the rules about action and wild cards
+  game: 'siji' | 'ngitung' | 'nolak'; // only Siji has the rules about action and wild cards
   match: 'one' | 'bestOf3' | 'points';
   pointsTarget: 200 | 500 | 1000; // used when match is 'points'
   handSize: 5 | 7 | 10;
@@ -71,6 +71,9 @@ export type Dare = {
 // An open card in the middle of a game of Siji Ngitung, and the cards played on it this turn.
 export type ShelfCard = { card: Card; matched: Card[] };
 
+// An open card in a game of Siji Nolak, and the tea that refusals put on it.
+export type Plate = { card: Card; tea: number };
+
 export type GameState = {
   rev: number;
   rules: Rules;
@@ -92,6 +95,13 @@ export type GameState = {
   shelf: ShelfCard[];
   owed: number; // cards this player still puts on the shelf when the turn ends
   drew: boolean; // this player drew a card this turn
+  // Siji Nolak; empty, 0 and false in the other games. Everything but `aside` is open to all.
+  plates: Plate[];
+  taken: Card[][]; // per seat; not in `hands`, which stay secret
+  tea: number[]; // per seat
+  shouted: boolean[]; // per seat: used their "Siji!" of this round
+  forced: boolean; // "Siji!": the player on turn has to take a plate
+  aside: Card[]; // out of this round, secret
   catchable: Seat | null; // one card left, button not pressed yet
   called: boolean[]; // pressed "Siji!" with one card left
   timeouts: number[];
@@ -115,6 +125,8 @@ export type Action =
   | { type: 'match'; targetId: string; cardIds: string[]; rev?: number } // one card, or two
   | { type: 'place'; cardId: string; rev?: number }
   | { type: 'endTurn'; rev?: number }
+  | { type: 'take' | 'refuse'; cardId: string; rev?: number } // the card on the plate
+  | { type: 'force'; rev?: number } // "Siji!" in Siji Nolak
   | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
   | { type: 'swapCard'; index: number }
   | { type: 'timeout' | 'timeUp' | 'pause' | 'resume' | 'forfeit' } // server only
@@ -140,6 +152,10 @@ export type GameEvent =
   | { type: 'matched'; seat: Seat; target: Card; cards: Card[]; sameColor: boolean }
   | { type: 'placed'; seat: Seat; card: Card }
   | { type: 'shelfFilled'; cards: Card[] }
+  | { type: 'took'; seat: Seat; card: Card; tea: number }
+  | { type: 'refused'; seat: Seat; card: Card }
+  | { type: 'forced'; seat: Seat; from: Seat }
+  | { type: 'served'; card: Card } // a new card on an empty plate
   | { type: 'removed'; seat: Seat }
   | { type: 'challenged'; seat: Seat; bluff: boolean }
   | { type: 'roundStarted'; round: number; turn: Seat }
@@ -173,6 +189,11 @@ export type TableView = {
   shelf: ShelfCard[];
   owed: number;
   drew: boolean;
+  plates: Plate[];
+  taken: Card[][];
+  tea: number[];
+  shouted: boolean[];
+  forced: boolean;
   catchable: Seat | null;
   called: boolean[];
   timeouts: number[];

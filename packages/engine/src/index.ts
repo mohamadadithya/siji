@@ -8,7 +8,7 @@ export {
   sumRange,
   type Match,
 } from './counting';
-export { buildCountingDeck, buildDeck, cardPoints, colors } from './deck';
+export { buildCountingDeck, buildDeck, buildDishDeck, cardPoints, colors } from './deck';
 export { apply, createGame, defaultRules, maxPlayers, minPlayers, inPlay } from './engine';
 export {
   crowdChallenges,
@@ -26,5 +26,6 @@ export {
 export { nextSeat, playableCardIds } from './legal';
 export { groupPunishmentCards, punishmentCards } from './punishment';
 export { rankingOf, type Rank } from './ranking';
+export { dishPoints, effectOf, fullness, isRefusing, plateCount } from './refusing';
 export { canTeamUp, sameTeam, teamsFor } from './teams';
 export { spectatorView, viewFor } from './view';

@@ -18,7 +18,7 @@ function expectNoSecrets(state: GameState, seat: Seat) {
   const others = state.hands.map((hand, other) => (other === seat ? [] : hand));
   const finished = state.phase === 'roundOver' || state.phase === 'matchOver';
   const visible = quotedTokens(view);
-  for (const card of [...others.flat(), ...state.drawPile]) {
+  for (const card of [...others.flat(), ...state.drawPile, ...state.aside]) {
     check(!visible.has(card.id), `Card ${card.id} leaked to seat ${seat}`);
   }
   check(!visible.has('bluff'), 'bluff leaked');
@@ -32,7 +32,7 @@ function expectNoSecretsForSpectator(state: GameState) {
   const { revealed, ...view } = spectatorView(state);
   const finished = state.phase === 'roundOver' || state.phase === 'matchOver';
   const visible = quotedTokens(view);
-  for (const card of [...state.hands.flat(), ...state.drawPile]) {
+  for (const card of [...state.hands.flat(), ...state.drawPile, ...state.aside]) {
     check(!visible.has(card.id), `Card ${card.id} leaked to a spectator`);
   }
   check(!visible.has('bluff'), 'bluff leaked to a spectator');
@@ -121,7 +121,7 @@ describe('PlayerView', () => {
               state.hands.forEach((_, seat) => expectNoSecrets(state, seat as Seat));
               expectNoSecretsForSpectator(state);
               const announced = quotedTokens(events);
-              for (const card of [...state.hands.flat(), ...state.drawPile]) {
+              for (const card of [...state.hands.flat(), ...state.drawPile, ...state.aside]) {
                 check(!announced.has(card.id), `Events leaked ${card.id}`);
               }
             },

@@ -1,13 +1,28 @@
 import * as fc from 'fast-check';
 import { test } from 'vitest';
-import { hasDares, isCounting, shelfLimit, type GameState } from '../src/index';
+import {
+  hasDares,
+  isCounting,
+  isRefusing,
+  shelfLimit,
+  type GameState,
+  type Rules,
+} from '../src/index';
 import { check, playersArbitrary, rngArbitrary, rulesArbitrary, runMatch } from './simulation';
+
+function deckSize(rules: Rules): number {
+  if (isRefusing(rules)) return 40;
+  return hasDares(rules) ? 112 : 108;
+}
 
 const allCards = (state: GameState) => [
   ...state.hands.flat(),
   ...state.drawPile,
   ...state.discard,
   ...state.shelf.flatMap(({ card, matched }) => [card, ...matched]),
+  ...state.plates.map(({ card }) => card),
+  ...state.taken.flat(),
+  ...state.aside,
 ];
 
 test('10,000 matches with random options and 2 to 10 players finish without getting stuck, no card is lost', async () => {
@@ -25,9 +40,15 @@ test('10,000 matches with random options and 2 to 10 players finish without gett
           ({ before, state }) => {
             const cards = allCards(state);
             // Teams are dropped when the number of players does not allow them.
-            const size = hasDares(state.rules) ? 112 : 108;
+            const size = deckSize(state.rules);
             check(cards.length === size, `Card count ${cards.length}`);
             check(new Set(cards.map((c) => c.id)).size === size, 'Duplicate card');
+            const tea = [...state.tea, ...state.plates.map((plate) => plate.tea)];
+            check(
+              tea.every((teas) => teas >= 0),
+              'less than no tea',
+            );
+            check(!state.forced || (state.pausedFrom ?? state.phase) === 'turn', 'still forced');
             check(state.rev >= before.rev, 'rev went backwards');
             check(
               state.drawnCardId === null || [state.phase, state.pausedFrom].includes('drawn'),

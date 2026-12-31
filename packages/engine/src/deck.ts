@@ -44,6 +44,16 @@ export function buildCountingDeck(): Card[] {
   return cards;
 }
 
+// The deck of Siji Nolak: every number once in every color.
+export const buildDishDeck = (): Card[] =>
+  colors.flatMap((color) =>
+    Array.from({ length: 10 }, (_, index) => ({
+      id: `${color}-${index + 1}-a`,
+      color,
+      face: { kind: 'number' as const, value: index + 1 },
+    })),
+  );
+
 const actionPoints: Record<ActionKind, number> = {
   skip: 20,
   reverse: 20,

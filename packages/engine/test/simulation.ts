@@ -3,7 +3,7 @@ import { apply, canTeamUp, createGame, matchesFor, maxPlayers, minPlayers } from
 import type { Action, Color, GameEvent, GameState, Rules, Seat } from '../src/index';
 
 export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
-  game: fc.constantFrom('siji', 'ngitung'),
+  game: fc.constantFrom('siji', 'ngitung', 'nolak'),
   match: fc.constantFrom('one', 'bestOf3', 'points'),
   pointsTarget: fc.constantFrom(200, 500, 1000),
   handSize: fc.constantFrom(5, 7, 10),
@@ -99,6 +99,14 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
     );
     const moves = matches.map((one): [Seat, Action] => [me, { type: 'match', ...one, rev }]);
     return [...extras, ...(pick(5) === 0 ? [...others, ...moves] : [...moves, ...others])];
+  }
+  if (state.rules.game === 'nolak' && state.phase === 'turn') {
+    const moves = state.plates.flatMap(({ card }): [Seat, Action][] => [
+      [me, { type: 'take', cardId: card.id, rev }],
+      [me, { type: 'refuse', cardId: card.id, rev }],
+    ]);
+    if (pick(10) === 0) extras.push([me, { type: 'force', rev }]);
+    return [...extras, ...shuffled(moves, pick)];
   }
   if (state.phase === 'judging') {
     const challenge = state.dare?.challenge ?? -1;
