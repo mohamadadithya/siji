@@ -480,7 +480,6 @@ export const strings = {
     cards: {
       honest: [
         'Apa kebiasaan anehmu yang belum pernah kamu ceritakan ke kami?',
-        'Siapa di permainan ini yang paling susah kamu kalahkan?',
         'Apa alasan paling konyol yang pernah kamu pakai untuk datang terlambat?',
         'Lagu apa yang diam-diam sering kamu putar, tapi malu mengakuinya?',
         'Kapan terakhir kali kamu menangis, dan karena apa?',
@@ -488,7 +487,6 @@ export const strings = {
         'Apa hal paling memalukan yang pernah terjadi padamu di sekolah?',
         'Pernahkah kamu curang waktu main kartu? Ceritakan.',
         'Apa barang paling tidak berguna yang pernah kamu beli?',
-        'Kalau bisa bertukar hidup sehari dengan pemain lain di sini, kamu pilih siapa?',
         'Apa ketakutanmu yang paling tidak masuk akal?',
         'Berapa lama paling lama kamu pernah tidak mandi?',
         'Apa pesan salah kirim paling memalukan yang pernah kamu kirim?',
@@ -499,7 +497,6 @@ export const strings = {
         'Apa nama panggilan masa kecilmu, dan dari mana asalnya?',
         'Kapan terakhir kali kamu ketiduran di tempat yang salah?',
         'Apa film yang membuatmu menangis atau ketakutan?',
-        'Kebiasaan siapa di sini yang diam-diam kamu tiru?',
         'Apa hadiah yang pernah kamu terima, tapi tidak kamu suka?',
         'Apa keputusan yang paling ingin kamu ulang?',
         'Hal apa yang baru kamu bisa lakukan setelah besar, padahal orang lain sudah bisa sejak kecil?',
@@ -509,13 +506,16 @@ export const strings = {
         'Kalau punya sepuluh juta hari ini, apa yang pertama kamu beli?',
         'Apa yang kamu lakukan kalau sedang sendirian di rumah?',
         'Hal baik apa tentang pemain di sebelahmu yang belum pernah kamu katakan?',
+        // The last three need a group.
+        'Siapa di permainan ini yang paling susah kamu kalahkan?',
+        'Kalau bisa bertukar hidup sehari dengan pemain lain di sini, kamu pilih siapa?',
+        'Kebiasaan siapa di sini yang diam-diam kamu tiru?',
       ],
       brave: [
         'Nyanyikan reff lagu anak-anak dengan gaya penyanyi rock.',
         'Tirukan suara tiga hewan pilihan pemain lain.',
         'Bicara dengan logat penyiar radio selama dua menit.',
         'Berjoget 20 detik tanpa musik.',
-        'Tirukan salah satu pemain sampai yang lain bisa menebak siapa.',
         'Baca pesan terakhir yang kamu kirim dengan gaya pembaca berita.',
         'Buat pantun tentang pemenang match ini sekarang juga.',
         'Tahan ekspresi datar selama 30 detik sementara yang lain melucu.',
@@ -533,13 +533,15 @@ export const strings = {
         'Perankan adegan sinetron paling dramatis, sendirian.',
         'Buat jingle iklan untuk makanan terakhir yang kamu makan.',
         'Tirukan tiga emoji dengan wajahmu, yang lain menebak.',
-        'Ucapkan nama semua pemain dari belakang ke depan.',
         'Pakai benda terdekat sebagai topi sampai match berikutnya mulai.',
         'Jelaskan aturan Siji dalam 20 detik tanpa menyebut kata "kartu".',
         'Bicara tanpa huruf "a" selama satu menit.',
         'Bergaya seperti model majalah dengan tiga pose berbeda.',
         'Ceritakan lelucon. Kalau tidak ada yang tertawa, ceritakan satu lagi.',
         'Lakukan sepuluh lompat bintang sambil menghitung keras-keras.',
+        // The last three need a group.
+        'Tirukan salah satu pemain sampai yang lain bisa menebak siapa.',
+        'Ucapkan nama semua pemain dari belakang ke depan.',
         'Nyanyikan nama setiap pemain dengan nada lagu "Selamat Ulang Tahun".',
       ],
     },
@@ -548,7 +550,8 @@ export const strings = {
   // The challenges on the WANI! cards. The engine picks one by its number in this list, so the
   // order matters: the first `remoteDareChallenges` need only words, said aloud or typed in the
   // chat. All of them fit in 30 seconds, sitting down and without props, for all ages, and the
-  // jury can tell whether they were done. The ones for two players come last, in the same order.
+  // jury can tell whether they were done. After them come the ones for two
+  // players and then the ones for a crowd, each with the chat first.
   dare: {
     for: (name: string) => `Tantangan buat ${name}`,
     // The player who dared may have left since; their name is empty then.
@@ -653,6 +656,30 @@ export const strings = {
       'Penantangmu berjoget sambil menghitung mundur dari 15. Tatap dia sampai habis tanpa tertawa.',
       'Tirukan tiga irama tepuk tangan penantangmu, makin lama makin panjang, tanpa salah.',
       'Sambil duduk, angkat kedua kaki dari lantai bersama penantangmu. Berhasil kalau kakinya turun duluan.',
+
+      // For a crowd of six or more. These work in the chat.
+      'Beri setiap pemain julukan nama jajanan pasar. Gagal kalau ada yang terlewat atau sama.',
+      'Tiap juri menyebut satu kata. Rangkai semuanya jadi satu cerita, tanpa ada yang terlewat.',
+      'Bagikan peran di sinetron azab kepada semua pemain, satu kalimat per orang.',
+      'Kamu pembawa acara kondangan. Sambut semua pemain satu per satu, lengkap dengan isi amplopnya.',
+      'Tiga pemain masing-masing memberi satu pertanyaan. Jawab ketiganya dalam satu kalimat saja.',
+      'Pilih satu pemain diam-diam, lalu beri tiga petunjuk konyol. Berhasil kalau paling sedikit dua juri menebaknya.',
+      'Buat pantun yang memuat nama tiga pemain.',
+      'Perahu bocor, cuma muat separuh pemain. Pilih siapa yang ikut, dan beri alasan konyol untuk tiap orang.',
+      'Bagi semua pemain jadi tim tahu dan tim tempe, dengan alasan berbeda untuk tiap orang.',
+      'Tiap juri melarang satu kata. Ceritakan sarapanmu dalam tiga kalimat tanpa memakai satu pun.',
+
+      // For a crowd in one place.
+      'Pimpin semua pemain membuat gelombang seperti penonton bola, dua putaran tanpa putus.',
+      'Jadi dirigen: bagi pemain jadi ayam, kambing, dan bebek, lalu mainkan satu bait "Balonku".',
+      'Tatap semua pemain satu per satu, tiga detik tiap orang. Gagal kalau kamu tertawa.',
+      'Semua pemain melucu bersamaan selama 15 detik. Berhasil kalau kamu tidak tersenyum.',
+      'Buat paling sedikit tiga pemain tertawa dalam 30 detik, tanpa menyentuh siapa pun.',
+      'Pejamkan mata. Tiga pemain mengembik bergantian. Tebak paling sedikit dua orangnya.',
+      'Sebut nama semua pemain searah jarum jam dalam satu napas, lalu ulangi ke arah sebaliknya.',
+      'Pejamkan mata, lalu sebutkan warna baju empat pemain dengan benar.',
+      'Tirukan gaya khas tiga pemain. Berhasil kalau ketiganya tertebak.',
+      'Ajari semua pemain irama tepuk tangan buatanmu. Berhasil kalau semuanya kompak empat putaran.',
     ],
   },
 
@@ -740,16 +767,38 @@ export const strings = {
       'Bisikkan menu warteg semesra mungkin sambil menatap penantangmu, 15 detik. Gagal kalau kamu tertawa.',
       'Jadi cermin: tirukan semua pose genit penantangmu selama 20 detik. Gagal kalau kamu tertawa.',
       'Bertengkar mesra dengan penantangmu 15 detik, hanya dengan kata "sayang". Gagal kalau kamu tertawa duluan.',
+
+      // For a crowd of six or more. These work in the chat.
+      'Beri setiap pemain judul film romantis tengah malam. Tidak boleh ada yang sama.',
+      'Jodohkan semua pemain dengan benda di warung, lengkap dengan alasan kenapa cocok.',
+      'Buat satu gombalan yang memuat nama tiga pemain sekaligus.',
+      'Tebak siapa di sini yang paling sering mengintip akun mantan. Berhasil kalau orangnya mengaku.',
+      'Pilih satu pemain diam-diam, lalu buat iklan jodohnya. Berhasil kalau paling sedikit dua juri menebaknya.',
+      'Kamu mak comblang. Promosikan tiga pemain, masing-masing dengan satu kelebihan dan satu aib ringan.',
+      'Tiap juri menyebut satu kata. Rangkai semuanya jadi surat cinta, tanpa ada yang terlewat.',
+      'Beri semua pemain nama samaran di kontak HP supaya pacarmu tidak curiga. Tidak boleh ada yang sama.',
+      'Tiga pemain jadi mantanmu dan bertanya "kenapa putus?". Beri mereka alasan yang berbeda-beda.',
+      'Ramal nasib asmara setiap pemain, satu kalimat per orang, makin lama makin nakal.',
+
+      // For a crowd in one place.
+      'Pejamkan mata. Tiga pemain bergantian bilang "sayang" dengan suara aneh. Tebak paling sedikit dua orangnya.',
+      'Semua pemain menggombalimu bersamaan selama 15 detik. Berhasil kalau kamu tidak tersenyum.',
+      'Buat paling sedikit tiga pemain tersipu atau tertawa dalam 30 detik, hanya dengan kata-kata.',
+      'Tirukan gaya merayu tiga pemain. Berhasil kalau ketiganya tertebak.',
+      'Pimpin semua pemain bilang "cieee" dari berbisik sampai paling keras, lalu berhenti serentak saat kamu mengepalkan tangan.',
+      'Audisi jodoh: tiga pemain merayumu bergantian. Tolak semuanya dengan alasan berbeda, tanpa tertawa.',
+      'Nyanyikan lagu dangdut mesra sambil menatap semua pemain bergiliran. Gagal kalau kamu tertawa.',
+      'Cinta segitiga: pilih dua pemain, lalu perankan orang yang ketahuan oleh keduanya selama 20 detik.',
+      'Ucapkan "kita cuma teman" ke setiap pemain dengan perasaan berbeda. Gagal kalau ada yang sama.',
+      'Perkenalkan semua pemain seperti pembawa acara kencan, dengan suara paling menggoda dan tanpa tertawa.',
     ],
     punishments: {
       honest: [
         'Siapa mantan yang akunnya masih sering kamu intip?',
         'Apa gombalan paling memalukan yang pernah kamu kirim, dan apa balasannya?',
-        'Siapa di sini yang paling mungkin balikan dengan mantannya? Jelaskan alasannya.',
         'Apa kebohongan terbesar yang pernah kamu ucapkan saat pendekatan?',
         'Berapa lama rekor terpendekmu berpacaran, dan kenapa berakhir?',
         'Apa hal paling nekat yang pernah kamu lakukan demi gebetan?',
-        'Pernah naksir pasangan atau mantan temanmu? Cukup jawab pernah atau tidak, lalu ceritakan sedikit.',
         'Apa kebiasaan seseorang yang langsung membuatmu ilfil?',
         'Apa kebiasaan seseorang yang diam-diam membuatmu langsung suka?',
         'Pernah pura-pura tidur supaya tidak perlu membalas pesan? Dari siapa?',
@@ -761,7 +810,6 @@ export const strings = {
         'Apa pesan tengah malam yang paling kamu sesali paginya?',
         'Pernah punya dua gebetan sekaligus? Bagaimana cara mengatur jadwalnya?',
         'Apa bagian dari dirimu yang menurutmu paling menggoda?',
-        'Menurutmu siapa di sini yang paling jago merayu, dan siapa yang paling payah?',
         'Apa hal yang kamu sembunyikan dari orang tuamu sampai sekarang?',
         'Pernah salah sebut nama pasangan? Ceritakan akibatnya.',
         'Berapa pengeluaran terbesarmu untuk orang yang akhirnya tidak jadi?',
@@ -773,19 +821,21 @@ export const strings = {
         'Apa isi pencarian terakhir di HP-mu yang berani kamu bacakan?',
         'Kalau mantanmu menulis ulasan tentangmu, berapa bintangnya dan apa isinya?',
         'Apa kalimat yang paling ampuh membuatmu luluh?',
+        // The last three need a group.
+        'Siapa di sini yang paling mungkin balikan dengan mantannya? Jelaskan alasannya.',
+        'Pernah naksir pasangan atau mantan temanmu? Cukup jawab pernah atau tidak, lalu ceritakan sedikit.',
+        'Menurutmu siapa di sini yang paling jago merayu, dan siapa yang paling payah?',
       ],
       brave: [
         'Gombali pemenang match ini selama 20 detik, tanpa tertawa.',
         'Bacakan pesan terakhir yang kamu kirim dengan suara paling menggoda.',
         'Perankan adegan putus paling dramatis dengan benda di dekatmu.',
         'Buat pengakuan cinta untuk galon, kipas angin, atau kasurmu selama 20 detik.',
-        'Tirukan cara salah satu pemain merayu. Yang lain menebak siapa.',
         'Bicara dengan suara mendesah sampai ronde pertama match berikutnya selesai.',
         'Tulis bio aplikasi kencanmu sejujur-jujurnya, lalu bacakan.',
         'Berjoget paling genit selama 15 detik tanpa musik.',
         'Buat iklan yang menjual dirimu sebagai pasangan dalam 20 detik. Sebutkan juga cacat produknya.',
         'Panggil semua pemain "sayang" sampai match berikutnya selesai.',
-        'Beri setiap pemain satu gombalan. Tidak boleh ada yang sama.',
         'Nyanyikan lagu galau dengan gaya orang yang baru diputuskan lima menit lalu.',
         'Berpose seperti sampul novel romantis selama 10 detik, tatapan jauh ke depan.',
         'Ceritakan kisah cintamu yang gagal seperti komentator sepak bola.',
@@ -795,7 +845,6 @@ export const strings = {
         'Perankan orang yang ketahuan pasangan sedang membuka aplikasi kencan, 20 detik.',
         'Buat pantun nakal tentang juara terakhir, yaitu kamu sendiri.',
         'Jual kasur bekas dengan rayuan maut. Pembelinya pemain di sebelahmu.',
-        'Kedipkan mata ke setiap pemain sambil menyebut kelebihannya.',
         'Ucapkan "aku tidak butuh siapa-siapa" lima kali, makin lama makin menangis.',
         'Perankan mertua galak yang mewawancarai pemenang match ini, tiga pertanyaan.',
         'Tunjukkan gaya mendekati gebetan di kondangan. Pemain di sebelahmu jadi gebetannya, tanpa disentuh.',
@@ -805,6 +854,10 @@ export const strings = {
         'Ceritakan lelucon dewasa paling sopan yang kamu tahu. Kalau tidak ada yang tertawa, ulangi.',
         'Tirukan suara tetangga kos yang paling mengganggu. Yang lain menebak ia sedang apa.',
         'Umumkan status hubunganmu dengan gaya juru bicara istana.',
+        // The last three need a group.
+        'Tirukan cara salah satu pemain merayu. Yang lain menebak siapa.',
+        'Beri setiap pemain satu gombalan. Tidak boleh ada yang sama.',
+        'Kedipkan mata ke setiap pemain sambil menyebut kelebihannya.',
       ],
     },
   },

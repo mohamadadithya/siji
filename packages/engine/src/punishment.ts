@@ -5,6 +5,8 @@ import type { GameState, Punishment, PunishmentKind, Seat } from './types';
 
 // How many cards there are of each kind. The app holds their text, in this order.
 export const punishmentCards = 30;
+// The last ones are about picking or guessing one of several players, so two never get them.
+export const groupPunishmentCards = 3;
 
 // Once a match is over: the last place, each of them after a tie, or the losing team together.
 // Players who were out before the end are spared, as they may be gone.
@@ -24,8 +26,8 @@ export function drawPunishment(state: GameState, kind: PunishmentKind): number {
   const taken = (state.punishments ?? [])
     .filter((one) => one.kind === kind)
     .map(({ card }) => card);
-  const free = Array.from({ length: punishmentCards }, (_, card) => card).filter(
-    (card) => !taken.includes(card),
-  );
+  const two = state.out.filter((out) => !out).length === 2;
+  const length = two ? punishmentCards - groupPunishmentCards : punishmentCards;
+  const free = Array.from({ length }, (_, card) => card).filter((card) => !taken.includes(card));
   return free[randomInt(state.rngState, free.length)] ?? 0;
 }

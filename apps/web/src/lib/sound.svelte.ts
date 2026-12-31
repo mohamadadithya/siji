@@ -1,7 +1,10 @@
 import loseJingle from '../assets/music/lose.mp3';
+import loseNightJingle from '../assets/music/lose-night.mp3';
 import sijiVoice from '../assets/siji.mp3';
 import winJingle from '../assets/music/win.mp3';
+import winNightJingle from '../assets/music/win-night.mp3';
 import type { Cue } from './cues';
+import { theme } from './theme.svelte';
 
 const storageKey = 'siji:sound';
 
@@ -50,23 +53,26 @@ function noise(length: number, frequency: number) {
 
 // The win and lose jingles are clips rendered by scripts/music.mjs, decoded once the audio starts. They come with a
 // state update rather than a tap, so they play through the same audio context as the tones.
-const clips: Partial<Record<Cue, AudioBuffer>> = {};
+type Clip = 'win' | 'lose' | 'winNight' | 'loseNight';
+const clips: Partial<Record<Clip, AudioBuffer>> = {};
 
 function loadClips(audio: AudioContext) {
-  for (const [cue, url] of [
+  for (const [name, url] of [
     ['win', winJingle],
     ['lose', loseJingle],
+    ['winNight', winNightJingle],
+    ['loseNight', loseNightJingle],
   ] as const) {
     fetch(url)
       .then((response) => response.arrayBuffer())
       .then((data) => audio.decodeAudioData(data))
-      .then((buffer) => (clips[cue] = buffer))
+      .then((buffer) => (clips[name] = buffer))
       .catch(() => undefined);
   }
 }
 
-function clip(cue: Cue) {
-  const buffer = clips[cue];
+function clip(name: Clip) {
+  const buffer = clips[name];
   if (!context || !buffer) return;
   const source = context.createBufferSource();
   source.buffer = buffer;
@@ -102,8 +108,8 @@ const sounds: Record<Cue, () => void> = {
     tone(330, 262, 0, 0.22, 'triangle');
     tone(262, 131, 0.24, 0.45, 'triangle');
   },
-  win: () => clip('win'),
-  lose: () => clip('lose'),
+  win: () => clip(theme.night ? 'winNight' : 'win'),
+  lose: () => clip(theme.night ? 'loseNight' : 'lose'),
 };
 
 // The shouted "Siji!", a recorded clip. Played from the click itself, since phones only start

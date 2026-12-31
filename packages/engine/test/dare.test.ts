@@ -4,10 +4,13 @@ import {
   buildDeck,
   cardPoints,
   createGame,
+  crowdChallenges,
+  crowdSize,
   dareChallenges,
   defaultRules,
   duelChallenges,
   playableCardIds,
+  remoteCrowdChallenges,
   remoteDareChallenges,
   remoteDuelChallenges,
   spectatorView,
@@ -325,6 +328,22 @@ describe('which challenge', () => {
     expect(new Set(drawn).size).toBe(count);
     expect(Math.min(...drawn)).toBe(dareChallenges);
     expect(Math.max(...drawn)).toBe(dareChallenges + count - 1);
+  });
+
+  test.each([
+    ['together', dareChallenges, crowdChallenges],
+    ['remote', remoteDareChallenges, remoteCrowdChallenges],
+  ] as const)('a crowd gets more on top of the regular ones, %s', (kind, regular, extra) => {
+    const hands = Array.from({ length: crowdSize }, (_, seat) => [`laut-${seat}-a`, 'wild-a']);
+    hands[0] = ['dare-a', 'koral-1-a', 'koral-2-a'];
+    const crowd = { hands, out: hands.map(() => false) };
+    const count = regular + extra;
+    const drawn = new Set(challenges({ dare: kind }, count, crowd));
+    expect(drawn.size).toBe(count);
+    const first = dareChallenges + duelChallenges;
+    const own = [...drawn].filter((challenge) => challenge >= first);
+    expect(own).toHaveLength(extra);
+    expect([...drawn].filter((challenge) => challenge < regular)).toHaveLength(regular);
   });
 });
 

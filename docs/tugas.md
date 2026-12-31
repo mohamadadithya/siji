@@ -122,7 +122,8 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Siji WANI!".
 - [x] Waktu juri bisa dipilih
 - [x] Versi 18+: isi kartu, tema pasar malam, kartu dan tokoh malam, dan konfirmasi umur untuk semua yang masuk
 - [x] Tantangan khusus untuk dua pemain, dinilai penantang
-- [ ] Isi 20 tantangan berdua ditinjau pemilik proyek
+- [x] Tantangan rombongan untuk enam orang atau lebih, kartu hukuman untuk berdua, dan musik malam di lobi dan hasil
+- [ ] Isi tantangan berdua dan rombongan ditinjau pemilik proyek
 - [ ] Isi kartu 18+ ditinjau pemilik proyek
 - [ ] Deploy dan rilis Siji Host
 - [ ] Ditinjau

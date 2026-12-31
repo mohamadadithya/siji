@@ -75,7 +75,7 @@ test('a match for adults on one device has its own challenges, at the night mark
   await page.waitForTimeout(400);
   await capture(page, 'adult-table');
   // The first tap lets the music start: the tune of the night market.
-  const tune = page.waitForResponse(/\/night-[^/]*\.(ogg|mp3)$/);
+  const tune = page.waitForResponse(/\/game-night-[^/]*\.(ogg|mp3)$/);
   await card.click({ position: { x: 20, y: 40 } });
   expect((await tune).ok()).toBe(true);
   await card.click({ position: { x: 20, y: 40 } });

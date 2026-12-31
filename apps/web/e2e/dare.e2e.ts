@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dareChallenges, defaultRules, type Card, type Seat } from '@siji/engine';
+import { dareChallenges, defaultRules, duelChallenges, type Card, type Seat } from '@siji/engine';
 import { strings } from '../src/strings';
 import { capture } from './player';
 import { matchWith, resume } from './saved-match';
@@ -84,7 +84,7 @@ test('two players get a challenge of their own, judged by the one who dares', as
   await button(page, strings.passDevice.reveal).click();
   await expect(page.getByRole('heading', { name: text.daredYou('Adit') })).toBeVisible();
   const paper = await page.locator('.paper p').innerText();
-  expect(text.challenges.slice(dareChallenges)).toContain(paper);
+  expect(text.challenges.slice(dareChallenges, dareChallenges + duelChallenges)).toContain(paper);
   await button(page, text.accept).click();
   await expect(page.getByText(text.challengerJudges('Adit'))).toBeVisible();
   await capture(page, 'dare-two');

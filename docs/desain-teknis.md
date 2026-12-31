@@ -196,7 +196,8 @@ Pilihan "Kartu WANI!" menambah empat kartu liar yang menantang pemain berikutnya
 
 - **Pilihan:** mati, sekumpul (semua dari 40 tantangan), atau jarak jauh (20 tantangan yang bisa dikerjakan lewat chat). Tidak bisa bersama Main tim. Di satu HP tidak ada jarak jauh.
 - **Alurnya:** pelempar memilih warna, semua membaca tantangan, lalu yang ditantang memilih wani atau nyerah. Nyerah ambil 2. Kalau wani, pemain lain selain pelempar menjadi juri. Gagal ambil 4, berhasil membuang satu kartu pilihan ke bawah tumpukan. Sesudahnya giliran pindah.
-- **Berdua:** penantang yang menilai, dan suaranya langsung memutuskan. Tantangannya dari kumpulan sendiri: 20 tantangan satu lawan satu, 10 di antaranya bisa lewat chat. Ini juga berlaku kalau pemain tinggal dua di tengah match. Kalau semua juri keluar saat tantangan berjalan, tantangannya tetap dan penantang yang menilai.
+- **Berdua:** penantang yang menilai, dan suaranya langsung memutuskan. Tantangannya dari kumpulan sendiri: 20 tantangan satu lawan satu, 10 di antaranya bisa lewat chat. Tiga kartu terakhir tiap jenis "Jujur atau Berani" butuh rombongan, jadi tidak diundi untuk berdua. Ini juga berlaku kalau pemain tinggal dua di tengah match. Kalau semua juri keluar saat tantangan berjalan, tantangannya tetap dan penantang yang menilai.
+- **Enam orang atau lebih:** 40 tantangan biasa ditambah 20 tantangan rombongan (jarak jauh: 20 ditambah 10).
 - **Penilaian:** hasil keluar begitu suara yang tersisa tidak bisa mengubahnya lagi. Seri berarti berhasil. Isi suara tidak dikirim ke siapa pun sebelum diputuskan.
 - **Batasnya:** kartu terakhir di tangan tidak bisa dibuang sebagai hadiah, dan WANI! sebagai kartu terakhir langsung memenangkan ronde.
 
@@ -208,7 +209,7 @@ Pilihan "Versi 18+" (`adult`) mengganti isi kartu WANI! dan "Jujur atau Berani" 
 - **Konfirmasi umur:** host mengonfirmasi saat menyalakannya. Pemain dan penonton lain mengirim `adult: true` di pesan `join` atau `watch`; tanpa itu server menolak dengan `adult_room`, dan layar Gabung menampilkan tombol "Saya 18+". Pemain yang kembali dengan token tidak ditanya lagi. Di satu HP cukup sekali untuk semua. Umur hanya ditanyakan, tidak bisa dibuktikan.
 - **Tetap selama room hidup:** server menolak perubahan aturan yang mengganti `adult`, karena semua orang masuk dengan tahu jenis roomnya.
 - **Tema:** kelas `night` di `<html>` mengganti token dinding, taplak, terpal, dan papan judul. Kertas dan tombol tetap.
-- **Musik:** selama ronde, lagu meja diganti "Pasar Malam": trombon redam dan bas berjalan di nada minor, dengan jentikan jari. Lagu lobi dan jinglenya sama.
+- **Musik:** selama ronde, lagu meja diganti "Pasar Malam": trombon redam dan bas berjalan di nada minor, dengan jentikan jari. Lagu lobi serta jingle menang dan kalah juga punya versi malam di nada minor. Jingle pembukanya sama.
 - **Kartu dan tokoh:** warna kartu lebih gelap, berbingkai neon, dengan batik bermotif hati di kartu liar dan belakang kartu. Tumpeng memakai kacamata hati, onde-onde kacamata hitam, kue lapis berkumis dan berdasi kupu-kupu, wajik berbulu mata lentik dan berlipstik, klepon dan lemper mengedip. Bentuk dan rona dasarnya tetap, supaya kartu dikenali seperti biasa.
 
 ## Chat

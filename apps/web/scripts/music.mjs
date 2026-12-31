@@ -755,5 +755,133 @@ const roots = new Map([
   mix.reverb(0.4);
   mix.fold(length);
   // As loud as the other tune of a match.
-  mix.save('night', { loop: true, level: 0.65 });
+  mix.save('game-night', { loop: true, level: 0.65 });
+}
+
+// ---------- 8. BGM "Pasar Malam Buka", the menu tune at the night market: ukulele and marimba
+// in minor, over a lazy bossa ----------
+{
+  const bpm = 112;
+  const beat = 60 / bpm;
+  const bars = 16;
+  const length = bars * 4 * beat;
+  const mix = new Mix(length + 4);
+  // [beat, note]
+  const melody = [
+    [0, 64],
+    [0.5, 69],
+    [1, 72],
+    [2, 71],
+    [2.5, 69],
+    [5, 72],
+    [5.5, 74],
+    [6, 76],
+    [7, 72],
+    [8, 74],
+    [8.5, 77],
+    [9.5, 76],
+    [10.5, 74],
+    [11.5, 72],
+    [12, 71],
+    [13, 68],
+    [14, 71],
+    [15, 76],
+    [16, 64],
+    [16.5, 69],
+    [17, 72],
+    [18, 71],
+    [18.5, 69],
+    [21, 76],
+    [21.5, 77],
+    [22, 81],
+    [23, 79],
+    [24, 77],
+    [24.5, 76],
+    [25.5, 74],
+    [26, 71],
+    [27, 68],
+    [28, 69],
+    [29.5, 76],
+    [30, 69],
+  ];
+  // Per bar: the chord, its root and the fifth below or above it.
+  const chart = [
+    [[57, 60, 64], 45, 40],
+    [[57, 60, 65], 41, 48],
+    [[57, 62, 65], 38, 45],
+    [[56, 59, 62], 40, 47],
+    [[57, 60, 64], 45, 40],
+    [[57, 60, 65], 41, 48],
+    [[56, 59, 62], 40, 47],
+    [[57, 60, 64], 45, 40],
+  ];
+  for (let half = 0; half < 2; half++) {
+    const offset = half * 32;
+    for (const [b, m] of melody) {
+      mix.add(marimba(m), (offset + b) * beat, 0.45, -0.15, 0.3);
+      if (half === 1) mix.add(bell(m + 12), (offset + b) * beat, 0.1, 0.35, 0.4);
+    }
+    chart.forEach(([chord, root, fifth], bar) => {
+      const start = offset + bar * 4;
+      for (const b of [0, 1.5, 3]) {
+        chord.forEach((m, s) =>
+          mix.add(pluck(m + 12, 0.25), (start + b) * beat + s * 0.01, 0.22, 0.35, 0.2),
+        );
+      }
+      for (const [b, d, m] of [
+        [0, 1.3, root],
+        [1.5, 0.4, fifth],
+        [2, 1.3, fifth],
+        [3.5, 0.4, root],
+      ]) {
+        mix.add(bass(m, d * beat), (start + b) * beat, 0.55, 0, 0.02);
+      }
+    });
+  }
+  pattern(mix, bars, beat, 'x.....x.x.....x.', kick, 0.5);
+  pattern(mix, bars, beat, 'x..x..x...x..x..', snap, 0.4, 0.15, 0.25);
+  pattern(mix, bars, beat, 'x.x.x.x.x.x.x.x.', shaker, 0.55, -0.4);
+  mix.reverb(0.35);
+  mix.fold(length);
+  mix.save('menu-night', { loop: true });
+}
+
+// ---------- 9. Jingle "Menang", at night: the motif climbs in minor and lands on a bright chord ----------
+{
+  const mix = new Mix(5);
+  [0, 0.16, 0.32].forEach((t) => mix.add(snap(), t, 0.6, 0.15, 0.25));
+  const start = 0.5;
+  [64, 69, 72, 76, 81].forEach((m, i) => {
+    mix.add(marimba(m), start + i * 0.13, 0.5, -0.15, 0.25);
+    mix.add(bell(m), start + i * 0.13, 0.16, 0.3, 0.35);
+  });
+  const hit = start + 0.68;
+  for (const m of [57, 61, 64, 66, 71]) mix.add(epiano(m, 1.5), hit, 0.16, 0, 0.35);
+  mix.add(trombone(61, 0.3), hit, 0.3, -0.1, 0.3);
+  mix.add(trombone(64, 1.2), hit + 0.34, 0.35, -0.1, 0.3);
+  mix.add(bell(85), hit + 0.34, 0.2, 0.4, 0.4);
+  mix.add(bass(33, 1.4), hit, 0.6, 0, 0.05);
+  mix.add(kick(), hit, 0.8, 0, 0.05);
+  mix.add(crash(), hit, 0.35, 0.2, 0.2);
+  mix.reverb(0.35);
+  mix.save('win-night', { trimSilence: true });
+}
+
+// ---------- 10. Jingle "Kalah", at night: a sulking trombone walks down, and two snaps shrug it off ----------
+{
+  const mix = new Mix(4.5);
+  for (const [t, d, m, sag] of [
+    [0, 0.4, 69, 0],
+    [0.46, 0.2, 68, 0],
+    [0.7, 0.4, 67, 0],
+    [1.16, 1.1, 66, 2],
+  ]) {
+    mix.add(trombone(m - 12, d, sag), t, 0.5, 0, 0.3);
+    mix.add(bass(m - 24, d), t, 0.3, 0, 0.05);
+  }
+  mix.add(snap(), 2.5, 0.6, 0.15, 0.3);
+  mix.add(snap(), 2.72, 0.6, 0.15, 0.3);
+  for (const m of [57, 60, 64, 66]) mix.add(epiano(m - 12, 0.5), 2.72, 0.12, 0, 0.35);
+  mix.reverb(0.3);
+  mix.save('lose-night', { trimSilence: true, level: 0.52 });
 }

@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { apply, buildDeck, defaultRules, punishmentCards, viewFor } from '../src/index';
+import {
+  apply,
+  buildDeck,
+  defaultRules,
+  groupPunishmentCards,
+  punishmentCards,
+  viewFor,
+} from '../src/index';
 import type { GameState, Rules } from '../src/index';
 import { ok, play, table } from './helpers';
 
@@ -80,6 +87,25 @@ describe('taking the punishment', () => {
       ]);
       expect(next.punishments?.[0]?.card).not.toBe(next.punishments?.[1]?.card);
     }
+  });
+
+  test('two players never get a card that needs a group, and three do', () => {
+    const drawn = (state: GameState) =>
+      Array.from({ length: 300 }, (_, seed) => {
+        const over = win({ ...state, rngState: [1, 2, 3, seed * 0x9e3779b1] });
+        const picked = ok(apply(over, 1, { type: 'punish', index: 0, kind: 'honest' }));
+        return picked.punishments?.[0]?.card ?? -1;
+      });
+    const forTwo = punishmentCards - groupPunishmentCards;
+    const two = ending({ hands: [['laut-1-a'], ['wild-a']] });
+    expect(Math.max(...drawn(two))).toBe(forTwo - 1);
+    const left = {
+      ...ending({ hands: [['laut-1-a'], ['wild-a'], []] }),
+      out: [false, false, true],
+    };
+    expect(Math.max(...drawn(left))).toBe(forTwo - 1);
+    const three = ending({ hands: [['laut-1-a'], ['wild-a'], ['koral-3-a']] });
+    expect(Math.max(...drawn(three))).toBe(punishmentCards - 1);
   });
 
   test('swapping needs a card first, and none of it works during a match', () => {

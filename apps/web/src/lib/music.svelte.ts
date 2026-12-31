@@ -1,14 +1,18 @@
 import gameMp3 from '../assets/music/game.mp3';
 import gameOgg from '../assets/music/game.ogg';
+import gameNightMp3 from '../assets/music/game-night.mp3';
+import gameNightOgg from '../assets/music/game-night.ogg';
 import menuMp3 from '../assets/music/menu.mp3';
 import menuOgg from '../assets/music/menu.ogg';
-import nightMp3 from '../assets/music/night.mp3';
-import nightOgg from '../assets/music/night.ogg';
+import menuNightMp3 from '../assets/music/menu-night.mp3';
+import menuNightOgg from '../assets/music/menu-night.ogg';
 import splashJingle from '../assets/music/splash.mp3';
+import { theme } from './theme.svelte';
 
 // The tunes are rendered by scripts/music.mjs.
-// One tune outside a match, another during it, or a third for the version for adults; none on the results, where the jingles play.
-export type Track = 'menu' | 'game' | 'night';
+// One tune outside a match, another during it, each with a version for the night market; none on the results, where the jingles play.
+export type Track = 'menu' | 'game';
+type Tune = Track | 'menuNight' | 'gameNight';
 
 const storageKey = 'siji:music';
 // The loops play under the sound effects.
@@ -20,25 +24,26 @@ export const music = $state({ on: localStorage.getItem(storageKey) !== 'off', wa
 
 // Ogg Opus loops without a gap; browsers that cannot play it get MP3.
 const opus = new Audio().canPlayType('audio/ogg; codecs=opus') !== '';
-const sources: Record<Track, string> = {
+const sources: Record<Tune, string> = {
   menu: opus ? menuOgg : menuMp3,
   game: opus ? gameOgg : gameMp3,
-  night: opus ? nightOgg : nightMp3,
+  menuNight: opus ? menuNightOgg : menuNightMp3,
+  gameNight: opus ? gameNightOgg : gameNightMp3,
 };
-const buffers: Partial<Record<Track, Promise<AudioBuffer | null>>> = {};
+const buffers: Partial<Record<Tune, Promise<AudioBuffer | null>>> = {};
 
 let context: AudioContext | null = null;
-let playing: { track: Track; source: AudioBufferSourceNode; gain: GainNode } | null = null;
+let playing: { tune: Tune; source: AudioBufferSourceNode; gain: GainNode } | null = null;
 // Each start or stop bumps this, so a tune that finishes loading late does not start.
 let generation = 0;
-let wanted: Track | null = null;
+let wanted: Tune | null = null;
 
-function load(audio: AudioContext, track: Track) {
-  buffers[track] ??= fetch(sources[track])
+function load(audio: AudioContext, tune: Tune) {
+  buffers[tune] ??= fetch(sources[tune])
     .then((response) => response.arrayBuffer())
     .then((data) => audio.decodeAudioData(data))
     .catch(() => null);
-  return buffers[track];
+  return buffers[tune];
 }
 
 function stopPlaying() {
@@ -53,15 +58,15 @@ function stopPlaying() {
 }
 
 async function update() {
-  const track = music.on && !music.waiting ? wanted : null;
-  if (playing?.track === track) return;
+  const tune = music.on && !music.waiting ? wanted : null;
+  if (playing?.tune === tune) return;
   stopPlaying();
-  if (!track) return;
+  if (!tune) return;
   context ??= new AudioContext();
   if (context.state === 'suspended' && !document.hidden) void context.resume();
   const audio = context;
   const request = generation;
-  const buffer = await load(audio, track);
+  const buffer = await load(audio, tune);
   if (!buffer || request !== generation) return;
   const source = audio.createBufferSource();
   const gain = audio.createGain();
@@ -71,7 +76,7 @@ async function update() {
   gain.gain.linearRampToValueAtTime(volume, audio.currentTime + 0.5);
   source.connect(gain).connect(audio.destination);
   source.start();
-  playing = { track, source, gain };
+  playing = { tune, source, gain };
 }
 
 export function setMusic(on: boolean) {
@@ -80,8 +85,11 @@ export function setMusic(on: boolean) {
   void update();
 }
 
+const nightTunes = { menu: 'menuNight', game: 'gameNight' } as const;
+
+// Called from an effect, so the tune also changes when the night market opens or closes.
 export function setTrack(track: Track | null) {
-  wanted = track;
+  wanted = track && theme.night ? nightTunes[track] : track;
   void update();
 }
 

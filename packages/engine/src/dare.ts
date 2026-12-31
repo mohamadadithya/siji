@@ -9,11 +9,10 @@ export const remoteDareChallenges = 20;
 // work in the chat.
 export const duelChallenges = 20;
 export const remoteDuelChallenges = 10;
-
-const pools = {
-  group: { first: 0, together: dareChallenges, remote: remoteDareChallenges },
-  duel: { first: dareChallenges, together: duelChallenges, remote: remoteDuelChallenges },
-};
+// Last come the ones that take a crowd. It gets these on top of the regular ones.
+export const crowdChallenges = 20;
+export const remoteCrowdChallenges = 10;
+export const crowdSize = 6;
 
 export const refusedCards = 2;
 export const failedCards = 4;
@@ -21,17 +20,29 @@ export const failedCards = 4;
 // The jury must not have a side to be on. The rule is absent from a room saved before it existed.
 export const hasDares = (rules: Rules) => (rules.dare ?? 'off') !== 'off' && !rules.teams;
 
+const range = (first: number, length: number) =>
+  Array.from({ length }, (_, index) => first + index);
+
+// The numbers of the challenges that suit how many are playing and where they are.
+function challengesFor(s: GameState): number[] {
+  const remote = s.rules.dare === 'remote';
+  const playing = s.out.filter((out) => !out).length;
+  if (playing === 2) return range(dareChallenges, remote ? remoteDuelChallenges : duelChallenges);
+  const regular = range(0, remote ? remoteDareChallenges : dareChallenges);
+  if (playing < crowdSize) return regular;
+  const crowd = remote ? remoteCrowdChallenges : crowdChallenges;
+  return [...regular, ...range(dareChallenges + duelChallenges, crowd)];
+}
+
 // A challenge this room has not had yet. Once all have been played they start over, without the
 // last one, so none comes twice in a row.
 export function drawChallenge(s: GameState): number {
-  const pool = s.out.filter((out) => !out).length === 2 ? pools.duel : pools.group;
-  const length = s.rules.dare === 'remote' ? pool.remote : pool.together;
-  const all = Array.from({ length }, (_, index) => pool.first + index);
+  const all = challengesFor(s);
   if (all.every((challenge) => s.daresSeen.includes(challenge))) {
     s.daresSeen = s.daresSeen.slice(-1);
   }
   const free = all.filter((challenge) => !s.daresSeen.includes(challenge));
-  const challenge = free[randomInt(s.rngState, free.length)] ?? pool.first;
+  const challenge = free[randomInt(s.rngState, free.length)] ?? 0;
   s.daresSeen = [...s.daresSeen, challenge];
   return challenge;
 }
