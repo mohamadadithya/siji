@@ -3,6 +3,7 @@ import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
 import {
   catchDelay,
   chatLimit,
+  matchTime,
   pauseLimit,
   roomCodeAlphabet,
   roomCodeLength,
@@ -17,6 +18,10 @@ export type RoomRecord = {
   tokens: (string | null)[];
   deadline: number | null; // the turn timer, epoch milliseconds
   remaining: number | null; // turn time left, kept while the game is paused
+  // The match time: when it runs out, or what is left of it while the game is paused. Missing in
+  // a room saved before the rule existed.
+  matchEnds?: number | null;
+  matchLeft?: number | null;
   pauseEnds: number | null; // from then on the player still here may end the match
   catchableSince: number;
   emptySince: number | null; // nobody connected since then
@@ -46,6 +51,8 @@ export function createRoom(rules: Rules, rngState: number[], now: number, seats 
     tokens: Array.from({ length: seats }, () => null),
     deadline: null,
     remaining: null,
+    matchEnds: null,
+    matchLeft: null,
     pauseEnds: null,
     catchableSince: 0,
     emptySince: now,
@@ -87,7 +94,17 @@ function run(room: RoomRecord, seat: Seat, action: Action, now: number): Change 
   if (room.game.catchable !== null && room.game.catchable !== wasCatchable) {
     room.catchableSince = now;
   }
-  if (action.type !== 'call' && action.type !== 'catch') restartTimer(room, now);
+  // None of these is a decision, so the turn keeps the time it had.
+  const decided = !['call', 'catch', 'timeUp'].includes(action.type);
+  if (decided) restartTimer(room, now);
+  if (result.events.some((event) => event.type === 'roundStarted')) {
+    const time = matchTime(room.game.rules);
+    room.matchEnds = time === null ? null : now + time;
+  }
+  if (room.game.phase === 'matchOver') {
+    room.matchEnds = null;
+    room.matchLeft = null;
+  }
   return { ok: true, events: result.events };
 }
 
@@ -168,6 +185,8 @@ function endWithout(room: RoomRecord, now: number, online: Seat[]): Change {
     const result = removeFromMatch(room, seat, now);
     if (result.ok) events.push(...result.events);
   }
+  // Everyone still in is here, so play goes on at once.
+  events.push(...presence(room, online, now));
   return { ok: true, events };
 }
 
@@ -238,6 +257,8 @@ export function presence(room: RoomRecord, online: Seat[], now: number): GameEve
     room.game = result.state;
     room.remaining = room.deadline === null ? null : room.deadline - now;
     room.deadline = null;
+    room.matchLeft = room.matchEnds ? room.matchEnds - now : null;
+    room.matchEnds = null;
     room.pauseEnds = now + pauseLimit;
     return result.events;
   }
@@ -248,21 +269,35 @@ export function presence(room: RoomRecord, online: Seat[], now: number): GameEve
     room.game = result.state;
     room.deadline = room.remaining === null ? null : now + room.remaining;
     room.remaining = null;
+    room.matchEnds = typeof room.matchLeft === 'number' ? now + room.matchLeft : null;
+    room.matchLeft = null;
     room.pauseEnds = null;
     return result.events;
   }
   return [];
 }
 
-// The alarm went off: play the timeout if the turn timer ran out.
+// The alarm went off: end the match time if it ran out, then play the timeout if the turn timer did.
 export function wake(room: RoomRecord, now: number): GameEvent[] {
-  if (room.deadline === null || now < room.deadline) return [];
-  const result = run(room, room.game.turn, { type: 'timeout' }, now);
-  return result.ok ? result.events : [];
+  const events: GameEvent[] = [];
+  const act = (type: 'timeUp' | 'timeout') => {
+    const result = run(room, room.game.turn, { type }, now);
+    if (result.ok) events.push(...result.events);
+  };
+  if (room.matchEnds && now >= room.matchEnds) {
+    room.matchEnds = null;
+    act('timeUp');
+  }
+  if (room.deadline !== null && now >= room.deadline) act('timeout');
+  return events;
 }
 
 export function nextAlarm(room: RoomRecord): number | null {
-  const times = [room.deadline, room.emptySince === null ? null : room.emptySince + cleanupDelay];
+  const times = [
+    room.deadline,
+    room.matchEnds ?? null,
+    room.emptySince === null ? null : room.emptySince + cleanupDelay,
+  ];
   const set = times.filter((time) => time !== null);
   return set.length === 0 ? null : Math.min(...set);
 }
@@ -287,6 +322,7 @@ function news(room: RoomRecord, events: GameEvent[], { online, spectators }: Aud
     names: room.names.map((name) => name ?? ''),
     ...(away.length === 0 ? {} : { away }),
     ...(deadline === null ? {} : { deadline }),
+    ...(room.matchEnds ? { matchEnds: room.matchEnds } : {}),
     ...(spectators === 0 ? {} : { spectators }),
     ...(host === undefined ? {} : { host }),
   };

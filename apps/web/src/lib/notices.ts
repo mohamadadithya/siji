@@ -17,6 +17,8 @@ export function noticeFor(
   if (find('roundStarted') && teammates.length > 0) {
     return strings.teams.with(strings.joinNames(teammates));
   }
+  if (find('tied')) return text.tied;
+  if (find('timeUp')) return text.timeUp;
   const caught = find('caught');
   if (caught) {
     const penalty = events.find((event) => event.type === 'drew' && event.seat === caught.seat);

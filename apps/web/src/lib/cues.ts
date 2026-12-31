@@ -28,6 +28,10 @@ export function cuesFor(
       case 'drew':
         cues.add('draw');
         break;
+      // The glass that also rings for a turn.
+      case 'timeUp':
+        cues.add('turn');
+        break;
       case 'called':
         if (event.seat !== seat) cues.add('call');
         break;

@@ -17,6 +17,7 @@ export type Rules = {
   callPenalty: 2 | 4; // cards drawn when caught without "Siji!"
   sevenZero: boolean; // 7 swaps hands with another player, 0 passes every hand along
   timer: 0 | 20 | 30; // seconds, 0 = off
+  duration: 0 | 5 | 10 | 15; // minutes for a match of one round, 0 = until a hand is empty
 };
 
 // `seats`: one player, or a whole team. They pick the kind, get a card and may swap it once.
@@ -56,6 +57,7 @@ export type GameState = {
   catchable: Seat | null; // one card left, button not pressed yet
   called: boolean[]; // pressed "Siji!" with one card left
   timeouts: number[];
+  timeUp: boolean; // the match time ran out: the match ends with this turn, or after a tie
   scores: number[]; // per seat; teammates have the same score
   round: number;
   winner: Seat | null; // last round winner, or match winner in matchOver
@@ -70,7 +72,7 @@ export type Action =
   | { type: 'call' | 'catch' | 'nextRound' }
   | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
   | { type: 'swapCard'; index: number }
-  | { type: 'timeout' | 'pause' | 'resume' | 'forfeit' } // server only
+  | { type: 'timeout' | 'timeUp' | 'pause' | 'resume' | 'forfeit' } // server only
   | { type: 'start'; seats: Seat[] } // server only: a new match with only these seats
   | { type: 'setRules'; rules: Rules }; // server only: the rules of the next match
 
@@ -90,6 +92,8 @@ export type GameEvent =
   | { type: 'roundStarted'; round: number; turn: Seat }
   | { type: 'roundOver'; winner: Seat; points: number }
   | { type: 'matchOver'; winner: Seat }
+  | { type: 'timeUp' }
+  | { type: 'tied' } // the time is up and the lead is shared, so play goes on
   | { type: 'paused' }
   | { type: 'resumed' }
   | { type: 'rulesChanged' };
@@ -115,6 +119,7 @@ export type TableView = {
   catchable: Seat | null;
   called: boolean[];
   timeouts: number[];
+  timeUp: boolean;
   scores: number[];
   round: number;
   winner: Seat | null;

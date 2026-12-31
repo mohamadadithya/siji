@@ -15,6 +15,7 @@ export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
   callPenalty: fc.constantFrom(2, 4),
   sevenZero: fc.boolean(),
   timer: fc.constantFrom(0, 20, 30),
+  duration: fc.constantFrom(0, 5, 10, 15),
 });
 
 export const playersArbitrary = fc.integer({ min: minPlayers, max: maxPlayers });
@@ -60,6 +61,8 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
   if (pick(4) === 0) extras.push([anyone(), { type: 'call' }]);
   if (pick(60) === 0) extras.push([me, { type: 'timeout' }]);
   if (pick(200) === 0) extras.push([me, { type: 'pause' }]);
+  // Rejected without a match time, or once it has run out.
+  if (pick(60) === 0) extras.push([me, { type: 'timeUp' }]);
 
   const plays = shuffled(state.hands[me] ?? [], pick).map((card): [Seat, Action] => [
     me,

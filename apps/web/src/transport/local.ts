@@ -1,11 +1,17 @@
 import { apply, createGame, viewFor } from '@siji/engine';
 import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
-import type { ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
+import { matchTime, type ClientMessage, type ErrorCode, type ServerMessage } from '@siji/protocol';
 import type { Transport, TransportMessage } from './transport';
 
 // What a reload needs to pick a match up again: the game, whose cards are uncovered, and when
-// the turn time runs out.
-export type LocalMatch = { names: string[]; state: GameState; shownSeat: Seat; deadline?: number };
+// the turn time runs out. `matchLeft`: the match time left when it was saved, in milliseconds.
+export type LocalMatch = {
+  names: string[];
+  state: GameState;
+  shownSeat: Seat;
+  deadline?: number;
+  matchLeft?: number;
+};
 
 type LocalSetup = {
   names: string[]; // two to ten players, one per seat
@@ -43,6 +49,10 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   let handOver: ReturnType<typeof setTimeout> | undefined;
   let deadline: number | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // The match time: `matchEnds` while it runs, and what is left of it while it does not.
+  let matchLeft = saved?.matchLeft;
+  let matchEnds: number | undefined;
+  let matchTimer: ReturnType<typeof setTimeout> | undefined;
 
   const finished = () => state.phase === 'roundOver' || state.phase === 'matchOver';
   // Results are shown from the winner's side.
@@ -59,12 +69,20 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       events,
       names,
       ...(deadline === undefined ? {} : { deadline }),
+      ...(matchLeft === undefined ? {} : { matchEnds: matchEnds ?? Date.now() + matchLeft }),
       ...(!finished() && seat !== shownSeat ? { covered: true } : {}),
     };
   }
 
   function save() {
-    onSave?.({ names, state, shownSeat, ...(deadline === undefined ? {} : { deadline }) });
+    const left = matchEnds === undefined ? matchLeft : matchEnds - Date.now();
+    onSave?.({
+      names,
+      state,
+      shownSeat,
+      ...(deadline === undefined ? {} : { deadline }),
+      ...(left === undefined ? {} : { matchLeft: left }),
+    });
   }
 
   function publish(events: GameEvent[], seat = activeSeat()) {
@@ -90,13 +108,33 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     );
   }
 
+  // The match time runs only while someone can play: not while the phone is handed over.
+  function runMatchTime() {
+    const over = finished() || state.timeUp;
+    const running = !over && deciding() && !covered();
+    if (matchEnds !== undefined && !running) {
+      clearTimeout(matchTimer);
+      matchLeft = matchEnds - Date.now();
+      matchEnds = undefined;
+    }
+    if (over) matchLeft = undefined;
+    if (matchLeft === undefined || matchEnds !== undefined || !running) return;
+    matchEnds = Date.now() + matchLeft;
+    matchTimer = setTimeout(() => run(state.turn, { type: 'timeUp' }), matchLeft);
+  }
+
   function run(seat: Seat, action: Action) {
     const wasOnTable = deciding() && !covered();
     const result = apply(state, seat, action);
     if (!result.ok) return fail(result.code);
     state = result.state;
     if (finished()) shownSeat = activeSeat();
-    if (action.type !== 'call' && action.type !== 'catch') schedule();
+    // None of these is a decision, so the turn keeps the time it had.
+    if (!['call', 'catch', 'timeUp'].includes(action.type)) schedule();
+    if (result.events.some((event) => event.type === 'roundStarted')) {
+      matchLeft = matchTime(state.rules) ?? undefined;
+    }
+    runMatchTime();
     save();
     if (!wasOnTable || !covered()) return publish(result.events);
     landThenCover(result.events);
@@ -135,6 +173,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       case 'reveal':
         shownSeat = seat;
         schedule();
+        runMatchTime();
         save();
         return publish([]);
       case 'leave':
@@ -160,16 +199,20 @@ export function createLocalTransport(setup: LocalSetup): Transport {
 
   function close() {
     clearTimeout(timer);
+    clearTimeout(matchTimer);
     clearTimeout(handOver);
     listeners.clear();
   }
 
   // A resumed match goes on with the turn time it had left; a new one deals the first round.
-  if (saved) schedule(saved.deadline);
-  else {
+  if (saved) {
+    schedule(saved.deadline);
+    runMatchTime();
+  } else {
     run(0, { type: 'nextRound' });
     shownSeat = activeSeat();
     schedule();
+    runMatchTime();
     save();
   }
 

@@ -18,6 +18,10 @@ export const nameMaxLength = 12;
 // Server timing rules, shared by the online room and the single-device adapter.
 export const catchDelay = 1_000;
 export const pauseLimit = 120_000;
+// How long a match may take, in milliseconds, or null without a limit. The rule is absent from a
+// room or match saved before it existed.
+export const matchTime = ({ match, duration }: Rules) =>
+  match === 'one' && duration ? duration * 60_000 : null;
 // Spectators cost a connection each, so a room takes this many at most.
 export const spectatorLimit = 20;
 
@@ -40,6 +44,7 @@ export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
   callPenalty: v.picklist([2, 4]),
   sevenZero: v.boolean(),
   timer: v.picklist([0, 20, 30]),
+  duration: v.picklist([0, 5, 10, 15]),
 });
 
 // For rules read back from browser storage, which can hold anything.
@@ -123,6 +128,7 @@ type TableNews = {
   names: string[]; // one per seat; an empty name is an empty seat
   away?: Seat[]; // seated players in the match who are not connected
   deadline?: number; // epoch milliseconds: the turn timer, or the end of a pause
+  matchEnds?: number; // epoch milliseconds: when the match time runs out, while it runs
   spectators?: number; // people watching, when there are any
   host?: Seat; // rooms only: the seated player who starts matches and sets the rules
 };

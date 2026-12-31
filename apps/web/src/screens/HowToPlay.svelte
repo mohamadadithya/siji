@@ -34,6 +34,7 @@
     { name: strings.houseRules.wild4OnDraw2.name, note: text.houseRules.wild4OnDraw2 },
     { name: strings.houseRules.sevenZero.name, note: text.houseRules.sevenZero },
     { name: strings.setup.turnTimer, note: text.houseRules.timer },
+    { name: strings.setup.duration, note: text.houseRules.duration },
   ];
   const [m0, m1, m2, m3, m4] = text.match.text;
   const [c0, c1, c2] = text.call.caught;

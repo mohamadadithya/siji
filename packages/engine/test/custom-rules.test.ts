@@ -22,6 +22,7 @@ describe('default rules', () => {
       callPenalty: 2,
       sevenZero: false,
       timer: 0,
+      duration: 0,
     });
   });
 });

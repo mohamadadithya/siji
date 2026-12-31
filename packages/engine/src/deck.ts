@@ -1,4 +1,4 @@
-import type { Card, Color } from './types';
+import type { ActionKind, Card, Color } from './types';
 
 export const colors: Color[] = ['koral', 'kunyit', 'laut', 'plum'];
 
@@ -23,8 +23,15 @@ export function buildDeck(): Card[] {
   return cards;
 }
 
+const actionPoints: Record<ActionKind, number> = {
+  skip: 20,
+  reverse: 20,
+  draw2: 40,
+  wild: 50,
+  wild4: 60,
+};
+
 export function cardPoints(card: Card): number {
   if (card.face.kind === 'number') return card.face.value;
-  if (card.color === null) return 50;
-  return 20;
+  return actionPoints[card.face.kind];
 }

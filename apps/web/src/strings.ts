@@ -107,6 +107,8 @@ export const strings = {
       sevenZero:
         'Main 7: tukar semua kartu sama pemain pilihanmu. Main 0: kartu semua orang bergeser searah giliran.',
       timer: 'Mikirnya jangan kelamaan: 20 atau 30 detik tiap keputusan.',
+      duration:
+        'Khusus satu ronde. Waktunya habis? Selesaikan giliran itu, lalu hitung poin sisa kartu: yang paling kecil menang! Angka sesuai angkanya, Lewati dan Balik arah 20, +2 40, Liar 50, Liar +4 60. Seri? Yang kartunya paling sedikit. Masih seri juga? Main terus sampai ada yang unggul.',
     },
     tryLocal: 'Coba yuk, di satu HP',
   },
@@ -133,6 +135,8 @@ export const strings = {
     callPenalty: 'Lupa teriak Siji, kena',
     cards: (count: number) => `${count} kartu`,
     turnTimer: 'Batas waktu mikir',
+    duration: 'Durasi permainan',
+    minutes: (count: number) => (count ? `${count} menit` : 'Bebas'),
     start: 'Gas, main!',
     addPlayer: 'Tambah teman',
     removePlayer: (number: number) => `Hapus pemain ${number}`,
@@ -202,6 +206,7 @@ export const strings = {
   rulesSummary: {
     match: { one: 'satu ronde', bestOf3: 'menang 2 dari 3' },
     points: (target: number) => `sampai ${target} poin`,
+    duration: (minutes: number) => `paling lama ${minutes} menit`,
     handSize: (count: number) => `mulai dengan ${count} kartu`,
     stack: 'tumpuk +2 dan +4',
     wild4OnDraw2: '+4 boleh di atas +2',
@@ -211,7 +216,7 @@ export const strings = {
     punishment: 'hukuman Jujur atau Berani',
     callPenalty: (count: number) => `lupa Siji ambil ${count}`,
     sevenZero: 'tukar tangan 7-0',
-    timer: (seconds: number) => (seconds ? `giliran ${seconds} detik` : 'tanpa batas waktu'),
+    timer: (seconds: number) => (seconds ? `giliran ${seconds} detik` : 'mikirnya santai'),
   },
   disconnected: {
     title: (name: string) => `Yah, ${name} hilang`,
@@ -293,6 +298,9 @@ export const strings = {
     // The full name of the button above, read out.
     catchPlayer: (name: string) => `Tangkap! ${name}`,
     timeLeft: (seconds: number) => `Sisa waktu ${seconds} detik`,
+    // The clock of a match with a time limit.
+    matchTimeLeft: (time: string) => `Sisa waktu permainan ${time}`,
+    timeUp: 'Waktu habis!',
     keyboardHint: 'Pilih pakai panah, mainkan pakai Enter',
   },
 
@@ -339,6 +347,8 @@ export const strings = {
     bluff: 'Hayo, ketahuan bohong!',
     noBluff: 'Ternyata jujur!',
     reshuffled: 'Dek habis, dikocok lagi!',
+    timeUp: 'Waktu habis! Giliran ini yang terakhir',
+    tied: 'Seri! Lanjut sampai ada yang unggul',
   },
 
   menu: {
@@ -394,6 +404,10 @@ export const strings = {
     winner: (name: string) => `${name}\nmenang!`,
     roundOver: (round: number) => `Ronde ${round} beres`,
     matchOver: 'Match beres, seru banget!',
+    // The match time ran out, so the points left in hand decided it.
+    timeUp: 'Waktu habis! Sisa poin paling kecil menang.',
+    timeUpTeams: (sides: string) => `Waktu habis! Sisa poin: ${sides}.`,
+    teamPoints: (team: string, points: number) => `${team} ${points}`,
     nota: 'Nota Siji',
     roundPoints: (points: number) => `+${points} ronde ini`,
     target: (points: number) => `target ${points}`,

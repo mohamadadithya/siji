@@ -28,7 +28,7 @@ A fast card game for two to ten players, in the browser. Match a card by color o
 - Room chat with quick messages. In team play, only your own team reads what you write.
 - A final ranking for everyone once the match is over.
 - An optional truth-or-challenge card for whoever comes last, from 60 original cards for all ages.
-- Three match lengths: one round, best of three, or first to a points target.
+- Three match lengths: one round, best of three, or first to a points target. One round can have a time limit of 5, 10, or 15 minutes; when it runs out, the fewest points left in hand win.
 - An optional turn timer, and a two-minute pause when a player's connection drops. A reload or reconnect returns the player to the same seat.
 - Spectators for online rooms, who never see anyone's cards until the round is over.
 - Siji Host shows the active rooms and their players, lets the host watch a running match, and updates itself from the latest GitHub release.

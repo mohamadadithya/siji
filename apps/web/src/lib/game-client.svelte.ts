@@ -31,6 +31,8 @@ export class GameClient {
   // Rooms only: the seated player who starts matches and sets the rules.
   host = $state<Seat | undefined>(undefined);
   deadline = $state<number | undefined>(undefined);
+  // When the match time runs out.
+  matchEnds = $state<number | undefined>(undefined);
   covered = $state(false);
   online = $state(true);
   error = $state<ErrorCode | null>(null);
@@ -83,6 +85,7 @@ export class GameClient {
     this.names = message.names;
     this.away = message.away ?? [];
     this.deadline = message.deadline;
+    this.matchEnds = message.matchEnds;
     this.spectators = message.spectators ?? 0;
     this.host = message.host;
     const top = message.view.topCard;

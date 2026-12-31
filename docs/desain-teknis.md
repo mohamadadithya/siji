@@ -86,7 +86,8 @@ Dengan dua pemain, semua kartu aksi berakhir sama: giliran kembali ke orang yang
 | Sisa satu kartu | Tekan “Siji!” setelah memainkan kartu kedua terakhir. Tombolnya mati selama kartu lebih dari satu. Lawan bisa menangkap mulai 1 detik setelahnya sampai langkah berikutnya; yang tertangkap ambil 2 (atau 4, lihat aturan lanjutan) |
 | Dek habis | Tumpukan buangan dikocok ulang, kartu teratas tetap |
 | Kartu terakhir +2 atau +4 | Lawan tetap mengambil kartu sebelum skor dihitung, dan tidak boleh menumpuk |
-| Skor | Hanya untuk match sampai target poin: angka sesuai nilainya, aksi 20, liar 50, dari kartu sisa lawan |
+| Skor | Dihitung untuk match sampai target poin, dari kartu sisa lawan |
+| Poin kartu | Angka sesuai nilainya, Lewati dan Balik arah 20, +2 40, liar 50, liar +4 60. Berlaku untuk skor, peringkat, dan saat durasi habis |
 
 ### Aturan rumah
 
@@ -124,6 +125,16 @@ Ditambahkan setelah rilis pertama. Pilihan ini ada di bagian "Aturan lanjutan" y
 | Sampai target poin | Total poin mencapai target (bawaan 500) | Poin dari kartu sisa lawan |
 
 Pemain pertama dipilih acak. Pada ronde berikutnya, yang kalah jalan lebih dulu.
+
+### Durasi permainan
+
+Hanya untuk match satu ronde: **bebas**, 5, 10, atau 15 menit. Waktu berjalan sejak kartu dibagikan.
+
+- **Saat waktu habis,** giliran yang sedang jalan diselesaikan dulu, termasuk +2, +4, atau tantangan yang belum dijawab. Kalau ada yang kartunya habis di giliran itu, ia menang seperti biasa.
+- **Pemenangnya** pemain dengan poin sisa kartu paling kecil. Kalau sama, yang kartunya paling sedikit.
+- **Kalau masih seri,** permainan lanjut dan dihitung ulang setiap satu giliran selesai, sampai ada satu yang unggul.
+- **Main tim:** poin satu tim dijumlahkan. Kalau ada yang keluar, yang dibandingkan adalah rata-rata per pemain yang masih main, supaya keluar dari match tidak menguntungkan timnya.
+- **Jam berhenti** selama match dijeda karena ada yang terputus. Di mode satu HP, jam juga berhenti selama layar oper HP tampil.
 
 ### Kasus tepi
 
@@ -225,6 +236,7 @@ type Rules = {
   challenge: boolean;
   drawUntil: boolean;
   timer: 0 | 20 | 30; // detik, 0 = mati
+  duration: 0 | 5 | 10 | 15; // menit, hanya untuk match 'one', 0 = bebas
 };
 
 type Phase = 'lobby' | 'turn' | 'drawn' | 'respond' | 'paused' | 'roundOver' | 'matchOver';
@@ -248,6 +260,7 @@ type GameState = {
   } | null;
   catchable: Seat | null;   // sisa satu kartu, belum menekan tombol
   timeouts: [number, number];
+  timeUp: boolean;          // durasi habis, match selesai setelah giliran ini
   scores: [number, number];
   rngState: number[];       // diisi server saat room dibuat
 };
@@ -256,7 +269,7 @@ type Action =
   | { type: 'play'; cardId: string; color?: Color }
   | { type: 'draw' | 'keep' | 'accept' | 'challenge' }
   | { type: 'call' | 'catch' | 'nextRound' }
-  | { type: 'timeout' | 'pause' | 'resume' | 'forfeit' }; // hanya dari server
+  | { type: 'timeout' | 'timeUp' | 'pause' | 'resume' | 'forfeit' }; // hanya dari server
 
 type Result =
   | { ok: true; state: GameState; events: GameEvent[] }
@@ -267,7 +280,7 @@ function viewFor(state: GameState, seat: Seat): PlayerView; // tanpa kartu lawan
 function spectatorView(state: GameState): SpectatorView; // tanpa kartu siapa pun
 ```
 
-Penghitung waktu ada di server, bukan di engine. Saat waktu habis, server mengirim aksi `timeout`, sehingga engine tetap bisa diuji tanpa menunggu.
+Penghitung waktu ada di server, bukan di engine. Saat waktu habis, server mengirim aksi `timeout` (batas waktu giliran) atau `timeUp` (durasi permainan), sehingga engine tetap bisa diuji tanpa menunggu.
 
 ## Protokol pesan
 
@@ -293,7 +306,7 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `swapCard` | `index` | Mengganti kartu hukuman, sekali |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
-| Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `spectators?`, `host?` | Setiap perubahan |
+| Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |
 | Server ke klien | `spectate` | sama dengan `state`, dengan `view` milik penonton | Setiap perubahan, ke penonton |
 | Server ke klien | `error` | `code` | Langkah ditolak, room penuh, atau room tidak ada |
 | Server ke klien | `chat` | `messages` | Semua pesan yang boleh dibaca pemain, tepat setelah `join`; sesudah itu hanya pesan baru |

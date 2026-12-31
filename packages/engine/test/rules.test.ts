@@ -558,7 +558,7 @@ describe('end of round', () => {
     const next = ok(apply(state, 0, { type: 'play', cardId: 'laut-draw2-a' }));
     expect(next.phase).toBe('roundOver');
     expect(ids(next.hands[1])).toEqual(['koral-draw2-a', 'kunyit-1-a', 'kunyit-2-a']);
-    expect(next.scores).toEqual([23, 0]);
+    expect(next.scores).toEqual([43, 0]);
   });
 
   test('last card +4, challenge on: opponent may still challenge', () => {

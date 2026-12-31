@@ -100,10 +100,7 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 - [x] **P5. Main secara tim.** Dua tim, aturannya di bagian "Main tim" di `desain-teknis.md`.
 - [x] **P6. Hukuman untuk yang kalah: Jujur atau Berani.** Aturannya di bagian "Jujur atau Berani" di `desain-teknis.md`. Isi 60 kartu di `strings.ts` masih perlu ditinjau pemilik proyek.
 - [x] **P7. Tampilan dan karakter kartu yang lebih Indonesia.** Karakter jajanan pasar di atas motif batik, lihat `keputusan.md`.
-- [ ] **P8. Durasi permainan.** Kalau waktu habis, pemenang ditentukan dari total poin sisa kartu tiap pemain.
-  - Poin: kartu angka sesuai angkanya, Lewati dan Balik arah 20, +2 40, +4 60.
-  - Sekarang: +2 bernilai 20, +4 dan Liar 50 (`cardPoints`). Engine tidak punya jam, jadi server yang mengirim tanda waktu habis.
-  - Tanya: poin terkecil yang menang? Liar biasa berapa? Poin baru ini juga dipakai di match dengan target poin? Durasinya per ronde atau per match, dan apa saja pilihannya? Bagaimana kalau seri?
+- [x] **P8. Durasi permainan.** Untuk match satu ronde: 5, 10, atau 15 menit. Kalau waktu habis, poin sisa kartu paling kecil menang. Aturannya di bagian "Durasi permainan" di `desain-teknis.md`.
 - [x] **P9. Animasi pengambilan tiap kartu dari dek.** Berlaku untuk ambil biasa, +2, +4, dan hukuman lupa Siji, untuk pemain sendiri maupun lawan. Rinciannya di `keputusan.md`.
 - [x] **P10. Gulir otomatis ke kartu yang bisa dimainkan.** Kalau kartu balasan atau kartu aktif tersembunyi di tangan, tangan bergulir sampai kartu itu terlihat. Rinciannya di `keputusan.md`.
 - [ ] **P11. Tombol Stop server di notifikasi Siji Host.**

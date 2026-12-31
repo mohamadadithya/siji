@@ -25,6 +25,7 @@ function tableView(state: GameState): TableView {
     catchable: state.catchable,
     called: state.called,
     timeouts: state.timeouts,
+    timeUp: state.timeUp,
     scores: state.scores,
     round: state.round,
     winner: state.winner,

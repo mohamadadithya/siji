@@ -31,12 +31,13 @@ describe('deck', () => {
     expect(wild.filter((c) => c.face.kind === 'wild4')).toHaveLength(4);
   });
 
-  test('card points: numbers at face value, actions 20, wilds 50', () => {
+  test('card points: numbers at face value, skip and reverse 20, +2 40, wild 50, +4 60', () => {
     expect(cardPoints(card('laut-7-a'))).toBe(7);
     expect(cardPoints(card('laut-skip-a'))).toBe(20);
-    expect(cardPoints(card('laut-draw2-a'))).toBe(20);
+    expect(cardPoints(card('laut-reverse-a'))).toBe(20);
+    expect(cardPoints(card('laut-draw2-a'))).toBe(40);
     expect(cardPoints(card('wild-a'))).toBe(50);
-    expect(cardPoints(card('wild4-a'))).toBe(50);
+    expect(cardPoints(card('wild4-a'))).toBe(60);
   });
 });
 

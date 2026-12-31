@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { apply, createGame, defaultRules, type Card, type GameState } from '@siji/engine';
+import { matchTime } from '@siji/protocol';
 import { localGamePath } from '../src/lib/routes';
 import type { LocalMatch } from '../src/transport/local';
 
@@ -24,7 +25,8 @@ export function matchWith(players: number, change: Partial<GameState>): LocalMat
     hands: names.map((_, seat) => [1, 3, 5].map((value) => number(`hand-${seat}-${value}`, value))),
     ...change,
   };
-  return { names, state, shownSeat: 0 };
+  const matchLeft = matchTime(state.rules) ?? undefined;
+  return { names, state, shownSeat: 0, matchLeft };
 }
 
 // Opens the app on a match saved on this device.

@@ -35,6 +35,7 @@ export const defaultRules: Rules = {
   callPenalty: 2,
   sevenZero: false,
   timer: 0,
+  duration: 0,
 };
 
 export const minPlayers = 2;
@@ -71,6 +72,7 @@ export function createGame(rules: Rules, rngState: number[], players = minPlayer
     catchable: null,
     called: perSeat(() => false),
     timeouts: perSeat(() => 0),
+    timeUp: false,
     scores: perSeat(() => 0),
     round: 0,
     winner: null,
@@ -97,8 +99,35 @@ export function apply(state: GameState, seat: Seat, action: Action): Result {
   const outcome = step(s, seat, action, events);
   if (outcome === 'ignored') return { ok: true, state, events: [] };
   if (outcome) return { ok: false, code: outcome };
+  if (s.timeUp && s.phase === 'turn' && endedTurn(state, s, action)) settle(s, events);
   s.rev = state.rev + 1;
   return { ok: true, state: s, events };
+}
+
+// "Siji!", a catch, or drawing on until a card fits leaves the same turn in progress.
+function endedTurn(before: GameState, after: GameState, action: Action): boolean {
+  if (after.turn !== before.turn) return true;
+  return ['play', 'keep', 'accept', 'challenge', 'timeout'].includes(action.type);
+}
+
+// The match time is up and a turn is over: the fewest points left win, then the fewest cards.
+// A team counts per player still in, so a player who leaves does not take points off the team.
+// If the lead is still shared, play goes on until the next turn is over.
+function settle(s: GameState, events: GameEvent[]): void {
+  const players = playing(s);
+  const sides = players
+    .filter((seat) => players.find((player) => sameTeam(s, player, seat)) === seat)
+    .map((seat) => {
+      const members = players.filter((player) => sameTeam(s, player, seat));
+      const cards = members.flatMap((player) => s.hands[player] ?? []);
+      const points = cards.reduce((sum, card) => sum + cardPoints(card), 0);
+      return { seat, points: points / members.length, cards: cards.length / members.length };
+    })
+    .sort((one, other) => one.points - other.points || one.cards - other.cards);
+  const [best, second] = sides;
+  if (!best || !second) return;
+  if (best.points === second.points && best.cards === second.cards) events.push({ type: 'tied' });
+  else endRound(s, best.seat, events);
 }
 
 function copy(state: GameState): GameState {
@@ -144,6 +173,7 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
   }
   if (s.phase !== 'turn' && s.phase !== 'drawn' && s.phase !== 'respond') return 'illegal_action';
   if (s.out[seat]) return 'illegal_action';
+  if (action.type === 'timeUp') return timeUp(s, events);
   if (action.type === 'call') return call(s, seat, events);
   if (action.type === 'catch') return catchPlayer(s, seat, events);
   if (seat !== s.turn) return 'not_your_turn';
@@ -377,6 +407,13 @@ function timeout(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   return passTurnFrom(s, seat, events);
 }
 
+function timeUp(s: GameState, events: GameEvent[]): Outcome {
+  if (s.timeUp || !s.rules.duration || s.rules.match !== 'one') return 'illegal_action';
+  s.timeUp = true;
+  events.push({ type: 'timeUp' });
+  return null;
+}
+
 function call(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const late = s.catchable === seat;
   if (!late && (s.called[seat] || s.hands[seat]?.length !== 1)) return 'ignored';
@@ -496,6 +533,7 @@ function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
   s.scores = s.scores.map(() => 0);
   s.round = 0;
   s.punishments = null;
+  s.timeUp = false;
   return beginRound(s, events);
 }
 

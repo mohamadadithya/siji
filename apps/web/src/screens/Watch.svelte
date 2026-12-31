@@ -4,6 +4,7 @@
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import MatchClock from './MatchClock.svelte';
   import Punishment from './Punishment.svelte';
   import Ranking from './Ranking.svelte';
 
@@ -14,12 +15,14 @@
     names,
     away,
     code,
+    matchEnds,
     onExit,
   }: {
     view: SpectatorView;
     names: string[];
     away: Seat[];
     code: string;
+    matchEnds: number | undefined;
     onExit: () => void;
   } = $props();
 
@@ -128,6 +131,9 @@
   {/if}
 
   <p class="status" role="status">{status}</p>
+  {#if !lobby && !finished}
+    <div class="match-clock"><MatchClock ends={matchEnds} timeUp={view.timeUp} /></div>
+  {/if}
 
   {#each view.punishments ?? [] as punishment, index (index)}
     <Punishment {punishment} who={strings.joinNames(punishment.seats.map(nameOf))} />
@@ -154,6 +160,10 @@
     gap: 20px;
     padding: 24px var(--screen-edge);
     transition: --screen-bg 600ms ease;
+  }
+
+  .match-clock {
+    text-align: center;
   }
 
   header {

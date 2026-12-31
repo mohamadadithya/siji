@@ -45,6 +45,7 @@
   import Avatar from './Avatar.svelte';
   import DrawnCards, { type Flight } from './DrawnCards.svelte';
   import Icon from './Icon.svelte';
+  import MatchClock from './MatchClock.svelte';
   import ScrollFade from './ScrollFade.svelte';
   import Toggle from './Toggle.svelte';
 
@@ -719,6 +720,7 @@
         </div>
       {/if}
     </div>
+    <div class="match-clock"><MatchClock ends={client.matchEnds} timeUp={view.timeUp} /></div>
     {#if bubble.current}
       {#key bubble.current.rev}
         <div
@@ -1438,6 +1440,14 @@
     font-weight: 700;
     font-size: 14px;
     line-height: 20px;
+  }
+
+  /* On the edge of the table, outside the board, so it keeps its size when the board shrinks. */
+  .match-clock {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+    z-index: 2;
   }
 
   .bottom {

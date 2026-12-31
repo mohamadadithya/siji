@@ -4,6 +4,7 @@
     cardPoints,
     rankingOf,
     sameTeam,
+    type Card as EngineCard,
     type PlayerView,
     type PunishmentKind,
     type Rules,
@@ -96,9 +97,26 @@
         cards: hands[seat] ?? [],
       })),
   );
-  const points = $derived(
-    losers.flatMap((loser) => loser.cards).reduce((sum, card) => sum + cardPoints(card), 0),
+  // The match time ran out before a hand was empty: the points left decided, so every hand shows.
+  const timedOut = $derived(view.timeUp && (hands[winner]?.length ?? 0) > 0);
+  const shown = $derived(
+    timedOut
+      ? seats.filter((seat) => !view.out[seat]).map((seat) => ({ seat, cards: hands[seat] ?? [] }))
+      : losers,
   );
+  const pointsOf = (cards: EngineCard[]) => cards.reduce((sum, card) => sum + cardPoints(card), 0);
+  // A team someone left counts per player, so its total would not explain the result.
+  const teamPoints = $derived.by(() => {
+    const members = sides.map((side) => shown.filter(({ seat }) => sameTeam(view, seat, side)));
+    if (!view.teams || new Set(members.map((team) => team.length)).size > 1) return null;
+    return sides.map((side, index) =>
+      strings.results.teamPoints(
+        teamName(side),
+        pointsOf((members[index] ?? []).flatMap(({ cards }) => cards)),
+      ),
+    );
+  });
+  const points = $derived(pointsOf(losers.flatMap((loser) => loser.cards)));
   // The match is over and everyone played alone: the final places take over from the scores.
   const ranked = $derived(view.phase === 'matchOver' && !view.teams);
   const place = $derived(
@@ -109,10 +127,12 @@
   const stamp = $derived(place === undefined ? null : strings.ranking.place(place));
   const subtitle = $derived.by(() => {
     if (view.phase !== 'matchOver') return strings.results.roundOver(view.round);
+    if (timedOut && teamPoints) return strings.results.timeUpTeams(teamPoints.join(', '));
+    if (timedOut) return strings.results.timeUp;
     if (won || place === undefined) return strings.results.matchOver;
     return strings.ranking.yours(place);
   });
-  const cardWidth = $derived(losers.length > 1 ? 52 : 68);
+  const cardWidth = $derived(shown.length > 1 ? 52 : 68);
 
   // The winner's score counts up from where it stood before this round.
   const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
@@ -188,7 +208,7 @@
         {/each}
       </div>
     {/if}
-    {#each losers as loser (loser.seat)}
+    {#each shown as loser (loser.seat)}
       <div class="loser">
         <div class="name">
           {loser.seat === view.seat
@@ -207,7 +227,7 @@
               {/each}
             </div>
           </ScrollFade>
-          {#if view.rules.match === 'points'}
+          {#if timedOut || view.rules.match === 'points'}
             <p>
               {loser.cards
                 .map((card) => strings.results.cardValue(cardLabel(card), cardPoints(card)))

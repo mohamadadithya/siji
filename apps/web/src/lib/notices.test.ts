@@ -19,6 +19,11 @@ describe('notices for player 0 against Rani', () => {
     expect(notice([{ type: 'called', seat: 0 }])).toBeNull();
   });
 
+  test('the end of the match time and a tie outrank the move they come with', () => {
+    expect(notice([{ type: 'timeUp' }])).toBe(text.timeUp);
+    expect(notice([{ type: 'drew', seat: 1, count: 1 }, { type: 'tied' }])).toBe(text.tied);
+  });
+
   test('a catch names who was caught', () => {
     const caughtMe: GameEvent[] = [
       { type: 'caught', seat: 0 },

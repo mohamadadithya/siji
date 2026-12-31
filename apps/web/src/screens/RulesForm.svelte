@@ -23,6 +23,7 @@
     pointsTarget: [200, 500, 1000],
     handSize: [5, 7, 10],
     callPenalty: [2, 4],
+    duration: [0, 5, 10, 15],
   } as const satisfies { [K in keyof Rules]?: readonly Rules[K][] };
   const timers: Rules['timer'][] = [0, 20, 30];
   const houseRules = ['stack', 'challenge', 'drawUntil', 'punishment'] as const;
@@ -62,7 +63,9 @@
   </div>
 </fieldset>
 
-{#if rules.match === 'points'}
+{#if rules.match === 'one'}
+  {@render choices(strings.setup.duration, 'duration', strings.setup.minutes)}
+{:else if rules.match === 'points'}
   {@render choices(strings.setup.pointsTarget, 'pointsTarget', String)}
 {/if}
 

@@ -130,6 +130,46 @@ describe('turn timer', () => {
   });
 });
 
+describe('match time', () => {
+  const minutes = 60_000;
+
+  test('it runs from the deal, and the match ends with the turn in progress', () => {
+    const room = fullRoom({ duration: 5, timer: 20 });
+    expect(stateFor(room, 0, []).matchEnds).toBe(start + 5 * minutes);
+    room.deadline = start + 5 * minutes + 8_000;
+    expect(nextAlarm(room)).toBe(start + 5 * minutes);
+    expect(wake(room, start + 5 * minutes - 1)).toEqual([]);
+    expect(wake(room, start + 5 * minutes)).toEqual([{ type: 'timeUp' }]);
+    expect(room.game.phase).toBe('turn');
+    // The turn keeps the time it had, and nothing wakes the room for the match time again.
+    expect(nextAlarm(room)).toBe(start + 5 * minutes + 8_000);
+    expect(stateFor(room, 0, [])).not.toHaveProperty('matchEnds');
+  });
+
+  test('a pause stops it', () => {
+    const room = fullRoom({ duration: 10 });
+    presence(room, [0], start + 4 * minutes);
+    expect(nextAlarm(room)).toBeNull();
+    expect(wake(room, start + 30 * minutes)).toEqual([]);
+    presence(room, [0, 1], start + 60 * minutes);
+    expect(nextAlarm(room)).toBe(start + 66 * minutes);
+  });
+
+  test('a match that ends early takes its time with it, and the next one gets its own', () => {
+    const room = fullRoom({ duration: 5 });
+    handle(room, 0, { type: 'leave' }, start, [0, 1]);
+    expect(room.game.phase).toBe('matchOver');
+    expect(nextAlarm(room)).toBeNull();
+    handle(room, 1, { type: 'next' }, start + 9 * minutes, [0, 1]);
+    expect(room.matchEnds).toBe(start + 14 * minutes);
+  });
+
+  test('without the rule, or in a longer match, there is none', () => {
+    expect(nextAlarm(fullRoom())).toBeNull();
+    expect(nextAlarm(fullRoom({ duration: 5, match: 'bestOf3' }))).toBeNull();
+  });
+});
+
 describe('disconnecting', () => {
   test('a player dropping during respond pauses the game and keeps the time left', () => {
     const room = fullRoom({ timer: 20, stack: true });
@@ -232,7 +272,7 @@ describe('rooms of three and four seats', () => {
     const later = start + pauseLimit;
     const result = handle(room, 0, { type: 'end' }, later, [0, 1]);
     expect(result.ok && result.events).toContainEqual({ type: 'removed', seat: 2 });
-    presence(room, [0, 1], later);
+    expect(result.ok && result.events).toContainEqual({ type: 'resumed' });
     expect(room.game.phase).toBe('turn');
   });
 

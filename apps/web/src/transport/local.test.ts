@@ -227,6 +227,44 @@ describe('single-device transport', () => {
     expect(moved?.type === 'state' && moved.view.timeouts[turn ?? 0]).toBe(1);
   });
 
+  test('the match time stands still while the phone is handed over', () => {
+    const { transport, act, last } = start({ duration: 5 });
+    const { seat } = last().view;
+    expect(last().matchEnds).toBe(Date.now() + 5 * 60_000);
+    vi.advanceTimersByTime(60_000);
+    while (last().view.seat === seat) act(nextMove(last()));
+    expect(last().covered).toBe(true);
+    vi.advanceTimersByTime(20 * 60_000);
+    expect(last().view.timeUp).toBe(false);
+    transport.send({ type: 'reveal' });
+    expect(last().matchEnds).toBe(Date.now() + 4 * 60_000);
+    vi.advanceTimersByTime(4 * 60_000);
+    expect(last().events).toEqual([{ type: 'timeUp' }]);
+    // The turn in progress goes on; the match ends with one of the next ones.
+    expect(last().view.phase).toBe('turn');
+    for (let i = 0; i < 100 && last().view.phase !== 'matchOver'; i++) act(nextMove(last()));
+    expect(last().view.phase).toBe('matchOver');
+  });
+
+  test('a resumed match goes on with the match time that was left', () => {
+    const saved: LocalMatch[] = [];
+    const setup = { names, rules: { ...rules, duration: 5 as const } };
+    const first = createLocalTransport({ ...setup, onSave: (match) => saved.push(match) });
+    let rev = 0;
+    first.subscribe((next) => (rev = next.type === 'state' ? next.rev : rev));
+    vi.advanceTimersByTime(60_000);
+    first.send({ type: 'draw', rev });
+    first.close();
+    const match = saved.at(-1);
+    if (!match) throw new Error('Nothing saved');
+    expect(match.matchLeft).toBe(4 * 60_000);
+    vi.advanceTimersByTime(60 * 60_000);
+    const resumed = createLocalTransport({ ...setup, saved: match });
+    let message: TransportMessage | undefined;
+    resumed.subscribe((next) => (message = next));
+    expect(message).toMatchObject({ matchEnds: Date.now() + 4 * 60_000 });
+  });
+
   test('three players pass the device round the table', () => {
     const { act, last } = start({}, [1, 2, 3, 4], ['Adit', 'Rani', 'Budi']);
     expect(last().names).toEqual(['Adit', 'Rani', 'Budi']);

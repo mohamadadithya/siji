@@ -164,7 +164,14 @@
       {:else if screen === 'offline'}
         <Offline {onExit} />
       {:else if screen === 'watch' && client.watching}
-        <Watch view={client.watching} names={client.names} away={client.away} {code} {onExit} />
+        <Watch
+          view={client.watching}
+          names={client.names}
+          away={client.away}
+          {code}
+          matchEnds={client.matchEnds}
+          {onExit}
+        />
       {:else if !view}
         <!-- Waiting for the first state. -->
       {:else if screen === 'lobby'}
