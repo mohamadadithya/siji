@@ -341,3 +341,5 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Angka rasa tarikan disetel dengan jari tiruan (31 Desember 2026),** bukan jari sungguhan: kecepatan aman 7, toleransi miring 1,5, waktu tenang 2,5 detik, dan kekuatan 0,5. Hasilnya ada di `rencana-fitur.md`.
 - **Tombol pengganti seret ditahan, bukan ditekan berkali-kali.** Dengan tekanan berulang, tarikannya selalu mulus, jadi tidak ada risikonya.
 - **Seretan balok ditahan lewat `touchstart`, bukan `touch-action`.** Chrome mengabaikan `touch-action` pada elemen di dalam SVG, sehingga menara ikut bergulir dan tarikannya batal. Layar aslinya harus memakai cara yang sama, dan diuji dengan sentuhan, bukan hanya mouse.
+- **Keluar dari match dua pemain berarti kalah,** sama seperti Siji kartu, dan kena "Jujur atau Berani" kalau menyala.
+- **Aturan hukuman dan benih acak dipakai bersama.** `takePunishment`, `swapPunishment`, dan `seedRng` tetap di `@siji/engine` dan dipakai kedua game. Perilaku Siji kartu tidak berubah.

@@ -115,8 +115,8 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Siji Numpuk".
 - [x] Rancangan ditinjau
 - [x] Coba rasa: rumus tarikan di `packages/tower` dan halaman percobaan `/coba-numpuk.html`
 - [ ] Rasa tarikan dicoba dan angkanya disetel di HP sungguhan
-- [ ] Aturan: tes skenario, `apply`, view tanpa `grip` rahasia dan `rngState`, 500 match acak
-- [ ] Room: `RoomRecord.kind`, `games.ts`, protokol, Worker, LAN, dan bundel sandbox; tes Siji kartu lulus tanpa diubah
+- [x] Aturan: tes skenario, `applyTower`, view tanpa `grip` rahasia dan `rngState`, 500 match acak
+- [ ] Room: batas waktu dihitung per giliran, bukan per balok yang dipegang atau tarikan yang batal, supaya giliran tidak bisa diulur; `RoomRecord.kind`, `games.ts`, protokol, Worker, LAN, dan bundel sandbox; tes Siji kartu lulus tanpa diubah
 - [ ] Gambar layar baru di `docs/layar`, ditinjau
 - [ ] Layar pilih game, menara, tarik, taruh, dan hasil, termasuk satu HP, penonton, dan keyboard
 - [ ] Animasi roboh, bunyi, getar, dan Cara main

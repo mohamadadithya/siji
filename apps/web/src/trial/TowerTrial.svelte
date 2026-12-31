@@ -10,6 +10,8 @@
     fallsAt,
     freeSlots,
     isSpent,
+    maxGrabs,
+    pathLimit,
     placeBlock,
     pullable,
     pullBlock,
@@ -29,8 +31,6 @@
   type Phase = 'pull' | 'place' | 'fell' | 'spent';
   type Offset = { x: number; y: number; z: number };
 
-  const maxGrabs = 3;
-  const pathLimit = 100;
   const sampleTime = 50; // ms between two points of a path
   // The block runs ahead of the finger: the outermost one starts 70 px from the edge of a phone
   // screen, too close to follow the finger all the way out.

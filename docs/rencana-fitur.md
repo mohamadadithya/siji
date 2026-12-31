@@ -115,12 +115,12 @@ Pemain bergiliran menarik satu balok dari menara dan menaruhnya di puncak. Yang 
 - **Pemain:** 2 sampai 10, online, LAN, Siji Host, dan satu HP. Penonton boleh. Belum ada main tim dan durasi.
 - **Warna:** tiap giliran server mengundi satu warna. Pemain menarik balok warna itu. Kalau tidak ada lagi balok warna itu yang bisa diambil tanpa merobohkan menara, warnanya bebas.
 - **Balok yang boleh ditarik:** semua di bawah tingkat teratas yang penuh. Kalau tingkat teratas belum penuh, tingkat penuh di bawahnya juga tidak boleh. Game tidak menandai balok yang berbahaya; menilainya adalah bagian dari permainan.
-- **Pegang dulu:** mengetuk balok memperlihatkan seberapa seret balok itu kepada semua orang. Pemain boleh memegang paling banyak tiga balok per giliran sebelum menarik salah satunya.
+- **Pegang dulu:** mengetuk balok memperlihatkan seberapa seret balok itu kepada semua orang. Pemain boleh memegang paling banyak tiga balok per giliran sebelum menarik salah satunya, dan boleh kembali ke balok yang sudah dipegang.
 - **Tarik:** tarikan cepat atau miring menggeser balok di atasnya, dan geseran itu menetap. Melepas balok di tengah jalan mengembalikannya ke tempat semula, tetapi geserannya tetap terjadi. Tarikan lebih dari 2,5 detik membuat tangan gemetar.
 - **Taruh:** pemain memilih satu dari tempat kosong di tingkat teratas. Pilihannya bisa mengimbangi menara yang miring.
 - **Selesai:** yang merobohkan menara, saat menarik atau menaruh, menjadi juara terakhir, dan yang lain menang bersama. Kalau "Jujur atau Berani" menyala, ia yang kena.
 - **Menara habis:** kalau tidak ada satu balok pun yang bisa diambil dengan aman, match selesai dan semua selamat.
-- **Waktu habis:** saat menarik, giliran lewat. Saat menaruh, server menaruh balok di tempat kosong pertama. Tiga kali habis waktu berarti keluar dari match, sama seperti Siji kartu.
+- **Waktu habis:** saat menarik, giliran lewat. Saat menaruh, server memilih tempat kosong pertama yang tidak merobohkan menara. Pemain yang keluar sambil membawa balok diperlakukan sama. Tiga kali habis waktu berarti keluar dari match, sama seperti Siji kartu.
 - **Pengaturan room:** batas waktu giliran (mati, 20, 30 detik) dan "Jujur atau Berani".
 - **Main lagi:** yang kalah jalan dulu, sama seperti Siji kartu.
 
@@ -201,19 +201,20 @@ type TowerState = {
   turn: Seat;
   levels: Block[][];       // dari bawah ke atas
   color: Color | null;     // warna giliran ini, null = bebas
-  grabbed: number | null;  // balok yang sedang dipegang
-  grabs: number;           // sudah berapa balok dipegang giliran ini
+  grabbed: number | null;  // balok yang sedang dipegang, masih di menara
+  touched: number[];       // balok yang sudah dipegang giliran ini
   known: number[];         // balok yang seretnya sudah terlihat
   held: Block | null;      // sudah ditarik, belum ditaruh
   out: boolean[];
   timeouts: number[];
-  loser: Seat | null;      // di matchOver; null = tidak ada yang merobohkan
+  ending: 'fell' | 'spent' | 'left' | null; // roboh, menara habis, atau tinggal satu pemain
+  loser: Seat | null;      // null kalau semua selamat
   punishments: Punishment[] | null;
   rngState: number[];
 };
 ```
 
-`TowerView` sama dengan state, ditambah kursi sendiri (`null` untuk penonton), kecuali dua hal yang tidak pernah dikirim: `grip` balok di luar `known` (diganti `null`) dan `rngState`, karena keduanya membocorkan balok seret dan warna berikutnya. Harus ada tes untuk ini, seperti invarian `PlayerView`.
+`TowerView` sama dengan state, ditambah kursi sendiri (`null` untuk penonton), kecuali yang tidak pernah dikirim: `grip` balok di luar `known` (diganti `null`, dan `known` sendiri tidak ikut) dan `rngState`, karena keduanya membocorkan balok seret dan warna berikutnya. Harus ada tes untuk ini, seperti invarian `PlayerView`.
 
 #### Protokol
 
@@ -259,7 +260,7 @@ Lobi, penonton, terputus, chat, dan Cara main memakai layar yang ada dengan isi 
 Daftar centangnya ada di `tugas.md`, tahap 12.
 
 1. **Coba rasa.** Rumus di atas dalam `packages/tower` dan satu halaman percobaan yang tidak ikut rilis. Selesai kalau pemilik proyek sudah mencoba di HP dan angkanya disetel. Kalau rasanya tidak seru, rancangan diubah di sini, sebelum room dan layar disentuh.
-2. **Aturan.** Tes skenario dulu, lalu `apply` dan view. Selesai kalau semua aturan punya tes, view tidak membocorkan rahasia, dan 500 match acak selalu selesai dengan 48 balok utuh. Jumlahnya bukan 10.000 seperti Siji kartu, karena satu match makan sekitar 0,1 detik.
+2. **Aturan.** Tes skenario dulu, lalu `apply` dan view. Selesai kalau semua aturan punya tes, view tidak membocorkan rahasia, dan 500 match acak selalu selesai dengan 48 balok utuh. Jumlahnya bukan 10.000 seperti Siji kartu, karena menghitung keseimbangan lebih berat daripada aturan kartu.
 3. **Room.** `RoomRecord.kind`, `games.ts`, protokol, Worker, LAN, dan bundel sandbox. Selesai kalau semua tes Siji kartu lulus tanpa diubah dan tes room Siji Numpuk lulus di workerd, LAN, dan sandbox tanpa `crypto` dan timer.
 4. **Layar.** Gambar layar ditinjau, lalu dibuat, termasuk satu HP dan keyboard. Selesai kalau kontras, area sentuh 44 px, dan gerak yang dikurangi terpenuhi.
 5. **Rasa main.** Animasi roboh, bunyi, getar, dan Cara main.

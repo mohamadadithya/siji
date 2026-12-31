@@ -71,6 +71,28 @@ export function drawColor(levels: Levels, rngState: number[]): Color | null {
   return pullable(levels, color).some(canComeOut(levels)) ? color : null;
 }
 
+// A pull has at most this many points, 50 ms apart.
+export const pathLimit = 100;
+const longestPull = 60_000;
+const farthestSide = 500;
+
+// Whether a finger could have made this path. It comes from a client, so nothing is trusted.
+export function isPath(path: PathPoint[]): boolean {
+  if (path.length < 2 || path.length > pathLimit) return false;
+  if (path[0]?.some((value) => value !== 0)) return false;
+  return path.every(([ms, out, side], index) => {
+    const since = path[index - 1]?.[0] ?? 0;
+    if (![ms, out, side].every(Number.isFinite)) return false;
+    return (
+      ms >= since &&
+      ms <= longestPull &&
+      out >= 0 &&
+      out <= blockLength &&
+      Math.abs(side) <= farthestSide
+    );
+  });
+}
+
 export type Disturbance = { rough: number; crooked: number; late: number };
 
 export function disturbance(path: PathPoint[], grip: Grip, feel = defaultFeel): Disturbance {

@@ -17,3 +17,13 @@ export function shuffle<T>(rngState: number[], items: T[]): void {
     [items[i], items[j]] = [items[j] as T, items[i] as T];
   }
 }
+
+// The rngState of a new game. Early sfc32 outputs from small seeds look alike, so a few are
+// discarded first.
+export function seedRng(seed: number[]): number[] {
+  const valid = seed.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff);
+  if (seed.length !== 4 || !valid) throw new Error('rngState must contain four uint32 numbers');
+  const rngState = [...seed];
+  for (let i = 0; i < 15; i++) randomInt(rngState, 1);
+  return rngState;
+}

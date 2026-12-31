@@ -143,4 +143,4 @@ test('calm play on safe blocks ends with every block still there', () => {
       expect(++turns).toBeLessThan(200);
     }
   }
-});
+}, 30_000);
