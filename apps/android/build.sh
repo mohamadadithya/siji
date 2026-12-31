@@ -51,16 +51,15 @@ fetch nanohttpd-websocket 8f81a852052b62dee7bb85c232e367369c3ac25fbc59fb62151e56
 classpath=$libs/nanohttpd-2.3.1.jar:$libs/nanohttpd-websocket-2.3.1.jar
 
 rm -rf "$build"
-mkdir -p "$build/res/values" "$build/res/mipmap" "$build/assets" "$build/gen" "$build/classes" "$build/dex"
+mkdir -p "$build/res/values" "$build/res/drawable" "$build/assets" "$build/gen" "$build/classes" "$build/dex"
 
-# The web app, the room rules bundle, the strings and the icon.
+# The web app, the room rules bundle, and the resources drawn from the web app.
 (cd "$root" && pnpm --filter @siji/web build >/dev/null && pnpm --filter @siji/lan bundle >/dev/null)
 cp -R "$root/apps/web/dist" "$build/assets/web"
 cp "$root/apps/lan/dist/room-host.js" "$build/assets/room-host.js"
 # The APK carries its license and the notices NanoHTTPD (BSD-3-Clause) asks for.
 cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$build/assets/"
-(cd "$root" && pnpm --filter @siji/lan exec tsx ../android/resources.ts "$build/res/values")
-cp "$root/apps/web/public/apple-touch-icon.png" "$build/res/mipmap/ic_launcher.png"
+(cd "$root" && pnpm --filter @siji/lan exec tsx ../android/resources.ts "$build/res")
 cp -R "$here/res/." "$build/res/"
 
 "$tools/aapt2" compile --dir "$build/res" -o "$build/res.zip"
