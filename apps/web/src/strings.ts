@@ -518,6 +518,57 @@ export const strings = {
     },
   },
 
+  // The challenges on the WANI! cards. The engine picks one by its number in this list, so the
+  // order matters: the first `remoteDareChallenges` need only words, said aloud or typed in the
+  // chat. All of them fit in 30 seconds, sitting down and without props, for all ages, and the
+  // jury can tell whether they were done.
+  dare: {
+    challenges: [
+      'Lanjutkan jadi pantun utuh yang berima: "Beli klepon di pinggir kali…"',
+      'Sebutkan lima kota di Indonesia yang berawalan huruf B.',
+      'Sebutkan tujuh jajanan pasar.',
+      'Buat satu kalimat dari lima kata yang semuanya berawalan huruf K.',
+      'Buat gombalan tentang kartu. Berhasil kalau ada yang tersenyum.',
+      'Yakinkan juri bahwa kamu pantas menang, tanpa memakai kata "aku" atau "saya".',
+      'Buat kepanjangan lucu dari SIJI, satu kata untuk tiap huruf.',
+      'Sebutkan enam benda berwarna hijau yang bukan tumbuhan.',
+      'Ceritakan film terkenal dalam satu kalimat tanpa menyebut judulnya. Berhasil kalau ada yang bisa menebak.',
+      'Beri juri satu tebak-tebakan. Berhasil kalau tidak ada yang bisa menjawab.',
+      'Sebutkan nama hari dari belakang, mulai dari Minggu, tanpa salah.',
+      'Hitung mundur dari 30 dengan selisih tiga sampai nol, tanpa salah.',
+      'Sebutkan lima kata yang berima dengan "kartu".',
+      'Jelaskan apa itu hujan tanpa kata "air", "langit", dan "basah".',
+      'Buat slogan iklan untuk pemain setelahmu, paling banyak tujuh kata.',
+      'Buat rantai enam kata mulai dari "siji". Tiap kata berawalan huruf terakhir kata sebelumnya.',
+      'Beri nama band untuk semua pemain di sini, plus judul lagu pertamanya. Berhasil kalau ada yang tertawa.',
+      'Sebutkan lima judul lagu Indonesia yang hanya satu kata.',
+      'Sebutkan dua hal benar dan satu bohong tentang dirimu. Berhasil kalau ada juri yang salah menebak bohongnya.',
+      'Ceritakan kisah seram dalam tiga kalimat. Kalimat terakhirnya harus memuat kata "lemper".',
+
+      // From here on the jury has to see or hear the player.
+      'Tatap mata pemain yang menantangmu selama 20 detik tanpa berkedip.',
+      'Tepuk kepala sambil mengusap perut selama 10 detik, tanpa tertukar.',
+      'Senandungkan sebuah lagu tanpa lirik. Berhasil kalau ada yang bisa menebak judulnya.',
+      'Peragakan sebuah pekerjaan tanpa suara. Berhasil kalau ada yang bisa menebak.',
+      'Ucapkan "ular melingkar di atas pagar bundar" tiga kali dengan cepat, tanpa salah.',
+      'Pejamkan mata, lalu sebutkan warna baju dua pemain lain dengan benar.',
+      'Ketuk irama lagu terkenal dengan jari. Berhasil kalau ada yang bisa menebak judulnya.',
+      'Pejamkan mata, lalu bilang "stop" setelah 15 detik. Boleh meleset paling banyak dua detik.',
+      'Gambar lingkaran di udara dengan satu tangan dan kotak dengan tangan lain, bersamaan, selama 10 detik.',
+      'Buat salah satu pemain tertawa dalam 20 detik, tanpa bicara dan tanpa menyentuh.',
+      'Tirukan bunyi tiga kendaraan. Berhasil kalau semuanya tertebak.',
+      'Bersenandung satu nada selama 12 detik tanpa putus.',
+      'Suit melawan pemain yang menantangmu. Berhasil kalau kamu lebih dulu menang dua kali.',
+      'Rentangkan kedua tangan lurus ke depan selama 30 detik tanpa turun.',
+      'Tirukan lima gerakan tangan buatan pemain yang menantangmu, berurutan, tanpa salah.',
+      'Jawab lima pertanyaan dari pemain lain tanpa bilang "ya" atau "tidak".',
+      'Perankan penjual dan pembeli yang sedang tawar-menawar, dua-duanya olehmu, selama 20 detik.',
+      'Dengan mata terpejam, pertemukan kedua ujung telunjukmu tiga kali berturut-turut.',
+      'Nyanyikan satu bait "Balonku" dengan semua huruf hidup diganti "o".',
+      'Ucapkan satu kalimat tanpa suara. Berhasil kalau ada yang bisa membaca gerak bibirmu.',
+    ],
+  },
+
   // Printed in the terminal by the offline LAN server (`pnpm lan`).
   lan: {
     running: 'Siji LAN sudah nyala!',
