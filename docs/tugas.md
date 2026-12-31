@@ -139,5 +139,5 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Ngitung".
 - [x] Layar: pilihan game, meja, satu HP, penonton, dan keyboard
 - [x] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
 - [x] E2E satu HP dan online dua browser
-- [ ] Deploy dan rilis Siji Host
+- [x] Deploy dan rilis Siji Host 1.7
 - [ ] Ditinjau
