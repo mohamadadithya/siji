@@ -352,3 +352,12 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Pilihan 18+ tidak diingat** setelah halaman dimuat ulang, supaya orang berikutnya yang memakai HP itu ditanya lagi.
 - **Tulisan di dinding memakai `--on-wall`,** dan benda berwarna terang di atasnya menyebut warna tintanya sendiri, supaya terbaca di siang maupun malam.
 - **Gambar kartu malam memakai tubuh tokoh yang sama** ditambah aksesori di `snacks.ts`, bukan tokoh baru. Ikon situs dan aplikasi tetap versi siang.
+
+## Siji Ngitung
+
+Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game baru: Siji Ngitung".
+
+- **Satu engine untuk dua game,** dipilih lewat aturan `game`. Aksi milik game lain ditolak dengan `illegal_action`, dan kartu WANI! selalu mati di Siji Ngitung.
+- **Sesudah mengambil, semua kartu di tangan boleh dicocokkan,** bukan hanya kartu yang baru diambil.
+- **Dek selalu disusun baru saat match dimulai,** karena host bisa berganti game di antara match.
+- **Match satu HP yang tersimpan sebelum aturan `game` ada tidak bisa dilanjutkan,** seperti setiap kali aturan bertambah. Room online yang sedang berjalan tetap lanjut sebagai Siji.

@@ -1,8 +1,9 @@
 import * as fc from 'fast-check';
-import { apply, canTeamUp, createGame, maxPlayers, minPlayers } from '../src/index';
+import { apply, canTeamUp, createGame, matchesFor, maxPlayers, minPlayers } from '../src/index';
 import type { Action, Color, GameEvent, GameState, Rules, Seat } from '../src/index';
 
 export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
+  game: fc.constantFrom('siji', 'ngitung'),
   match: fc.constantFrom('one', 'bestOf3', 'points'),
   pointsTarget: fc.constantFrom(200, 500, 1000),
   handSize: fc.constantFrom(5, 7, 10),
@@ -80,6 +81,25 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
     ],
     pick,
   );
+  if (state.phase === 'place') {
+    const cards = shuffled(state.hands[me] ?? [], pick);
+    return [
+      ...extras,
+      ...cards.map(({ id }): [Seat, Action] => [me, { type: 'place', cardId: id, rev }]),
+    ];
+  }
+  if (state.rules.game === 'ngitung' && state.phase === 'turn') {
+    const matches = shuffled(matchesFor(state.shelf, state.hands[me] ?? []), pick);
+    const others = shuffled<[Seat, Action]>(
+      [
+        [me, { type: 'draw', rev }],
+        [me, { type: 'endTurn', rev }],
+      ],
+      pick,
+    );
+    const moves = matches.map((one): [Seat, Action] => [me, { type: 'match', ...one, rev }]);
+    return [...extras, ...(pick(5) === 0 ? [...others, ...moves] : [...moves, ...others])];
+  }
   if (state.phase === 'judging') {
     const challenge = state.dare?.challenge ?? -1;
     const votes = shuffled(players, pick).map((seat): [Seat, Action] => [

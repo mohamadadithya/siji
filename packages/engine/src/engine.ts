@@ -1,5 +1,6 @@
+import { fits, isCounting, sameColor, shelfLimit, shelfSize } from './counting';
 import { drawChallenge, failedCards, hasDares, jury, refusedCards, verdict } from './dare';
-import { buildDeck, cardPoints } from './deck';
+import { buildCountingDeck, buildDeck, cardPoints } from './deck';
 import { drawPunishment, punishmentsFor } from './punishment';
 import { canTeamUp, sameTeam, teamsFor } from './teams';
 import { canPlay, canStack, nextSeat, type Table } from './legal';
@@ -25,6 +26,7 @@ type Outcome = ErrorCode | 'ignored' | null;
 const hitAmount = { draw2: 2, wild4: 4 } as const;
 
 export const defaultRules: Rules = {
+  game: 'siji',
   match: 'one',
   pointsTarget: 500,
   handSize: 7,
@@ -76,6 +78,9 @@ export function createGame(rules: Rules, rngState: number[], players = minPlayer
     pending: null,
     dare: null,
     daresSeen: [],
+    shelf: [],
+    owed: 0,
+    drew: false,
     catchable: null,
     called: perSeat(() => false),
     timeouts: perSeat(() => 0),
@@ -148,6 +153,9 @@ function copy(state: GameState): GameState {
     // Absent from a room saved before the rule existed, like the punishments below.
     dare: state.dare ? { ...state.dare, votes: [...state.dare.votes] } : null,
     daresSeen: state.daresSeen ?? [],
+    shelf: (state.shelf ?? []).map(({ card, matched }) => ({ card, matched: [...matched] })),
+    owed: state.owed ?? 0,
+    drew: state.drew ?? false,
     called: [...state.called],
     timeouts: [...state.timeouts],
     scores: [...state.scores],
@@ -161,7 +169,7 @@ const playing = (s: GameState) => seatsOf(s).filter((seat) => !s.out[seat]);
 
 const next = nextSeat;
 
-const playPhases: Phase[] = ['turn', 'drawn', 'respond', 'dared', 'judging', 'reward'];
+const playPhases: Phase[] = ['turn', 'drawn', 'respond', 'dared', 'judging', 'reward', 'place'];
 
 // A round is under way: the game waits for a move, or for the jury.
 export const inPlay = (phase: Phase) => playPhases.includes(phase);
@@ -196,7 +204,9 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
   // Any action closes the chance to catch.
   s.catchable = null;
   if (action.type === 'timeout') return timeout(s, seat, events);
-  const outcome = decide(s, seat, action, events);
+  const outcome = isCounting(s.rules)
+    ? decideCounting(s, seat, action, events)
+    : decide(s, seat, action, events);
   if (!outcome) s.timeouts[seat] = 0;
   return outcome;
 }
@@ -466,6 +476,108 @@ function dropCard(s: GameState, seat: Seat, cardId: string, events: GameEvent[])
   return endDare(s, seat, events);
 }
 
+function decideCounting(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Outcome {
+  if (action.type === 'place') {
+    return s.phase === 'place' ? place(s, seat, action.cardId, events) : 'illegal_action';
+  }
+  if (s.phase !== 'turn') return 'illegal_action';
+  switch (action.type) {
+    case 'match':
+      return match(s, seat, action, events);
+    case 'draw':
+      if (s.drew || hasMatched(s)) return 'illegal_action';
+      s.drew = true;
+      drawCards(s, seat, 1, events);
+      return null;
+    case 'endTurn':
+      return endTurn(s, seat, events);
+    default:
+      return 'illegal_action';
+  }
+}
+
+const hasMatched = (s: GameState) => s.shelf.some(({ matched }) => matched.length > 0);
+
+// A match in one color owes the shelf a card, and with two cards the next player draws one.
+function match(
+  s: GameState,
+  seat: Seat,
+  { targetId, cardIds }: { targetId: string; cardIds: string[] },
+  events: GameEvent[],
+): Outcome {
+  const spot = s.shelf.find(({ card, matched }) => card.id === targetId && matched.length === 0);
+  const hand = s.hands[seat] ?? [];
+  const cards = hand.filter(({ id }) => cardIds.includes(id));
+  if (!spot || cards.length !== cardIds.length) return 'illegal_card';
+  if (cards.length < 1 || cards.length > 2 || !fits(spot.card, cards)) return 'illegal_card';
+  s.hands[seat] = hand.filter((card) => !cards.includes(card));
+  spot.matched = cards;
+  const bonus = sameColor([spot.card, ...cards]);
+  events.push({ type: 'matched', seat, target: spot.card, cards, sameColor: bonus });
+  if (bonus) s.owed += 1;
+  if (bonus && cards.length === 2) drawCards(s, next(s, seat), 1, events);
+  if (s.hands[seat]?.length === 0) endRound(s, seat, events);
+  return null;
+}
+
+function endTurn(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
+  if (!hasMatched(s)) {
+    if (!s.drew) return 'illegal_action';
+    s.owed = 1;
+  }
+  tidyShelf(s, events);
+  if (s.owed > 0) s.phase = 'place';
+  else closeTurn(s, seat);
+  return null;
+}
+
+// The matched cards leave the shelf, and new ones take their place.
+function tidyShelf(s: GameState, events: GameEvent[]): void {
+  const done = s.shelf.filter(({ matched }) => matched.length > 0);
+  s.discard.push(...done.flatMap(({ card, matched }) => [card, ...matched]));
+  s.shelf = s.shelf.filter(({ matched }) => matched.length === 0);
+  const cards: Card[] = [];
+  while (s.shelf.length < shelfSize) {
+    const card = takeCard(s, events);
+    if (!card) break;
+    s.shelf.push({ card, matched: [] });
+    cards.push(card);
+  }
+  if (cards.length > 0) events.push({ type: 'shelfFilled', cards });
+}
+
+function place(s: GameState, seat: Seat, cardId: string, events: GameEvent[]): Outcome {
+  const hand = s.hands[seat] ?? [];
+  const card = hand.find(({ id }) => id === cardId);
+  if (!card) return 'illegal_card';
+  hand.splice(hand.indexOf(card), 1);
+  if (s.shelf.length < shelfLimit) s.shelf.push({ card, matched: [] });
+  else s.discard.unshift(card);
+  events.push({ type: 'placed', seat, card });
+  s.owed -= 1;
+  if (hand.length === 0) endRound(s, seat, events);
+  else if (s.owed === 0) closeTurn(s, seat);
+  return null;
+}
+
+// The hand grows and shrinks during a turn, so only now can a missing "Siji!" be caught.
+function closeTurn(s: GameState, seat: Seat): void {
+  if (s.hands[seat]?.length === 1 && !s.called[seat]) s.catchable = seat;
+  s.owed = 0;
+  s.drew = false;
+  s.phase = 'turn';
+  s.turn = next(s, seat);
+}
+
+function timeoutCounting(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
+  if (s.phase === 'turn') {
+    if (!s.drew && !hasMatched(s)) drawCards(s, seat, 1, events);
+    tidyShelf(s, events);
+  }
+  closeTurn(s, seat);
+  return null;
+}
+
 function draw(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const table = tableOf(s, seat);
   const untilPlayable = s.rules.drawUntil && !table.hand.some((c) => canPlay(table, c));
@@ -495,6 +607,7 @@ function timeout(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   }
   s.timeouts[seat] = (s.timeouts[seat] ?? 0) + 1;
   if ((s.timeouts[seat] ?? 0) >= 3) return removePlayer(s, seat, events);
+  if (isCounting(s.rules)) return timeoutCounting(s, seat, events);
   if (s.phase === 'drawn') return keep(s, seat, events);
   if (s.phase === 'respond') return accept(s, seat, events);
   if (s.phase === 'dared') return answerDare(s, seat, false, events);
@@ -535,13 +648,17 @@ function drawCards(s: GameState, seat: Seat, n: number, events: GameEvent[]): vo
 }
 
 // Draw pile empty: reshuffle the discards, keep the top card. Both empty: no card.
-function drawOne(s: GameState, seat: Seat, events: GameEvent[]): Card | undefined {
+function takeCard(s: GameState, events: GameEvent[]): Card | undefined {
   if (s.drawPile.length === 0 && s.discard.length > 1) {
     s.drawPile = s.discard.splice(0, s.discard.length - 1);
     shuffle(s.rngState, s.drawPile);
     events.push({ type: 'reshuffled' });
   }
-  const card = s.drawPile.pop();
+  return s.drawPile.pop();
+}
+
+function drawOne(s: GameState, seat: Seat, events: GameEvent[]): Card | undefined {
+  const card = takeCard(s, events);
   const hand = s.hands[seat];
   if (!card || !hand) return undefined;
   hand.push(card);
@@ -562,6 +679,8 @@ function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
   s.dare = null;
   s.catchable = null;
   s.drawnCardId = null;
+  s.owed = 0;
+  s.drew = false;
   s.phase = 'roundOver';
   events.push({ type: 'roundOver', winner, points });
   if ((s.scores[winner] ?? 0) >= matchTarget(s.rules)) endMatch(s, winner, events);
@@ -575,6 +694,8 @@ function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
   s.dare = null;
   s.catchable = null;
   s.drawnCardId = null;
+  s.owed = 0;
+  s.drew = false;
   s.punishments = s.rules.punishment ? punishmentsFor(s, winner) : null;
   events.push({ type: 'matchOver', winner });
   return null;
@@ -632,18 +753,16 @@ function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
   s.round = 0;
   s.punishments = null;
   s.timeUp = false;
-  useDeck(s, hasDares(s.rules));
+  useDeck(s);
   return beginRound(s, events);
 }
 
-// The rules may have changed since the last match, and with them
-// whether the WANI! cards are in the deck.
-function useDeck(s: GameState, dares: boolean): void {
-  const cards = [...s.hands.flat(), ...s.drawPile, ...s.discard];
-  if (cards.some(({ face }) => face.kind === 'dare') === dares) return;
+// The rules may have changed since the last match, and with them the cards in the deck.
+function useDeck(s: GameState): void {
   s.hands = s.hands.map(() => []);
-  s.drawPile = buildDeck(dares);
+  s.shelf = [];
   s.discard = [];
+  s.drawPile = isCounting(s.rules) ? buildCountingDeck() : buildDeck(hasDares(s.rules));
 }
 
 // First round: random first player. After that, the player after the round winner goes first;
@@ -659,20 +778,17 @@ function beginRound(s: GameState, events: GameEvent[]): Outcome {
 }
 
 function deal(s: GameState, first: Seat): void {
-  const cards = [...s.hands.flat(), ...s.drawPile, ...s.discard];
+  const onShelf = s.shelf.flatMap(({ card, matched }) => [card, ...matched]);
+  const cards = [...s.hands.flat(), ...s.drawPile, ...s.discard, ...onShelf];
   shuffle(s.rngState, cards);
   s.hands = seatsOf(s).map((seat) => (s.out[seat] ? [] : cards.splice(-s.rules.handSize)));
-  // Redraw the opening card until it is a number; others go back and are reshuffled.
-  let top = cards.pop();
-  while (top && top.face.kind !== 'number') {
-    cards.push(top);
-    shuffle(s.rngState, cards);
-    top = cards.pop();
+  if (isCounting(s.rules)) {
+    s.shelf = cards.splice(-shelfSize).map((card) => ({ card, matched: [] }));
+    s.discard = [];
+  } else {
+    openDiscard(s, cards);
   }
-  if (!top?.color) throw new Error('The deck has no number cards');
-  s.discard = [top];
   s.drawPile = cards;
-  s.activeColor = top.color;
   s.phase = 'turn';
   s.pausedFrom = null;
   s.turn = first;
@@ -684,6 +800,19 @@ function deal(s: GameState, first: Seat): void {
   s.catchable = null;
   s.called = s.called.map(() => false);
   s.timeouts = s.timeouts.map(() => 0);
+}
+
+// Redraws the opening card until it is a number; others go back and are reshuffled.
+function openDiscard(s: GameState, cards: Card[]): void {
+  let top = cards.pop();
+  while (top && top.face.kind !== 'number') {
+    cards.push(top);
+    shuffle(s.rngState, cards);
+    top = cards.pop();
+  }
+  if (!top?.color) throw new Error('The deck has no number cards');
+  s.discard = [top];
+  s.activeColor = top.color;
 }
 
 function pause(s: GameState, events: GameEvent[]): Outcome {
@@ -739,6 +868,11 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   }
   s.pending = null;
   s.drawnCardId = null;
+  if (isCounting(s.rules)) {
+    tidyShelf(s, events);
+    s.owed = 0;
+    s.drew = false;
+  }
   s.turn = next(s, seat);
   backToTurn(s);
   return null;

@@ -127,3 +127,17 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Siji WANI!".
 - [ ] Isi kartu 18+ ditinjau pemilik proyek
 - [x] Deploy dan rilis Siji Host 1.6
 - [ ] Ditinjau
+
+## 13. Siji Ngitung
+
+Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Ngitung".
+
+- [x] Rancangan ditinjau
+- [x] Engine: tes skenario, `counting.ts`, dek kedua, fase `place`, tes rahasia, dan tes acak untuk kedua game
+- [ ] Room: protokol, Worker, LAN, dan bundel sandbox
+- [ ] Kartu 10, Loro, dan Bebas, siang dan malam, ditinjau pemilik proyek
+- [ ] Layar: pilihan game, meja, satu HP, penonton, dan keyboard
+- [ ] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
+- [ ] E2E satu HP dan online dua browser
+- [ ] Deploy dan rilis Siji Host
+- [ ] Ditinjau

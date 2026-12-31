@@ -303,6 +303,7 @@ const statusByPhase: Record<Phase, RoomStatus> = {
   dared: 'playing',
   judging: 'playing',
   reward: 'playing',
+  place: 'playing',
   paused: 'paused',
   roundOver: 'over',
   matchOver: 'over',

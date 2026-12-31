@@ -1,9 +1,14 @@
 import * as fc from 'fast-check';
 import { test } from 'vitest';
-import { hasDares, type GameState } from '../src/index';
+import { hasDares, isCounting, shelfLimit, type GameState } from '../src/index';
 import { check, playersArbitrary, rngArbitrary, rulesArbitrary, runMatch } from './simulation';
 
-const allCards = (state: GameState) => [...state.hands.flat(), ...state.drawPile, ...state.discard];
+const allCards = (state: GameState) => [
+  ...state.hands.flat(),
+  ...state.drawPile,
+  ...state.discard,
+  ...state.shelf.flatMap(({ card, matched }) => [card, ...matched]),
+];
 
 test('10,000 matches with random options and 2 to 10 players finish without getting stuck, no card is lost', async () => {
   await fc.assert(
@@ -36,6 +41,14 @@ test('10,000 matches with random options and 2 to 10 players finish without gett
             check(
               (state.dare !== null) === dare.includes(state.pausedFrom ?? state.phase),
               `dare in phase ${state.phase}`,
+            );
+            check(
+              state.owed === 0 || ['turn', 'place'].includes(state.pausedFrom ?? state.phase),
+              `cards owed in phase ${state.phase}`,
+            );
+            check(
+              state.shelf.length <= (isCounting(state.rules) ? shelfLimit : 0),
+              `${state.shelf.length} cards on the shelf`,
             );
             check(
               state.out.filter((out) => !out).length >= 2 || state.phase === 'matchOver',

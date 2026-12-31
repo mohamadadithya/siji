@@ -1,4 +1,4 @@
-import type { Color, Rules } from '@siji/engine';
+import type { ActionKind, Color, Rules } from '@siji/engine';
 import type { ErrorCode } from '@siji/protocol';
 
 // Every piece of UI text lives in this file. The UI language is Indonesian.
@@ -131,6 +131,8 @@ export const strings = {
       wild: 'Liar',
       wild4: 'Liar +4',
       dare: 'WANI!',
+      two: 'Loro',
+      any: 'Bebas',
     },
   },
 
@@ -318,7 +320,7 @@ export const strings = {
       wild: 'Ganti warna!',
       wild4: '+4!',
       dare: 'WANI!',
-    },
+    } as Partial<Record<ActionKind, string>>,
     yourHand: 'Kartumu',
     draw: 'Ambil kartu',
     keep: 'Simpan aja',

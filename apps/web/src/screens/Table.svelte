@@ -458,7 +458,8 @@
   const stamp = flash(() => {
     const played = client.events.find((event) => event.type === 'played');
     if (played?.type !== 'played' || played.card.face.kind === 'number') return null;
-    return { text: strings.table.stamps[played.card.face.kind], color: played.color };
+    const text = strings.table.stamps[played.card.face.kind];
+    return text ? { text, color: played.color } : null;
   }, motion.stamp);
   // Saying Siji shows as a speech bubble on the caller's side of the table.
   const bubble = flash(() => calledBy ?? null, motion.notice);

@@ -1,10 +1,13 @@
 export type Color = 'koral' | 'kunyit' | 'laut' | 'plum';
-export type ActionKind = 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4' | 'dare';
+// 'two' and 'any' are in the deck of Siji Ngitung only: a 2 of every color, and a card with a
+// color that stands for any number from 1 to 10.
+export type ActionKind = 'skip' | 'reverse' | 'draw2' | 'wild' | 'wild4' | 'dare' | 'two' | 'any';
 export type Face = { kind: 'number'; value: number } | { kind: ActionKind };
 export type Card = { id: string; color: Color | null; face: Face };
 export type Seat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 export type Rules = {
+  game: 'siji' | 'ngitung'; // Siji Ngitung has none of the rules about action and wild cards
   match: 'one' | 'bestOf3' | 'points';
   pointsTarget: 200 | 500 | 1000; // used when match is 'points'
   handSize: 5 | 7 | 10;
@@ -46,6 +49,7 @@ export type Phase =
   | 'dared'
   | 'judging'
   | 'reward'
+  | 'place' // Siji Ngitung: the turn ends with cards to put on the shelf
   | 'paused'
   | 'roundOver'
   | 'matchOver';
@@ -64,6 +68,9 @@ export type Dare = {
   votes: (boolean | null)[]; // per seat: true for a success; secret until it is settled
 };
 
+// An open card in the middle of a game of Siji Ngitung, and the cards played on it this turn.
+export type ShelfCard = { card: Card; matched: Card[] };
+
 export type GameState = {
   rev: number;
   rules: Rules;
@@ -81,6 +88,10 @@ export type GameState = {
   pending: Pending | null;
   dare: Dare | null;
   daresSeen: number[]; // challenges this room has had, the latest last
+  // Siji Ngitung; empty, 0 and false in a game of Siji.
+  shelf: ShelfCard[];
+  owed: number; // cards this player still puts on the shelf when the turn ends
+  drew: boolean; // this player drew a card this turn
   catchable: Seat | null; // one card left, button not pressed yet
   called: boolean[]; // pressed "Siji!" with one card left
   timeouts: number[];
@@ -101,6 +112,9 @@ export type Action =
   // Names the challenge instead of a rev, because other votes may arrive just before it.
   | { type: 'vote'; success: boolean; challenge: number }
   | { type: 'dropCard'; cardId: string; rev?: number } // the reward
+  | { type: 'match'; targetId: string; cardIds: string[]; rev?: number } // one card, or two
+  | { type: 'place'; cardId: string; rev?: number }
+  | { type: 'endTurn'; rev?: number }
   | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
   | { type: 'swapCard'; index: number }
   | { type: 'timeout' | 'timeUp' | 'pause' | 'resume' | 'forfeit' } // server only
@@ -123,6 +137,9 @@ export type GameEvent =
   | { type: 'voted'; seat: Seat }
   | { type: 'judged'; seat: Seat; success: boolean; yes: number; no: number }
   | { type: 'droppedCard'; seat: Seat; card: Card }
+  | { type: 'matched'; seat: Seat; target: Card; cards: Card[]; sameColor: boolean }
+  | { type: 'placed'; seat: Seat; card: Card }
+  | { type: 'shelfFilled'; cards: Card[] }
   | { type: 'removed'; seat: Seat }
   | { type: 'challenged'; seat: Seat; bluff: boolean }
   | { type: 'roundStarted'; round: number; turn: Seat }
@@ -153,6 +170,9 @@ export type TableView = {
   topCard: Card | null;
   pending: Omit<Pending, 'bluff'> | null;
   dare: (Omit<Dare, 'votes'> & { voted: boolean[] }) | null;
+  shelf: ShelfCard[];
+  owed: number;
+  drew: boolean;
   catchable: Seat | null;
   called: boolean[];
   timeouts: number[];

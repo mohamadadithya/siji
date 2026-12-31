@@ -11,6 +11,7 @@ Fitur:
 5. Game baru: Siji WANI! (kartu tantangan).
 6. Musik latar yang khas, bisa dimatikan.
 7. Aplikasi Android: HP jadi server lewat hotspot, tanpa internet.
+8. Game baru: Siji Ngitung (mencocokkan dan menjumlahkan angka).
 
 ## Urutan yang disarankan
 
@@ -350,3 +351,209 @@ Layar harus jelas soal urutan: kalau QR room di-scan sebelum tersambung ke Wi-Fi
 - **Versi Android:** mulai Android 8 (API 26), versi pertama yang punya `startLocalOnlyHotspot`. Nama dan sandi hotspot dibaca dari `SoftApConfiguration` di Android 11 ke atas, dan dari `WifiConfiguration` di Android 8–10. Uji minimal di satu HP Android 8–10 dan satu HP Android 13 ke atas.
 - **Mesin aturan dan build (dijawab 30 Desember 2026):** aturan room berjalan di `WebView` tersembunyi, bukan `JavaScriptSandbox`, dan aplikasi ditulis dengan Java lalu dibangun dengan skrip shell tanpa Gradle. Tujuannya build lebih cepat dan APK lebih kecil: dependensinya hanya NanoHTTPD, tanpa stdlib Kotlin dan AAR AndroidX. Harganya, mesin aturan tidak lagi di proses terpisah, jadi foreground service wajib.
 - **Host main di browser (dijawab 30 Desember 2026):** aplikasi hanya menyalakan server. Host membuka Siji di browser seperti pemain lain, jadi foreground service dipakai sejak langkah 3, bukan langkah 4.
+
+## 8. Game baru: Siji Ngitung
+
+Dicatat 31 Desember 2026. Pemain menghabiskan kartu dengan mencocokkan angka ke kartu di etalase, memakai satu kartu yang angkanya sama atau dua kartu yang jumlahnya sama.
+
+**Status (31 Desember 2026):** rancangan disetujui pemilik proyek. Engine sudah selesai.
+
+**Batasnya sama seperti WANI!:** yang diambil hanya jenis permainannya. DOS adalah merek dagang Mattel, jadi nama, aturan tertulis, dan gambarnya tidak muncul di kode, UI, metadata, aset, maupun materi promosi.
+
+### Aturan
+
+- **Tujuan:** habiskan kartu di tangan lebih dulu.
+- **Etalase:** baris kartu terbuka di tengah meja. Awalnya dua kartu, paling banyak enam.
+- **Dek 108 kartu:**
+
+| Kartu | Jumlah | Nilai saat dicocokkan | Poin |
+| --- | --- | --- | --- |
+| Angka 1, 3, 4, 5 | 3 per warna, total 48 | angkanya | angkanya |
+| Angka 6 sampai 10 | 2 per warna, total 40 | angkanya | angkanya |
+| Bebas (punya warna) | 2 per warna, total 8 | 1 sampai 10, mana saja yang pas | 40 |
+| Loro (tanpa warna) | 12 | selalu 2, warnanya mengikuti | 20 |
+
+- **Mencocokkan:** pilih satu kartu etalase, lalu mainkan satu kartu berangka sama (**cocok satu**) atau dua kartu yang jumlahnya sama (**cocok dua**). Warna tidak harus sama.
+- **Dalam satu giliran** pemain boleh mencocokkan beberapa kartu etalase, tetapi tiap kartu etalase hanya sekali.
+- **Bonus sewarna:** kalau semua kartu di satu kecocokan sewarna, termasuk kartu etalasenya:
+  - cocok satu: taruh 1 kartu dari tangan ke etalase di akhir giliran
+  - cocok dua: sama, dan pemain berikutnya langsung ambil 1 kartu
+- **Tidak bisa atau tidak mau mencocokkan:** ambil 1 kartu. Sesudah itu masih boleh mencocokkan. Kalau tetap tidak, taruh 1 kartu dari tangan ke etalase.
+- **Akhir giliran, berurutan:** kartu yang sudah cocok dibuang, etalase diisi dari dek sampai dua kartu, lalu pemain menaruh kartu yang menjadi kewajiban atau bonusnya.
+- **Etalase penuh:** kalau sudah enam kartu, kartu yang ditaruh masuk ke bawah tumpukan buang.
+- **"Siji!"** ditekan saat kartu tinggal satu, sama seperti Siji biasa. Kesempatan menangkap terbuka setelah giliran selesai, karena jumlah kartu masih naik turun selama giliran.
+- **Menang ronde:** kartu habis, baik karena mencocokkan maupun menaruh. Sisa bonus menaruh hangus. Kartu yang harus diambil pemain berikutnya tetap diambil sebelum skor dihitung.
+
+**Contoh.** Etalase berisi koral 7 dan laut 5. Pemain memainkan koral 4 dan koral 3 ke koral 7: jumlahnya pas dan semuanya koral, jadi pemain berikutnya ambil 1. Lalu ia memainkan plum 5 ke laut 5: cocok, tanpa bonus. Tiga kartu keluar, etalase diisi dua kartu baru, lalu ia menaruh 1 kartu lagi sebagai bonus. Totalnya empat kartu dalam satu giliran.
+
+**Sengaja berbeda dari permainan yang menginspirasinya:**
+
+- Seruannya "Siji!" di satu kartu, bukan di dua kartu.
+- Cocok dua sewarna hanya mengenai pemain berikutnya, bukan semua lawan. Alasannya di bagian simulasi.
+- Etalase dibatasi enam kartu supaya muat di layar 390 px.
+- Pemain tidak perlu menyebut nilai Bebas atau warna Loro, karena engine yang menghitungnya.
+
+### Algoritma
+
+**1. Cocok atau tidak.** Setiap kartu punya rentang nilai: angka `n` adalah `[n, n]`, Loro `[2, 2]`, Bebas `[1, 10]`. Jumlah beberapa rentang juga rentang tanpa celah, jadi cukup diperiksa apakah dua rentang bertemu. Tidak perlu mencoba nilai Bebas satu per satu.
+
+```ts
+const low = (card: Card) => /* nilai terkecil */;
+const high = (card: Card) => /* nilai terbesar */;
+
+function fits(target: Card, played: Card[]): boolean {
+  return sum(played.map(low)) <= high(target) && sum(played.map(high)) >= low(target);
+}
+```
+
+Contoh: Bebas + 10 adalah `[11, 20]`, jadi tidak pernah cocok dengan 10. Bebas + 4 adalah `[5, 14]`, jadi cocok dengan 5 sampai 10. Aturan ini sudah dibandingkan dengan mencoba semua nilai, untuk setiap kartu etalase dengan setiap kartu dan pasangan kartu di dek. Hasilnya selalu sama.
+
+**2. Sewarna atau tidak.** Kumpulkan warna kartu etalase dan kartu yang dimainkan, lewati Loro. Sewarna kalau yang tersisa paling banyak satu warna. Bonus tidak pernah merugikan pemainnya, jadi diberikan otomatis tanpa bertanya.
+
+**3. Langkah yang sah.** Untuk tiap kartu etalase yang belum dicocokkan, coba tiap kartu di tangan dan tiap pasangan. Dengan 20 kartu di tangan dan 6 kartu etalase, itu 6 × (20 + 190) = 1.260 pemeriksaan ringan, jadi tidak perlu dioptimalkan. Fungsi yang sama dipakai server untuk memvalidasi dan UI untuk menyorot kartu.
+
+**4. Alur giliran**
+
+```mermaid
+stateDiagram-v2
+  turn --> turn: cocokkan
+  turn --> turn: ambil 1 (sekali, sebelum ada yang cocok)
+  turn --> place: selesai, ada kartu yang harus ditaruh
+  turn --> next: selesai, tidak ada yang ditaruh
+  place --> place: taruh, masih ada sisa
+  place --> next: taruh yang terakhir
+  turn --> roundOver: kartu habis
+  place --> roundOver: kartu habis
+  next: giliran pemain berikutnya
+```
+
+```
+cocokkan(target, kartu):
+  tolak kalau target sudah dicocokkan, atau tidak fits(target, kartu)
+  pindahkan kartu dari tangan ke target
+  kalau sewarna: owed += 1
+  kalau sewarna dan dua kartu: pemain berikutnya ambil 1
+  kalau tangan kosong: ronde selesai
+
+ambil:
+  tolak kalau drew, atau sudah ada yang cocok
+  ambil 1; drew = true
+
+selesai:
+  tolak kalau belum ada yang cocok dan belum ambil
+  kalau belum ada yang cocok: owed = 1
+  buang kartu etalase yang sudah cocok bersama pasangannya
+  isi etalase dari dek sampai 2 kartu
+  kalau owed > 0: fase = place, selain itu tutupGiliran
+
+taruh(kartu):
+  etalase < 6: masuk etalase, selain itu ke bawah tumpukan buang
+  owed -= 1
+  kalau tangan kosong: ronde selesai
+  kalau owed == 0: tutupGiliran
+
+tutupGiliran:
+  kalau kartu tinggal 1 dan belum "Siji!": bisa ditangkap
+  drew = false; owed = 0; giliran pindah
+```
+
+**5. Kasus tepi**
+
+| Kasus | Hasil |
+| --- | --- |
+| Dek habis | Tumpukan buang dikocok ulang, seperti sekarang |
+| Dek dan tumpukan buang habis | Tidak ada kartu yang diambil, tetapi 1 kartu tetap ditaruh. Kartu di tangan selalu berkurang, jadi ronde tidak bisa macet |
+| Waktu habis di `turn` | Kalau belum ada yang cocok dan belum ambil, ambil 1. Etalase dirapikan, kewajiban menaruh hangus, giliran pindah |
+| Waktu habis di `place` | Sisa yang harus ditaruh hangus, giliran pindah |
+| Pemain keluar di tengah giliran | Kartunya kembali ke dek, etalase dirapikan dan diisi, giliran pindah |
+| Durasi match habis | Dihitung setelah giliran selesai, lewat `settle` yang sudah ada |
+| Dua ketukan cepat | Ditolak lewat `rev`, seperti `play` |
+
+### Hasil simulasi
+
+Pemain simulasi selalu memilih langkah yang paling banyak mengurangi kartu. Tiap baris 1.500 ronde, tangan 7 kartu.
+
+| Pemain | Giliran per ronde (median) | Giliran per orang | Giliran yang ada cocoknya | Lebih dari satu cocok |
+| --- | --- | --- | --- | --- |
+| 2 | 8 | 4,2 | 67% | 21% |
+| 3 | 8 | 3,1 | 73% | 28% |
+| 4 | 9 | 2,6 | 76% | 33% |
+| 6 | 11 | 2,0 | 82% | 41% |
+| 10 | 13 | 1,4 | 88% | 50% |
+
+- **Tidak ada ronde yang macet.** Dengan aturan di atas, dek dan tumpukan buang juga tidak pernah habis bersamaan, termasuk 10 pemain dengan 10 kartu (800 ronde).
+- **Kenapa hanya pemain berikutnya yang ambil 1:** kalau semua lawan ambil, dek dan tumpukan buang habis di 21% ronde dengan 8 pemain dan 67% dengan 10 pemain, dan ronde terpanjang makin lama.
+- **Etalase** rata-rata berisi 2,7 kartu. Batas enam jarang tersentuh, paling banyak sekali dalam 50 ronde.
+- **Sekitar seperempat ronde selesai dari dua kartu langsung habis,** jadi tanpa sempat ada "Siji!".
+- **Poin per ronde** rata-rata 17 berdua, 60 berempat, dan 116 berenam. Target 200 berarti sekitar 12 ronde pendek untuk berdua, jadi target 500 dan 1.000 sebaiknya disembunyikan untuk dua pemain.
+
+Pemain sungguhan bisa melewatkan kecocokan, jadi rondenya akan sedikit lebih panjang.
+
+### Cara memasangnya
+
+**Satu engine, dipilih lewat aturan `game`,** bukan paket terpisah. Ronde, skor, tim, jeda, batas waktu, tangkap, peringkat, hukuman, chat, penonton, LAN, dan Siji Host sudah bekerja di atas `GameState` yang sama, jadi semuanya ikut tanpa ditulis ulang. Host juga bisa berganti game di lobi atau setelah match lewat `setRules` yang sudah ada.
+
+```ts
+type Rules = { /* ... */ game: 'siji' | 'ngitung' };
+type ActionKind = /* ... */ | 'two' | 'any';   // Loro dan Bebas
+type Phase = /* ... */ | 'place';
+type ShelfCard = { card: Card; matched: Card[] };
+
+// GameState dan TableView mendapat tiga field, semuanya informasi terbuka:
+//   shelf: ShelfCard[]; owed: number; drew: boolean
+
+type Action = /* ... */
+  | { type: 'match'; targetId: string; cardIds: string[]; rev?: number }  // 1 atau 2 kartu
+  | { type: 'place'; cardId: string; rev?: number }
+  | { type: 'endTurn'; rev?: number };          // `draw` memakai yang sudah ada
+
+type GameEvent = /* ... */
+  | { type: 'matched'; seat: Seat; target: Card; cards: Card[]; sameColor: boolean }
+  | { type: 'placed'; seat: Seat; card: Card }
+  | { type: 'shelfFilled'; cards: Card[] };
+```
+
+| Bagian | Perubahan |
+| --- | --- |
+| `packages/engine/src/counting.ts` (baru) | `fits`, `sameColor`, `matchesFor`: fungsi murni, pasangan dari `legal.ts` |
+| `deck.ts` | Dek kedua dan poin untuk Loro dan Bebas |
+| `engine.ts` | Aksi baru, `deal`, `useDeck`, `timeout`, `removePlayer`. Aksi milik game lain ditolak |
+| `view.ts` | Tiga field baru, dan tes rahasia yang mencakupnya |
+| `packages/protocol` | `game` di `rulesSchema` dan tiga pesan baru |
+| `room.ts`, `local.ts`, LAN | Hanya tes. Fase `place` ikut batas waktu lewat `inPlay` |
+| `cards.ts`, `snacks.ts` | Muka 10, Loro, dan Bebas, siang dan malam |
+| `CountingTable.svelte` (baru) | Meja sendiri, karena `Table.svelte` sudah 1.833 baris. Tangan dan deret lawan dipisah menjadi komponen yang dipakai keduanya |
+| `RulesForm.svelte`, `finalRules` | Pilihan game di atas. Aturan yang tidak berlaku disembunyikan dan dikirim mati |
+| `Watch`, `HowToPlay`, `Results`, `cues.ts`, `strings.ts` | Tampilan penonton, cara main, bunyi, dan teks |
+
+**Aturan rumah yang tetap berlaku:** panjang match, target poin, jumlah kartu, denda "Siji!", batas waktu, durasi, main tim, dan hukuman juara terakhir. **Yang tidak berlaku:** Tumpuk, +4 di atas +2, Tantang, Ambil sampai bisa, 7-0, WANI!, dan 18+, karena 18+ hanya ada kalau WANI! menyala. Room 18+ yang berganti ke Siji Ngitung tetap 18+, jadi kartu barunya tetap butuh versi malam.
+
+**Room lama** tidak punya `game`, jadi dibaca sebagai `siji`. Match satu HP yang tersimpan sebelum aturan ini ada tidak bisa dilanjutkan, seperti setiap kali aturan bertambah.
+
+### Layar main
+
+- Ketuk satu atau dua kartu di tangan. Di atas tangan muncul hitungannya, misalnya "4 + 3 = 7".
+- Kartu etalase yang cocok menyala dan bisa diketuk. Yang tidak cocok meredup.
+- Kalau satu kartu sudah dipilih, kartu lain yang bisa menjadi pasangannya ikut ditandai.
+- Kartu yang sudah cocok tetap terlihat di bawah kartu etalasenya sampai giliran selesai, supaya lawan bisa mengikuti.
+- Satu tombol utama berganti sesuai keadaan: "Ambil kartu", "Selesai", atau "Taruh di etalase".
+- Etalase enam kartu disusun 3 × 2. Semua area sentuh minimal 44 px, dan semuanya tombol biasa sehingga bisa lewat keyboard.
+
+### Urutan kerja
+
+1. **Engine.** Tes skenario dulu (contoh di atas, bonus, Bebas, Loro, kasus tepi), lalu aturan. Selesai kalau semua tes Siji lama lulus tanpa diubah selain field `game`, tes rahasia mencakup field baru, dan 10.000 match acak menyertakan kedua game.
+2. **Room.** Protokol, Worker, LAN, dan bundel sandbox Siji Host.
+3. **Kartu.** Muka 10, Loro, dan Bebas, ditinjau pemilik proyek.
+4. **Layar.** Pilihan game, meja, satu HP, penonton, dan keyboard.
+5. **Rasa main.** Bunyi, getar, animasi, Cara main, dan ringkasan aturan.
+6. **E2E dan rilis.** Satu match di satu HP dan satu match online dua browser, lalu deploy dan Siji Host baru.
+
+### Keputusan
+
+Dijawab pemilik proyek, 31 Desember 2026.
+
+1. **"Siji!" ditekan saat kartu tinggal satu,** sama seperti Siji biasa, walau seperempat ronde selesai langsung dari dua kartu.
+2. **Cocok dua sewarna mengenai pemain berikutnya,** di semua jumlah pemain.
+3. **Nama kartunya Loro dan Bebas, dan barisnya etalase.** Di kode namanya `two`, `any`, dan `shelf`.
+
+**Tidak masuk versi pertama:** pengurangan (9 − 4 = 5), kartu aksi, WANI! di Siji Ngitung, dan menarik kartu ke etalase.

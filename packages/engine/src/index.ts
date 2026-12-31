@@ -1,5 +1,6 @@
 export type * from './types';
-export { buildDeck, cardPoints, colors } from './deck';
+export { fits, isCounting, matchesFor, sameColor, shelfLimit, type Match } from './counting';
+export { buildCountingDeck, buildDeck, cardPoints, colors } from './deck';
 export { apply, createGame, defaultRules, maxPlayers, minPlayers, inPlay } from './engine';
 export {
   crowdChallenges,

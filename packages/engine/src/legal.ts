@@ -1,3 +1,4 @@
+import { isCounting, matchesFor } from './counting';
 import type { Card, Color, Pending, PlayerView, Rules, Seat } from './types';
 
 // The part of the table that decides legal moves; available from both GameState and PlayerView.
@@ -49,9 +50,13 @@ export function playableCardIds(view: PlayerView): string[] {
   };
   const ids = (allowed: (card: Card) => boolean) => view.hand.filter(allowed).map((c) => c.id);
   switch (view.phase) {
-    case 'turn':
-      return ids((card) => canPlay(table, card));
+    case 'turn': {
+      if (!isCounting(view.rules)) return ids((card) => canPlay(table, card));
+      const useful = matchesFor(view.shelf, view.hand).flatMap(({ cardIds }) => cardIds);
+      return ids(({ id }) => useful.includes(id));
+    }
     case 'reward':
+    case 'place':
       return ids(() => true);
     case 'drawn':
       return view.drawnCardId ? [view.drawnCardId] : [];

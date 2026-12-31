@@ -10,6 +10,7 @@ const start = (rules: Partial<Rules>) =>
 describe('default rules', () => {
   test('match the rules from before these choices existed', () => {
     expect(defaultRules).toEqual({
+      game: 'siji',
       match: 'one',
       pointsTarget: 500,
       handSize: 7,

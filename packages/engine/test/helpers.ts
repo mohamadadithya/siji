@@ -1,8 +1,8 @@
 import { expect } from 'vitest';
-import { apply, buildDeck, defaultRules } from '../src/index';
+import { apply, buildCountingDeck, buildDeck, defaultRules } from '../src/index';
 import type { Action, Card, Color, GameState, Result, Rules, Seat } from '../src/index';
 
-const deck = new Map(buildDeck(true).map((card) => [card.id, card]));
+const deck = new Map([...buildDeck(true), ...buildCountingDeck()].map((card) => [card.id, card]));
 
 export function card(id: string): Card {
   const found = deck.get(id);
@@ -47,6 +47,9 @@ export function table(setup: Setup): GameState {
     pending: null,
     dare: null,
     daresSeen: [],
+    shelf: [],
+    owed: 0,
+    drew: false,
     catchable: null,
     called: setup.hands.map(() => false),
     timeouts: setup.hands.map(() => 0),
