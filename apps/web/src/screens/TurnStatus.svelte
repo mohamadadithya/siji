@@ -125,7 +125,9 @@
     height: 56px;
   }
 
+  /* On its own white circle, also at night. */
   .timer span {
+    color: var(--ink);
     position: absolute;
     inset: 0;
     display: flex;

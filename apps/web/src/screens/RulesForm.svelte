@@ -1,9 +1,9 @@
 <script lang="ts">
   import { levels, type Level } from '@siji/bot';
-  import { canTeamUp, hasDares, isCounting, isRefusing, type Rules } from '@siji/engine';
+  import { canTeamUp, hasDares, isCounting, isRacing, seatLimit, type Rules } from '@siji/engine';
   import { seatCounts } from '@siji/protocol';
   import type { Snippet } from 'svelte';
-  import { botRules, finalRules } from '../lib/rules';
+  import { botRules, finalRules, hasHands } from '../lib/rules';
   import { strings } from '../strings';
   import GamePicker from './GamePicker.svelte';
   import Toggle from './Toggle.svelte';
@@ -13,6 +13,7 @@
   let {
     rules = $bindable(),
     players,
+    people = 1,
     seats,
     onSeats,
     oneDevice = false,
@@ -21,6 +22,7 @@
   }: {
     rules: Rules;
     players: number; // how many the match is for
+    people?: number; // how many are in already, and need a seat in any game
     seats?: number;
     onSeats?: (count: number) => void;
     oneDevice?: boolean; // no chat, so no dares from afar
@@ -36,6 +38,7 @@
     duration: [0, 5, 10, 15],
   } as const satisfies { [K in keyof Rules]?: readonly Rules[K][] };
   const timers: Rules['timer'][] = [0, 20, 30];
+  const boards: Rules['board'][] = ['near', 'middle', 'far'];
   const dares = $derived<Rules['dare'][]>(
     oneDevice ? ['off', 'together'] : ['off', 'together', 'remote'],
   );
@@ -46,10 +49,10 @@
   const dare = $derived(canDare ? rules.dare : 'off');
   // Choices that the game does not have stay in `rules`, for when the player changes back.
   const counting = $derived(isCounting(rules));
-  const refusing = $derived(isRefusing(rules));
-  const siji = $derived(!counting && !refusing);
+  const hands = $derived(hasHands(rules));
+  const siji = $derived(hands && !counting);
   const matches = $derived<Rules['match'][]>(
-    refusing ? ['one', 'bestOf3'] : ['one', 'bestOf3', 'points'],
+    hands ? ['one', 'bestOf3', 'points'] : ['one', 'bestOf3'],
   );
   const final = $derived((bots ? botRules : finalRules)(rules, players));
   const houseRules = $derived([
@@ -64,7 +67,7 @@
 
 <fieldset>
   <legend>{strings.games.title}</legend>
-  <GamePicker game={rules.game} onPick={(game) => (rules.game = game)} />
+  <GamePicker game={rules.game} {people} onPick={(game) => (rules.game = game)} />
   <p class="note">{strings.games.notes[rules.game]}</p>
 </fieldset>
 
@@ -72,7 +75,7 @@
   <fieldset>
     <legend>{bots ? strings.bots.count : strings.createRoom.seats}</legend>
     <div class="row seats">
-      {#each seatCounts as count (count)}
+      {#each seatCounts.filter((count) => count <= seatLimit(rules)) as count (count)}
         <button
           type="button"
           class="choice"
@@ -121,7 +124,26 @@
   </div>
 </fieldset>
 
-{#if final.match === 'one' && !refusing}
+{#if isRacing(rules)}
+  <fieldset>
+    <legend>{strings.boards.title}</legend>
+    <div class="row">
+      {#each boards as board (board)}
+        <button
+          type="button"
+          class="choice"
+          aria-pressed={rules.board === board}
+          onclick={() => (rules.board = board)}
+        >
+          {strings.boards.names[board]}
+        </button>
+      {/each}
+    </div>
+    <p class="note">{strings.boards.notes[rules.board]}</p>
+  </fieldset>
+{/if}
+
+{#if final.match === 'one' && hands}
   {@render choices(strings.setup.duration, 'duration', strings.setup.minutes)}
 {:else if final.match === 'points'}
   {@render choices(strings.setup.pointsTarget, 'pointsTarget', String)}
@@ -145,7 +167,7 @@
           <Toggle on={rules[rule]} />
         </button>
       {/each}
-      {#if !refusing && !bots}{@render toggle('teams', !canTeamUp(players))}{/if}
+      {#if hands && !bots}{@render toggle('teams', !canTeamUp(players))}{/if}
     </div>
   </fieldset>
 {/if}
@@ -175,7 +197,7 @@
   {@render dareOptions?.()}
 {/if}
 
-{#if !refusing}
+{#if hands}
   <details class="advanced">
     <summary>{strings.setup.advanced}</summary>
     <div class="advanced-rules">

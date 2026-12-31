@@ -5,10 +5,15 @@ import { drawPunishment, punishmentsFor } from './punishment';
 import { canTeamUp, sameTeam, teamsFor } from './teams';
 import { canPlay, canStack, nextSeat, type Table } from './legal';
 import {
+  canMakeOne,
+  leavesWith,
   inCart,
+  copyRace,
+  homeSteps,
   isRacing,
   maxRacers,
   pawnsLeft,
+  moveInRace,
   raceMoves,
   raceOrder,
   startRace,
@@ -60,6 +65,7 @@ export const defaultRules: Rules = {
   punishment: false,
   dare: 'off',
   juryTime: 60,
+  board: 'far',
   adult: false,
   callPenalty: 2,
   sevenZero: false,
@@ -202,13 +208,6 @@ function copy(state: GameState): GameState {
     rngState: [...state.rngState],
   };
 }
-
-const copyRace = (race: Race): Race => ({
-  seats: [...race.seats],
-  pawns: race.pawns.map((pawns) => pawns.map((pawn) => ({ ...pawn }))),
-  dice: [...race.dice],
-  shouts: [...race.shouts],
-});
 
 const seatsOf = (s: GameState) => s.hands.map((_, index) => index as Seat);
 const playing = (s: GameState) => seatsOf(s).filter((seat) => !s.out[seat]);
@@ -718,28 +717,32 @@ function decideRacing(s: GameState, seat: Seat, action: Action, events: GameEven
     case 'roll':
       return roll(s, race, seat, events);
     case 'makeOne':
-      return makeOne(race, seat, action.die, events);
+      return makeOne(race, seat, events);
     case 'move':
-      return movePawn(s, race, seat, action, events);
+      return movePawn(s, race, seat, action.pawn, events);
     default:
       return 'illegal_action';
   }
 }
 
 function roll(s: GameState, race: Race, seat: Seat, events: GameEvent[]): Outcome {
-  if (race.dice.length > 0) return 'illegal_action';
-  race.dice = [1 + randomInt(s.rngState, 6), 1 + randomInt(s.rngState, 6)];
-  events.push({ type: 'rolled', seat, dice: [...race.dice] });
+  if (race.die !== null) return 'illegal_action';
+  const die = 1 + randomInt(s.rngState, 6);
+  race.die = die;
+  const stuck = raceMoves(race, seat).length === 0;
+  events.push({ type: 'rolled', seat, die, stuck });
+  if (stuck) {
+    race.die = null;
+    s.turn = next(s, seat);
+  }
   return null;
 }
 
-// "Siji!": one die becomes a 1, before the first pawn moves.
-function makeOne(race: Race, seat: Seat, die: number, events: GameEvent[]): Outcome {
-  const index = race.dice.indexOf(die);
-  if (!race.shouts[seat] || race.dice.length !== 2 || index < 0 || die === 1) {
-    return 'illegal_action';
-  }
-  race.dice[index] = 1;
+// "Siji!": the die becomes a 1.
+function makeOne(race: Race, seat: Seat, events: GameEvent[]): Outcome {
+  const { die } = race;
+  if (die === null || !canMakeOne(race, seat)) return 'illegal_action';
+  race.die = 1;
   race.shouts[seat] = false;
   events.push({ type: 'madeOne', seat, die });
   return null;
@@ -749,34 +752,29 @@ function movePawn(
   s: GameState,
   race: Race,
   seat: Seat,
-  { pawn: index, die }: { pawn: number; die: number },
+  index: number,
   events: GameEvent[],
 ): Outcome {
-  const move = raceMoves(race, seat).find((one) => one.pawn === index && one.die === die);
+  const move = raceMoves(race, seat).find((one) => one.pawn === index);
   const pawn = race.pawns[seat]?.[index];
   if (!move || !pawn) return 'illegal_action';
-  events.push({ type: 'moved', seat, pawn: index, from: pawn.steps, to: move.to });
-  pawn.steps = move.to;
-  race.dice.splice(race.dice.indexOf(die), 1);
-  for (const kicked of move.kicks) {
-    race.pawns[kicked.seat]?.splice(kicked.pawn, 1, { steps: inCart, covered: true });
-    race.shouts[kicked.seat] = true;
-    events.push({ type: 'kicked', ...kicked, from: seat });
-  }
+  const home = move.to === homeSteps(race);
+  const again = race.die === leavesWith;
+  events.push({ type: 'moved', seat, pawn: index, from: pawn.steps, to: move.to, home });
+  moveInRace(race, seat, move);
+  for (const kicked of move.kicks) events.push({ type: 'kicked', ...kicked, from: seat });
   if (pawnsLeft(race, seat) === 0) endRound(s, seat, events);
-  else if (race.dice.length === 0) s.turn = next(s, seat);
+  else if (!again) s.turn = next(s, seat);
   return null;
 }
 
-// Rolls if that is still to do, then the pawn in front takes every die that is left.
+// Rolls and moves the pawn in front until the turn is over, which can take a few sixes.
 function timeoutRacing(s: GameState, race: Race, seat: Seat, events: GameEvent[]): Outcome {
-  if (race.dice.length === 0) roll(s, race, seat, events);
-  while (s.phase === 'turn' && race.dice.length > 0) {
-    const moves = raceMoves(race, seat).filter(({ die }) => die === race.dice[0]);
-    const stepsOf = ({ pawn }: { pawn: number }) => race.pawns[seat]?.[pawn]?.steps ?? inCart;
-    const [front] = moves.sort((one, other) => stepsOf(other) - stepsOf(one));
-    if (!front) return 'illegal_action';
-    movePawn(s, race, seat, front, events);
+  const stepsOf = ({ pawn }: { pawn: number }) => race.pawns[seat]?.[pawn]?.steps ?? inCart;
+  while (s.phase === 'turn' && s.turn === seat) {
+    if (race.die === null) roll(s, race, seat, events);
+    const [front] = raceMoves(race, seat).sort((one, other) => stepsOf(other) - stepsOf(one));
+    if (front) movePawn(s, race, seat, front.pawn, events);
   }
   return null;
 }
@@ -906,7 +904,7 @@ function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
   s.owed = 0;
   s.drew = false;
   s.forced = false;
-  if (s.race) s.race.dice = [];
+  if (s.race) s.race.die = null;
   s.phase = 'roundOver';
   events.push({ type: 'roundOver', winner, points });
   if ((s.scores[winner] ?? 0) >= matchTarget(s.rules)) endMatch(s, winner, events);
@@ -923,7 +921,7 @@ function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
   s.owed = 0;
   s.drew = false;
   s.forced = false;
-  if (s.race) s.race.dice = [];
+  if (s.race) s.race.die = null;
   s.punishments = s.rules.punishment ? punishmentsFor(s, winner) : null;
   events.push({ type: 'matchOver', winner });
   return null;
@@ -1054,7 +1052,11 @@ function layOut(s: GameState, cards: Card[], first: Seat): void {
   if (isRacing(s.rules)) {
     const players = playing(s);
     const from = players.indexOf(first);
-    s.race = startRace([...players.slice(from), ...players.slice(0, from)], seatsOf(s));
+    s.race = startRace(
+      s.rules.board,
+      [...players.slice(from), ...players.slice(0, from)],
+      seatsOf(s),
+    );
     return;
   }
   s.hands = seatsOf(s).map((seat) => (s.out[seat] ? [] : cards.splice(-s.rules.handSize)));
@@ -1142,7 +1144,7 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
     s.owed = 0;
     s.drew = false;
   }
-  if (s.race) s.race.dice = [];
+  if (s.race) s.race.die = null;
   s.turn = next(s, seat);
   backToTurn(s);
   return null;

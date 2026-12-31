@@ -34,11 +34,22 @@ export {
 export { nextSeat, playableCardIds } from './legal';
 export { groupPunishmentCards, punishmentCards } from './punishment';
 export {
+  canMakeOne,
+  armLengths,
   cellOf,
+  copyRace,
+  cornerOf,
+  homeSteps,
   inCart,
+  isOnRing,
   isRacing,
   isSafe,
+  isStar,
+  isStart,
+  laneStart,
+  leavesWith,
   maxRacers,
+  moveInRace,
   pawnsLeft,
   raceMoves,
   ringLength,

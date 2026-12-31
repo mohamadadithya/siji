@@ -50,6 +50,8 @@ export async function takeStep(page: Page): Promise<'finished' | 'acted' | 'wait
   }
   const plates = page.getByRole('group', { name: strings.refusing.plates });
   if (await plates.isVisible()) return refusingStep(page, plates);
+  const pawns = page.getByRole('group', { name: strings.racing.yourPawns });
+  if (await pawns.isVisible()) return racingStep(page, pawns);
   const hand = page.getByRole('group', { name: strings.table.yourHand });
   if (!(await hand.isVisible())) return 'waiting';
   await capture(page, 'table');
@@ -87,6 +89,21 @@ async function refusingStep(page: Page, plates: Locator): Promise<'acted' | 'wai
   const enabled = (name: string) =>
     plates.getByRole('button', { name: new RegExp(`^${name}`) }).and(page.locator(':enabled'));
   for (const target of [enabled(strings.refusing.refuse), enabled(strings.refusing.take)]) {
+    if ((await target.count()) === 0) continue;
+    await tap(target.first());
+    return 'acted';
+  }
+  return 'waiting';
+}
+
+// One tap of a player of Siji-do who always moves the first pawn they can.
+async function racingStep(page: Page, pawns: Locator): Promise<'acted' | 'waiting'> {
+  await capture(page, 'racing-table');
+  const roll = page
+    .getByRole('button', { name: strings.racing.roll })
+    .and(page.locator(':enabled'));
+  const pawn = pawns.locator('button:enabled');
+  for (const target of [roll, pawn]) {
     if ((await target.count()) === 0) continue;
     await tap(target.first());
     return 'acted';

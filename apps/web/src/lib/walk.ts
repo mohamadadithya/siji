@@ -1,0 +1,53 @@
+import { inCart, type GameEvent, type Race, type Seat } from '@siji/engine';
+
+// How the pawns of Siji-do get from one state of the board to the next: a cell at a time, and
+// whoever is kicked out goes back once the other pawn has arrived.
+export const stepTime = 170;
+export const kickTime = 450;
+export const tumbleTime = 700; // of the die
+
+// `time`: how long it takes to get here from the frame before.
+export type Frame = { race: Race; time: number; mover: { seat: Seat; pawn: number } | null };
+
+const withSteps = (race: Race, seat: Seat, pawn: number, steps: number): Race => ({
+  ...race,
+  pawns: race.pawns.map((pawns, one) =>
+    one === seat ? pawns.map((it, index) => (index === pawn ? { ...it, steps } : it)) : pawns,
+  ),
+});
+
+export function framesOf(before: Race, after: Race): Frame[] {
+  const jump: Frame[] = [{ race: after, time: 0, mover: null }];
+  const frames: Frame[] = [];
+  let race = before;
+  let kicked = false;
+  for (const [index, pawns] of after.pawns.entries()) {
+    const seat = index as Seat;
+    const old = before.pawns[seat] ?? [];
+    if (old.length !== pawns.length) return jump;
+    for (const [pawn, { steps, covered }] of pawns.entries()) {
+      const from = old[pawn]?.steps ?? inCart;
+      if (steps < from) {
+        // Back without a kick: this is another round.
+        if (steps !== inCart || !covered) return jump;
+        kicked = true;
+      }
+      for (let step = from + 1; step <= steps; step++) {
+        race = withSteps(race, seat, pawn, step);
+        frames.push({ race, time: stepTime, mover: { seat, pawn } });
+      }
+    }
+  }
+  return [...frames, { race: after, time: kicked ? kickTime : 0, mover: null }];
+}
+
+// How long the board is busy with these events.
+export function walkTime(events: GameEvent[]): number {
+  const times = events.map((event) => {
+    if (event.type === 'moved') return (event.to - event.from) * stepTime;
+    if (event.type === 'rolled' || event.type === 'madeOne') return tumbleTime;
+    return 0;
+  });
+  const kick = events.some(({ type }) => type === 'kicked') ? kickTime : 0;
+  return times.reduce((sum, time) => sum + time, kick);
+}

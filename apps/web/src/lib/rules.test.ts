@@ -29,10 +29,13 @@ test('Siji Ngitung goes without the rules about action and wild cards', () => {
   expect(rulesSummary(final)).toMatch(/^Siji Ngitung, /);
 });
 
-test('Siji Nolak keeps only the punishment, the turn timer and rounds', () => {
+test.each([
+  ['nolak', 'Siji Nolak'],
+  ['sijido', 'Siji-do'],
+] as const)('%s keeps only the punishment, the turn timer and rounds', (game, name) => {
   const chosen: Rules = {
     ...rules,
-    game: 'nolak',
+    game,
     match: 'points',
     teams: true,
     stack: true,
@@ -43,9 +46,15 @@ test('Siji Nolak keeps only the punishment, the turn timer and rounds', () => {
     timer: 20,
   };
   const final = finalRules(chosen, 4);
-  expect(final).toEqual({ ...defaultRules, game: 'nolak', punishment: true, timer: 20 });
+  expect(final).toEqual({ ...defaultRules, game, punishment: true, timer: 20 });
   expect(finalRules({ ...chosen, match: 'bestOf3' }, 4).match).toBe('bestOf3');
-  expect(rulesSummary(final)).toMatch(/^Siji Nolak, satu ronde, /);
+  expect(rulesSummary(final).startsWith(`${name}, `)).toBe(true);
+});
+
+test('only the summary of Siji-do names the size of the board', () => {
+  const near = { ...defaultRules, board: 'near' } as const;
+  expect(rulesSummary({ ...near, game: 'sijido' })).toMatch(/^Siji-do, jarak dekat, /);
+  expect(rulesSummary(near)).not.toContain('jarak');
 });
 
 test('the summary names the kind of WANI! cards, and nothing without them', () => {

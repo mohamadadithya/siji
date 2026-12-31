@@ -1,0 +1,56 @@
+import type { Race } from '@siji/engine';
+import { expect, test } from 'vitest';
+import { framesOf, kickTime, stepTime, walkTime } from './walk';
+
+const pawn = (steps: number, covered = false) => ({ steps, covered });
+const race = (...pawns: Race['pawns']): Race => ({
+  arm: 3,
+  seats: [0, 1],
+  pawns,
+  die: null,
+  shouts: [true, true],
+});
+const stepsIn = (frames: ReturnType<typeof framesOf>) =>
+  frames.map(({ race: { pawns } }) => pawns.map((one) => one.map(({ steps }) => steps)));
+
+test('a pawn walks a cell at a time, and the one it kicks out leaves last', () => {
+  const frames = framesOf(
+    race([pawn(3), pawn(-1)], [pawn(8)]),
+    race([pawn(6), pawn(-1)], [pawn(-1, true)]),
+  );
+  expect(stepsIn(frames)).toEqual([
+    [[4, -1], [8]],
+    [[5, -1], [8]],
+    [[6, -1], [8]],
+    [[6, -1], [-1]],
+  ]);
+  expect(frames.map(({ time }) => time)).toEqual([stepTime, stepTime, stepTime, kickTime]);
+  expect(frames[0]?.mover).toEqual({ seat: 0, pawn: 0 });
+});
+
+test('leaving the cart is one step, and two moves at once go one after the other', () => {
+  const frames = framesOf(race([pawn(-1), pawn(2)], []), race([pawn(0), pawn(3)], []));
+  expect(stepsIn(frames)).toEqual([
+    [[0, 2], []],
+    [[0, 3], []],
+    [[0, 3], []],
+  ]);
+});
+
+test('a new round, or a player who left, does not walk', () => {
+  const before = race([pawn(29), pawn(4)], [pawn(2)]);
+  expect(framesOf(before, race([pawn(0), pawn(-1)], [pawn(3)]))).toHaveLength(1);
+  expect(framesOf(before, race([pawn(29), pawn(4)], []))).toHaveLength(1);
+});
+
+test('the walking time of the events is that of the frames', () => {
+  expect(
+    walkTime([
+      { type: 'moved', seat: 0, pawn: 0, from: 3, to: 6, home: false },
+      { type: 'kicked', seat: 1, pawn: 0, from: 0 },
+    ]),
+  ).toBe(3 * stepTime + kickTime);
+  expect(walkTime([{ type: 'moved', seat: 0, pawn: 0, from: -1, to: 0, home: false }])).toBe(
+    stepTime,
+  );
+});

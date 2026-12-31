@@ -224,14 +224,20 @@ Game ketiga di engine yang sama. Sudah bisa dimainkan online dan di satu HP deng
 
 ## Siji-do
 
-Game papan semacam ludo untuk dua sampai empat orang. Engine, protokol, dan room-nya sudah ada; bot dan layarnya belum. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji-do".
+Game papan semacam ludo untuk dua sampai empat orang. Engine, protokol, room, bot, dan papan polosnya sudah ada, dan pionnya sudah berjalan petak demi petak; logo, bunyi, dan contoh match di Cara main belum. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji-do".
 
-- **Intinya:** lempar dua dadu dan pakai keduanya untuk memajukan pion mengelilingi 24 petak. Berhenti di petak pion lawan menggusurnya ke gerobak, sekali per pion. Yang keempat pionnya pulang duluan menang.
-- **State:** `race`, berisi `seats` (urutan jalan, yang juga menentukan letak gerobak), `pawns` (`steps` dan `covered`), `dice` yang belum dipakai, dan `shouts` (sisa "Siji!"). Semuanya terbuka. Di game lain `race` bernilai `null`.
-- **Aksi:** `roll`, `makeOne` ("Siji!", `die` angka dadunya), dan `move` (`pawn` dan `die`). Fasenya hanya `turn`.
+- **Intinya:** lempar satu dadu dan majukan satu pion, satu putaran keliling papan, lalu lewat lorong warnanya sendiri ke tengah papan. Semua pion mulai di gerobak dan hanya keluar dengan angka 6. Jalan dengan angka 6 memberi satu lemparan lagi. Lemparan yang tidak bisa menjalankan pion langsung mengakhiri giliran (`stuck` di event `rolled`). Berhenti di petak pion lawan menggusurnya ke gerobak, sekali per pion. Yang keempat pionnya pulang duluan menang.
+- **Ukuran papan:** aturan `board`, di layar bernama "Jarak pulang". Bentuknya selalu silang empat lengan selebar tiga petak: `near` ("Dekat", 9 × 9, 28 petak keliling), `middle` ("Sedang", 11 × 11, 36 petak), dan `far` ("Jauh", 15 × 15, 52 petak, seukuran ludo biasa). Bawaannya `far`.
+- **State:** `race`, berisi `arm` (panjang lengan papan), `seats` (urutan jalan, yang juga menentukan sudut tiap pemain), `pawns` (`steps` dan `covered`), `die` (`null` sebelum dilempar), dan `shouts` (sisa "Siji!"). Semuanya terbuka. Di game lain `race` bernilai `null`.
+- **Aksi:** `roll`, `makeOne` ("Siji!"), dan `move` (`pawn`). Fasenya hanya `turn`.
 - **Langkah yang sah** dihitung `raceMoves(race, seat)`, termasuk pion siapa yang akan tergusur. Engine, bot, dan layar memakai fungsi yang sama.
 - **Paling banyak empat pemain** (`seatLimit(rules)`). Room baru dengan lebih dari empat kursi ditolak. Di room yang lebih besar, orang kelima mendapat `room_full` dan menonton, dan host tidak bisa memilih game ini selama pemainnya lebih dari empat.
 - **Satu HP:** tidak ada layar oper HP, seperti Siji Nolak.
+- **Papan** (`RaceBoard.svelte`): kandang berwarna di tiap sudut, petak start bertanda panah, petak bintang, lorong warna, dan titik kumpul di tengah. Kandang menampilkan empat pion: menunggu, sedang di jalur (lingkaran kosong), atau sudah pulang (centang), dan toa selama "Siji!" masih ada. Letak petak dihitung di `apps/web/src/lib/race.ts`. Pionnya (`Pawn.svelte`) pedagang pasar, dengan penutup kepala berbeda untuk tiap warna.
+- **Dadunya adalah tombolnya** (`RollingDie.svelte`): di giliranmu ia berbingkai kuning dan bergoyang. Sekali ketuk ia melompat dan berputar 0,7 detik, lalu berhenti di angkanya. Angka aslinya sudah tampil selagi dadu masih di udara, jadi tidak berganti setelah mendarat. Lemparan pemain lain juga terlihat berputar. Angkanya tetap dari server. Di laptop papan memakai seluruh tinggi layar, dan panelnya di samping.
+- **Memilih langkah** (`RacingTable.svelte`): setelah dadunya berhenti, pion yang bisa jalan bergoyang dan bergaris putus-putus di kakinya, lalu diketuk langsung di papan. Petak bisa lebih kecil dari 44 px, jadi ketukan dalam jarak 40 px menuju pion atau petak tujuan terdekat. Kalau tidak ada yang perlu dipilih, pionnya jalan sendiri. Tiap pion adalah tombol yang menyebut akibatnya untuk pembaca layar, misalnya "Gusur Rani!".
+- **Pion berjalan petak demi petak** (`apps/web/src/lib/walk.ts`), 170 ms per petak, lalu pion yang tergusur kembali ke kandang. Sesudah itu baru pion berikutnya bisa dipilih. Bot menunggu sampai pionnya sampai, dan layar Hasil menunggu pion terakhir pulang. Dengan `prefers-reduced-motion` pion langsung pindah.
+- **Ketukan ganda aman:** satu giliran hanya satu lemparan dan satu langkah, jadi ketukan kedua tidak menjadi langkah pemain berikutnya.
 
 ## Lawan bot
 
@@ -377,9 +383,9 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `place` | `cardId`, `rev` | Siji Ngitung: menaruh satu kartu di etalase |
 | Klien ke server | `take`, `refuse` | `cardId`, `rev` | Siji Nolak: mengambil piring dengan kartu itu, atau menaruh 1 teh di atasnya |
 | Klien ke server | `force` | `rev` | "Siji!" di Siji Nolak: pemain berikutnya wajib mengambil |
-| Klien ke server | `roll` | `rev` | Siji-do: melempar dua dadu |
-| Klien ke server | `makeOne` | `die`, `rev` | "Siji!" di Siji-do: dadu berangka `die` menjadi 1 |
-| Klien ke server | `move` | `pawn`, `die`, `rev` | Siji-do: memajukan pion `pawn` (0 sampai 3) dengan dadu berangka `die` |
+| Klien ke server | `roll` | `rev` | Siji-do: melempar dadu |
+| Klien ke server | `makeOne` | `rev` | "Siji!" di Siji-do: dadunya menjadi 1 |
+| Klien ke server | `move` | `pawn`, `rev` | Siji-do: memajukan pion `pawn` (0 sampai 3) sebanyak angka dadu |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
 | Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |

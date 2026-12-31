@@ -126,3 +126,27 @@ test('the end of a dare outranks the cards it costs', () => {
   );
   expect(notice([{ type: 'dareAnswered', seat: 1, brave: true }])).toBeNull();
 });
+
+describe('notices on the board of Siji-do', () => {
+  const rolled: GameEvent = { type: 'rolled', seat: 1, die: 6, stuck: false };
+  const home: GameEvent = { type: 'moved', seat: 1, pawn: 0, from: 50, to: 56, home: true };
+  const kick = (seat: 0 | 2): GameEvent => ({ type: 'kicked', seat, pawn: 0, from: 1 });
+
+  test('a kick outranks a pawn that gets home, and both outrank the roll', () => {
+    expect(notice([rolled])).toBe(text.rolled('Rani', 6));
+    expect(notice([rolled, home])).toBe(text.pawnHome('Rani'));
+    expect(notice([rolled, home, kick(2)])).toBe(text.kicked('Rani', 'Budi'));
+    expect(notice([kick(2), kick(0)])).toBe(text.kickedYou('Rani'));
+    expect(notice([{ type: 'madeOne', seat: 1, die: 6 }])).toBe(text.madeOne('Rani', 6));
+  });
+
+  test('a roll that moves nothing is announced, also my own', () => {
+    expect(notice([{ type: 'rolled', seat: 1, die: 3, stuck: true }])).toBe(text.stuck('Rani', 3));
+    expect(notice([{ type: 'rolled', seat: 0, die: 3, stuck: true }])).toBe(text.stuckYou(3));
+  });
+
+  test('my own roll and an ordinary step are not announced', () => {
+    expect(notice([{ type: 'rolled', seat: 0, die: 2, stuck: false }])).toBeNull();
+    expect(notice([{ type: 'moved', seat: 1, pawn: 0, from: 3, to: 5, home: false }])).toBeNull();
+  });
+});

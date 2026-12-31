@@ -359,19 +359,23 @@ test('Siji-do is played over the connection, and its rooms have four seats at mo
   if (!adit || !rani) throw new Error('expected two players');
   const dealt = await adit.next(isState('turn'));
   if (dealt.type !== 'state') throw new Error('expected a state');
-  const mover = dealt.view.turn === 0 ? adit : rani;
-  const waiting = dealt.view.turn === 0 ? rani : adit;
+  adit.send({ type: 'move', pawn: 4, rev: dealt.rev });
+  expect(await adit.next((m) => m.type === 'error')).toMatchObject({ code: 'bad_message' });
 
-  mover.send({ type: 'move', pawn: 0, die: 7, rev: dealt.rev });
-  expect(await mover.next((m) => m.type === 'error')).toMatchObject({ code: 'bad_message' });
-
-  mover.send({ type: 'roll', rev: dealt.rev });
-  const rolled = await mover.next((m) => m.type === 'state' && m.view.race?.dice.length === 2);
-  if (rolled.type !== 'state') throw new Error('expected a state');
-  mover.send({ type: 'move', pawn: 1, die: rolled.view.race?.dice[0], rev: rolled.rev });
-  const moved = await waiting.next(
+  // Only a 6 takes a pawn out, and any other roll passes the turn.
+  let state = dealt;
+  while (!state.view.race?.die) {
+    const { rev, view } = state;
+    (view.turn === 0 ? adit : rani).send({ type: 'roll', rev });
+    const next = await adit.next((m) => m.type === 'state' && m.rev > rev);
+    if (next.type !== 'state') throw new Error('expected a state');
+    state = next;
+  }
+  const { turn } = state.view;
+  (turn === 0 ? adit : rani).send({ type: 'move', pawn: 1, rev: state.rev });
+  const moved = await (turn === 0 ? rani : adit).next(
     (m) => m.type === 'state' && m.events.some((event) => event.type === 'moved'),
   );
   if (moved.type !== 'state') throw new Error('expected a state');
-  expect(moved.view.race?.pawns[dealt.view.turn]?.[1]).toEqual({ steps: 0, covered: false });
+  expect(moved.view.race?.pawns[turn]?.[1]).toEqual({ steps: 0, covered: false });
 });

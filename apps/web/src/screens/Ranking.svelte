@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isRefusing, rankingOf, type Card, type Rules, type Seat } from '@siji/engine';
+  import { isRefusing, rankingOf, type Card, type Race, type Rules, type Seat } from '@siji/engine';
   import { popIn } from '../lib/motion';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
@@ -16,6 +16,7 @@
       rules: Rules;
       taken: Card[][];
       tea: number[];
+      race: Race | null;
       scores: number[];
       out: boolean[];
       winner: Seat | null;
@@ -47,9 +48,11 @@
           table.scores[rank.seat] === score,
       );
       if (!tied || seat === table.winner) return text.score(score);
+      if (table.race) return text.tiedPawns(score, pointsLeft);
       return refusing ? text.tiedFull(score, pointsLeft) : text.tied(score, pointsLeft);
     }
     if (refusing) return text.full(pointsLeft);
+    if (table.race) return pointsLeft === 0 ? text.allHome : text.pawns(pointsLeft);
     return pointsLeft === 0 && seat === table.winner ? text.finished : text.left(pointsLeft);
   }
 </script>

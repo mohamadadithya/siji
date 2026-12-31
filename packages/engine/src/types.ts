@@ -6,6 +6,9 @@ export type Face = { kind: 'number'; value: number } | { kind: ActionKind };
 export type Card = { id: string; color: Color | null; face: Face };
 export type Seat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
+// Siji-do: how far it is to get home. 'far' is the size of an ordinary ludo board.
+export type Board = 'near' | 'middle' | 'far';
+
 export type Rules = {
   game: 'siji' | 'ngitung' | 'nolak' | 'sijido'; // only Siji has the rules about action and wild cards
   match: 'one' | 'bestOf3' | 'points';
@@ -27,6 +30,7 @@ export type Rules = {
   callPenalty: 2 | 4; // cards drawn when caught without "Siji!"
   sevenZero: boolean; // 7 swaps hands with another player, 0 passes every hand along
   timer: 0 | 20 | 30; // seconds, 0 = off
+  board: Board; // Siji-do
   duration: 0 | 5 | 10 | 15; // minutes for a match of one round, 0 = until a hand is empty
 };
 
@@ -74,13 +78,14 @@ export type ShelfCard = { card: Card; matched: Card[] };
 // An open card in a game of Siji Nolak, and the tea that refusals put on it.
 export type Plate = { card: Card; tea: number };
 
-// Siji-do. `steps`: -1 in the cart, then 0 to 23 on the ring, 24 at home. A pawn that was kicked
+// Siji-do. `steps`: -1 in the cart, then from 0 around the ring and up the lane. A pawn that was kicked
 // once is covered, and cannot be kicked again.
 export type Pawn = { steps: number; covered: boolean };
 export type Race = {
+  arm: number; // the length of the arms of the board, in cells
   seats: Seat[]; // the players of this round in turn order, which also sets where their carts are
   pawns: Pawn[][]; // per seat; empty for a seat that is out
-  dice: number[]; // the ones still to use; empty before the roll
+  die: number | null; // null before the roll
   shouts: boolean[]; // per seat: still has a "Siji!"
 };
 
@@ -139,8 +144,8 @@ export type Action =
   | { type: 'take' | 'refuse'; cardId: string; rev?: number } // the card on the plate
   | { type: 'force'; rev?: number } // "Siji!" in Siji Nolak
   | { type: 'roll'; rev?: number }
-  | { type: 'makeOne'; die: number; rev?: number } // "Siji!" in Siji-do; die: the number on it
-  | { type: 'move'; pawn: number; die: number; rev?: number }
+  | { type: 'makeOne'; rev?: number } // "Siji!" in Siji-do: the die becomes a 1
+  | { type: 'move'; pawn: number; rev?: number }
   | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
   | { type: 'swapCard'; index: number }
   | { type: 'timeout' | 'timeUp' | 'pause' | 'resume' | 'forfeit' } // server only
@@ -170,9 +175,9 @@ export type GameEvent =
   | { type: 'refused'; seat: Seat; card: Card }
   | { type: 'forced'; seat: Seat; from: Seat }
   | { type: 'served'; card: Card } // a new card on an empty plate
-  | { type: 'rolled'; seat: Seat; dice: number[] }
-  | { type: 'madeOne'; seat: Seat; die: number }
-  | { type: 'moved'; seat: Seat; pawn: number; from: number; to: number } // in steps
+  | { type: 'rolled'; seat: Seat; die: number; stuck: boolean } // stuck: no pawn can move, so the turn is over
+  | { type: 'madeOne'; seat: Seat; die: number } // die: what it was
+  | { type: 'moved'; seat: Seat; pawn: number; from: number; to: number; home: boolean } // in steps
   | { type: 'kicked'; seat: Seat; pawn: number; from: Seat }
   | { type: 'removed'; seat: Seat }
   | { type: 'challenged'; seat: Seat; bluff: boolean }

@@ -30,6 +30,8 @@ export function noticeFor(
   if (removed) return text.removed(nameOf(removed.seat));
   const plate = plateText(events, seat, nameOf);
   if (plate) return plate;
+  const race = raceText(events, seat, nameOf);
+  if (race) return race;
   const swapped = find('swapped');
   if (swapped) return swapText(swapped.seats, seat, nameOf);
   const matched = find('matched');
@@ -71,6 +73,28 @@ function plateText(events: GameEvent[], seat: Seat, nameOf: (seat: Seat) => stri
     if (event.type === 'refused' && event.seat !== seat) {
       return text.refusedPlate(nameOf(event.seat), cardLabel(event.card));
     }
+  }
+  return null;
+}
+
+// What happened on the board of Siji-do. A kick outranks a pawn that gets home, and both outrank
+// the roll they came from.
+function raceText(events: GameEvent[], seat: Seat, nameOf: (seat: Seat) => string): string | null {
+  const kicked = events.filter((event) => event.type === 'kicked');
+  const mine = kicked.find((event) => event.seat === seat);
+  if (mine) return text.kickedYou(nameOf(mine.from));
+  const [other] = kicked;
+  if (other) return text.kicked(nameOf(other.from), nameOf(other.seat));
+  for (const event of events.toReversed()) {
+    if (event.type === 'rolled' && event.stuck) {
+      return event.seat === seat
+        ? text.stuckYou(event.die)
+        : text.stuck(nameOf(event.seat), event.die);
+    }
+    if (!('seat' in event) || event.seat === seat) continue;
+    if (event.type === 'moved' && event.home) return text.pawnHome(nameOf(event.seat));
+    if (event.type === 'madeOne') return text.madeOne(nameOf(event.seat), event.die);
+    if (event.type === 'rolled') return text.rolled(nameOf(event.seat), event.die);
   }
   return null;
 }

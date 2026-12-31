@@ -212,12 +212,13 @@ test('a turn of Siji-do is played through the bundle alone', () => {
   for (const connection of [51, 52]) dispatch({ type: 'open', connection, code });
   receive(51, { type: 'join', name: 'Adit' });
   const { view } = receive(52, { type: 'join', name: 'Rani' });
-  const mover = view.turn === 0 ? 51 : 52;
-
-  const rolled = receive(mover, { type: 'roll', rev: view.rev });
-  const [one, two] = rolled.view.race?.dice ?? [];
-  const once = receive(mover, { type: 'move', pawn: 1, die: one, rev: rolled.rev });
-  expect(once.view.race?.dice).toEqual([two]);
-  const twice = receive(mover, { type: 'move', pawn: 2, die: two, rev: once.rev });
-  expect(twice.view).toMatchObject({ turn: 1 - view.turn, race: { dice: [] } });
+  // Only a 6 takes a pawn out, and any other roll passes the turn.
+  let state = { view, rev: view.rev };
+  while (!state.view.race?.die) {
+    state = receive(51 + state.view.turn, { type: 'roll', rev: state.rev });
+  }
+  const { turn } = state.view;
+  const moved = receive(51 + turn, { type: 'move', pawn: 1, rev: state.rev });
+  // The 6 also earns another roll.
+  expect(moved.view).toMatchObject({ turn, race: { die: null } });
 });

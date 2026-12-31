@@ -22,6 +22,7 @@ describe('default rules', () => {
       punishment: false,
       dare: 'off',
       juryTime: 60,
+      board: 'far',
       adult: false,
       callPenalty: 2,
       sevenZero: false,

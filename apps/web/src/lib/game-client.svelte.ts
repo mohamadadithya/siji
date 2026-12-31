@@ -13,6 +13,8 @@ import type { Level } from '@siji/bot';
 import type { ChatMessage, ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
+import { reduced } from './motion';
+import { walkTime } from './walk';
 
 type Played = Extract<GameEvent, { type: 'played' }>;
 type Matched = Extract<GameEvent, { type: 'matched' }>;
@@ -25,6 +27,9 @@ const decides = ({ phase, turn, seat }: PlayerView) =>
   turn === seat && inPlay(phase) && phase !== 'judging';
 
 // Keeps the latest view from the Transport and sends the player's intents.
+// `seat`: who rolled, unless the page was loaded after it.
+export type Roll = { die: number; seat?: Seat };
+
 export class GameClient {
   view = $state<PlayerView | null>(null);
   // Set instead of `view` when watching a room without a seat.
@@ -44,6 +49,11 @@ export class GameClient {
   // Siji Ngitung: what the player before this one matched.
   lastTurn = $state.raw<{ seat: Seat; matches: Matched[] } | null>(null);
   #turnNow: { seat: Seat; matches: Matched[] } | null = null;
+  // Siji-do: the last roll, also once it is used. A new object for every roll.
+  rolled = $state.raw<Roll | null>(null);
+  // The last pawn of a race is still on its way home, so the results wait.
+  arriving = $state(false);
+  #arrivingTimer: ReturnType<typeof setTimeout> | undefined;
   // What happened in the latest update, for motion and sound.
   events = $state.raw<GameEvent[]>([]);
   cues = $state.raw<Cue[]>([]);
@@ -110,6 +120,28 @@ export class GameClient {
       if (event.type === 'played') this.lastPlayed = event;
     }
     this.#rememberTurn(message.events, message.view.turn);
+    this.#rememberRoll(message.events, message.view.race?.die ?? null);
+    this.#waitForWalk(message.events);
+  }
+
+  #waitForWalk(events: GameEvent[]) {
+    clearTimeout(this.#arrivingTimer);
+    this.arriving =
+      !reduced.current &&
+      events.some(({ type }) => type === 'moved') &&
+      events.some(({ type }) => type === 'roundOver');
+    if (!this.arriving) return;
+    this.#arrivingTimer = setTimeout(() => (this.arriving = false), walkTime(events) + 600);
+  }
+
+  // After a reload there is only a die still to use.
+  #rememberRoll(events: GameEvent[], left: number | null) {
+    if (!this.rolled && left !== null) this.rolled = { die: left };
+    for (const event of events) {
+      if (event.type === 'roundStarted') this.rolled = null;
+      if (event.type === 'rolled') this.rolled = event;
+      if (event.type === 'madeOne') this.rolled = { die: 1, seat: event.seat };
+    }
   }
 
   #rememberTurn(events: GameEvent[], turn: Seat) {
@@ -195,6 +227,19 @@ export class GameClient {
     this.#transport.send({ type: 'force', rev: this.#rev });
   }
 
+  // Siji-do.
+  roll() {
+    this.#transport.send({ type: 'roll', rev: this.#rev });
+  }
+
+  makeOne() {
+    this.#transport.send({ type: 'makeOne', rev: this.#rev });
+  }
+
+  movePawn(pawn: number) {
+    this.#transport.send({ type: 'move', pawn, rev: this.#rev });
+  }
+
   decide(type: 'draw' | 'keep' | 'accept' | 'challenge' | 'endTurn') {
     this.#transport.send({ type, rev: this.#rev });
   }
@@ -239,6 +284,7 @@ export class GameClient {
     clearTimeout(this.#incomingTimer);
     this.#transport.send({ type: 'leave' });
     this.#unsubscribe();
+    clearTimeout(this.#arrivingTimer);
     this.#transport.close();
   }
 }

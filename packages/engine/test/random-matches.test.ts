@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { test } from 'vitest';
 import {
   hasDares,
+  homeSteps,
   isCounting,
   isRacing,
   isRefusing,
@@ -34,16 +35,13 @@ function checkRace({ rules, race, out, turn, phase, pausedFrom }: GameState): vo
   race.pawns.forEach((pawns, seat) => {
     check(pawns.length === (out[seat] ? 0 : 4), `${pawns.length} pawns`);
     check(
-      pawns.every(({ steps }) => steps >= -1 && steps <= 24),
+      pawns.every(({ steps }) => steps >= -1 && steps <= homeSteps(race)),
       'a pawn off the board',
     );
   });
-  check(
-    race.dice.length <= 2 && race.dice.every((die) => die >= 1 && die <= 6),
-    `dice ${race.dice.join()}`,
-  );
-  if ((pausedFrom ?? phase) !== 'turn' || race.dice.length === 0) return;
-  check(raceMoves(race, turn).length > 0, 'dice without a move');
+  check(race.die === null || (race.die >= 1 && race.die <= 6), `die ${race.die}`);
+  if ((pausedFrom ?? phase) !== 'turn' || race.die === null) return;
+  check(raceMoves(race, turn).length > 0, 'a die without a move');
 }
 
 test('10,000 matches with random options and 2 to 10 players finish without getting stuck, no card is lost', async () => {

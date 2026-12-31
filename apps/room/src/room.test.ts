@@ -1,4 +1,11 @@
-import { defaultRules, matchesFor, raceMoves, type Rules, type Seat } from '@siji/engine';
+import {
+  defaultRules,
+  matchesFor,
+  canMakeOne,
+  raceMoves,
+  type Rules,
+  type Seat,
+} from '@siji/engine';
 import { catchDelay, chatLimit, pauseLimit } from '@siji/protocol';
 import { describe, expect, test } from 'vitest';
 import {
@@ -693,40 +700,43 @@ describe('a room of Siji-do', () => {
   };
   const seat = (room: RoomRecord, names: string[]) =>
     names.map((name) => join(room, { name }, start).ok);
+  // Until someone has a 6: with every pawn in its cart, the other rolls just pass the turn.
+  const rollSix = (room: RoomRecord, now = start) => {
+    while (!room.game.race?.die) act(room, { type: 'roll', rev: room.game.rev }, now);
+  };
 
   test('a round can be played to its end with the messages of the players', () => {
     const room = fullRoom(racing);
-    for (let step = 0; step < 500 && room.game.phase !== 'matchOver'; step++) {
+    for (let step = 0; step < 3_000 && room.game.phase !== 'matchOver'; step++) {
       const { view, rev } = stateFor(room, room.game.turn, []);
       const [first] = view.race ? raceMoves(view.race, view.seat) : [];
-      const [die] = view.race?.dice ?? [];
       if (!first) act(room, { type: 'roll', rev });
-      else if (die && die > 1 && view.race?.dice.length === 2 && view.race.shouts[view.seat]) {
-        act(room, { type: 'makeOne', die: die as 2, rev });
-      } else act(room, { type: 'move', pawn: first.pawn as 0, die: first.die as 1, rev });
+      else if (view.race && canMakeOne(view.race, view.seat)) {
+        act(room, { type: 'makeOne', rev });
+      } else act(room, { type: 'move', pawn: first.pawn, rev });
     }
     expect(room.game.phase).toBe('matchOver');
   });
 
-  test('running out of time plays the whole turn, dice included', () => {
+  test('running out of time plays the whole turn, the die included', () => {
     const room = fullRoom(racing);
+    rollSix(room, start + 5_000);
     const { turn } = room.game;
-    act(room, { type: 'roll', rev: room.game.rev }, start + 5_000);
     expect(room.deadline).toBe(start + 25_000);
     wake(room, start + 25_000);
-    expect(room.game).toMatchObject({ turn: other(turn), race: { dice: [] } });
+    expect(room.game).toMatchObject({ turn: other(turn), race: { die: null } });
     expect(room.deadline).toBe(start + 45_000);
   });
 
-  test('a pause keeps the dice on the table', () => {
+  test('a pause keeps the die on the table', () => {
     const room = fullRoom(racing);
-    act(room, { type: 'roll', rev: room.game.rev });
-    const dice = room.game.race?.dice;
+    rollSix(room);
+    const die = room.game.race?.die;
     const { turn } = room.game;
     presence(room, [other(turn)], start + 5_000);
     expect(room.game.phase).toBe('paused');
     presence(room, [0, 1], start + 60_000);
-    expect(room.game).toMatchObject({ phase: 'turn', turn, race: { dice } });
+    expect(room.game).toMatchObject({ phase: 'turn', turn, race: { die } });
     expect(room.deadline).toBe(start + 75_000);
   });
 
@@ -760,9 +770,9 @@ describe('a room of Siji-do', () => {
     expect(handle(room, 0, pick, start, [0]).ok).toBe(true);
   });
 
-  test('spectators see the board and the dice', () => {
+  test('spectators see the board and the die', () => {
     const room = fullRoom(racing);
-    act(room, { type: 'roll', rev: room.game.rev });
+    rollSix(room);
     const { view } = spectatorStateFor(room, [], { online: [0, 1], spectators: 1 });
     expect(view.race).toEqual(room.game.race);
     expect(JSON.stringify(view)).not.toContain('rngState');

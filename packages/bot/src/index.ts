@@ -1,5 +1,6 @@
-import { isCounting, isRefusing, type Action, type PlayerView } from '@siji/engine';
+import { isCounting, isRacing, isRefusing, type Action, type PlayerView } from '@siji/engine';
 import { easyCountingMove, hardCountingMove } from './counting';
+import { easyRacingMove, hardRacingMove } from './racing';
 import { easyRefusingMove, hardRefusingMove } from './refusing';
 import { easySijiMove, hardSijiMove } from './siji';
 import type { Random } from './random';
@@ -22,5 +23,6 @@ export function chooseMove(view: PlayerView, level: Level, random: Random): Acti
   const easy = random() < slips[level];
   if (isCounting(view.rules)) return easy ? easyCountingMove(view, random) : hardCountingMove(view);
   if (isRefusing(view.rules)) return easy ? easyRefusingMove(view, random) : hardRefusingMove(view);
+  if (isRacing(view.rules)) return easy ? easyRacingMove(view, random) : hardRacingMove(view);
   return easy ? easySijiMove(view, random) : hardSijiMove(view, random);
 }

@@ -173,6 +173,26 @@ export const strings = {
     },
     tryLocal: 'Coba yuk, di satu HP',
 
+    racing: {
+      intro:
+        'Balapan pulang! Bawa keempat pionmu keliling pasar sekali, dan gusur yang menghalangi.',
+      roll: {
+        title: '1. Lempar, lalu jalan',
+        text: 'Tiap giliran, ketuk dadunya sekali, lalu ketuk satu pion buat jalan sebanyak angkanya. Semua pion mulai di gerobak, dan cuma angka 6 yang bisa mengeluarkannya. Jalan pakai 6 juga dapat lempar sekali lagi. Nggak ada pion yang bisa jalan? Giliranmu lewat.',
+      },
+      kick: {
+        title: '2. Gusur lawan',
+        text: 'Berhenti pas di petak pion lawan? Dia balik ke gerobaknya! Pion yang pernah digusur dapat tudung saji, jadi nggak bisa digusur lagi. Petak panah dan petak bintang aman buat semua orang.',
+      },
+      shout: {
+        title: '3. Teriak Siji!',
+        text: 'Ubah dadumu jadi angka 1 sebelum jalan. Kamu mulai dengan satu Siji!, dan dapat lagi kalau digusur. Nggak bisa disimpan lebih dari satu.',
+      },
+      finish: {
+        title: '4. Pulang semua, menang!',
+        text: 'Setelah satu putaran, pion belok ke lorong warnanya sendiri, dan di sana nggak bisa digusur. Dari ujung lorong dia masuk ke tengah papan, dan angkanya nggak harus pas. Yang keempat pionnya pulang duluan menang.',
+      },
+    },
     // The parts that are different in Siji Ngitung.
     refusing: {
       intro:
@@ -269,8 +289,9 @@ export const strings = {
       siji: 'Cocokkan warna atau angka, plus kartu jahil.',
       ngitung: 'Cocokkan angka di etalase, pakai satu kartu atau jumlah dua kartu.',
       nolak: 'Ambil jajanannya, atau bayar teh untuk menolak. Yang paling tidak kenyang menang.',
-      sijido: 'Balapan pulang pakai dua dadu. Pion lawan di petak yang sama kena gusur!',
+      sijido: 'Balapan pulang pakai dadu. Pion lawan di petak yang sama kena gusur!',
     } satisfies Record<Rules['game'], string>,
+    tooMany: (game: string, limit: number) => `${game} cuma muat ${limit} orang.`,
   },
 
   setup: {
@@ -354,6 +375,7 @@ export const strings = {
     save: 'Oke, simpan',
   },
   rulesSummary: {
+    board: { near: 'jarak dekat', middle: 'jarak sedang', far: 'jarak jauh' },
     match: { one: 'satu ronde', bestOf3: 'menang 2 dari 3' },
     points: (target: number) => `sampai ${target} poin`,
     duration: (minutes: number) => `paling lama ${minutes} menit`,
@@ -572,6 +594,47 @@ export const strings = {
   },
 
   // Short lines that pop up on the table for events the cards alone do not show.
+  // The board of Siji-do, by how far it is to get home.
+  boards: {
+    title: 'Jarak pulang',
+    names: { near: 'Dekat', middle: 'Sedang', far: 'Jauh' },
+    notes: {
+      near: 'Papan kecil, sekali putar 28 petak. Paling cepat beres.',
+      middle: 'Sekali putar 36 petak.',
+      far: 'Papan ludo ukuran biasa, sekali putar 52 petak. Paling lama.',
+    },
+  },
+  // Siji-do.
+  racing: {
+    die: (value: number) => `Dadu ${value}`,
+    yard: (name: string, inCart: number, home: number, canShout: boolean) =>
+      `${name}: ${inCart} di gerobak, ${home} pulang, ${canShout ? 'masih punya Siji!' : 'Siji! sudah dipakai'}`,
+    // Read out for the board. `left`: the steps to go for each pawn on it.
+    places: (name: string, left: number[]) =>
+      left.length > 0
+        ? `Pion ${name} di jalur, sisa ${left.join(', ')} petak`
+        : `${name} tidak punya pion di jalur`,
+    homeCount: (count: number) => `${count} pulang`,
+    stepsLeft: (steps: number) => `Sisa ${steps}`,
+    sum: (home: number, steps: number) =>
+      steps > 0 ? `${home} pion pulang, sisa ${steps} petak` : 'Semua pion sudah pulang',
+    yourPawns: 'Pionmu',
+    pawn: (number: number, what: string) => `Pion ${number}, ${what}`,
+    pawnHome: (number: number) => `Pion ${number}, sudah pulang`,
+    inCart: 'Gerobak',
+    ahead: (die: number) => `Maju ${die}`,
+    leave: 'Keluar',
+    goHome: 'Pulang!',
+    kickWho: (names: string) => `Gusur ${names}!`,
+    roll: 'Lempar dadu',
+    shout: (die: number) => `Siji! Ubah dadu ${die} jadi 1`,
+    rolling: 'Dadunya lagi muter...',
+    rollFirst: 'Ketuk dadunya',
+    rollAgain: 'Dapat 6! Ketuk dadunya sekali lagi',
+    pickPawn: (die: number) => `Ketuk pion buat jalan ${die}`,
+    movesAlone: (die: number) => `Cuma satu pilihan, jalan ${die}`,
+    keyboardHint: 'Lempar pakai D, pilih pion pakai 1 sampai 4',
+  },
   notices: {
     drew: (name: string, count: number) => `${name} ambil ${count} kartu`,
     kept: (name: string) => `${name} simpan kartunya`,
@@ -598,6 +661,13 @@ export const strings = {
     refusedPlate: (name: string, card: string) => `${name} nolak ${card}`,
     forced: (name: string, next: string) => `${name} teriak Siji! ${next} wajib ambil`,
     forcedYou: (name: string) => `${name} teriak Siji! Kamu wajib ambil`,
+    rolled: (name: string, die: number) => `${name} dapat ${die}`,
+    stuck: (name: string, die: number) => `${name} dapat ${die}, belum bisa keluar`,
+    stuckYou: (die: number) => `Dapat ${die}. Keluar gerobak butuh 6`,
+    madeOne: (name: string, die: number) => `${name} teriak Siji! Dadu ${die} jadi 1`,
+    kicked: (name: string, victim: string) => `${name} menggusur ${victim}!`,
+    kickedYou: (name: string) => `Yah, digusur ${name}! Siji!-mu kembali`,
+    pawnHome: (name: string) => `Satu pion ${name} pulang!`,
     reshuffled: 'Dek habis, dikocok lagi!',
     timeUp: 'Waktu habis! Giliran ini yang terakhir',
     tied: 'Seri! Lanjut sampai ada yang unggul',
@@ -691,6 +761,9 @@ export const strings = {
     finished: 'ludes!',
     full: (value: number) => `kenyang ${minus(value)}`,
     tiedFull: (score: number, value: number) => `skor ${score}, kenyang ${minus(value)}`,
+    pawns: (count: number) => `sisa ${count} pion`,
+    allHome: 'pulang semua!',
+    tiedPawns: (score: number, count: number) => `skor ${score}, sisa ${count} pion`,
   },
 
   // The punishment after a match. The engine picks a card by its number in these lists, so both

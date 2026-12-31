@@ -4,7 +4,6 @@
   import type { CardFace, CardSuit } from '../cards/cards';
   import { signed } from '../lib/dishes';
   import { wide } from '../lib/table';
-  import type { GuideGame } from '../lib/demos';
   import { strings } from '../strings';
   import Demo from './Demo.svelte';
   import GamePicker from './GamePicker.svelte';
@@ -26,10 +25,10 @@
   } = $props();
 
   let chosen = $state<Rules['game']>('siji');
-  const asked = $derived(game ?? chosen);
-  const shown: GuideGame = $derived(asked === 'sijido' ? 'siji' : asked);
+  const shown = $derived(game ?? chosen);
   const counting = $derived(shown === 'ngitung');
   const refusing = $derived(shown === 'nolak');
+  const racing = $derived(shown === 'sijido');
 
   const text = strings.howToPlay;
   const examples: { suit: CardSuit; face: CardFace; label: string; allowed: boolean }[] = [
@@ -40,11 +39,18 @@
   ];
   const countingText = text.counting;
   const refusingText = text.refusing;
+  const racingText = text.racing;
   const examplePlates: Plate[] = [
     { card: { id: 'cheap', color: 'plum', face: { kind: 'number', value: 3 } }, tea: 4 },
     { card: { id: 'dear', color: 'koral', face: { kind: 'number', value: 9 } }, tea: 1 },
   ];
-  const intros = { siji: text.intro, ngitung: countingText.intro, nolak: refusingText.intro };
+  const hands = $derived(!refusing && !racing);
+  const intros = {
+    siji: text.intro,
+    ngitung: countingText.intro,
+    nolak: refusingText.intro,
+    sijido: racingText.intro,
+  };
   const sums: { cards: { suit: CardSuit; face: CardFace }[]; label: string; allowed: boolean }[] = [
     {
       cards: [{ suit: 'kunyit', face: '7' }],
@@ -111,11 +117,17 @@
     { name: strings.setup.turnTimer, note: text.houseRules.timer },
     { name: strings.setup.duration, note: countingText.duration },
   ];
+  // Also the ones of Siji-do.
   const refusingRules = [
     { name: strings.houseRules.punishment.name, note: text.houseRules.punishment },
     { name: strings.setup.turnTimer, note: text.houseRules.timer },
   ];
-  const rulesOf = { siji: allRules, ngitung: countingRules, nolak: refusingRules };
+  const rulesOf = {
+    siji: allRules,
+    ngitung: countingRules,
+    nolak: refusingRules,
+    sijido: refusingRules,
+  };
   const houseRules = $derived(rulesOf[shown]);
   const [m0, m1, m2, m3, m4] = text.match.text;
   const [c0, c1, c2] = text.call.caught;
@@ -146,12 +158,18 @@
     <p class="intro">{intros[shown]}</p>
   </div>
 
-  {#key shown}<Demo game={shown} />{/key}
+  <!-- shortcut: Siji-do has no example match yet, until its board is drawn. -->
+  {#if shown !== 'sijido'}
+    {#key shown}<Demo game={shown} />{/key}
+  {/if}
 
   <!-- Two columns on a wide screen, read one after the other. -->
   <div class="steps">
     <div class="column">
-      {#if refusing}
+      {#if racing}
+        {@render rule(racingText.roll)}
+        {@render rule(racingText.kick)}
+      {:else if refusing}
         <section>
           <h2>{refusingText.choose.title}</h2>
           <p>{refusingText.choose.text}</p>
@@ -230,7 +248,14 @@
       {/if}
     </div>
     <div class="column">
-      {#if refusing}
+      {#if racing}
+        <section class="call">
+          <h2>{racingText.shout.title}</h2>
+          <p>{racingText.shout.text}</p>
+          {@render callButton()}
+        </section>
+        {@render rule(racingText.finish)}
+      {:else if refusing}
         <section class="call">
           <h2>{refusingText.shout.title}</h2>
           <p>{refusingText.shout.text}</p>
@@ -271,7 +296,7 @@
         </section>
       {/if}
 
-      {#if !refusing}
+      {#if hands}
         <section class="call">
           <h2>{text.call.title}</h2>
           <p>{text.call.text}</p>
@@ -282,10 +307,10 @@
     </div>
   </div>
 
-  {#if !refusing}{@render rule(text.finish)}{/if}
+  {#if hands}{@render rule(text.finish)}{/if}
 
   <section>
-    <h2>{refusing ? refusingText.houseRules : text.houseRules.title}</h2>
+    <h2>{hands ? text.houseRules.title : refusingText.houseRules}</h2>
     <p>{text.houseRules.text}</p>
     <!-- Folded on a phone, where all of them together are a wall of text. -->
     <div class={['rules', { spread: wide.current }]}>

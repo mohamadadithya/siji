@@ -18,6 +18,7 @@
   import HowToPlay from './HowToPlay.svelte';
   import PassDevice from './PassDevice.svelte';
   import Penalty from './Penalty.svelte';
+  import RacingTable from './RacingTable.svelte';
   import RefusingTable from './RefusingTable.svelte';
   import Results from './Results.svelte';
   import RulesEditor from './RulesEditor.svelte';
@@ -110,7 +111,8 @@
     if (!view) return 'waiting';
     if (view.phase === 'lobby') return 'lobby';
     if (view.phase === 'paused') return 'paused';
-    if (view.phase === 'roundOver' || view.phase === 'matchOver') return 'results';
+    const over = view.phase === 'roundOver' || view.phase === 'matchOver';
+    if (over) return client.arriving ? 'table' : 'results';
     if (client.covered) return 'passDevice';
     if (pickingFor) return 'colorPicker';
     if (swappingFor) return 'swapPicker';
@@ -179,6 +181,7 @@
         <RulesEditor
           rules={view.rules}
           players={client.names.length}
+          people={client.names.filter(Boolean).length}
           onSave={(rules) => {
             client.setRules(rules);
             editingRules = false;
@@ -191,6 +194,7 @@
         <Watch
           view={client.watching}
           names={client.names}
+          rolled={client.rolled}
           away={client.away}
           {code}
           matchEnds={client.matchEnds}
@@ -258,6 +262,16 @@
         <Dare {view} {client} oneDevice={!code} {chat} onHelp={() => (helping = true)} {onExit} />
       {:else if isCounting(view.rules)}
         <CountingTable {view} {client} {chat} onHelp={() => (helping = true)} {onExit} />
+      {:else if view.race}
+        <RacingTable
+          {view}
+          race={view.race}
+          {client}
+          oneDevice={!code && !client.botLevel}
+          {chat}
+          onHelp={() => (helping = true)}
+          {onExit}
+        />
       {:else if isRefusing(view.rules)}
         <RefusingTable
           {view}

@@ -180,6 +180,9 @@ for (const [height, players, game] of [
   [540, 2, 'nolak'],
   [540, 10, 'nolak'],
   [700, 4, 'nolak'],
+  [540, 2, 'sijido'],
+  [540, 4, 'sijido'],
+  [700, 3, 'sijido'],
 ] as const) {
   const siji = game === 'siji';
   test(`every screen of ${game} fits a phone ${height} px tall with ${players} players`, async ({
@@ -202,7 +205,7 @@ for (const [height, players, game] of [
       await page.getByRole('button', { name: strings.turnTimers[30] }).click();
     }
     // A 7 then opens the screen that lists every other player, and the hand-over names the team.
-    if (players > 2 && game !== 'nolak') {
+    if (players > 2 && (siji || game === 'ngitung')) {
       await page.getByRole('switch', { name: strings.houseRules.teams.name }).click();
     }
     if (players > 2 && siji) {
@@ -251,9 +254,10 @@ for (const [height, players, game] of [
             .map(name),
           // Every text in a button stays on one line.
           wrapped: buttons.filter(wraps).map(name),
-          // The deck's stacked edges show past it on purpose, as the thickness of the pile.
+          // The deck's stacked edges show past it on purpose, as the thickness of the pile, and so
+          // does the ring at the feet of a pawn that can move.
           spills: buttons
-            .filter((button) => !button.classList.contains('deck'))
+            .filter((button) => !button.matches('.deck, .pawn'))
             .filter(
               (button) =>
                 button.scrollHeight > button.clientHeight + 1 ||

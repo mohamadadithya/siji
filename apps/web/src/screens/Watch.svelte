@@ -3,13 +3,18 @@
   import Card from '../cards/Card.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { fullnessOf } from '../lib/dishes';
+  import { countPawns } from '../lib/race';
+  import { hasHands } from '../lib/rules';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
   import DareCard from './DareCard.svelte';
+  import RollingDie from './RollingDie.svelte';
+  import type { Roll } from '../lib/game-client.svelte';
   import Dishes from './Dishes.svelte';
   import MatchClock from './MatchClock.svelte';
   import Plates from './Plates.svelte';
   import Punishment from './Punishment.svelte';
+  import RaceBoard from './RaceBoard.svelte';
   import Ranking from './Ranking.svelte';
   import Shelf from './Shelf.svelte';
 
@@ -18,6 +23,7 @@
   let {
     view,
     names,
+    rolled,
     away,
     code,
     matchEnds,
@@ -25,6 +31,7 @@
   }: {
     view: SpectatorView;
     names: string[];
+    rolled: Roll | null; // Siji-do: the last roll
     away: Seat[];
     code: string;
     matchEnds: number | undefined;
@@ -35,7 +42,7 @@
   const refusing = $derived(isRefusing(view.rules));
   // Only Siji has an active color.
   const wall = $derived(
-    isCounting(view.rules) || refusing ? 'var(--room)' : `var(--wall-${view.activeColor})`,
+    view.rules.game !== 'siji' ? 'var(--room)' : `var(--wall-${view.activeColor})`,
   );
   const nameOf = (seat: Seat) => names[seat] ?? '';
   const seats = $derived(view.handCounts.map((_, index) => index as Seat));
@@ -45,7 +52,7 @@
   const finished = $derived(view.phase === 'roundOver' || view.phase === 'matchOver');
   const showScores = $derived(view.rules.match !== 'one');
   const losers = $derived(
-    finished && !refusing
+    finished && hasHands(view.rules)
       ? players
           .filter(
             (seat) =>
@@ -59,6 +66,7 @@
   const sideOf = (seat: Seat) => (view.teams ? teamOf(seat) : nameOf(seat));
 
   function holding(seat: Seat) {
+    if (view.race) return strings.racing.homeCount(countPawns(view.race, seat).home);
     if (!refusing) return strings.table.cardCount(view.handCounts[seat] ?? 0);
     const tea = strings.refusing.tea(view.tea[seat] ?? 0);
     return `${strings.refusing.full(fullnessOf(view, seat))} · ${tea.replace(' ', '\u00a0')}`;
@@ -136,7 +144,10 @@
     {/each}
   </ul>
 
-  {#if !lobby}
+  {#if view.race && !lobby}
+    <div class="board racing"><RaceBoard race={view.race} {nameOf} /></div>
+    <div class="die"><RollingDie {rolled} used={view.race.die === null} /></div>
+  {:else if !lobby}
     <div class={['board', { counting: isCounting(view.rules) || refusing }]}>
       <div class="deck">
         <Card suit="back" width={isCounting(view.rules) || refusing ? 60 : 96} />
@@ -305,6 +316,18 @@
   .board.counting {
     gap: 10px;
     padding-inline: 8px;
+  }
+
+  .die {
+    display: flex;
+    justify-content: center;
+  }
+
+  .board.racing {
+    flex: none;
+    height: min(100vw + 32px, 560px);
+    max-height: none;
+    padding: 14px 8px;
   }
 
   .deck span {

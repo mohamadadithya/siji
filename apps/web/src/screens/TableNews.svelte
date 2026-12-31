@@ -14,11 +14,13 @@
     client,
     stamp,
     besideHint = false,
+    waits = false,
   }: {
     view: PlayerView;
     client: GameClient;
     stamp: () => { text: string; color: Color } | null;
     besideHint?: boolean; // a hint takes the top left of the board
+    waits?: boolean; // what the line tells is still on its way
   } = $props();
 
   const notice = flash(
@@ -40,7 +42,7 @@
 </script>
 
 <div class={['notice', { 'beside-hint': besideHint }]} aria-live="polite">
-  {#if notice.current}
+  {#if notice.current && !waits}
     {#key notice.current.rev}
       <span in:popIn out:fade={{ duration: 150 }}>{notice.current.value}</span>
     {/key}

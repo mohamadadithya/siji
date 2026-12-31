@@ -9,11 +9,13 @@
   let {
     rules: current,
     players,
+    people,
     onSave,
     onBack,
   }: {
     rules: Rules;
     players: number;
+    people: number; // the ones who are in
     onSave: (rules: Rules) => void;
     onBack: () => void;
   } = $props();
@@ -47,7 +49,7 @@
     </div>
     <p class="note">{strings.rulesEditor.note}</p>
 
-    <RulesForm bind:rules {players} />
+    <RulesForm bind:rules {players} {people} />
 
     <button type="submit" class="button-primary save">
       <Icon name="check" />

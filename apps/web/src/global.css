@@ -514,3 +514,54 @@ p {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Every seat has one color on every screen: its initial, and its pawns and cart in Siji-do. */
+.seat-0 {
+  background: var(--laut);
+  color: var(--white);
+}
+
+.seat-1 {
+  background: var(--koral);
+  color: var(--ink);
+}
+
+.seat-2 {
+  background: var(--kunyit);
+  color: var(--ink);
+}
+
+.seat-3 {
+  background: var(--plum);
+  color: var(--white);
+}
+
+.seat-4 {
+  background: var(--card-back);
+  color: var(--white);
+}
+
+.seat-5 {
+  background: var(--avatar-pink);
+  color: var(--ink);
+}
+
+.seat-6 {
+  background: var(--avatar-lime);
+  color: var(--ink);
+}
+
+.seat-7 {
+  background: var(--avatar-brown);
+  color: var(--white);
+}
+
+.seat-8 {
+  background: var(--avatar-cyan);
+  color: var(--ink);
+}
+
+.seat-9 {
+  background: var(--avatar-slate);
+  color: var(--white);
+}

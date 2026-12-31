@@ -5,7 +5,7 @@ import { capture, takeStep } from './player';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const { bots, games } = strings;
 
-for (const game of ['siji', 'ngitung', 'nolak'] as const) {
+for (const game of ['siji', 'ngitung', 'nolak', 'sijido'] as const) {
   test(`one person plays ${game} against bots, and never hands the phone over`, async ({
     page,
   }) => {

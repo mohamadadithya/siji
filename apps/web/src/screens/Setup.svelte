@@ -1,6 +1,6 @@
 <script lang="ts">
   import { levels, type Level } from '@siji/bot';
-  import { defaultRules, maxPlayers, minPlayers, type Rules } from '@siji/engine';
+  import { defaultRules, maxPlayers, minPlayers, seatLimit, type Rules } from '@siji/engine';
   import { isRules, nameMaxLength, seatCounts } from '@siji/protocol';
   import { strings } from '../strings';
   import { botRules, finalRules } from '../lib/rules';
@@ -74,7 +74,9 @@
   let rules = $state(initial.rules);
   let seats = $state(initial.seats);
   let level = $state(initial.level);
-  const players = $derived(local ? names.length : seats);
+  // A game for fewer players leaves the remembered choice alone.
+  const limit = $derived(seatLimit(rules));
+  const players = $derived(local ? names.length : Math.min(seats, limit));
   const chosenRules = $derived((bots ? botRules : finalRules)(rules, players));
 
   // Only a match with WANI! cards has a version for adults.
@@ -145,7 +147,7 @@
           </div>
         {/each}
       </div>
-      {#if local && names.length < maxPlayers}
+      {#if local && names.length < limit}
         <button type="button" class="add" onclick={() => (names = [...names, ''])}>
           <Icon name="add" />
           {strings.setup.addPlayer}
@@ -157,7 +159,8 @@
       bind:rules
       bind:level={() => (bots ? level : undefined), (choice) => (level = choice ?? level)}
       {players}
-      seats={local ? undefined : seats}
+      people={names.length}
+      seats={local ? undefined : players}
       onSeats={(count) => (seats = count)}
       oneDevice={local}
     >

@@ -18,6 +18,7 @@
     onExit,
     detail,
     everyone = false,
+    beside = false,
     children,
     bottom,
     element = $bindable(),
@@ -32,6 +33,7 @@
     detail?: (seat: Seat) => { short: string; label: string; extra: string };
     // One device in the middle of the table: every player shows, always in the same place.
     everyone?: boolean;
+    beside?: boolean; // on a laptop the middle takes the whole height, next to the rest
     children: Snippet;
     bottom: Snippet;
     element?: HTMLElement;
@@ -61,7 +63,7 @@
 </script>
 
 <main
-  class={['screen fit table', { shake: client.cues.includes('hit') }]}
+  class={['screen fit table', { shake: client.cues.includes('hit'), beside }]}
   style:--screen-bg={color}
   style:--hit="{motion.hit}ms"
   style:--flip="{motion.flip}ms"
@@ -425,6 +427,30 @@
       flex-direction: row;
       align-items: flex-end;
       gap: 24px;
+    }
+
+    .beside {
+      display: grid;
+      grid-template: auto 1fr / minmax(0, 1fr) 420px;
+      gap: 24px 40px;
+      height: 100dvh;
+      padding-block: 24px;
+    }
+
+    .beside > :global(.center) {
+      grid-area: 1 / 1 / -1 / 2;
+      height: 100%;
+    }
+
+    .beside .bottom {
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .beside .bottom > :global(.status) {
+      flex: none;
+      align-self: stretch;
     }
   }
 </style>

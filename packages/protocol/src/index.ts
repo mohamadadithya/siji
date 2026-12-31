@@ -52,6 +52,7 @@ export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
   punishment: v.boolean(),
   dare: v.picklist(['off', 'together', 'remote']),
   juryTime: v.picklist([30, 60, 120, 180]),
+  board: v.picklist(['near', 'middle', 'far']),
   adult: v.boolean(),
   callPenalty: v.picklist([2, 4]),
   sevenZero: v.boolean(),
@@ -87,7 +88,8 @@ const cardId = v.pipe(v.string(), v.maxLength(16));
 // Which punishment or challenge; the engine rejects one that is not there.
 const index = v.pipe(v.number(), v.integer(), v.minValue(0));
 
-const die = v.picklist([1, 2, 3, 4, 5, 6]);
+const wholeBetween = (least: number, most: number) =>
+  v.pipe(v.number(), v.integer(), v.minValue(least), v.maxValue(most));
 
 // Sent by someone who confirmed they are 18 or older; a room for adults takes nobody without it.
 const adult = v.optional(v.literal(true));
@@ -119,10 +121,10 @@ export const clientMessageSchema = v.variant('type', [
   // Siji Nolak: the card names the plate. `force` is its "Siji!".
   v.strictObject({ type: v.picklist(['take', 'refuse']), cardId, rev }),
   v.strictObject({ type: v.literal('force'), rev }),
-  // Siji-do: `die` is the number on it. `makeOne` is its "Siji!".
+  // Siji-do. `makeOne` is its "Siji!".
   v.strictObject({ type: v.literal('roll'), rev }),
-  v.strictObject({ type: v.literal('makeOne'), die, rev }),
-  v.strictObject({ type: v.literal('move'), pawn: v.picklist([0, 1, 2, 3]), die, rev }),
+  v.strictObject({ type: v.literal('makeOne'), rev }),
+  v.strictObject({ type: v.literal('move'), pawn: wholeBetween(0, 3), rev }),
   v.strictObject({ type: v.picklist(['call', 'catch']) }),
   v.strictObject({ type: v.literal('answerDare'), brave: v.boolean(), rev }),
   // No rev: another juror's vote may arrive just before this one. The challenge stands in for it.

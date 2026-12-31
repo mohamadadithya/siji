@@ -409,14 +409,14 @@ test('the next player of Siji Nolak has their turn time at once', () => {
 
 test('a match of Siji-do is played to its end without handing the phone over', () => {
   const { transport, last } = start({ game: 'sijido', timer: 20 });
-  for (let step = 0; step < 500 && last().view.phase !== 'matchOver'; step++) {
+  for (let step = 0; step < 3_000 && last().view.phase !== 'matchOver'; step++) {
     const { view, covered, deadline } = last();
     expect(covered).toBeUndefined();
     expect(view.seat).toBe(view.turn);
     expect(deadline).toBe(Date.now() + 20_000);
     const [move] = view.race ? raceMoves(view.race, view.seat) : [];
     const { rev } = view;
-    if (move) transport.send({ type: 'move', pawn: move.pawn as 0, die: move.die as 1, rev });
+    if (move) transport.send({ type: 'move', pawn: move.pawn, rev });
     else transport.send({ type: 'roll', rev });
   }
   expect(last().view.phase).toBe('matchOver');

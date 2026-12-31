@@ -25,6 +25,7 @@ export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
   punishment: fc.boolean(),
   dare: fc.constantFrom('off', 'together', 'remote'),
   juryTime: fc.constant(60),
+  board: fc.constantFrom('near', 'middle', 'far'),
   adult: fc.constant(false),
   callPenalty: fc.constantFrom(2, 4),
   sevenZero: fc.boolean(),
@@ -119,14 +120,12 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
     return [...extras, ...shuffled(moves, pick)];
   }
   if (state.race && state.phase === 'turn') {
-    const { dice } = state.race;
-    if (dice.length === 0) return [...extras, [me, { type: 'roll', rev }]];
-    if (pick(5) === 0)
-      extras.push([me, { type: 'makeOne', die: dice[pick(dice.length)] ?? 0, rev }]);
+    if (state.race.die === null) return [...extras, [me, { type: 'roll', rev }]];
+    if (pick(5) === 0) extras.push([me, { type: 'makeOne', rev }]);
     const moves = shuffled(raceMoves(state.race, me), pick);
     return [
       ...extras,
-      ...moves.map(({ pawn, die }): [Seat, Action] => [me, { type: 'move', pawn, die, rev }]),
+      ...moves.map(({ pawn }): [Seat, Action] => [me, { type: 'move', pawn, rev }]),
     ];
   }
   if (state.phase === 'judging') {

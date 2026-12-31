@@ -177,8 +177,11 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji-do".
 - [x] Rancangan disetujui pemilik proyek
 - [x] Engine: tes skenario, `racing.ts`, tes rahasia, dan tes acak
 - [x] Protokol dan room, termasuk batas empat kursi
-- [ ] Bot dan papan polos: pilihan game, satu HP tanpa oper, penonton, dan keyboard
+- [x] Bot dan papan polos: pilihan game, satu HP tanpa oper, penonton, dan keyboard
+- [x] Papan silang seperti ludo dengan tiga ukuran: Dekat, Sedang, Jauh
+- [x] Pion berjalan petak demi petak dan diketuk langsung di papan
+- [x] Satu dadu per giliran, dan dadunya adalah tombolnya
 - [ ] Dicoba pemilik proyek sebelum lanjut
-- [ ] Gambar, bunyi, animasi, dan Cara main
+- [ ] Logo, bunyi, dan contoh match di Cara main
 - [ ] E2E, deploy, dan rilis Siji Host
 - [ ] Ditinjau

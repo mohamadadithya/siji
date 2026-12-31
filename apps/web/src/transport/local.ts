@@ -8,6 +8,7 @@ import {
   type ErrorCode,
   type ServerMessage,
 } from '@siji/protocol';
+import { walkTime } from '../lib/walk';
 import type { Transport, TransportMessage } from './transport';
 
 // What a reload needs to pick a match up again: the game, whose cards are uncovered, and when
@@ -205,7 +206,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   // How long the cards of this change are still on their way.
   function landing(events: GameEvent[]) {
     if (events.some((event) => event.type === 'roundStarted')) return dealTime;
-    return (mostDrawn(events) - 1) * extraCardDelay;
+    return (mostDrawn(events) - 1) * extraCardDelay + walkTime(events);
   }
 
   // The players around the phone judge a dare together, so one answer is the whole jury's vote.
