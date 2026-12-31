@@ -29,7 +29,8 @@ const xml = (entries: string[]) =>
 writeFileSync(
   join(folder, 'strings.xml'),
   xml(
-    Object.entries(strings.android).map(
+    // The notification's button has the same text as the one on the page.
+    Object.entries({ ...strings.android, stop: strings.host.stop }).map(
       ([name, text]) => `  <string name="${name}">${escape(text)}</string>`,
     ),
   ),

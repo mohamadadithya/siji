@@ -87,6 +87,12 @@ public final class MainActivity extends Activity {
   @Override
   protected void onResume() {
     super.onResume();
+    // Stopped from the notification while this screen was in the background: opening it again
+    // starts the server, like opening the app.
+    if (HostService.status == HostService.Status.STOPPED) {
+      loadedUrl = null;
+      HostService.start(this);
+    }
     HostService.onChange = this::show;
     show();
   }
@@ -115,6 +121,10 @@ public final class MainActivity extends Activity {
       case FAILED:
         toast(R.string.failed);
         finish();
+        break;
+      case STOPPED:
+        // From the notification, with this screen open behind it.
+        finishAndRemoveTask();
         break;
       default:
         break;

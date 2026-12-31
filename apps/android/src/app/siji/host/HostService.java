@@ -37,6 +37,7 @@ import org.json.JSONObject;
 public final class HostService extends Service {
   static final int port = 3000;
   private static final String channel = "server";
+  private static final String stopAction = "stop";
 
   enum Status {
     STOPPED,
@@ -134,6 +135,7 @@ public final class HostService extends Service {
 
   @Override
   public int onStartCommand(Intent intent, int flags, int startId) {
+    if (stopAction.equals(intent.getAction())) stopSelf();
     return START_NOT_STICKY;
   }
 
@@ -184,12 +186,20 @@ public final class HostService extends Service {
     PendingIntent open =
         PendingIntent.getActivity(
             this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+    PendingIntent stop =
+        PendingIntent.getService(
+            this,
+            0,
+            new Intent(this, HostService.class).setAction(stopAction),
+            PendingIntent.FLAG_IMMUTABLE);
     Notification notification =
         new Notification.Builder(this, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.appName))
             .setContentText(getString(R.string.notificationText))
             .setContentIntent(open)
+            .addAction(
+                new Notification.Action.Builder(null, getString(R.string.stop), stop).build())
             .setOngoing(true)
             .build();
     if (Build.VERSION.SDK_INT >= 34) {

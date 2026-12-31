@@ -103,8 +103,7 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 - [x] **P8. Durasi permainan.** Untuk match satu ronde: 5, 10, atau 15 menit. Kalau waktu habis, poin sisa kartu paling kecil menang. Aturannya di bagian "Durasi permainan" di `desain-teknis.md`.
 - [x] **P9. Animasi pengambilan tiap kartu dari dek.** Berlaku untuk ambil biasa, +2, +4, dan hukuman lupa Siji, untuk pemain sendiri maupun lawan. Rinciannya di `keputusan.md`.
 - [x] **P10. Gulir otomatis ke kartu yang bisa dimainkan.** Kalau kartu balasan atau kartu aktif tersembunyi di tangan, tangan bergulir sampai kartu itu terlihat. Rinciannya di `keputusan.md`.
-- [ ] **P11. Tombol Stop server di notifikasi Siji Host.**
-  - Sekarang: notifikasi di `HostService.java` hanya membuka aplikasi. Teksnya ditambahkan di bagian `android` di `strings.ts`.
+- [x] **P11. Tombol Stop server di notifikasi Siji Host.** Tombol "Matikan server". Rinciannya di `keputusan.md`.
 - [ ] **P12. Ikon aplikasi Siji Host yang lebih bagus.** Sebaiknya setelah P7, supaya karakternya sama.
   - Sekarang: `build.sh` menyalin `apple-touch-icon.png` dari web, tanpa ikon adaptif Android.
 - [x] **P13. Peringkat saat game selesai: juara 1, 2, 3, dan seterusnya.** Aturannya di bagian "Peringkat" di `desain-teknis.md`.
