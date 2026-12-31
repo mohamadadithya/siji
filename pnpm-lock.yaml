@@ -295,6 +295,9 @@ importers:
       '@siji/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      '@siji/tower':
+        specifier: workspace:*
+        version: link:../../packages/tower
       partysocket:
         specifier: ^1.3.0
         version: 1.3.0
@@ -332,6 +335,12 @@ importers:
       valibot:
         specifier: ^1.6.0
         version: 1.6.0(typescript@6.0.3)
+
+  packages/tower:
+    dependencies:
+      '@siji/engine':
+        specifier: workspace:*
+        version: link:../engine
 
 packages:
 

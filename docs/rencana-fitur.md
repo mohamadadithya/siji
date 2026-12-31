@@ -107,22 +107,22 @@ Keduanya dicatat 30 Desember 2026. Siji Numpuk sudah dirancang, Siji WANI! belum
 
 Pemain bergiliran menarik satu balok dari menara dan menaruhnya di puncak. Yang merobohkan menara kalah. Dulu dicatat dengan nama "Siji Tumpuk"; namanya diganti supaya tidak tertukar dengan aturan "Tumpuk +2 dan +4".
 
-**Status (31 Desember 2026):** rancangan, belum ada kode. Keputusan utamanya sudah dijawab pemilik proyek. Butir bertanda *(usulan)* dipilih saat merancang dan masih bisa diubah saat ditinjau.
+**Status (31 Desember 2026):** rancangan disetujui pemilik proyek, termasuk semua butir yang awalnya usulan. Tahap 1, coba rasa, siap dicoba di HP: `/coba-numpuk.html` di server dev.
 
 #### Aturan
 
-- **Menara:** 48 balok, 16 tingkat, tiga balok per tingkat, arahnya bersilang tiap tingkat. Ada 12 balok untuk tiap warna Siji: koral, kunyit, laut, plum. *(usulan)*
-- **Pemain:** 2 sampai 10, online, LAN, Siji Host, dan satu HP. Penonton boleh. Belum ada main tim dan durasi. *(usulan)*
+- **Menara:** 48 balok, 16 tingkat, tiga balok per tingkat, arahnya bersilang tiap tingkat. Ada 12 balok untuk tiap warna Siji: koral, kunyit, laut, plum.
+- **Pemain:** 2 sampai 10, online, LAN, Siji Host, dan satu HP. Penonton boleh. Belum ada main tim dan durasi.
 - **Warna:** tiap giliran server mengundi satu warna. Pemain menarik balok warna itu. Kalau tidak ada lagi balok warna itu yang bisa diambil tanpa merobohkan menara, warnanya bebas.
-- **Balok yang boleh ditarik:** semua di bawah tingkat teratas yang penuh. Kalau tingkat teratas belum penuh, tingkat penuh di bawahnya juga tidak boleh. Game tidak menandai balok yang berbahaya; menilainya adalah bagian dari permainan. *(usulan)*
-- **Pegang dulu:** mengetuk balok memperlihatkan seberapa seret balok itu kepada semua orang. Pemain boleh memegang paling banyak tiga balok per giliran sebelum menarik salah satunya. *(usulan)*
-- **Tarik:** tarikan cepat atau miring menggeser balok di atasnya, dan geseran itu menetap. Melepas balok di tengah jalan mengembalikannya ke tempat semula, tetapi geserannya tetap terjadi. Tarikan lebih dari 4 detik membuat tangan gemetar. *(usulan)*
-- **Taruh:** pemain memilih satu dari tempat kosong di tingkat teratas. Pilihannya bisa mengimbangi menara yang miring. *(usulan)*
+- **Balok yang boleh ditarik:** semua di bawah tingkat teratas yang penuh. Kalau tingkat teratas belum penuh, tingkat penuh di bawahnya juga tidak boleh. Game tidak menandai balok yang berbahaya; menilainya adalah bagian dari permainan.
+- **Pegang dulu:** mengetuk balok memperlihatkan seberapa seret balok itu kepada semua orang. Pemain boleh memegang paling banyak tiga balok per giliran sebelum menarik salah satunya.
+- **Tarik:** tarikan cepat atau miring menggeser balok di atasnya, dan geseran itu menetap. Melepas balok di tengah jalan mengembalikannya ke tempat semula, tetapi geserannya tetap terjadi. Tarikan lebih dari 4 detik membuat tangan gemetar.
+- **Taruh:** pemain memilih satu dari tempat kosong di tingkat teratas. Pilihannya bisa mengimbangi menara yang miring.
 - **Selesai:** yang merobohkan menara, saat menarik atau menaruh, menjadi juara terakhir, dan yang lain menang bersama. Kalau "Jujur atau Berani" menyala, ia yang kena.
-- **Menara habis:** kalau tidak ada satu balok pun yang bisa diambil dengan aman, match selesai dan semua selamat. *(usulan)*
-- **Waktu habis:** saat menarik, giliran lewat. Saat menaruh, server menaruh balok di tempat kosong pertama. Tiga kali habis waktu berarti keluar dari match, sama seperti Siji kartu. *(usulan)*
-- **Pengaturan room:** batas waktu giliran (mati, 20, 30 detik) dan "Jujur atau Berani". *(usulan)*
-- **Main lagi:** yang kalah jalan dulu, sama seperti Siji kartu. *(usulan)*
+- **Menara habis:** kalau tidak ada satu balok pun yang bisa diambil dengan aman, match selesai dan semua selamat.
+- **Waktu habis:** saat menarik, giliran lewat. Saat menaruh, server menaruh balok di tempat kosong pertama. Tiga kali habis waktu berarti keluar dari match, sama seperti Siji kartu.
+- **Pengaturan room:** batas waktu giliran (mati, 20, 30 detik) dan "Jujur atau Berani".
+- **Main lagi:** yang kalah jalan dulu, sama seperti Siji kartu.
 
 #### Teknologi
 
@@ -160,8 +160,11 @@ miring     = max(0, samping terjauh − 3)
 rapat      = (seret + beban) ÷ 2
 geser maju    = 0,4 × kasar × rapat      menetap pada semua tingkat di atas balok
 geser samping = 0,2 × miring × rapat     menetap pada semua tingkat di atas balok
-goyangan      = 0,65 × kasar × rapat + 0,32 × miring
+telat         = detik di atas 4 detik
+goyangan      = 0,65 × kasar × rapat + 0,32 × miring + 3 × telat
 ```
+
+Kedua geseran paling jauh 24 satuan, selebar satu balok.
 
 **3. Roboh atau tidak.** Setelah balok dilepas, menara roboh kalau di salah satu batas ruang amannya tidak lebih besar dari goyangan × (tingkat di atas batas ÷ jumlah tingkat). Setelah balok ditaruh, pemeriksaan diulang tanpa goyangan. Tidak ada undian di sini. Yang acak hanya susunan warna, tingkat seret, dan warna giliran, semuanya dari `rngState`.
 

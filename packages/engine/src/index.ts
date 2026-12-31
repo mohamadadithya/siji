@@ -4,5 +4,6 @@ export { apply, createGame, defaultRules, maxPlayers, minPlayers } from './engin
 export { nextSeat, playableCardIds } from './legal';
 export { punishmentCards } from './punishment';
 export { rankingOf, type Rank } from './ranking';
+export { randomInt, shuffle } from './rng';
 export { canTeamUp, sameTeam, teamsFor } from './teams';
 export { spectatorView, viewFor } from './view';

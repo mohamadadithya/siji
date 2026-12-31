@@ -336,3 +336,5 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Warna balok diundi server tiap giliran.** Kalau warna itu tidak bisa ditarik lagi, warnanya bebas.
 - **Match selesai begitu menara roboh.** Perobohnya juara terakhir, yang lain menang bersama.
 - **Game dipilih di layar Buat room dan Main di satu HP,** dan tetap selama room hidup. Beranda tidak berubah.
+- **Halaman coba rasa tidak ikut rilis.** `apps/web/coba-numpuk.html` hanya disajikan server dev, karena build hanya mengambil `index.html`. Teksnya di `apps/web/src/trial/trial-strings.ts`, supaya tidak ikut terbawa lewat `strings.ts`. Folder `trial` dihapus setelah layar aslinya jadi.
+- **Geseran satu tarikan paling jauh selebar satu balok,** supaya menara yang roboh karena tarikan kasar tetap jatuh di dalam layar. Goyangannya tidak dibatasi, jadi menara tetap roboh.

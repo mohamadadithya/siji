@@ -112,8 +112,9 @@ Dikerjakan satu per satu. Nomornya mengikuti daftar pemilik proyek dan diberi aw
 
 Rancangannya ada di `rencana-fitur.md`, bagian "Siji Numpuk".
 
-- [ ] Rancangan ditinjau, terutama butir bertanda *(usulan)*
-- [ ] Coba rasa: rumus tarikan di `packages/tower` dan halaman percobaan, angkanya disetel di HP sungguhan
+- [x] Rancangan ditinjau
+- [x] Coba rasa: rumus tarikan di `packages/tower` dan halaman percobaan `/coba-numpuk.html`
+- [ ] Rasa tarikan dicoba dan angkanya disetel di HP sungguhan
 - [ ] Aturan: tes skenario, `apply`, view tanpa `grip` rahasia dan `rngState`, 500 match acak
 - [ ] Room: `RoomRecord.kind`, `games.ts`, protokol, Worker, LAN, dan bundel sandbox; tes Siji kartu lulus tanpa diubah
 - [ ] Gambar layar baru di `docs/layar`, ditinjau
