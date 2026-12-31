@@ -203,7 +203,7 @@ Pilihan "Kartu WANI!" menambah empat kartu liar yang menantang pemain berikutnya
 
 ## Versi 18+
 
-Pilihan "Versi 18+" (`adult`) mengganti isi kartu WANI! dan "Jujur atau Berani" dengan teks yang genit dan nakal, lalu memindahkan tampilannya ke pasar malam. Aturan mainnya tidak berubah.
+Pilihan "Versi 18+" (`adult`) mengganti isi kartu WANI! dan "Jujur atau Berani" dengan teks yang genit dan nakal, lalu memindahkan tampilannya ke pasar malam. Aturan mainnya tidak berubah. Pilihan ini hanya muncul kalau kartu WANI! menyala.
 
 - **Batas isi:** menggoda, tidak vulgar. Tidak ada tantangan membuka baju, menyentuh tubuh, atau minum alkohol, dan tidak ada yang melibatkan orang di luar permainan. Jumlah dan urutannya sama dengan versi biasa, jadi engine tetap hanya tahu nomornya.
 - **Konfirmasi umur:** host mengonfirmasi saat menyalakannya. Pemain dan penonton lain mengirim `adult: true` di pesan `join` atau `watch`; tanpa itu server menolak dengan `adult_room`, dan layar Gabung menampilkan tombol "Saya 18+". Pemain yang kembali dengan token tidak ditanya lagi. Di satu HP cukup sekali untuk semua. Umur hanya ditanyakan, tidak bisa dibuktikan.

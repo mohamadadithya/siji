@@ -1,6 +1,7 @@
 <script lang="ts">
   import { canTeamUp, hasDares, type Rules } from '@siji/engine';
   import { seatCounts } from '@siji/protocol';
+  import type { Snippet } from 'svelte';
   import { strings } from '../strings';
   import Toggle from './Toggle.svelte';
 
@@ -12,12 +13,14 @@
     seats,
     onSeats,
     oneDevice = false,
+    dareOptions,
   }: {
     rules: Rules;
     players: number; // how many the match is for
     seats?: number;
     onSeats?: (count: number) => void;
     oneDevice?: boolean; // no chat, so no dares from afar
+    dareOptions?: Snippet; // shown while the WANI! cards are on
   } = $props();
 
   const matches: Rules['match'][] = ['one', 'bestOf3', 'points'];
@@ -120,6 +123,7 @@
 
 {#if dare !== 'off'}
   {@render choices(strings.dareRule.juryTime, 'juryTime', strings.dareRule.juryChoice)}
+  {@render dareOptions?.()}
 {/if}
 
 <details class="advanced">

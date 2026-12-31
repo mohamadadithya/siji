@@ -22,12 +22,21 @@ test('a room for adults asks everyone for their age, players and spectators', as
   const open = async () => (await browser.newContext()).newPage();
   const adit = await open();
   await adit.goto('/buat-room');
+  await expect(button(adit, strings.dareRule.choices.off)).toBeVisible();
+  await expect(adultSwitch(adit)).toBeHidden();
+  await button(adit, strings.dareRule.choices.together).click();
   await adultSwitch(adit).click();
   await button(adit, text.cancel).click();
   await expect(adultSwitch(adit)).toHaveAttribute('aria-checked', 'false');
   await expect(adit.locator('html')).not.toHaveClass(night);
   await turnOn(adit);
   await expect(adit.locator('html')).toHaveClass(night);
+  // Without WANI! cards there is no version for adults, and it stays off once they are back.
+  await button(adit, strings.dareRule.choices.off).click();
+  await expect(adultSwitch(adit)).toBeHidden();
+  await expect(adit.locator('html')).not.toHaveClass(night);
+  await button(adit, strings.dareRule.choices.together).click();
+  await turnOn(adit);
   await button(adit, strings.createRoom.people(3)).click();
   await capture(adit, 'adult-setup-top');
   await adultSwitch(adit).scrollIntoViewIfNeeded();

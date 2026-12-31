@@ -348,6 +348,7 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Di satu HP, kartu hadiah tertutup sampai pemiliknya menekan "Lihat kartuku",** karena HP baru saja dilihat semua juri. Kalau gagal, hasilnya tampil 2,5 detik tanpa kartu, lalu HP dioper.
 - **Tombol suara mengabaikan ketukan setengah detik pertama,** karena letaknya menggantikan tombol "Wani!".
 - **Waktu juri bisa dipilih: 30 detik, 1 menit (bawaan), 2 menit, atau 3 menit.** Pilihannya muncul kalau kartu WANI! menyala. Tidak ada pilihan tanpa batas, supaya juri yang diam tidak menahan match.
+- **Pilihan 18+ hanya ada kalau kartu WANI! menyala (31 Desember 2026),** dan letaknya tepat di bawah pilihan WANI!. Kalau WANI! dimatikan, 18+ ikut mati dan umur ditanya lagi saat dinyalakan ulang. Room 18+ yang sudah dibuat tetap 18+ walau host mematikan WANI! di antara match, karena jenis room tidak boleh berubah.
 - **Pilihan 18+ tidak diingat** setelah halaman dimuat ulang, supaya orang berikutnya yang memakai HP itu ditanya lagi.
 - **Tulisan di dinding memakai `--on-wall`,** dan benda berwarna terang di atasnya menyebut warna tintanya sendiri, supaya terbaca di siang maupun malam.
 - **Gambar kartu malam memakai tubuh tokoh yang sama** ditambah aksesori di `snacks.ts`, bukan tokoh baru. Ikon situs dan aplikasi tetap versi siang.

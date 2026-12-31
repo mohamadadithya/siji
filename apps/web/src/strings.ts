@@ -104,7 +104,7 @@ export const strings = {
       dare: (refused: number, failed: number) =>
         `Kartu ini bisa main kapan aja dan kamu pilih warnanya. Pemain berikutnya dapat tantangan: wani atau nyerah? Nyerah ambil ${refused}. Wani tapi gagal ambil ${failed}. Wani dan berhasil boleh buang 1 kartu bebas! Yang menilai semua pemain lain, kecuali yang nantangin. Kalau cuma berdua, yang nantangin jadi jurinya. "Sekumpul" buat yang duduk bareng atau video call, "Jarak jauh" buat yang cuma bisa chat. Waktu juri bisa kamu atur.`,
       adult:
-        'Warungnya pindah ke pasar malam, dan isi kartu WANI! serta Jujur atau Berani jadi genit dan nakal. Semua yang masuk room harus bilang dulu kalau sudah 18 tahun ke atas. Nggak bisa diganti setelah room dibuat.',
+        'Pilihannya muncul kalau kartu WANI! nyala. Warungnya pindah ke pasar malam, dan isi kartu WANI! serta Jujur atau Berani jadi genit dan nakal. Semua yang masuk room harus bilang dulu kalau sudah 18 tahun ke atas. Nggak bisa diganti setelah room dibuat.',
       teams:
         'Dua tim, duduknya selang-seling. Satu orang habis kartunya, satu tim menang! Yang dihitung cuma sisa kartu tim lawan, dan teman setim nggak bisa saling tangkap.',
       wild4OnDraw2: 'Kalau Tumpuk +2 dan +4 nyala, +2 boleh dibalas pakai +4. Kejam!',

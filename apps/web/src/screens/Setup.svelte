@@ -59,6 +59,11 @@
   let seats = $state(initial.seats);
   const players = $derived(local ? names.length : seats);
 
+  // Only a match with WANI! cards has a version for adults.
+  $effect(() => {
+    if (finalRules(rules, players).dare === 'off') adult = false;
+  });
+
   function submit(event: SubmitEvent) {
     event.preventDefault();
     localStorage.setItem(storageKey, JSON.stringify({ names, rules, seats }));
@@ -135,9 +140,11 @@
       seats={local ? undefined : seats}
       onSeats={(count) => (seats = count)}
       oneDevice={local}
-    />
-
-    <AdultSwitch bind:on={adult} oneDevice={local} />
+    >
+      {#snippet dareOptions()}
+        <AdultSwitch bind:on={adult} oneDevice={local} />
+      {/snippet}
+    </RulesForm>
 
     <p class="error" aria-live="assertive">{error ?? ''}</p>
     <button type="submit" class="button-primary" disabled={busy}>
