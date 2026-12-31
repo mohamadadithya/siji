@@ -162,3 +162,32 @@ test('a turn of Siji Ngitung is played through the bundle alone', () => {
   expect(placed.view).toMatchObject({ phase: 'turn', turn: 1 - view.turn });
   expect(placed.view.shelf).toHaveLength(3);
 });
+
+test('a turn of Siji Nolak is played through the bundle alone', () => {
+  const body = JSON.stringify({ rules: { ...defaultRules, game: 'nolak' }, seats: 2 });
+  const { code } = dispatch({ type: 'create', body, random: bytes(64, 50), now: 0 }) as {
+    code: string;
+  };
+  const receive = (connection: number, message: object) => {
+    const commands = dispatch({
+      type: 'receive',
+      connection,
+      text: JSON.stringify(message),
+      random: bytes(16, connection),
+      now: 10,
+    }) as Command[];
+    const state = messagesTo(commands, connection).findLast(({ type }) => type === 'state');
+    if (state?.type !== 'state') throw new Error('No state came back');
+    return state;
+  };
+  for (const connection of [41, 42]) dispatch({ type: 'open', connection, code });
+  receive(41, { type: 'join', name: 'Adit' });
+  const { view } = receive(42, { type: 'join', name: 'Rani' });
+  const [mover, waiting] = view.turn === 0 ? [41, 42] : [42, 41];
+  const cardId = view.plates[0]?.card.id;
+
+  const refused = receive(mover, { type: 'refuse', cardId, rev: view.rev });
+  expect(refused.view).toMatchObject({ turn: 1 - view.turn, plates: [{ tea: 2 }, { tea: 1 }] });
+  const taken = receive(waiting, { type: 'take', cardId, rev: refused.rev });
+  expect(taken.view.tea[1 - view.turn]).toBe(9);
+});

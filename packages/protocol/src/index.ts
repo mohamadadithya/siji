@@ -40,7 +40,7 @@ export const chatLimit = 200;
 const rev = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
-  game: v.picklist(['siji', 'ngitung']),
+  game: v.picklist(['siji', 'ngitung', 'nolak']),
   match: v.picklist(['one', 'bestOf3', 'points']),
   pointsTarget: v.picklist([200, 500, 1000]),
   handSize: v.picklist([5, 7, 10]),
@@ -114,6 +114,9 @@ export const clientMessageSchema = v.variant('type', [
     cardIds: v.pipe(v.array(cardId), v.minLength(1), v.maxLength(2)),
     rev,
   }),
+  // Siji Nolak: the card names the plate. `force` is its "Siji!".
+  v.strictObject({ type: v.picklist(['take', 'refuse']), cardId, rev }),
+  v.strictObject({ type: v.literal('force'), rev }),
   v.strictObject({ type: v.picklist(['call', 'catch']) }),
   v.strictObject({ type: v.literal('answerDare'), brave: v.boolean(), rev }),
   // No rev: another juror's vote may arrive just before this one. The challenge stands in for it.

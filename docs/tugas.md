@@ -149,7 +149,7 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Nolak".
 - [x] Rancangan, simulasi, tema, dan nama
 - [x] Pengganti uji kartu fisik: simulasi pemain mirip manusia
 - [x] Engine: tes skenario, `refusing.ts`, tes rahasia, dan tes acak untuk ketiga game
-- [ ] Room: protokol, Worker, LAN, dan bundel sandbox
+- [x] Room: protokol, Worker, LAN, dan bundel sandbox
 - [ ] Layar dengan meja polos: pilihan game, satu HP tanpa oper, penonton, dan keyboard
 - [ ] Dicoba orang sungguhan di HP sebelum lanjut
 - [ ] Gambar piring, gelas teh, dan logo, siang dan malam, ditinjau pemilik proyek

@@ -309,3 +309,33 @@ test('Siji Ngitung is played over the connection, and a match of three cards is 
   );
   expect(placed.type === 'state' && placed.view.shelf.at(-1)?.card.id).toBe(cardId);
 });
+
+test('Siji Nolak is played over the connection, and refusing without a plate is malformed', async () => {
+  const code = await createRoom({ ...rules, game: 'nolak' });
+  const players = [await connect(code), await connect(code)];
+  for (const player of players) {
+    player.send({ type: 'join', name: 'P' });
+    await player.next((m) => m.type === 'welcome');
+  }
+  const [adit, rani] = players;
+  if (!adit || !rani) throw new Error('expected two players');
+  const dealt = await adit.next(isState('turn'));
+  if (dealt.type !== 'state') throw new Error('expected a state');
+  expect(dealt.view.plates).toHaveLength(2);
+  const mover = dealt.view.turn === 0 ? adit : rani;
+  const waiting = dealt.view.turn === 0 ? rani : adit;
+
+  mover.send({ type: 'refuse', rev: dealt.rev });
+  expect(await mover.next((m) => m.type === 'error')).toMatchObject({ code: 'bad_message' });
+
+  mover.send({ type: 'force', rev: dealt.rev });
+  const forced = await waiting.next((m) => m.type === 'state' && m.view.forced);
+  if (forced.type !== 'state') throw new Error('expected a state');
+  const cardId = forced.view.plates[0]?.card.id;
+  waiting.send({ type: 'take', cardId, rev: forced.rev });
+  const taken = await mover.next(
+    (m) => m.type === 'state' && m.events.some((event) => event.type === 'took'),
+  );
+  if (taken.type !== 'state') throw new Error('expected a state');
+  expect(taken.view.taken[forced.view.turn]?.map(({ id }) => id)).toEqual([cardId]);
+});

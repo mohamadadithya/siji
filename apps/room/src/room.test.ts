@@ -613,3 +613,74 @@ describe('a room of Siji Ngitung', () => {
     expect(room.game.shelf).toHaveLength(2);
   });
 });
+
+describe('a room of Siji Nolak', () => {
+  const refusing = { game: 'nolak', timer: 20 } as const;
+  const act = (room: RoomRecord, message: Parameters<typeof handle>[2], now = start) => {
+    const seat = room.game.turn;
+    const change = handle(room, seat, message, now, [0, 1]);
+    if (!change.ok) throw new Error(`${message.type} refused: ${change.code}`);
+  };
+  const firstPlate = (room: RoomRecord) => room.game.plates[0]?.card.id ?? '';
+
+  test('a round can be played to its end with the messages of the players', () => {
+    const room = fullRoom(refusing);
+    for (let step = 0; step < 200 && room.game.phase !== 'matchOver'; step++) {
+      const { view, rev } = stateFor(room, room.game.turn, []);
+      const cardId = view.plates[0]?.card.id ?? '';
+      if (step === 3) act(room, { type: 'force', rev });
+      else if (view.forced || step % 3 === 0) act(room, { type: 'take', cardId, rev });
+      else act(room, { type: view.tea[view.seat] ? 'refuse' : 'take', cardId, rev });
+    }
+    expect(room.game.phase).toBe('matchOver');
+    expect(room.game.plates).toHaveLength(1);
+  });
+
+  test('running out of time refuses, or takes after "Siji!"', () => {
+    const room = fullRoom(refusing);
+    const { turn } = room.game;
+    wake(room, start + 20_000);
+    expect(room.game).toMatchObject({ turn: other(turn), forced: false });
+    expect(room.game.tea[turn]).toBe(6);
+    act(room, { type: 'force', rev: room.game.rev }, start + 25_000);
+    expect(room.deadline).toBe(start + 45_000);
+    wake(room, start + 45_000);
+    expect(room.game).toMatchObject({ turn: other(turn), forced: false });
+    expect(room.game.taken[turn]).toHaveLength(1);
+  });
+
+  test('a pause keeps "Siji!" waiting for the same player', () => {
+    const room = fullRoom(refusing);
+    act(room, { type: 'force', rev: room.game.rev });
+    const { turn } = room.game;
+    presence(room, [other(turn)], start + 5_000);
+    expect(room.game).toMatchObject({ phase: 'paused', forced: true });
+    presence(room, [0, 1], start + 60_000);
+    expect(room.game).toMatchObject({ phase: 'turn', turn, forced: true });
+    expect(room.deadline).toBe(start + 75_000);
+  });
+
+  test('a move sent twice counts once', () => {
+    const room = fullRoom(refusing);
+    const { rev, turn } = room.game;
+    const move = { type: 'refuse', cardId: firstPlate(room), rev } as const;
+    act(room, move);
+    expect(handle(room, turn, move, start, [0, 1])).toEqual({ ok: false, code: 'stale_rev' });
+  });
+
+  test('players and spectators never get the deck or the cards aside', () => {
+    const room = fullRoom(refusing);
+    const messages = [
+      stateFor(room, 0, []),
+      stateFor(room, 1, []),
+      spectatorStateFor(room, [], { online: [0, 1], spectators: 1 }),
+    ];
+    for (const message of messages) {
+      expect(message.view.plates).toEqual(room.game.plates);
+      const text = JSON.stringify(message);
+      for (const { id } of [...room.game.drawPile, ...room.game.aside]) {
+        expect(text).not.toContain(`"${id}"`);
+      }
+    }
+  });
+});

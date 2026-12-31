@@ -212,11 +212,12 @@ Game kedua di engine yang sama, dipilih lewat aturan `game`. Aturan lengkap, alg
 
 ## Siji Nolak
 
-Game ketiga di engine yang sama. Baru ada di engine, belum di protokol dan layar. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Nolak".
+Game ketiga di engine yang sama. Sudah ada di engine, protokol, dan room, belum di layar. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Nolak".
 
 - **Intinya:** ambil satu dari dua piring beserta tehnya, bayar 1 teh untuk menolak, atau "Siji!" sekali seronde supaya pemain berikutnya wajib mengambil. Yang paling tidak kenyang menang.
 - **State terbuka:** `plates`, `taken` (kartu yang diambil), `tea`, `shouted`, dan `forced`. **Rahasia:** `aside`, kartu yang disisihkan. Di game lain semuanya kosong.
 - **Aksi:** `take` dan `refuse` (`cardId` kartu di piring), serta `force`. Fasenya hanya `turn`.
+- **Satu HP:** tidak ada layar oper HP, karena tidak ada kartu yang dirahasiakan. Tampilannya langsung berganti ke pemain berikutnya.
 
 ## Versi 18+
 
@@ -351,6 +352,8 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `match` | `targetId`, `cardIds` (1 atau 2), `rev` | Siji Ngitung: mencocokkan kartu tangan dengan satu kartu etalase |
 | Klien ke server | `endTurn` | `rev` | Siji Ngitung: menyelesaikan giliran, setelah mencocokkan atau mengambil |
 | Klien ke server | `place` | `cardId`, `rev` | Siji Ngitung: menaruh satu kartu di etalase |
+| Klien ke server | `take`, `refuse` | `cardId`, `rev` | Siji Nolak: mengambil piring dengan kartu itu, atau menaruh 1 teh di atasnya |
+| Klien ke server | `force` | `rev` | "Siji!" di Siji Nolak: pemain berikutnya wajib mengambil |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
 | Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |

@@ -1,4 +1,4 @@
-import { apply, createGame, inPlay, jury, viewFor } from '@siji/engine';
+import { apply, createGame, inPlay, isRefusing, jury, viewFor } from '@siji/engine';
 import type { Action, GameEvent, GameState, Result, Rules, Seat } from '@siji/engine';
 import {
   matchTime,
@@ -66,7 +66,8 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   const finished = () => state.phase === 'roundOver' || state.phase === 'matchOver';
   // Results are shown from the winner's side.
   const activeSeat = (): Seat => (finished() && state.winner !== null ? state.winner : state.turn);
-  const covered = () => !finished() && activeSeat() !== shownSeat;
+  // Siji Nolak has no cards to hide, so there the phone is never handed over.
+  const covered = () => !isRefusing(state.rules) && !finished() && activeSeat() !== shownSeat;
 
   function message(events: GameEvent[], seat = activeSeat()): ServerMessage {
     return {
@@ -77,7 +78,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       names,
       ...(deadline === undefined ? {} : { deadline }),
       ...(matchLeft === undefined ? {} : { matchEnds: matchEnds ?? Date.now() + matchLeft }),
-      ...(!finished() && seat !== shownSeat ? { covered: true } : {}),
+      ...(covered() && seat !== shownSeat ? { covered: true } : {}),
     };
   }
 

@@ -384,3 +384,25 @@ test('a match of Siji Ngitung is played to its end on one device', () => {
   expect(last().view.phase).toBe('matchOver');
   expect(last().view.hand).toEqual([]);
 });
+
+test('a match of Siji Nolak is played to its end without handing the phone over', () => {
+  const { transport, last } = start({ game: 'nolak' });
+  for (let step = 0; step < 200 && last().view.phase !== 'matchOver'; step++) {
+    const { view, covered } = last();
+    expect(covered).toBeUndefined();
+    expect(view.seat).toBe(view.turn);
+    const cardId = view.plates[0]?.card.id ?? '';
+    const refuses = step % 2 === 0 && (view.tea[view.seat] ?? 0) > 0;
+    transport.send({ type: refuses ? 'refuse' : 'take', cardId, rev: view.rev });
+  }
+  expect(last().view.phase).toBe('matchOver');
+});
+
+test('the next player of Siji Nolak has their turn time at once', () => {
+  const { transport, last } = start({ game: 'nolak', timer: 20 });
+  const { view } = last();
+  transport.send({ type: 'refuse', cardId: view.plates[0]?.card.id ?? '', rev: view.rev });
+  expect(last().deadline).toBe(Date.now() + 20_000);
+  vi.advanceTimersByTime(20_000);
+  expect(last().view.turn).toBe(view.turn);
+});
