@@ -116,7 +116,7 @@ Pemain bergiliran menarik satu balok dari menara dan menaruhnya di puncak. Yang 
 - **Warna:** tiap giliran server mengundi satu warna. Pemain menarik balok warna itu. Kalau tidak ada lagi balok warna itu yang bisa diambil tanpa merobohkan menara, warnanya bebas.
 - **Balok yang boleh ditarik:** semua di bawah tingkat teratas yang penuh. Kalau tingkat teratas belum penuh, tingkat penuh di bawahnya juga tidak boleh. Game tidak menandai balok yang berbahaya; menilainya adalah bagian dari permainan.
 - **Pegang dulu:** mengetuk balok memperlihatkan seberapa seret balok itu kepada semua orang. Pemain boleh memegang paling banyak tiga balok per giliran sebelum menarik salah satunya.
-- **Tarik:** tarikan cepat atau miring menggeser balok di atasnya, dan geseran itu menetap. Melepas balok di tengah jalan mengembalikannya ke tempat semula, tetapi geserannya tetap terjadi. Tarikan lebih dari 4 detik membuat tangan gemetar.
+- **Tarik:** tarikan cepat atau miring menggeser balok di atasnya, dan geseran itu menetap. Melepas balok di tengah jalan mengembalikannya ke tempat semula, tetapi geserannya tetap terjadi. Tarikan lebih dari 2,5 detik membuat tangan gemetar.
 - **Taruh:** pemain memilih satu dari tempat kosong di tingkat teratas. Pilihannya bisa mengimbangi menara yang miring.
 - **Selesai:** yang merobohkan menara, saat menarik atau menaruh, menjadi juara terakhir, dan yang lain menang bersama. Kalau "Jujur atau Berani" menyala, ia yang kena.
 - **Menara habis:** kalau tidak ada satu balok pun yang bisa diambil dengan aman, match selesai dan semua selamat.
@@ -156,12 +156,12 @@ Bagian di atas batas dianggap satu benda kaku. Ini penyederhanaan: satu balok ti
 ```
 kecepatan  = |Δkeluar| ÷ Δms × 100
 kasar      = Σ max(0, kecepatan − (7 − seret)) × |Δkeluar| ÷ 72
-miring     = max(0, samping terjauh − 3)
+miring     = max(0, samping terjauh − 1,5)
 rapat      = (seret + beban) ÷ 2
-geser maju    = 0,4 × kasar × rapat      menetap pada semua tingkat di atas balok
-geser samping = 0,2 × miring × rapat     menetap pada semua tingkat di atas balok
-telat         = detik di atas 4 detik
-goyangan      = 0,65 × kasar × rapat + 0,32 × miring + 3 × telat
+geser maju    = 0,2 × kasar × rapat      menetap pada semua tingkat di atas balok
+geser samping = 0,1 × miring × rapat     menetap pada semua tingkat di atas balok
+telat         = detik di atas 2,5 detik
+goyangan      = 0,325 × kasar × rapat + 0,16 × miring + 1,5 × telat
 ```
 
 Kedua geseran paling jauh 24 satuan, selebar satu balok.
@@ -170,17 +170,21 @@ Kedua geseran paling jauh 24 satuan, selebar satu balok.
 
 **4. Animasi di klien.** Goyangan memakai pegas teredam, dan bagian menara yang lebih tinggi bergerak lebih jauh. Saat roboh, bagian di atas batas yang gagal miring ke arah titik beratnya, lalu tiap balok jatuh dengan rumus gerak parabola. Semua itu hanya tampilan. Dengan `prefers-reduced-motion`, menara langsung berganti ke gambar roboh.
 
-**Hasil uji prototipe** (200 match simulasi per baris, pemain tiruan yang selalu memilih balok aman):
+**Hasil uji dengan jari tiruan** (150 match per baris; gerakan jari disimulasikan dengan profil percepatan manusia, sudut meleset, dan gemetar; pemain sesekali salah memilih balok):
 
-| Pemain | Tarikan sampai selesai (p10 / median / p90) | Yang kalah |
+| Cara menarik | Giliran sampai selesai (p10 / median / p90) | Menara habis |
 | --- | --- | --- |
-| Dua pemain rata-rata | 16 / 23 / 30 | Seimbang |
-| Rapi lawan rata-rata | 27 / 39 / 51 | Rata-rata 94%; 14% match berakhir dengan menara habis |
-| Rata-rata, rapi, kasar, rata-rata | 6 / 12 / 20 | Yang kasar 96% |
+| Jari hati-hati, 2 detik | 15 / 37 / 56 | 23% |
+| Jari biasa, 1,1 detik | 6 / 12 / 18 | 0% |
+| Jari buru-buru, 0,6 detik | 1 / 5 / 10 | 0% |
+| Sentakan, 0,25 detik | 0 / 1 / 3 | 0% |
+| Tombol tahan, teliti | 14 / 41 / 57 | 37% |
+| Tombol tahan, biasa | 10 / 25 / 39 | 1% |
+| Tombol tahan terus tanpa dilepas | 5 / 11 / 16 | 0% |
 
-Satu pemeriksaan menara sekitar 0,08 ms dan mencari semua balok aman sekitar 2 ms di laptop. Menara tertinggi 36 tingkat.
+Satu pemeriksaan menara sekitar 0,08 ms dan mencari semua balok aman sekitar 2 ms di laptop.
 
-**Yang belum terbukti:** pemain tiruan bukan jari sungguhan. Tarikan yang pelan dan lurus sempurna selalu aman, jadi angka-angka di atas dan batas 4 detik harus disetel dengan HP sungguhan. Karena itu langkah pertama di bawah adalah mencoba rasa tarikannya.
+**Yang belum terbukti:** jari tiruan bukan jari sungguhan, jadi angkanya masih perlu dicoba di HP. Tombol tahan masih lebih mudah daripada jari.
 
 #### State dan yang boleh dilihat
 
@@ -246,7 +250,9 @@ Digambar dulu di `docs/layar-sumber` dan `docs/layar`, dengan gaya warung tenda:
 
 Lobi, penonton, terputus, chat, dan Cara main memakai layar yang ada dengan isi tambahan.
 
-**Tanpa menarik dengan jari:** WCAG 2.2 AA (2.5.7) meminta pengganti untuk gerakan seret. Tombol "Tarik sedikit" mengeluarkan balok selangkah tiap ditekan, dan jeda antar tekanan menentukan kecepatannya. Dengan keyboard, panah memilih balok, Enter memegang, dan Spasi menekan tombol itu. Tingkat kesulitannya disetel supaya sebanding dengan jari.
+**Balok bergerak 2,6 kali lebih jauh daripada jari.** Balok terluar hanya 70 px dari tepi layar 390 px, sedangkan mengeluarkannya butuh 150 px. Tanpa pembesaran, balok itu tidak bisa ditarik keluar.
+
+**Tanpa menarik dengan jari:** WCAG 2.2 AA (2.5.7) meminta pengganti untuk gerakan seret. Tombol "Tahan untuk menarik" menambah kecepatan balok selama ditahan dan menguranginya saat dilepas. Dengan keyboard, panah memilih balok, Enter memegang, dan Spasi ditahan untuk menarik.
 
 #### Urutan kerja
 

@@ -29,7 +29,7 @@ const pullOver = (duration: number, side = 0, out = 72): PathPoint[] =>
     const share = step / 20;
     return [duration * share, out * share, side * share];
   });
-const calm = pullOver(3_000);
+const calm = pullOver(2_000);
 
 describe('balance', () => {
   test('a new tower has 48 blocks, 12 of each color, and stands in the middle', () => {
@@ -80,8 +80,8 @@ describe('pulling', () => {
 
   test('a crooked pull moves the tower to that side', () => {
     const levels = fresh();
-    const right = pullBlock(levels, idAt(levels, 4, 1), pullOver(3_000, 20));
-    const left = pullBlock(levels, idAt(levels, 4, 1), pullOver(3_000, -20));
+    const right = pullBlock(levels, idAt(levels, 4, 1), pullOver(2_000, 20));
+    const left = pullBlock(levels, idAt(levels, 4, 1), pullOver(2_000, -20));
     expect(right?.levels[5]?.[1]?.y).toBeGreaterThan(0);
     expect(left?.levels[5]?.[1]?.y).toBeLessThan(0);
   });

@@ -338,3 +338,6 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Game dipilih di layar Buat room dan Main di satu HP,** dan tetap selama room hidup. Beranda tidak berubah.
 - **Halaman coba rasa tidak ikut rilis.** `apps/web/coba-numpuk.html` hanya disajikan server dev, karena build hanya mengambil `index.html`. Teksnya di `apps/web/src/trial/trial-strings.ts`, supaya tidak ikut terbawa lewat `strings.ts`. Folder `trial` dihapus setelah layar aslinya jadi.
 - **Geseran satu tarikan paling jauh selebar satu balok,** supaya menara yang roboh karena tarikan kasar tetap jatuh di dalam layar. Goyangannya tidak dibatasi, jadi menara tetap roboh.
+- **Angka rasa tarikan disetel dengan jari tiruan (31 Desember 2026),** bukan jari sungguhan: kecepatan aman 7, toleransi miring 1,5, waktu tenang 2,5 detik, dan kekuatan 0,5. Hasilnya ada di `rencana-fitur.md`.
+- **Tombol pengganti seret ditahan, bukan ditekan berkali-kali.** Dengan tekanan berulang, tarikannya selalu mulus, jadi tidak ada risikonya.
+- **Seretan balok ditahan lewat `touchstart`, bukan `touch-action`.** Chrome mengabaikan `touch-action` pada elemen di dalam SVG, sehingga menara ikut bergulir dan tarikannya batal. Layar aslinya harus memakai cara yang sama, dan diuji dengan sentuhan, bukan hanya mouse.

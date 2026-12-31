@@ -24,7 +24,7 @@ export type Feel = {
   steadyTime: number; // milliseconds before the hand starts to shake
   strength: number; // scales everything a rough pull does
 };
-export const defaultFeel: Feel = { safeSpeed: 7, sidePlay: 3, steadyTime: 4_000, strength: 1 };
+export const defaultFeel: Feel = { safeSpeed: 7, sidePlay: 1.5, steadyTime: 2_500, strength: 0.5 };
 
 const slotOffset = (slot: Slot) => (slot - 1) * blockWidth;
 

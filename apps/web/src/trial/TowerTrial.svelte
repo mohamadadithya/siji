@@ -22,6 +22,7 @@
     type Support,
   } from '@siji/tower';
   import type { Color } from '@siji/engine';
+  import { on } from 'svelte/events';
   import { MediaQuery } from 'svelte/reactivity';
   import { trialStrings as text } from './trial-strings';
 
@@ -31,7 +32,10 @@
   const maxGrabs = 3;
   const pathLimit = 100;
   const sampleTime = 50; // ms between two points of a path
-  const buttonStep = 6; // units per press of the button
+  // The block runs ahead of the finger: the outermost one starts 70 px from the edge of a phone
+  // screen, too close to follow the finger all the way out.
+  const reach = 2.6;
+  const holdPower = 20; // how fast a held button speeds the block up, in units per 100 ms per second
   const slipDistance = 2; // a shorter pull is a tap, not a pull
   // The view: 162 units wide, so an end face is about 50 by 46 px on a 390 px screen.
   const viewWidth = 162;
@@ -162,7 +166,10 @@
     cancelAnimationFrame(frame);
     const began = performance.now();
     const tick = (now: number) => {
-      if (step(Math.max(0, now - began) / 1_000)) frame = requestAnimationFrame(tick);
+      const current = frame;
+      const goesOn = step(Math.max(0, now - began) / 1_000);
+      // The step may have started another animation, which then takes over.
+      if (goesOn && frame === current) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
   }
@@ -200,11 +207,26 @@
   let drag: { pointer: number; x: number; y: number; time: number } | null = null;
 
   function startDrag(event: PointerEvent, id: number) {
-    if (id !== grabbed || phase !== 'pull' || drag || !event.isPrimary) return;
+    if (id !== grabbed || phase !== 'pull' || path.length > 0 || !event.isPrimary) return;
     event.preventDefault();
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
     drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
     path = [[0, 0, 0]];
+  }
+
+  // Chrome ignores touch-action inside an SVG and would scroll the tower instead of pulling the
+  // block. Svelte's own touch listeners are passive, so this one is attached by hand.
+  function keepTouches(node: HTMLElement) {
+    return on(
+      node,
+      'touchstart',
+      (event) => {
+        if (event.target instanceof Element && event.target.closest('.grabbed')) {
+          event.preventDefault();
+        }
+      },
+      { passive: false },
+    );
   }
 
   function moveDrag(event: PointerEvent, level: number) {
@@ -216,16 +238,16 @@
     const screenY = (event.clientY - drag.y) / perUnit / down / 2;
     const [x, y] = [screenX + screenY, screenY - screenX];
     const [out, side] = runsAlongX(level) ? [x, y] : [y, x];
-    addPoint(event.timeStamp - drag.time, out, side);
+    addPoint(event.timeStamp - drag.time, out * reach, side);
   }
 
   function addPoint(ms: number, out: number, side: number) {
     const reached = Math.min(blockLength, Math.max(0, out));
     const point: PathPoint = [ms, reached, side];
-    const before = path.at(-2);
-    // Points closer together than the sample time replace the last one, so the jitter between
-    // two pointer events does not count as speed.
-    const replaces = before !== undefined && ms - before[0] < sampleTime;
+    const [before, last] = path.slice(-2);
+    // The last point moves along until it is a full sample time after the one before it, so the
+    // jitter between two pointer events does not count as speed.
+    const replaces = before !== undefined && last !== undefined && last[0] - before[0] < sampleTime;
     path = replaces ? [...path.slice(0, -1), point] : [...path, point];
     if (reached >= blockLength || path.length >= pathLimit) finish();
   }
@@ -237,21 +259,32 @@
     drag = null;
   }
 
-  let pressed = 0;
-  function pullABit() {
-    const now = performance.now();
-    if (path.length === 0) {
-      path = [[0, 0, 0]];
-      pressed = now - 200; // the first press counts as an unhurried one
-    }
-    const last = path.at(-1) ?? [0, 0, 0];
-    const ms = last[0] + now - pressed;
-    pressed = now;
-    addPoint(ms, last[1] + buttonStep, 0);
+  // Pulling without a drag: holding speeds the block up, letting go slows it down.
+  let holding = false;
+  function hold() {
+    if (grabbed === null || phase !== 'pull' || drag) return;
+    holding = true;
+    if (path.length > 0) return;
+    path = [[0, 0, 0]];
+    let speed = 0;
+    let before = 0;
+    animate((seconds) => {
+      const passed = seconds - before;
+      before = seconds;
+      speed = Math.max(0, speed + (holding ? holdPower : -holdPower) * passed);
+      const out = path.at(-1)?.[1] ?? 0;
+      addPoint(seconds * 1_000, out + speed * passed * 10, 0);
+      return path.length > 0;
+    });
+  }
+
+  function release() {
+    holding = false;
   }
 
   function finish() {
     drag = null;
+    holding = false;
     if (grabbed === null || !grabbedBlock) return;
     const pulled = pullBlock(levels, grabbed, path, feel);
     if (!pulled) return;
@@ -309,13 +342,13 @@
     falling = null;
   }
 
-  // Enter grabs a block; Space then pulls it a bit at a time. The arrows go to the next block
+  // Enter grabs a block; holding Space then pulls it. The arrows go to the next block
   // that may be pulled.
   function onKey(event: KeyboardEvent, id: number) {
     if (event.key === 'Enter') return grab(id);
     if (event.key === ' ') {
       event.preventDefault();
-      if (id === grabbed && !event.repeat) pullABit();
+      if (id === grabbed && !event.repeat) hold();
       return;
     }
     const steps: Record<string, number> = {
@@ -351,6 +384,9 @@
   <polygon class="end" points={face.end} />
 {/snippet}
 
+<!-- Anywhere, because the block or the button may be gone by the time it is let go. -->
+<svelte:window onpointerup={release} onpointercancel={release} onkeyup={release} onblur={release} />
+
 <main>
   <header>
     <h1>{text.title}</h1>
@@ -365,7 +401,7 @@
     <p aria-live="polite">{message}</p>
   </header>
 
-  <div class="tower" bind:this={tower}>
+  <div class="tower" bind:this={tower} {@attach keepTouches}>
     <svg viewBox="0 0 {viewWidth} {viewHeight}" role="group" aria-label={text.title}>
       {#each shownLevels as blocks, level (level)}
         {#each blocks.toSorted((a, b) => a.slot - b.slot) as block (block.id)}
@@ -424,9 +460,12 @@
         type="button"
         class="button-primary"
         disabled={phase !== 'pull' || grabbed === null}
-        onclick={pullABit}
+        onpointerdown={hold}
+        onkeydown={(event) => {
+          if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) hold();
+        }}
       >
-        {text.pullABit}
+        {text.hold}
       </button>
       <button type="button" class="plain" onclick={restart}>{text.again}</button>
     </div>
@@ -438,7 +477,7 @@
       </label>
       <label>
         {text.sidePlay}: {feel.sidePlay}
-        <input type="range" min="0" max="12" step="1" bind:value={feel.sidePlay} />
+        <input type="range" min="0" max="12" step="0.5" bind:value={feel.sidePlay} />
       </label>
       <label>
         {text.strength}: {feel.strength}
@@ -553,11 +592,6 @@
 
   .grabbed {
     cursor: grab;
-    touch-action: none;
-  }
-
-  .grabbed * {
-    touch-action: none;
   }
 
   .slot {
@@ -583,6 +617,9 @@
   }
 
   .buttons button {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
     flex: 1;
     min-height: 48px;
   }
