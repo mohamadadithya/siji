@@ -369,4 +369,9 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Kartu belum bisa diseret di Siji Ngitung,** karena satu kecocokan bisa memakai dua kartu.
 - **Tombol "Selesai" mengabaikan ketukan selama setengah detik pertama,** supaya ketukan ganda di "Ambil kartu" tidak mengakhiri giliran.
 - **Untuk dua pemain, target poin Siji Ngitung hanya 200.** Rata-rata satu ronde hanya bernilai 17 poin.
+- **Bunyi mencocokkan adalah tepuk kartu dan dua ketukan biji sempoa,** dibuat dengan Web Audio seperti bunyi lain. Getar 30 ms dan nada turun hanya untuk pemain yang kena ambil 1.
+- **Kartu yang diambil terbang dari dek di kedua meja lewat kode yang sama** (`lib/flights.svelte.ts`).
+- **Letak kartu yang meninggalkan etalase dicatat sendiri** di `Shelf.svelte`, karena Svelte mengukurnya setelah kartu baru masuk sehingga kartunya meloncat.
+- **Cara main punya dua isi, bukan satu halaman panjang.** Di dalam match hanya tampil isi game yang sedang dimainkan.
 - **Tiap game punya logo sendiri (31 Desember 2026),** digambar di `apps/web/src/cards/logos.ts` di atas piring enamel yang sama. Siji memakai dua kartu dan tumpeng seperti ikon aplikasi, Siji Ngitung memakai sempoa berwajah dan tanda tambah. Logonya tampil di pilihan game saat membuat match dan di Cara main. Ikon aplikasi dan situs tetap satu.
+- **Cara main dibaca berurutan di semua ukuran layar.** Di layar lebar bagian 1 dan 2 di kolom kiri, 3 dan 4 di kolom kanan, lalu 5 dan 6 selebar halaman. Di HP tiap aturan rumah terlipat dan dibuka dengan ketukan, karena semuanya sekaligus terlalu panjang. Di layar lebar semuanya langsung terbuka dalam tiga kolom yang sama panjang, dan teksnya boleh berlanjut ke kolom berikutnya supaya tidak ada ruang kosong.

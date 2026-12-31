@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { defaultRules, type GameState } from '@siji/engine';
 import { strings } from '../src/strings';
 import { handOverDelay, type LocalMatch } from '../src/transport/local';
 import { matchWith, number, resume } from './saved-match';
@@ -33,10 +34,11 @@ async function open(page: Page, match: LocalMatch) {
       const table = document.querySelector('main.table');
       if (!landed || !table) return;
       const corner = table.getBoundingClientRect();
-      const places = '[data-card], [data-back], [data-seat] > :first-child';
+      const places = '[data-card], [data-back], [data-shelf], [data-seat] > :first-child';
       for (const place of table.querySelectorAll<HTMLElement>(places)) {
-        const { card, back } = place.dataset;
-        const name = card ?? (back ? `back-${back}` : `seat-${place.parentElement?.dataset.seat}`);
+        const { card, back, shelf } = place.dataset;
+        const name =
+          card ?? shelf ?? (back ? `back-${back}` : `seat-${place.parentElement?.dataset.seat}`);
         const box = place.getBoundingClientRect();
         seen.places[name] = {
           x: box.left + box.width / 2 - corner.left - table.clientLeft,
@@ -120,3 +122,45 @@ for (const players of [2, 4]) {
     await expectLandedOn(page, players === 2 ? ['back-1', 'back-2'] : ['seat-1', 'seat-1']);
   });
 }
+
+// Siji Ngitung: seat 0's turn, with a 7 on the shelf that a pair in one color of theirs fits.
+function counting(change: Partial<GameState> = {}) {
+  const { hands } = matchWith(2, {}).state;
+  hands[0] = [number('four', 4), number('three', 3), number('ten', 10), number('eight', 8)];
+  return matchWith(2, {
+    rules: { ...defaultRules, game: 'ngitung' },
+    discard: [],
+    shelf: [number('seven', 7), number('five', 5)].map((card) => ({ card, matched: [] })),
+    hands,
+    ...change,
+  });
+}
+
+test('in Siji Ngitung a card the next player has to draw flies to them', async ({ page }) => {
+  await open(page, counting());
+  // Cards that can be used bob without end, so a normal click would wait forever.
+  for (const card of ['[data-card="four"]', '[data-card="three"]', '[data-shelf="seven"] button']) {
+    await page.locator(card).dispatchEvent('click');
+  }
+  await expectLandedOn(page, ['seat-1']);
+});
+
+test('in Siji Ngitung a drawn card flies to the hand, and new cards fly to the shelf', async ({
+  page,
+}) => {
+  await open(page, counting());
+  await drawButton(page).click();
+  await expectLandedOn(page, ['pile-39']);
+  await page.reload();
+
+  const [seven, five] = counting().state.shelf;
+  const shelf = [{ ...seven!, matched: [number('six', 6), number('one', 1)] }, five!];
+  await open(page, counting({ shelf, owed: 1 }));
+  const end = page.getByRole('button', { name: strings.counting.endTurn, exact: true });
+  await expect(async () => {
+    if (await end.isVisible()) await end.click();
+    await expect(page.getByText(strings.counting.putHint(1))).toBeVisible({ timeout: 300 });
+  }).toPass();
+  await expectLandedOn(page, ['pile-39']);
+  await expect(page.locator('[data-shelf="seven"]')).toHaveCount(0);
+});

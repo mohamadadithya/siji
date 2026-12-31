@@ -14,7 +14,9 @@ export type Cue =
   | 'dare'
   | 'dared'
   | 'success'
-  | 'fail';
+  | 'fail'
+  | 'match'
+  | 'bonus';
 
 // `responding`: the update leaves this player to answer a +2 or +4.
 export function cuesFor(
@@ -39,6 +41,20 @@ export function cuesFor(
         break;
       }
       case 'drew':
+        cues.add('draw');
+        break;
+      // Siji Ngitung. Two cards in one color make the next player draw one.
+      case 'matched':
+        cues.add('match');
+        if (event.sameColor) cues.add('bonus');
+        if (event.sameColor && event.cards.length === 2 && event.seat !== seat && drewNow) {
+          cues.add('hit');
+        }
+        break;
+      case 'placed':
+        cues.add('play');
+        break;
+      case 'shelfFilled':
         cues.add('draw');
         break;
       case 'dared':

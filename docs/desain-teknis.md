@@ -381,7 +381,7 @@ Gaya visualnya cerah dan playful: warna solid, bentuk tebal, dan gerak memantul.
 | Layar | Isi utama | Keadaan lain yang harus ada |
 | --- | --- | --- |
 | Beranda | Buat room, isi kode, main di satu HP | Kode salah, room penuh, tanpa internet |
-| Cara main | Enam langkah bergambar, dari mencocokkan kartu sampai aturan rumah | Bisa dibuka dari beranda dan menu meja main tanpa menghentikan match |
+| Cara main | Enam langkah bergambar, dari mencocokkan kartu sampai aturan rumah | Bisa dibuka dari beranda dan menu meja main tanpa menghentikan match. Di dalam match hanya game yang sedang dimainkan; dari beranda bisa memilih Siji atau Siji Ngitung |
 | Buat room | Nama, panjang match, aturan rumah, batas waktu | Pilihan terakhir diingat |
 | Lobi | QR, kode, bagikan tautan, dua kursi | Main otomatis saat pemain kedua masuk |
 | Meja main | Kartu lawan, dek, buangan, tangan, dua tombol | Giliran lawan, tombol Tangkap, tangan lebih dari 7 |
@@ -426,6 +426,9 @@ Koral berbentuk segitiga, Kunyit lingkaran, Laut kotak, dan Plum wajik. Angka at
 | Kena +2 atau +4 | Layar bergeser sedikit, angka membesar, 400 ms | Nada turun, getar 30 ms |
 | “Siji!” | Tombol memantul, nama pemain membesar | Nada naik |
 | Tantangan WANI! | Lemper melompat saat menantang, bergoyang selama dinilai, lalu melonjak kalau berhasil atau terkulai kalau gagal | Tabuhan gendang, getar 60 ms untuk yang ditantang; nada naik kalau berhasil, nada turun kalau gagal |
+| Mencocokkan (Siji Ngitung) | Kartu tangan terbang ke atas kartu etalase, 280 ms | Tepuk kartu dan dua ketukan biji sempoa, getar 10 ms; dua nada naik kalau sewarna |
+| Kena ambil 1 karena dua kartu sewarna | Layar bergeser sedikit, kartunya terbang dari dek, 220 ms | Nada turun, getar 30 ms |
+| Etalase berganti | Kartu yang sudah dicocokkan memudar di tempatnya, 280 ms; kartu taruhan terbang dari tangan dan kartu baru dari dek | Tepuk kartu dan gesekan |
 | Menang | Keempat tokoh melompat dari tepi layar, 1,2 detik | Melodi singkat |
 | Pesan chat datang | Tombol chat bergoyang, lalu balon keluar dari ekornya, 340 ms; di panel tiap pesan muncul dari sisi pengirimnya, dan pesan emoji saja tampil besar dan menari | |
 | Match selesai | Nota tercetak dari atas, 700 ms, lalu dicap | Stempel |

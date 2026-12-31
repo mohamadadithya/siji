@@ -1,16 +1,28 @@
 <script lang="ts">
-  import { failedCards, refusedCards } from '@siji/engine';
+  import { failedCards, refusedCards, type Rules } from '@siji/engine';
   import Card from '../cards/Card.svelte';
   import type { CardFace, CardSuit } from '../cards/cards';
+  import { wide } from '../lib/table';
   import { strings } from '../strings';
+  import GamePicker from './GamePicker.svelte';
   import Icon from './Icon.svelte';
 
-  // Opened from home with both buttons, or from a match with only the back button.
+  // Opened from home with both buttons and a choice between the games, or from a match with only
+  // the back button and the guide of its game.
   let {
+    game,
     onBack,
     onTryLocal,
     onCreateRoom,
-  }: { onBack: () => void; onTryLocal?: () => void; onCreateRoom?: () => void } = $props();
+  }: {
+    game?: Rules['game'];
+    onBack: () => void;
+    onTryLocal?: () => void;
+    onCreateRoom?: () => void;
+  } = $props();
+
+  let chosen = $state<Rules['game']>('siji');
+  const counting = $derived((game ?? chosen) === 'ngitung');
 
   const text = strings.howToPlay;
   const examples: { suit: CardSuit; face: CardFace; label: string; allowed: boolean }[] = [
@@ -19,6 +31,36 @@
     { suit: 'wild', face: 'wild', label: text.match.examples.wild, allowed: true },
     { suit: 'plum', face: '4', label: text.match.examples.none, allowed: false },
   ];
+  const countingText = text.counting;
+  const sums: { cards: { suit: CardSuit; face: CardFace }[]; label: string; allowed: boolean }[] = [
+    {
+      cards: [{ suit: 'kunyit', face: '7' }],
+      label: countingText.match.examples.same,
+      allowed: true,
+    },
+    {
+      cards: [
+        { suit: 'plum', face: '4' },
+        { suit: 'koral', face: '3' },
+      ],
+      label: countingText.match.examples.sum,
+      allowed: true,
+    },
+    {
+      cards: [
+        { suit: 'koral', face: '5' },
+        { suit: 'plum', face: '4' },
+      ],
+      label: countingText.match.examples.none,
+      allowed: false,
+    },
+  ];
+  const specials = [
+    { suit: 'wild', face: 'two', ...countingText.special.two },
+    { suit: 'laut', face: 'any', ...countingText.special.any },
+  ] as const;
+  const bonuses = [countingText.special.one, countingText.special.pair];
+  const [s0, s1, s2, s3, s4] = countingText.match.text;
   // Side by side, the example cards shrink together on a narrow phone.
   const exampleGap = 14;
   let examplesWidth = $state(0);
@@ -28,6 +70,8 @@
       Math.min(68, (examplesWidth - exampleGap * (examples.length - 1)) / examples.length),
     ),
   );
+  // Five cards in three groups.
+  const sumWidth = $derived(Math.max(0, Math.min(60, (examplesWidth - 2 * 14 - 2 * 4) / 5)));
   const actionCards = [
     { suit: 'laut', face: 'skip', ...text.actions.skip },
     { suit: 'plum', face: 'reverse', ...text.actions.reverse },
@@ -35,7 +79,7 @@
     { suit: 'wild', face: 'wild', ...text.actions.wild },
     { suit: 'wild', face: 'wild4', ...text.actions.wild4 },
   ] as const;
-  const houseRules = [
+  const allRules = [
     { name: strings.houseRules.stack.name, note: text.houseRules.stack },
     { name: strings.houseRules.challenge.name, note: text.houseRules.challenge },
     { name: strings.houseRules.drawUntil.name, note: text.houseRules.drawUntil },
@@ -48,6 +92,13 @@
     { name: strings.setup.turnTimer, note: text.houseRules.timer },
     { name: strings.setup.duration, note: text.houseRules.duration },
   ];
+  const countingRules = [
+    { name: strings.houseRules.punishment.name, note: text.houseRules.punishment },
+    { name: strings.houseRules.teams.name, note: text.houseRules.teams },
+    { name: strings.setup.turnTimer, note: text.houseRules.timer },
+    { name: strings.setup.duration, note: countingText.duration },
+  ];
+  const houseRules = $derived(counting ? countingRules : allRules);
   const [m0, m1, m2, m3, m4] = text.match.text;
   const [c0, c1, c2] = text.call.caught;
 </script>
@@ -68,74 +119,120 @@
     </button>
     <h1 class="sign">{text.title}</h1>
   </div>
-  <p class="intro">{text.intro}</p>
-
-  <section>
-    <h2>{text.match.title}</h2>
-    <p>{m0}<strong>{m1}</strong>{m2}<strong>{m3}</strong>{m4}</p>
-    <div class="on-table">
-      <div class="framed"><Card suit="laut" face="7" width={72} /></div>
-      <div>{text.match.onTable}<br />{strings.colors.laut} 7</div>
-    </div>
-    <ul class="examples" style:gap="{exampleGap}px" bind:clientWidth={examplesWidth}>
-      {#each examples as example (example.label)}
-        <li>
-          <Card suit={example.suit} face={example.face} width={exampleWidth} />
-          <svg
-            width="28"
-            height="28"
-            viewBox="0 0 22 22"
-            role="img"
-            aria-label={example.allowed ? text.match.allowed : text.match.notAllowed}
-          >
-            <circle
-              cx="11"
-              cy="11"
-              r="11"
-              fill={example.allowed ? 'var(--card-back)' : 'var(--ink)'}
-            />
-            <path
-              d={example.allowed ? 'M5 11 L9.5 15.5 L17 7' : 'M6 6 L16 16 M16 6 L6 16'}
-              fill="none"
-              stroke="var(--white)"
-              stroke-width="2.6"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <span>{example.label}</span>
-        </li>
-      {/each}
-    </ul>
-  </section>
-
-  <section>
-    <h2>{text.draw.title}</h2>
-    <div class="row">
-      <Card suit="back" width={68} />
-      <p>{text.draw.text}</p>
-    </div>
-  </section>
-
-  <section>
-    <h2>{text.actions.title}</h2>
-    {#each actionCards as action (action.name)}
-      <div class="row">
-        <Card suit={action.suit} face={action.face} width={56} />
-        <div>
-          <h3>{action.name}</h3>
-          <p class="note">{action.note}</p>
-        </div>
+  <div class="opening">
+    {#if game === undefined}
+      <div role="group" aria-label={strings.games.title}>
+        <GamePicker game={chosen} onPick={(one) => (chosen = one)} />
       </div>
-    {/each}
-  </section>
+    {/if}
+    <p class="intro">{counting ? countingText.intro : text.intro}</p>
+  </div>
 
-  <section class="call">
-    <h2>{text.call.title}</h2>
-    <p>{text.call.text}</p>
-    <div class="fake-button" aria-hidden="true"><Icon name="call" /> {strings.table.call}</div>
-    <p>{c0}<strong>{c1}</strong>{c2}</p>
-  </section>
+  <!-- Two columns on a wide screen, read one after the other. -->
+  <div class="steps">
+    <div class="column">
+      {#if counting}
+        <section>
+          <h2>{countingText.match.title}</h2>
+          <p>{s0}<strong>{s1}</strong>{s2}<strong>{s3}</strong>{s4}</p>
+          <div class="on-table">
+            <div class="framed"><Card suit="laut" face="7" width={72} /></div>
+            <div>{countingText.match.onShelf}<br />{strings.colors.laut} 7</div>
+          </div>
+          <ul class="examples" style:gap="14px" bind:clientWidth={examplesWidth}>
+            {#each sums as sum (sum.label)}
+              <li style:flex-grow={sum.cards.length}>
+                <div class="pair">
+                  {#each sum.cards as card (card.face)}
+                    <Card suit={card.suit} face={card.face} width={sumWidth} />
+                  {/each}
+                </div>
+                {@render mark(sum.allowed)}
+                <span>{sum.label}</span>
+              </li>
+            {/each}
+          </ul>
+          <p>{countingText.match.more}</p>
+        </section>
+
+        <section>
+          <h2>{countingText.draw.title}</h2>
+          <div class="row">
+            <Card suit="back" width={68} />
+            <p>{countingText.draw.text}</p>
+          </div>
+        </section>
+      {:else}
+        <section>
+          <h2>{text.match.title}</h2>
+          <p>{m0}<strong>{m1}</strong>{m2}<strong>{m3}</strong>{m4}</p>
+          <div class="on-table">
+            <div class="framed"><Card suit="laut" face="7" width={72} /></div>
+            <div>{text.match.onTable}<br />{strings.colors.laut} 7</div>
+          </div>
+          <ul class="examples" style:gap="{exampleGap}px" bind:clientWidth={examplesWidth}>
+            {#each examples as example (example.label)}
+              <li>
+                <Card suit={example.suit} face={example.face} width={exampleWidth} />
+                {@render mark(example.allowed)}
+                <span>{example.label}</span>
+              </li>
+            {/each}
+          </ul>
+        </section>
+
+        <section>
+          <h2>{text.draw.title}</h2>
+          <div class="row">
+            <Card suit="back" width={68} />
+            <p>{text.draw.text}</p>
+          </div>
+        </section>
+      {/if}
+    </div>
+    <div class="column">
+      {#if counting}
+        <section>
+          <h2>{countingText.special.title}</h2>
+          {#each specials as special (special.name)}
+            <div class="row">
+              <Card suit={special.suit} face={special.face} width={56} />
+              <div>
+                <h3>{special.name}</h3>
+                <p class="note">{special.note}</p>
+              </div>
+            </div>
+          {/each}
+          {#each bonuses as bonus (bonus.name)}
+            <div>
+              <h3>{bonus.name}</h3>
+              <p class="note">{bonus.note}</p>
+            </div>
+          {/each}
+        </section>
+      {:else}
+        <section>
+          <h2>{text.actions.title}</h2>
+          {#each actionCards as action (action.name)}
+            <div class="row">
+              <Card suit={action.suit} face={action.face} width={56} />
+              <div>
+                <h3>{action.name}</h3>
+                <p class="note">{action.note}</p>
+              </div>
+            </div>
+          {/each}
+        </section>
+      {/if}
+
+      <section class="call">
+        <h2>{text.call.title}</h2>
+        <p>{text.call.text}</p>
+        <div class="fake-button" aria-hidden="true"><Icon name="call" /> {strings.table.call}</div>
+        <p>{c0}<strong>{c1}</strong>{c2}</p>
+      </section>
+    </div>
+  </div>
 
   <section>
     <h2>{text.finish.title}</h2>
@@ -145,12 +242,22 @@
   <section>
     <h2>{text.houseRules.title}</h2>
     <p>{text.houseRules.text}</p>
-    {#each houseRules as rule (rule.name)}
-      <div>
-        <h3 class="small">{rule.name}</h3>
-        <p class="note">{rule.note}</p>
-      </div>
-    {/each}
+    <!-- Folded on a phone, where all of them together are a wall of text. -->
+    <div class={['rules', { spread: wide.current }]}>
+      {#each houseRules as rule (rule.name)}
+        {#if wide.current}
+          <div>
+            <h3>{rule.name}</h3>
+            <p class="note">{rule.note}</p>
+          </div>
+        {:else}
+          <details>
+            <summary><h3>{rule.name}</h3></summary>
+            <p class="note">{rule.note}</p>
+          </details>
+        {/if}
+      {/each}
+    </div>
   </section>
 
   {#if onTryLocal && onCreateRoom}
@@ -167,6 +274,26 @@
   {/if}
 </main>
 
+{#snippet mark(allowed: boolean)}
+  <svg
+    width="28"
+    height="28"
+    viewBox="0 0 22 22"
+    role="img"
+    aria-label={allowed ? text.match.allowed : text.match.notAllowed}
+  >
+    <circle cx="11" cy="11" r="11" fill={allowed ? 'var(--card-back)' : 'var(--ink)'} />
+    <path
+      d={allowed ? 'M5 11 L9.5 15.5 L17 7' : 'M6 6 L16 16 M16 6 L6 16'}
+      fill="none"
+      stroke="var(--white)"
+      stroke-width="2.6"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+  </svg>
+{/snippet}
+
 <style>
   .guide {
     gap: 16px;
@@ -178,6 +305,17 @@
     display: flex;
     align-items: center;
     gap: 12px;
+  }
+
+  .opening {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .pair {
+    display: flex;
+    gap: 4px;
   }
 
   .intro {
@@ -216,12 +354,6 @@
     font-weight: 700;
     font-size: 19px;
     line-height: 24px;
-  }
-
-  h3.small {
-    font-family: var(--font-body);
-    font-size: 16px;
-    line-height: 22px;
   }
 
   p {
@@ -287,6 +419,77 @@
     color: var(--ink);
   }
 
+  .steps,
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  details {
+    border-top: 2px solid var(--wood-edge);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--touch-min);
+    padding: 8px 0;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .spread {
+    columns: 3;
+    column-gap: 28px;
+  }
+
+  /* A rule may run on in the next column, so no column ends early; its name stays with its text. */
+  .spread > div {
+    orphans: 2;
+    widows: 2;
+  }
+
+  .spread > div + div {
+    margin-top: 18px;
+  }
+
+  .spread h3 {
+    break-after: avoid;
+  }
+
+  .rules h3 {
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  /* An arrow that turns when the rule opens. */
+  summary::after {
+    content: '';
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin: 0 6px 4px 12px;
+    border: solid var(--ink);
+    border-width: 0 3px 3px 0;
+    rotate: 45deg;
+    transition: rotate 150ms;
+  }
+
+  details[open] > summary::after {
+    margin-bottom: -4px;
+    rotate: 225deg;
+  }
+
+  details .note {
+    padding-bottom: 14px;
+  }
+
   .actions {
     display: flex;
     flex-direction: column;
@@ -308,52 +511,43 @@
     font-size: 22px;
   }
 
-  /* Wide: two columns whose heights match. The tall sections 1 and 3 each sit beside two
-     shorter ones (2 and 4, then 5 and 6); the page still reads 1 to 6 in order. */
+  /* Side by side the columns are equally tall: the sections of the shorter one grow a little. */
   @media (min-width: 900px) {
     .guide {
       --screen-width: 1040px;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
       gap: 20px;
       padding: 40px 48px;
     }
 
-    .header,
-    .intro,
-    .actions {
-      grid-column: 1 / -1;
-    }
-
-    section:nth-of-type(1) {
-      grid-area: 3 / 1 / 5;
-    }
-
-    section:nth-of-type(2) {
-      grid-area: 3 / 2;
-    }
-
-    section:nth-of-type(3) {
-      grid-area: 5 / 1 / 7;
-    }
-
-    section:nth-of-type(4) {
-      grid-area: 4 / 2;
-    }
-
-    section:nth-of-type(5) {
-      grid-area: 5 / 2;
-    }
-
-    section:nth-of-type(6) {
-      grid-area: 6 / 2;
-    }
-
-    .actions {
-      grid-row: 7;
+    .opening {
       flex-direction: row;
-      margin-top: 4px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 40px;
+    }
+
+    .opening > [role='group'] {
+      flex: none;
+      order: 1;
+      width: 400px;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .column {
+      gap: 20px;
+    }
+
+    .column > section {
+      flex: 1 1 auto;
+    }
+
+    .actions {
+      flex-direction: row;
     }
 
     .actions > * {

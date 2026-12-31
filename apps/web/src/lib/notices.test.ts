@@ -37,6 +37,24 @@ describe('notices for player 0 against Rani', () => {
     expect(notice(caughtRani)).toBe(text.caught('Rani', 4));
   });
 
+  test('in Siji Ngitung, two cards in one color name who drew for them', () => {
+    const matched: GameEvent = {
+      type: 'matched',
+      seat: 1,
+      target: { id: 'seven', color: 'laut', face: { kind: 'number', value: 7 } },
+      cards: [
+        { id: 'four', color: 'laut', face: { kind: 'number', value: 4 } },
+        { id: 'three', color: 'laut', face: { kind: 'number', value: 3 } },
+      ],
+      sameColor: true,
+    };
+    expect(notice([matched, { type: 'drew', seat: 0, count: 1 }])).toBe(text.sameColorYou('Rani'));
+    expect(notice([matched, { type: 'drew', seat: 2, count: 1 }])).toBe(text.drew('Budi', 1));
+    expect(notice([{ ...matched, sameColor: false }])).toBe(text.matched('Rani', 2));
+    expect(notice([{ type: 'placed', seat: 1, card: matched.target }])).toBe(text.placed('Rani'));
+    expect(notice([{ ...matched, seat: 0, sameColor: false }])).toBeNull();
+  });
+
   test('swapped hands are announced to both players', () => {
     expect(notice([{ type: 'swapped', seats: [0, 1] }])).toBe(text.swapped);
   });

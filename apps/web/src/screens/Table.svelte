@@ -1,11 +1,3 @@
-<script lang="ts" module>
-  import type { GameEvent } from '@siji/engine';
-
-  // The update whose drawn cards flew last. The table opens again after the color picker or the
-  // guide, and must not show the same draw twice.
-  let flownEvents: GameEvent[] | null = null;
-</script>
-
 <script lang="ts">
   import {
     playableCardIds,
@@ -14,10 +6,10 @@
     type Seat,
   } from '@siji/engine';
   import type { Snippet } from 'svelte';
-  import { MediaQuery } from 'svelte/reactivity';
   import { fade } from 'svelte/transition';
   import Card from '../cards/Card.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
+  import { cardFlights, type Landing } from '../lib/flights.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
   import {
     growColor,
@@ -30,7 +22,7 @@
   import { handCardWidth, opponentsOf, shortcutKey, wide } from '../lib/table';
   import { strings } from '../strings';
   import Actions from './Actions.svelte';
-  import DrawnCards, { type Flight } from './DrawnCards.svelte';
+  import DrawnCards from './DrawnCards.svelte';
   import Hand from './Hand.svelte';
   import TableCenter from './TableCenter.svelte';
   import TableFrame from './TableFrame.svelte';
@@ -55,7 +47,6 @@
     onExit: () => void;
   } = $props();
 
-  const reducedMotion = new MediaQuery('(prefers-reduced-motion: reduce)');
   const size = $derived({
     ...(wide.current ? { back: 60, deck: 150, top: 160 } : { back: 40, deck: 112, top: 124 }),
     hand: handCardWidth(),
@@ -140,62 +131,9 @@
     return () => clearTimeout(timer);
   });
 
-  // Every drawn card flies from the deck to its new holder, one after another: into the hand,
-  // the opponent's fan, or the avatar when there are more opponents. Its place waits empty.
-  let flights = $state.raw<Flight[]>([]);
-  const awaited = $derived(new Set(flights.map((flight) => flight.target)));
-  const drawnBy = (seat: Seat) =>
-    client.events.reduce(
-      (sum, event) => (event.type === 'drew' && event.seat === seat ? sum + event.count : sum),
-      0,
-    );
-  let opening = true;
-  $effect(() => {
-    const events = client.events;
-    // A table that just opened is still coming in, or dealing, and a +2 or +4 lands first.
-    let wait = events.some((event) => event.type === 'played') ? motion.play : 0;
-    if (opening) wait = dealing ? motion.deal : motion.screen;
-    opening = false;
-    if (events === flownEvents) return;
-    flownEvents = events;
-    if (reducedMotion.current) return;
-    const started = view.handCounts.flatMap((_, seat) => flightsTo(seat as Seat, wait));
-    if (started.length > 0) flights = [...flights, ...started];
-  });
-
-  function flightsTo(seat: Seat, wait: number): Flight[] {
-    const count = drawnBy(seat);
-    const held = view.handCounts[seat] ?? 0;
-    const start = middleOf(deck);
-    // The hand may be about to scroll, and the card's place with it.
-    const scrolled = seat === view.seat ? hand.pendingScroll() : 0;
-    const area = middleOf(seat === view.seat ? table.querySelector('.hand-area')! : table);
-    return Array.from({ length: count }, (_, order) => {
-      const { element, card, width, target } = landingFor(seat, held - count + order);
-      const end = middleOf(element);
-      const reach = (area.width - width) / 2;
-      return {
-        id: `${view.rev}-${seat}-${order}`,
-        card,
-        width,
-        // A place scrolled out of sight: the card goes to that side of the hand.
-        x: Math.min(area.x + reach, Math.max(area.x - reach, end.x - scrolled)),
-        y: end.y,
-        from: { x: start.x, y: start.y, scale: start.width / width },
-        delay: wait + order * motion.drawGap,
-        target,
-      };
-    });
-  }
-
-  // Drawn cards join the end of the hand, so the place in the hand tells which card it is.
-  function landingFor(seat: Seat, index: number) {
+  // A card drawn by an opponent flies to their fan, or to the avatar when there are more of them.
+  function landingOf(seat: Seat, index: number): Landing {
     const find = (selector: string) => table.querySelector(selector) ?? table;
-    if (seat === view.seat) {
-      const card = view.hand[index] ?? null;
-      const target = card?.id ?? '';
-      return { element: find(`[data-card="${target}"]`), card, width: size.hand, target };
-    }
     if (many) {
       const element = find(`[data-seat="${seat}"] > :first-child`);
       return { element, card: null, width: 28, target: '' };
@@ -206,18 +144,17 @@
     const element = find(`[data-back="${Math.min(index, last)}"]`);
     return { element, card: null, width: size.back, target };
   }
-
-  // Measured inside the table's border (the awning), as the table may still be growing into place.
-  function middleOf(element: Element) {
-    const box = element.getBoundingClientRect();
-    const frame = table.getBoundingClientRect();
-    const scale = frame.width / table.offsetWidth;
-    return {
-      x: (box.left + box.width / 2 - frame.left) / scale - table.clientLeft,
-      y: (box.top + box.height / 2 - frame.top) / scale - table.clientTop,
-      width: box.width / scale,
-    };
-  }
+  // svelte-ignore state_referenced_locally
+  const flights = cardFlights({
+    client,
+    view: () => view,
+    element: () => table,
+    deck: () => deck,
+    hand: () => hand,
+    handWidth: () => size.hand,
+    dealing: () => dealing,
+    landingOf,
+  });
 
   const reshuffled = $derived(client.events.some((event) => event.type === 'reshuffled'));
 
@@ -293,14 +230,14 @@
   <div class={['opponent-cards', { dealing, thinking: !myTurn, hidden: many }]} aria-hidden="true">
     {#each many ? [] : opponentBacks as index (index)}
       <div
-        class={['opponent-card', { awaited: awaited.has(`back-${index}`) }]}
+        class={['opponent-card', { awaited: flights.awaited.includes(`back-${index}`) }]}
         data-back={index}
         style:rotate="{fan(index).angle}deg"
         style:translate="0 {fan(index).drop}px"
         style:--order={index}
         in:opponentCardIn={{
           order: Math.max(0, index - firstNewBack),
-          flies: drawnBy(opponent) > 0,
+          flies: flights.drawnBy(opponent) > 0,
         }}
         out:opponentCardOut
       >
@@ -371,10 +308,7 @@
     </div>
   </TableCenter>
 
-  <DrawnCards
-    {flights}
-    onLand={(landed) => (flights = flights.filter((flight) => flight !== landed))}
-  />
+  <DrawnCards flights={flights.current} onLand={flights.land} />
 
   {#snippet bottom()}
     <TurnStatus {view} {client} {hint} />
@@ -385,8 +319,8 @@
       selected={selected === null ? [] : [selected]}
       {myTurn}
       {dealing}
-      {awaited}
-      flies={drawnBy(view.seat) > 0}
+      awaited={flights.awaited}
+      flies={flights.drawnBy(view.seat) > 0}
       onTap={tap}
       onDrop={play}
       bind:over={cardOverTable}

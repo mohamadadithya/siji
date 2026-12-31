@@ -115,6 +115,48 @@ export const strings = {
         'Khusus satu ronde. Waktunya habis? Selesaikan giliran itu, lalu hitung poin sisa kartu: yang paling kecil menang! Angka sesuai angkanya, Lewati dan Balik arah 20, +2 40, Liar dan WANI! 50, Liar +4 60. Seri? Yang kartunya paling sedikit. Masih seri juga? Main terus sampai ada yang unggul.',
     },
     tryLocal: 'Coba yuk, di satu HP',
+
+    // The parts that are different in Siji Ngitung.
+    counting: {
+      intro:
+        'Modalnya cuma bisa ngitung! Habiskan kartumu duluan sebelum yang lain. Semua mulai dengan 7 kartu.',
+      match: {
+        title: '1. Cocokkan angkanya',
+        // Shown with the two ways in bold.
+        text: [
+          'Pilih satu kartu di etalase, lalu keluarkan ',
+          'satu kartu yang angkanya sama',
+          ' atau ',
+          'dua kartu yang jumlahnya pas',
+          '. Warnanya bebas.',
+        ],
+        onShelf: 'Kartu di etalase:',
+        examples: { same: 'Angka sama', sum: '4 + 3 = 7', none: '5 + 4 = 9' },
+        more: 'Masih ada yang cocok? Lanjut terus di giliran yang sama, asal kartu etalasenya beda.',
+      },
+      draw: {
+        title: '2. Nggak ada yang cocok?',
+        text: 'Ambil satu kartu dari dek. Kalau jadi ada yang cocok, langsung cocokkan. Kalau tetap nggak ada, taruh satu kartumu di etalase.',
+      },
+      special: {
+        title: '3. Kartu sakti dan bonus sewarna',
+        two: { name: 'Loro', note: 'Selalu bernilai 2, dan warnanya ikut kartu lain.' },
+        any: {
+          name: 'Bebas',
+          note: 'Jadi angka berapa aja dari 1 sampai 10, pokoknya pas. Warnanya tetap.',
+        },
+        one: {
+          name: 'Satu kartu, sewarna',
+          note: 'Warnanya sama dengan kartu etalase? Di akhir giliran, taruh 1 kartu lagi.',
+        },
+        pair: {
+          name: 'Dua kartu, semuanya sewarna',
+          note: 'Taruh 1 kartu lagi, dan pemain berikutnya langsung ambil 1!',
+        },
+      },
+      duration:
+        'Khusus satu ronde. Waktunya habis? Selesaikan giliran itu, lalu hitung poin sisa kartu: yang paling kecil menang! Angka sesuai angkanya, Loro 20, Bebas 40. Seri? Yang kartunya paling sedikit. Masih seri juga? Main terus sampai ada yang unggul.',
+    },
   },
 
   colors: { koral: 'Koral', kunyit: 'Kunyit', laut: 'Laut', plum: 'Plum' } satisfies Record<

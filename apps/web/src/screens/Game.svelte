@@ -81,6 +81,7 @@
   // Only the players of a room chat: not on one device, and not as a spectator.
   const chat = $derived(code && !client.watching ? chatButton : undefined);
 
+  const gameOf = $derived((client.watching ?? view)?.rules.game ?? 'siji');
   // The guide covers the table while the match goes on underneath.
   let helping = $state(false);
   // The host changes the rules between matches. The editor closes by itself once a match starts.
@@ -172,7 +173,7 @@
   {#key screen}
     <div class="layer" in:screenIn={{ kind: screenMotion }} out:screenOut={{ kind: screenMotion }}>
       {#if screen === 'help'}
-        <HowToPlay onBack={() => (helping = false)} />
+        <HowToPlay game={gameOf} onBack={() => (helping = false)} />
       {:else if screen === 'rules' && view}
         <RulesEditor
           rules={view.rules}

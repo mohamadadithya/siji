@@ -39,6 +39,28 @@ export function receiveCard(node: Element, params: Keyed) {
   return reduced.current ? brief(node) : receivePair(node, params);
 }
 
+// A card new on the shelf of Siji Ngitung comes from a hand, unless it flies in from the deck.
+export function shelfCardIn(node: Element, { key, flies }: Keyed & { flies: boolean }) {
+  if (flies && !reduced.current) return { duration: 0 };
+  return receiveCard(node, { key });
+}
+
+// A card that leaves the shelf fades where it lay, below the cards that take its place.
+export function shelfCardOut(
+  node: HTMLElement,
+  { place }: { place: () => DOMRect | undefined },
+): TransitionConfig {
+  if (reduced.current) return brief(node);
+  node.style.transform = '';
+  const now = node.getBoundingClientRect();
+  const before = place() ?? now;
+  const move = `translate(${before.x - now.x}px, ${before.y - now.y}px)`;
+  return {
+    duration: motion.play,
+    css: (t) => `z-index: 0; transform: ${move}; opacity: ${t}`,
+  };
+}
+
 // A drawn card flies from the deck to where it lands, above everything else on the table. The
 // player's own card turns face up on the way. Until its turn comes it stays out of sight.
 export function flyFromDeck(

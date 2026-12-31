@@ -21,7 +21,7 @@
     partners = new Set(),
     myTurn,
     dealing,
-    awaited = new Set(),
+    awaited = [],
     flies = false,
     onTap,
     onDrop,
@@ -34,7 +34,7 @@
     partners?: Set<string>; // cards that go with the selected one
     myTurn: boolean;
     dealing: boolean;
-    awaited?: Set<string>; // cards still on their way from the deck
+    awaited?: string[]; // cards still on their way from the deck
     flies?: boolean; // new cards come from the deck, and need no motion of their own
     onTap: (card: EngineCard) => void;
     onDrop?: (card: EngineCard) => void;
@@ -244,7 +244,7 @@
             selected: selected.includes(card.id),
             lifted: drag?.card.id === card.id && drag.moving,
             dropped: dropped?.id === card.id,
-            awaited: awaited.has(card.id),
+            awaited: awaited.includes(card.id),
           },
         ]}
         data-card={card.id}

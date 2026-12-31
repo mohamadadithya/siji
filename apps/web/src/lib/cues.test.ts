@@ -63,6 +63,32 @@ describe('cues for player 0', () => {
     expect(cuesFor([dared(0)], 0, 'koral')).toEqual(['dared']);
   });
 
+  test('a match knocks, one color rings, and it hits only the player who draws for it', () => {
+    const matched = (sameColor: boolean, count: 1 | 2): GameEvent => ({
+      type: 'matched',
+      seat: 1,
+      target: card({ kind: 'number', value: 7 }),
+      cards: Array.from({ length: count }, () => card({ kind: 'number', value: 7 })),
+      sameColor,
+    });
+    const drew = (seat: 0 | 2): GameEvent => ({ type: 'drew', seat, count: 1 });
+    expect(cuesFor([matched(false, 2)], 0, 'laut')).toEqual(['match']);
+    expect(cuesFor([matched(true, 1)], 0, 'laut')).toEqual(['match', 'bonus']);
+    expect(cuesFor([matched(true, 2), drew(0)], 0, 'laut')).toEqual([
+      'match',
+      'bonus',
+      'hit',
+      'draw',
+    ]);
+    expect(cuesFor([matched(true, 2), drew(2)], 0, 'laut')).toEqual(['match', 'bonus', 'draw']);
+  });
+
+  test('a card put on the shelf claps, and new cards on it swish', () => {
+    const seven = card({ kind: 'number', value: 7 });
+    expect(cuesFor([{ type: 'placed', seat: 1, card: seven }], 0, 'laut')).toEqual(['play']);
+    expect(cuesFor([{ type: 'shelfFilled', cards: [seven] }], 0, 'laut')).toEqual(['draw']);
+  });
+
   test('the verdict of a dare sounds the same for everyone', () => {
     const judged = (success: boolean): GameEvent => ({
       type: 'judged',

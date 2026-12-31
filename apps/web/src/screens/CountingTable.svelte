@@ -4,15 +4,18 @@
     playableCardIds,
     type Card as EngineCard,
     type PlayerView,
+    type Seat,
   } from '@siji/engine';
   import type { Snippet } from 'svelte';
   import Card from '../cards/Card.svelte';
   import { shelfLayout, sumText } from '../lib/counting';
+  import { cardFlights, type Landing } from '../lib/flights.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
   import { motion } from '../lib/motion';
   import { handCardWidth, shortcutKey, wide } from '../lib/table';
   import { strings } from '../strings';
   import Actions from './Actions.svelte';
+  import DrawnCards from './DrawnCards.svelte';
   import Hand from './Hand.svelte';
   import type { IconName } from './Icon.svelte';
   import Shelf from './Shelf.svelte';
@@ -147,9 +150,39 @@
     return () => clearTimeout(timer);
   });
 
+  let table = $state<HTMLElement>()!;
+  let deck: HTMLButtonElement;
+  let hand: Hand;
+  const find = (selector: string) => table.querySelector(selector) ?? table;
+  const filled = $derived(
+    client.events.flatMap((event) => (event.type === 'shelfFilled' ? event.cards : [])),
+  );
+  // An opponent's card flies to their avatar.
+  function landingOf(seat: Seat): Landing {
+    const element = find(`[data-seat="${seat}"] > .avatar`);
+    return { element, card: null, width: 28, target: '' };
+  }
+  // svelte-ignore state_referenced_locally
+  const flights = cardFlights({
+    client,
+    view: () => view,
+    element: () => table,
+    deck: () => deck,
+    hand: () => hand,
+    handWidth: handCardWidth,
+    dealing: () => dealing,
+    landingOf,
+    middle: () =>
+      filled.map((card) => ({
+        element: find(`[data-shelf="${card.id}"]`),
+        card,
+        width: shelf.card,
+        target: card.id,
+      })),
+  });
+
   // Arrows move over the cards that can be used, Enter selects one, and 1 to 6 pick the card on
   // the shelf.
-  let table = $state<HTMLElement>();
   function shortcut(event: KeyboardEvent) {
     const key = shortcutKey(event);
     if (key === 'arrowleft' || key === 'arrowright') {
@@ -162,9 +195,7 @@
   }
 
   function moveFocus(step: 1 | -1) {
-    const cards = [
-      ...(table?.querySelectorAll<HTMLElement>('[data-card][aria-disabled="false"]') ?? []),
-    ];
+    const cards = [...table.querySelectorAll<HTMLElement>('[data-card][aria-disabled="false"]')];
     const current = cards.findIndex((card) => card === document.activeElement);
     const next = current === -1 && step === -1 ? cards.length - 1 : current + step;
     cards[(next + cards.length) % cards.length]?.focus();
@@ -181,6 +212,7 @@
           class="deck"
           aria-label={strings.table.drawFromDeck}
           disabled={!canDraw}
+          bind:this={deck}
           onclick={draw}
         >
           <Card suit="back" width={deckWidth} blink={2.3} />
@@ -195,12 +227,17 @@
           width={shelf.card}
           columns={shelf.columns}
           {targets}
+          {dealing}
+          awaited={flights.awaited}
+          flown={filled.map(({ id }) => id)}
           onPick={(target) => client.match(target, selected)}
         />
       </div>
       <TableNews {view} {client} {stamp} />
     </div>
   </TableCenter>
+
+  <DrawnCards flights={flights.current} onLand={flights.land} />
 
   {#snippet bottom()}
     <TurnStatus {view} {client} {hint} hintLines={2} />
@@ -212,7 +249,10 @@
       {partners}
       {myTurn}
       {dealing}
+      awaited={flights.awaited}
+      flies={flights.drawnBy(view.seat) > 0}
       onTap={tap}
+      bind:this={hand}
     />
     <Actions {view} {client} {main} keyboardHint={text.keyboardHint} />
   {/snippet}

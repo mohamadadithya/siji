@@ -108,6 +108,14 @@ const sounds: Record<Cue, () => void> = {
     tone(330, 262, 0, 0.22, 'triangle');
     tone(262, 131, 0.24, 0.45, 'triangle');
   },
+  // The card lands, and two beads of a counting frame knock together.
+  match: () => {
+    noise(0.06, 1_800);
+    tone(1_500, 1_150, 0.07, 0.04, 'triangle');
+    tone(1_900, 1_450, 0.14, 0.05, 'triangle');
+  },
+  bonus: () =>
+    [784, 1_175].forEach((note, step) => tone(note, note, 0.2 + step * 0.09, 0.16, 'sine')),
   win: () => clip(theme.night ? 'winNight' : 'win'),
   lose: () => clip(theme.night ? 'loseNight' : 'lose'),
 };
@@ -124,7 +132,7 @@ export function shoutSiji() {
   void voice.play().catch(() => undefined);
 }
 
-const vibrations: Partial<Record<Cue, number>> = { play: 10, hit: 30, dared: 60 };
+const vibrations: Partial<Record<Cue, number>> = { play: 10, match: 10, hit: 30, dared: 60 };
 
 export function playCues(cues: Cue[]) {
   if (!sound.on || cues.length === 0) return;

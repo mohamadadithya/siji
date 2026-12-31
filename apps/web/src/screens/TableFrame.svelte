@@ -91,7 +91,9 @@
         {/each}
       </ul>
     {:else}
-      <Avatar name={opponentName} seat={opponent} size={wide.current ? 56 : 48} />
+      <div class="seat" data-seat={opponent}>
+        <Avatar name={opponentName} seat={opponent} size={wide.current ? 56 : 48} />
+      </div>
       <div class="opponent">
         <div class={['name', { pulse: calledBy === opponent, last: holdsLast(view, opponent) }]}>
           {opponentName}
@@ -305,6 +307,10 @@
     .crowd .player-name {
       margin-top: 0;
     }
+  }
+
+  .seat {
+    display: flex;
   }
 
   .opponent {

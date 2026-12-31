@@ -147,3 +147,19 @@ test('two browsers finish Siji Ngitung online while someone watches', async ({ b
   }
   await expect(budi.getByText(/juaranya!$/)).toBeVisible();
 });
+
+test('the guide explains the game that is on, and both games from home', async ({ page }) => {
+  const { intro, counting: guide } = strings.howToPlay;
+  await resume(page, counting([number('seven', 7)], [number('four', 4), number('six', 6)]));
+  await page.getByRole('button', { name: strings.table.openMenu }).click();
+  await page.getByRole('button', { name: strings.menu.howToPlay }).click();
+  await expect(page.getByText(guide.intro)).toBeVisible();
+  await expect(page.getByRole('group', { name: strings.games.title })).toHaveCount(0);
+
+  await page.goto('/cara-main');
+  await expect(page.getByText(intro)).toBeVisible();
+  await page.getByRole('button', { name: strings.games.names.ngitung, exact: true }).click();
+  await expect(page.getByText(guide.intro)).toBeVisible();
+  await expect(page.getByText(strings.dareRule.title)).toHaveCount(0);
+  await capture(page, 'counting-guide');
+});
