@@ -563,14 +563,14 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 Dicatat 31 Desember 2026. Kamu tamu di hajatan, dan tuan rumah terus menawarkan jajanan. Ambil satu piring, atau tolak dengan halus memakai segelas teh. Yang paling tidak kekenyangan menang.
 
-**Status (31 Desember 2026):** tema, nama, dan arti "Siji!" disetujui pemilik proyek. Menunggu dicoba dengan kartu fisik. Belum ada kode.
+**Status (31 Desember 2026):** tema, nama, dan arti "Siji!" disetujui pemilik proyek. Uji kartu fisik diganti simulasi pemain mirip manusia, dan hasilnya layak dilanjutkan. Belum ada kode.
 
 **Asalnya:** mekanik "ambil atau bayar untuk menolak" sudah terbukti di permainan kartu No Thanks! (2004, 3 sampai 7 pemain). Yang diambil hanya jenis permainannya. Nama, aturan tertulis, dan gambarnya tidak muncul di kode, UI, metadata, aset, maupun materi promosi.
 
 ### Aturan
 
 - **Tujuan:** punya angka **kenyang** paling kecil di akhir ronde.
-- **Kartu:** angka 1 sampai 10 dalam empat warna, masing-masing satu, total 40. Tidak ada kartu jahil. Empat kartu acak disisihkan tertutup.
+- **Kartu:** angka 1 sampai 10 dalam empat warna, masing-masing satu, total 40. Tidak ada kartu jahil. Empat kartu acak disisihkan tertutup, atau 24 kalau hanya berdua.
 - **Modal:** tiap pemain mulai dengan 7 gelas teh dan satu "Siji!". Sama untuk 2 sampai 10 pemain.
 - **Meja:** dua piring terbuka, masing-masing satu kartu. Di awal ronde tiap piring sudah berisi 1 teh.
 - **Di giliranmu pilih satu:**
@@ -581,7 +581,7 @@ Dicatat 31 Desember 2026. Kamu tamu di hajatan, dan tuan rumah terus menawarkan 
 - **Ronde selesai** begitu dek habis dan di meja tinggal siji piring. Piring itu tidak dimakan siapa pun.
 - **Kenyang** = angka kartu yang diambil, dikurangi 1 untuk tiap teh yang tersisa. Kartu **sewarna yang angkanya berurutan** cukup dihitung yang terkecil: laut 4, 5, 6 bernilai 4, bukan 15.
 - **Seri** diputus berurutan: kartu paling sedikit, teh paling banyak, lalu siapa yang gilirannya paling dekat.
-- **Semuanya terbuka:** kartu dan teh semua pemain terlihat. Yang rahasia hanya isi dek dan empat kartu yang disisihkan.
+- **Semuanya terbuka:** kartu dan teh semua pemain terlihat. Yang rahasia hanya isi dek dan kartu yang disisihkan.
 
 **Contoh.** Kamu punya laut 4 dan 5. Di meja ada laut 6 dengan 2 teh dan koral 9 tanpa teh. Laut 6 menyambung urutanmu, jadi untukmu nilainya 0, dan mengambilnya malah mengurangi kenyang 2. Pemain lain rugi kalau mengambilnya. Kamu bisa menolak dulu dengan menaruh teh di laut 6 supaya isinya bertambah saat giliranmu kembali, dengan risiko ada yang mengambilnya lebih dulu. Atau teriak "Siji!", supaya pemain berikutnya terpaksa memilih antara laut 6 dan koral 9.
 
@@ -600,52 +600,60 @@ Dicatat 31 Desember 2026. Kamu tamu di hajatan, dan tuan rumah terus menawarkan 
 
 ### Kelemahan yang ditutup
 
-Diuji dengan empat jenis pemain simulasi: **sederhana** (menghitung kenyangnya sendiri), **pintar** (juga menghitung urutan, teh, dan keinginan lawan), **ahli** (memainkan tiap pilihan sampai selesai 24 kali sebelum memutuskan), dan pemain dengan satu akal curang. "Versi asli" di sini satu piring tanpa "Siji!", dengan kartu 1 sampai 10 yang sama.
+Diuji dengan pemain simulasi: **jempol** (mengambil kalau akibatnya di bawah ambang tertentu, dengan ambang terbaik), **pintar** (juga menghitung urutan, teh, dan keinginan lawan), dan **ahli** (memainkan tiap pilihan sampai selesai 24 kali sebelum memutuskan). "Versi asli" di sini satu piring tanpa "Siji!", dengan kartu 1 sampai 10 yang sama.
 
 | Kelemahan | Penangkalnya | Hasil |
 | --- | --- | --- |
-| Terlalu banyak hoki, terutama berdua | Dua piring dan pilihan tempat teh | Berdua, ahli menang 94% lawan pemain sederhana. Versi asli 77% |
-| Pemain pertama rugi | 1 teh di tiap piring awal | Peluang menang pemain pertama 1,00 sampai 1,11 kali jatah adil. Tanpa itu 0,71 dengan 10 pemain |
+| Terlalu banyak hoki | Dua piring dan pilihan tempat teh | Ahli lebih sering menang daripada di versi asli, di semua jumlah pemain |
+| Berdua cukup "ambil saja yang murah" | Sisihkan 24 kartu | Ahli menang 94% lawan jempol. Dengan 4 kartu disisihkan hanya 77% |
+| Pemain pertama rugi | 1 teh di tiap piring awal | Peluang menang pemain pertama 0,96 sampai 1,06 kali jatah adil. Tanpa itu 0,71 dengan 10 pemain |
 | Teh habis berarti tidak punya pilihan | Selalu ada dua piring, ditambah "Siji!" | Tidak ada giliran tanpa pilihan |
-| "Siji!" jadi senjata sepihak | Boleh dibalas | Tanpa balasan, keunggulan ahli dengan 6 pemain turun dari 3,7 ke 1,9 kali. Dengan balasan 3,5 kali |
-| Yang unggul pasti menang | Muncul dari dua piring dan "Siji!" | Pemimpin di tengah ronde akhirnya menang 53% berdua, 34% berempat, 23% bersepuluh |
-| Ronde bertele-tele | Dua piring, dan berhenti di siji piring | 63 sampai 97 langkah, paling lama 124 |
-| Sering seri di meja besar | Tiga pemutus seri | Nilai seri di 3 sampai 17% ronde, semuanya terputus |
-| Ada akal curang | Diuji delapan akal | Tidak ada yang mengalahkan pemain pintar, lihat di bawah |
+| "Siji!" jadi senjata sepihak | Boleh dibalas | Tanpa balasan, keunggulan ahli dengan 6 pemain turun dari 3,7 ke 1,9 kali. Dengan balasan 3,6 kali |
+| Yang unggul pasti menang | Muncul dari dua piring dan "Siji!" | Pemimpin di tengah ronde akhirnya menang 59% berdua, 36% berempat, 20% bersepuluh |
+| Ronde bertele-tele | Dua piring, dan berhenti di siji piring | 34 sampai 99 langkah, paling lama 119 |
+| Sering seri di meja besar | Tiga pemutus seri | Nilai seri di 4 sampai 16% ronde, semuanya terputus |
 | Bisa macet | Teh tidak pernah bertambah | Setiap tolakan memakai 1 teh, jadi piring pasti terambil |
 | Hitungannya bikin pusing | Aplikasi yang menghitung | Tiap piring menampilkan akibatnya untukmu, misalnya "+4" atau "−2" |
 
-**Seberapa besar pengaruh strategi.** Peluang menang satu ahli melawan pemain sederhana, 1.000 ronde per angka. Dalam kurung kelipatan dari jatah adil.
+**Seberapa besar pengaruh strategi.** Peluang menang satu ahli melawan meja berisi pemain jempol, 600 sampai 700 ronde per angka. Dalam kurung kelipatan dari jatah adil. Ahlinya tahu cara main lawannya, jadi ini batas atas.
 
 | Pemain | Versi asli | Siji Nolak |
 | --- | --- | --- |
-| 2 | 77% (1,5x) | 94% (1,9x) |
-| 3 | 53% (1,6x) | 75% (2,3x) |
-| 4 | 43% (1,7x) | 60% (2,4x) |
-| 6 | 33% (2,0x) | 49% (2,9x) |
-| 8 | 23% (1,9x) | 27% (2,1x) |
-| 10 | 18% (1,8x) | 21% (2,1x) |
+| 2 | 88% (1,8x) | 94% (1,9x) |
+| 3 | 81% (2,4x) | 90% (2,7x) |
+| 4 | 66% (2,6x) | 86% (3,5x) |
+| 6 | 45% (2,7x) | 70% (4,2x) |
+| 8 | 31% (2,5x) | 44% (3,5x) |
+| 10 | 26% (2,6x) | 29% (2,9x) |
 
-**Jalannya ronde.** Semua pemain pintar, 6.000 ronde per baris.
+**Koreksi.** Hitungan pertama memakai pemain pembanding yang terlalu pelit mengambil, jadi angkanya terlalu bagus untuk berdua. Setelah ambangnya disetel, "ambil kalau akibatnya paling banyak 5 atau 6" ternyata mengalahkan pemain pintar di meja dua orang. Dari situlah aturan 24 kartu berasal.
 
-| Pemain | Langkah per ronde | Langkah per orang | Seri sebelum diputus |
-| --- | --- | --- | --- |
-| 2 | 69 | 35 | 3% |
-| 3 | 64 | 21 | 5% |
-| 4 | 66 | 17 | 6% |
-| 6 | 78 | 13 | 9% |
-| 8 | 92 | 12 | 12% |
-| 10 | 97 | 10 | 17% |
+**Akal sederhana** melawan meja berisi pemain pintar, 6.000 ronde per angka, 1,00 berarti jatah adil:
 
-**Akal curang** melawan meja berisi pemain pintar, 1,00 berarti jatah adil:
+- Selalu menolak, selalu mengambil yang termurah, mengejar satu warna, menimbun teh, dan asal pilih: 0,01 sampai 0,47.
+- Ambang tetap 3 sampai 6: 0,18 sampai 1,16. Yang di atas 1,01 hanya ambang 6 dengan tiga pemain, dan ahli tetap mengalahkan jempol di sana 90%.
+- "Siji!" secepatnya: 0,72 sampai 1,07. Tidak pernah dipakai: 0,50 sampai 0,93. Disimpan sampai terpaksa: 0,86 sampai 1,25, jadi menahannya sering lebih baik daripada buru-buru.
 
-- Selalu menolak: 0,02 sampai 0,70. Selalu mengambil yang termurah: 0,09 sampai 0,70. Mengejar satu warna: 0,02 sampai 0,32. Menimbun teh: 0,06 sampai 0,26. Asal pilih: 0,01 sampai 0,02.
-- "Siji!" secepatnya: 0,67 sampai 1,07. Disimpan sampai terpaksa: 0,86 sampai 1,03. Tidak pernah dipakai: 0,41 sampai 0,86. Jadi "Siji!" memang berguna, dan tidak ada waktu memakainya yang jelas paling untung.
-- Ahli memakai "Siji!" tersebar sepanjang ronde, dan di 42 sampai 64% gilirannya dua pilihan teratas hampir sama kuat. Artinya jarang ada langkah yang sudah jelas.
+### Pengganti uji kartu fisik
+
+Pemain mirip manusia: kemampuannya berbeda-beda, salah menilai, dan sesekali asal pilih. Batas lulus ditetapkan sebelum simulasi dijalankan, 40 sampai 200 ronde per baris.
+
+| Pertanyaan | Ukuran dan batasnya | Hasil |
+| --- | --- | --- |
+| Pilihannya terasa sulit? | Mengambil, menolak, atau "Siji!" hampir sama kuat di minimal 30% giliran | 47 sampai 73%, lulus |
+| "Siji!" bikin kesal? | Peluang menang korban turun rata-rata paling banyak 10 poin | Hampir nol, dan paling banyak 10 poin di 90% kejadian. Lulus |
+| Aturan urutan membuat pemula kalah telak? | Yang mengabaikannya masih punya 0,4 jatah adil | 0,39 bertiga dan 0,43 berempat, selebihnya di atas 0,9. Pas di batas |
+| Bosan menunggu? | Tawaran untukmu berubah di minimal 50% penantian | 65 sampai 70%, lulus. Berdua 28%, tetapi menunggunya hanya satu langkah |
+| Tolak-tolakan terus? | 95% jeda antar-pengambilan paling lama 2 putaran | 0,4 sampai 2,0 putaran, lulus |
+| Ada yang sudah pasti kalah di tengah ronde? | Paling banyak 25% pemain | 4 sampai 17% sampai enam pemain, 28% bersepuluh. **Bersepuluh meleset sedikit** |
+| Pemenangnya terlalu cepat ketahuan? | Pemimpin di 75% ronde menang paling banyak 75% | 45 sampai 74%, lulus |
+
+**Kesimpulan: layak dibuat.** Paling kuat untuk 3 sampai 6 pemain, berdua bagus dengan aturan 24 kartu, dan 8 sampai 10 pemain tetap jalan tetapi lebih santai dan lebih bergantung pada hoki.
 
 ### Kelemahan yang masih tersisa
 
-- **Simulasi mengukur strategi, bukan keseruan.** Perlu dicoba manusia sebelum ditulis kodenya. Cukup kartu 1 sampai 10 empat warna dan kancing atau koin.
+- **Simulasi tidak bisa mengukur tawa dan kesal.** Karena itu meja polos dicoba orang sungguhan di HP sebelum gambar, bunyi, dan animasi dibuat.
+- **Pemula bertiga dan berempat lebih sering kalah.** Cara main harus menjelaskan urutan sewarna dan kapan menolak.
 - **Dengan 8 sampai 10 pemain hokinya tetap lebih besar,** dan sebagian kursi masih untung atau rugi sampai seperempat dari jatah adil. Kursi pertama digilir tiap ronde.
 - **Duduk sesudah pemain yang ceroboh menguntungkan.** Ini bawaan semua game bergiliran.
 - **Pemain yang suka menghitung bisa lama berpikir,** karena semuanya terbuka. Batas waktu yang sudah ada menanganinya.
@@ -700,7 +708,7 @@ Tetap satu engine, dipilih lewat `game: 'nolak'`, seperti Siji Ngitung.
 | --- | --- |
 | `packages/engine/src/refusing.ts` (baru) | `fullness` dan `effect`: fungsi murni |
 | `types.ts`, `engine.ts` | `plates`, `taken`, `tea`, `shouted`, `forced`, dan tiga aksi: `take`, `refuse`, `force` |
-| `view.ts` | Field baru semuanya terbuka. Kartu yang diambil disimpan di `taken`, bukan `hands`, supaya aturan "kartu lawan tidak pernah dikirim" dan tesnya tetap berlaku apa adanya. Empat kartu yang disisihkan tidak pernah dikirim |
+| `view.ts` | Field baru semuanya terbuka. Kartu yang diambil disimpan di `taken`, bukan `hands`, supaya aturan "kartu lawan tidak pernah dikirim" dan tesnya tetap berlaku apa adanya. Kartu yang disisihkan tidak pernah dikirim |
 | `packages/protocol` | `game` dan tiga pesan baru |
 | `local.ts` | Tanpa layar oper HP, karena tidak ada yang rahasia |
 | Meja baru | Dua piring besar, tombol Ambil dan Tolak di tiap piring, tombol "Siji!", kartu sendiri per warna, dan deret pemain berisi angka kenyang dan sisa teh |
@@ -708,14 +716,14 @@ Tetap satu engine, dipilih lewat `game: 'nolak'`, seperti Siji Ngitung.
 
 **Aturan rumah yang berlaku:** satu ronde (bawaan), menang 2x, batas waktu, dan hukuman juara terakhir. Menang 2x rata-rata selesai dalam 2 sampai 4 ronde.
 
-**Tidak masuk versi pertama:** target poin (untuk berdua butuh sekitar 20 ronde), main tim (belum disimulasikan), jumlah teh yang bisa diatur, dan kartu jahil.
+**Tidak masuk versi pertama:** target poin (poin per rondenya kecil, jadi butuh terlalu banyak ronde), main tim (belum disimulasikan), jumlah teh yang bisa diatur, dan kartu jahil.
 
 ### Urutan kerja
 
-1. **Coba dengan kartu fisik,** 2 sampai 3 ronde. Kalau tidak seru, berhenti di sini.
-2. **Engine,** tes skenario dulu, lalu match acak dan tes rahasia.
-3. **Room,** protokol, LAN, dan bundel Siji Host.
-4. **Gambar dan layar,** satu HP, online, penonton, dan keyboard.
+1. **Engine,** tes skenario dulu, lalu match acak dan tes rahasia.
+2. **Room,** protokol, LAN, dan bundel Siji Host.
+3. **Meja polos** dengan kartu yang sudah ada: satu HP, online, penonton, dan keyboard. **Berhenti di sini untuk dicoba orang sungguhan.**
+4. **Gambar** piring, gelas teh, dan logo.
 5. **Bunyi, animasi, dan Cara main.**
 6. **E2E dan rilis.**
 
