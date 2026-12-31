@@ -4,7 +4,7 @@
 import type { Mood, Part, Suit } from './cards';
 import { heart, oval } from './paths';
 
-export type Snack = Suit | 'back' | 'dare';
+export type Snack = Suit | 'back' | 'dare' | 'cenilWarm' | 'cenilCool';
 type Shape = Omit<Part, 't'>;
 
 const ink = '#23123A';
@@ -16,6 +16,30 @@ const crumbs = (points: [number, number][], rx: number, ry: number, f: string, t
   fill(points.map(([x, y], index) => oval(x, y, rx, ry, (index * twist) % 180)).join(''), f);
 const square = 'M-.92 -.92 H.92 V.92 H-.92 Z';
 const layer = (row: number) => `M-.92 ${-0.92 + row * 0.368} h1.84 v.372 h-1.84 Z`;
+
+// Cenil: a soft tapioca jelly in two colors, rolled in grated coconut.
+const cenil = (left: string, right: string): Shape[] => [
+  fill('M0 -.86 A1.12 .86 0 0 0 0 .86 Z', left),
+  fill('M0 -.86 A1.12 .86 0 0 1 0 .86 Z', right),
+  line('M-.78 -.3 Q-.6 -.62 -.24 -.68', '#FFFFFF', 0.1),
+  crumbs(
+    [
+      [-0.8, 0.2],
+      [-0.55, 0.52],
+      [-0.2, 0.7],
+      [0.2, 0.72],
+      [0.56, 0.5],
+      [0.82, 0.16],
+      [0.7, -0.38],
+      [0.36, -0.66],
+      [0.02, -0.74],
+    ],
+    0.04,
+    0.1,
+    '#FFFFFF',
+    53,
+  ),
+];
 
 const bodies: Record<Snack, Shape[]> = {
   // Tumpeng: a cone of red rice with a chili on top, on a woven tray with egg and cucumber.
@@ -156,6 +180,9 @@ const bodies: Record<Snack, Shape[]> = {
     fill(oval(0, -0.5, 0.13, 0.13), '#FFFFFF'),
     line('M-.56 -.3 L-.16 -.16 M.56 -.3 L.16 -.16', ink, 0.1),
   ],
+  // The pair on the Loro card: between them they have the four colors it can take.
+  cenilWarm: cenil('#FF9C8C', '#FFD977'),
+  cenilCool: cenil('#8FB4FF', '#C79BF0'),
 };
 
 // Where the eyes sit and how large the face is: triangles and diamonds are narrow.
@@ -166,6 +193,8 @@ const faces: Record<Snack, { y: number; size: number }> = {
   plum: { y: -0.12, size: 0.76 },
   back: { y: -0.1, size: 0.94 },
   dare: { y: 0.1, size: 0.86 },
+  cenilWarm: { y: -0.06, size: 0.92 },
+  cenilCool: { y: -0.06, size: 0.92 },
 };
 
 const lipstick = '#E5245E';
@@ -231,6 +260,14 @@ function nightWear(snack: Snack, mood: Mood): Shape[] {
     // The mark of a kiss on the cheek.
     case 'dare':
       return [fill(pout(-0.4, 0.74, 0.62), lipstick)];
+    // Hearts rise between the two.
+    case 'cenilWarm':
+      return [
+        fill(heart(-0.36, -1.56, 0.2), '#FF8AD0'),
+        fill(heart(-0.02, -1.86, 0.12), '#FF8AD0'),
+      ];
+    case 'cenilCool':
+      return [];
   }
 }
 
@@ -248,9 +285,9 @@ function eyelid(side: number, y: number, s: number): Shape[] {
   ];
 }
 
-// At night the klepon and the lemper wink, and those with lipstick pout instead of smiling.
-const winks: Snack[] = ['back', 'dare'];
-const pouts: Snack[] = ['plum', 'back'];
+// At night the klepon, the lemper and one cenil wink, and those with lipstick pout instead of smiling.
+const winks: Snack[] = ['back', 'dare', 'cenilWarm'];
+const pouts: Snack[] = ['plum', 'back', 'cenilCool'];
 
 function face(snack: Snack, mood: Mood, night: boolean): Shape[] {
   const { y, size } = faces[snack];
@@ -290,3 +327,21 @@ export function snackParts(
   const wear = night ? nightWear(snack, mood) : [];
   return [...bodies[snack], ...face(snack, mood, night), ...wear].map((shape) => ({ ...shape, t }));
 }
+
+// A counting frame with ten beads, for the Bebas cards.
+const beads = ['#FF6B57', '#FFC83D', '#FFFFFF', '#5C90F2', '#B583E8'];
+const beadRow = (y: number, places: number[]) =>
+  places.map((x, index) => line(`M${x} ${y - 0.13} v.26`, beads[index] ?? ink, 0.19));
+const abacus: Shape[] = [
+  rounded('M-1.3 -.5 H1.3 V.5 H-1.3 Z', '#8A5A34', 0.2),
+  fill('M-1.2 -.4 H1.2 V.4 H-1.2 Z', '#FFF4D6'),
+  line('M-1.2 -.19 H1.2 M-1.2 .2 H1.2', '#6B4226', 0.05),
+  ...beadRow(-0.19, [-1.04, -0.81, -0.58, 0.8, 1.03]),
+  ...beadRow(0.2, [-1.04, -0.02, 0.57, 0.8, 1.03]),
+];
+
+export const abacusParts = (place: { x: number; y: number; size: number }): Part[] =>
+  abacus.map((shape) => ({
+    ...shape,
+    t: `translate(${place.x} ${place.y}) scale(${place.size})`,
+  }));

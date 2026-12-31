@@ -3,7 +3,7 @@
 // viewBox 0 0 100 145. Font: Baloo 2, weight 800. Card corner: 13% of the width.
 import { strings } from '../strings';
 import { batik, nightBatik, type Batik } from './batik';
-import { snackParts } from './snacks';
+import { abacusParts, snackParts } from './snacks';
 
 export type Suit = 'koral' | 'kunyit' | 'laut' | 'plum';
 export type CardSuit = Suit | 'wild' | 'back';
@@ -76,13 +76,16 @@ const faceText: Partial<Record<CardFace, string>> = {
   wild: strings.cards.wild,
   dare: strings.cards.faces.dare,
   two: '2',
-  any: '?',
+  any: '1-10',
 };
 
-function textMetrics(face: CardFace, value: string): { y: number; size: number } {
-  if (face === 'wild' || face === 'dare') return { y: 31, size: 23 };
-  if (value.length > 1) return { y: 37.6, size: 35 };
-  return { y: 40.5, size: 44 };
+// Long texts start at the edge of the card; short ones are centered in the corner.
+function textPlace(face: CardFace, value: string): Omit<NonNullable<CardArt['text']>, 'value'> {
+  if (face === 'wild' || face === 'dare') return { x: 9, y: 31, size: 23, anchor: 'start' };
+  if (face === 'any') return { x: 8, y: 33, size: 27, anchor: 'start' };
+  if (face === 'wild4' || face === '10') return { x: 9, y: 37.6, size: 35, anchor: 'start' };
+  if (value.length > 1) return { x: 24, y: 37.6, size: 35, anchor: 'middle' };
+  return { x: 24, y: 40.5, size: 44, anchor: 'middle' };
 }
 
 function cardLabel(suit: CardSuit, face: CardFace): string {
@@ -115,14 +118,12 @@ export function cardArt(suit: CardSuit, face: CardFace, night = false): CardArt 
 
   const backColor = night ? '#0C2A47' : '#0E7C6B';
   const value = faceText[face] ?? face;
-  const anchor = suit === 'wild' ? 'start' : 'middle';
-  const text = { value, x: suit === 'wild' ? 9 : 24, ...textMetrics(face, value), anchor } as const;
   return {
     background: suit === 'back' ? backColor : (look?.bg ?? ink),
     foreground: look?.fg ?? '#FFFFFF',
     batik: (night ? nightBatik : batik)[suit],
     parts,
-    text: suit === 'back' || icon ? null : text,
+    text: suit === 'back' || icon ? null : { value, ...textPlace(face, value) },
     label: cardLabel(suit, face),
   };
 }
@@ -130,6 +131,22 @@ export function cardArt(suit: CardSuit, face: CardFace, night = false): CardArt 
 function characters(suit: CardSuit, face: CardFace, night: boolean): Part[] {
   if (suit === 'back') return snackParts('back', 'happy', { x: 50, y: 72, size: 32 }, night);
   if (face === 'dare') return snackParts('dare', 'happy', { x: 50, y: 90, size: 36 }, night);
+  if (face === 'two') {
+    return [
+      ...snackParts(
+        'cenilCool',
+        'happy',
+        { x: 64, y: 74, size: 24, turn: 'rotate(8 64 74)' },
+        night,
+      ),
+      ...snackParts(
+        'cenilWarm',
+        'happy',
+        { x: 36, y: 111, size: 25, turn: 'rotate(-8 36 111)' },
+        night,
+      ),
+    ];
+  }
   if (suit === 'wild') {
     const mood: Mood = face === 'wild4' ? 'surprised' : 'happy';
     const places: [Suit, number, number][] = [
@@ -139,6 +156,12 @@ function characters(suit: CardSuit, face: CardFace, night: boolean): Part[] {
       ['plum', 71, 111],
     ];
     return places.flatMap(([each, x, y]) => snackParts(each, mood, { x, y, size: 16 }, night));
+  }
+  if (face === 'any') {
+    return [
+      ...snackParts(suit, 'happy', { x: 50, y: 80, size: 26 }, night),
+      ...abacusParts({ x: 50, y: 122, size: 27 }),
+    ];
   }
   if (face === 'draw2') {
     return [

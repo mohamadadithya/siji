@@ -361,3 +361,4 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Sesudah mengambil, semua kartu di tangan boleh dicocokkan,** bukan hanya kartu yang baru diambil.
 - **Dek selalu disusun baru saat match dimulai,** karena host bisa berganti game di antara match.
 - **Match satu HP yang tersimpan sebelum aturan `game` ada tidak bisa dilanjutkan,** seperti setiap kali aturan bertambah. Room online yang sedang berjalan tetap lanjut sebagai Siji.
+- **Gambar kartu dipilih pemilik proyek (31 Desember 2026)** dari tiga contoh Loro dan tiga contoh Bebas. Loro bergambar dua cenil belang yang berdua memakai keempat warna. Bebas bergambar tokoh warnanya bersama sempoa sepuluh biji, dengan tulisan "1-10". Bentuk tokohnya tetap, supaya warnanya bisa dikenali dari bentuk. Di malam hari kedua cenil saling menggoda.
