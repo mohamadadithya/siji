@@ -1,4 +1,4 @@
-import { colors, inPlay } from '@siji/engine';
+import { colors, defaultRules, inPlay } from '@siji/engine';
 import type {
   ErrorCode as EngineErrorCode,
   GameEvent,
@@ -19,11 +19,11 @@ export const nameMaxLength = 12;
 // Server timing rules, shared by the online room and the single-device adapter.
 export const catchDelay = 1_000;
 export const pauseLimit = 120_000;
-export const judgingTime = 60_000;
 // How long the players get in this phase, in milliseconds, or null without a limit. The jury
 // always has one, so a dare cannot hold up a match without a turn timer.
-export function phaseTime({ timer }: Rules, phase: Phase): number | null {
-  if (phase === 'judging') return judgingTime;
+export function phaseTime({ timer, juryTime }: Rules, phase: Phase): number | null {
+  // A room made before the rule existed lacks it.
+  if (phase === 'judging') return (juryTime ?? defaultRules.juryTime) * 1_000;
   return timer && inPlay(phase) ? timer * 1_000 : null;
 }
 // How long a match may take, in milliseconds, or null without a limit. The rule is absent from a
@@ -50,6 +50,8 @@ export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
   teams: v.boolean(),
   punishment: v.boolean(),
   dare: v.picklist(['off', 'together', 'remote']),
+  juryTime: v.picklist([30, 60, 120, 180]),
+  adult: v.boolean(),
   callPenalty: v.picklist([2, 4]),
   sevenZero: v.boolean(),
   timer: v.picklist([0, 20, 30]),
@@ -84,14 +86,18 @@ const cardId = v.pipe(v.string(), v.maxLength(16));
 // Which punishment or challenge; the engine rejects one that is not there.
 const index = v.pipe(v.number(), v.integer(), v.minValue(0));
 
+// Sent by someone who confirmed they are 18 or older; a room for adults takes nobody without it.
+const adult = v.optional(v.literal(true));
+
 export const clientMessageSchema = v.variant('type', [
   v.strictObject({
     type: v.literal('join'),
     token: v.optional(v.pipe(v.string(), v.regex(/^[0-9a-f]{32}$/))),
     name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(nameMaxLength)),
+    adult,
   }),
   // Watch without a seat. A spectator can only leave after this.
-  v.strictObject({ type: v.literal('watch') }),
+  v.strictObject({ type: v.literal('watch'), adult }),
   v.strictObject({
     type: v.literal('play'),
     cardId,
@@ -132,6 +138,7 @@ export type ErrorCode =
   | 'room_not_found'
   | 'rate_limited'
   | 'spectators_full'
+  | 'adult_room'
   | 'room_closed'
   | 'chat_too_fast';
 

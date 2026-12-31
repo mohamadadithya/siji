@@ -13,6 +13,7 @@ import {
   handle,
   join,
   mayClose,
+  needsAge,
   nextAlarm,
   presence,
   randomCode,
@@ -93,6 +94,7 @@ export class RoomServer extends Server<Env> {
     if (message.type === 'watch') {
       if (seating) return send(connection, { type: 'error', code: 'illegal_action' });
       if (!canWatch(this.audience().spectators)) return this.refuse(connection, 'spectators_full');
+      if (needsAge(room, message)) return this.refuse(connection, 'adult_room');
       connection.setState({ spectator: true });
       return this.publish([]);
     }

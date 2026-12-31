@@ -1,5 +1,5 @@
 import { defaultRules, type Rules, type Seat } from '@siji/engine';
-import { catchDelay, chatLimit, judgingTime, pauseLimit } from '@siji/protocol';
+import { catchDelay, chatLimit, pauseLimit } from '@siji/protocol';
 import { describe, expect, test } from 'vitest';
 import {
   chatFor,
@@ -289,6 +289,33 @@ describe('rooms of three and four seats', () => {
   });
 });
 
+describe('a room for adults', () => {
+  const adults: Rules = { ...rules, adult: true };
+
+  test('takes only players who confirmed their age, and those who come back', () => {
+    const room = createRoom(adults, seed, start, 3);
+    expect(join(room, { name: 'Adit' }, start)).toEqual({ ok: false, code: 'adult_room' });
+    expect(room.names).toEqual([null, null, null]);
+    const joined = join(room, { name: 'Adit', adult: true }, start);
+    if (!joined.ok) throw new Error(joined.code);
+    expect(join(room, { name: 'Adit', token: joined.token }, start)).toMatchObject({ seat: 0 });
+  });
+
+  test('stays one, and a regular room never becomes one', () => {
+    for (const [now, next] of [
+      [adults, rules],
+      [rules, adults],
+    ] as const) {
+      const room = createRoom(now, seed, start, 3);
+      join(room, { name: 'Adit', adult: true }, start);
+      const refused = { ok: false, code: 'illegal_action' };
+      expect(handle(room, 0, { type: 'rules', rules: next }, start, [0])).toEqual(refused);
+      const changed = { ...now, stack: true };
+      expect(handle(room, 0, { type: 'rules', rules: changed }, start, [0]).ok).toBe(true);
+    }
+  });
+});
+
 describe('changing the rules between matches', () => {
   const changed: Rules = { ...rules, match: 'bestOf3', stack: true, timer: 30 };
 
@@ -438,17 +465,22 @@ describe('a WANI! dare', () => {
 
   test('the jury gets a minute, even without a turn timer, and a vote does not extend it', () => {
     const room = judging();
-    expect(room.deadline).toBe(start + judgingTime);
+    expect(room.deadline).toBe(start + 60_000);
     expect(vote(room, 2, false, start + 10_000).ok).toBe(true);
     expect(room.game.phase).toBe('judging');
-    expect(room.deadline).toBe(start + judgingTime);
-    expect(nextAlarm(room)).toBe(start + judgingTime);
+    expect(room.deadline).toBe(start + 60_000);
+    expect(nextAlarm(room)).toBe(start + 60_000);
+  });
+
+  test('the host can give the jury more or less time', () => {
+    expect(judging({ juryTime: 30 }).deadline).toBe(start + 30_000);
+    expect(judging({ juryTime: 180, timer: 20 }).deadline).toBe(start + 180_000);
   });
 
   test('when the minute is over, the votes cast decide', () => {
     const room = judging();
     vote(room, 2, false, start + 10_000);
-    const events = wake(room, start + judgingTime);
+    const events = wake(room, start + 60_000);
     expect(events).toContainEqual({ type: 'judged', seat: 1, success: false, yes: 0, no: 1 });
     expect(room.game).toMatchObject({ phase: 'turn', turn: 2 });
     expect(room.deadline).toBeNull();

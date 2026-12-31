@@ -2,7 +2,7 @@
 // them in batik.ts.
 // viewBox 0 0 100 145. Font: Baloo 2, weight 800. Card corner: 13% of the width.
 import { strings } from '../strings';
-import { batik, type Batik } from './batik';
+import { batik, nightBatik, type Batik } from './batik';
 import { snackParts } from './snacks';
 
 export type Suit = 'koral' | 'kunyit' | 'laut' | 'plum';
@@ -38,12 +38,31 @@ export type CardArt = {
 };
 
 const ink = '#23123A';
-export const looks: Record<Suit, { bg: string; fg: string }> = {
+const looks: Record<Suit, { bg: string; fg: string }> = {
   koral: { bg: '#FF6B57', fg: ink },
   kunyit: { bg: '#FFC83D', fg: ink },
   laut: { bg: '#2B6BE4', fg: '#FFFFFF' },
   plum: { bg: '#5A2A85', fg: '#FFFFFF' },
 };
+
+// The night market: deep colors in a neon frame.
+const nightLooks: typeof looks = {
+  koral: { bg: '#8F1D3A', fg: '#FFFFFF' },
+  kunyit: { bg: '#E09A00', fg: ink },
+  laut: { bg: '#163A9E', fg: '#FFFFFF' },
+  plum: { bg: '#46127D', fg: '#FFFFFF' },
+};
+const neon: Record<CardSuit, string> = {
+  koral: '#FF8AA0',
+  kunyit: '#FFE58A',
+  laut: '#6FD6FF',
+  plum: '#D69BFF',
+  wild: '#FF8AD0',
+  back: '#4BE3C8',
+};
+const frame = 'M14 4 H86 Q96 4 96 14 V131 Q96 141 86 141 H14 Q4 141 4 131 V14 Q4 4 14 4 Z';
+
+export const lookOf = (suit: Suit, night: boolean) => (night ? nightLooks : looks)[suit];
 
 // The batik fades out around the number, so the number stays easy to read.
 export const calmCorner = { x: 22, y: 24, r: 32 };
@@ -72,7 +91,7 @@ function cardLabel(suit: CardSuit, face: CardFace): string {
 // Where the character sits on a card with one of them.
 export const hero = { x: 50, y: 97, size: 33 };
 
-export function cardArt(suit: CardSuit, face: CardFace): CardArt {
+export function cardArt(suit: CardSuit, face: CardFace, night = false): CardArt {
   const icons: Partial<Record<CardFace, [string, string]>> = {
     skip: [
       'M14 52 C20 12 58 12 64 46 M50 38 L64 50 L75 35 M39 52 h0.1',
@@ -83,27 +102,29 @@ export function cardArt(suit: CardSuit, face: CardFace): CardArt {
       'translate(9 7.5) scale(0.42)',
     ],
   };
-  const look = suit === 'back' || suit === 'wild' ? null : looks[suit];
+  const look = suit === 'back' || suit === 'wild' ? null : lookOf(suit, night);
   const icon = icons[face];
-  const parts = characters(suit, face);
+  const parts = characters(suit, face, night);
+  if (night) parts.unshift({ d: frame, f: 'none', s: neon[suit], sw: 2.4, t: '' });
   if (icon && look) parts.push({ d: icon[0], f: 'none', s: look.fg, sw: 10, t: icon[1] });
 
+  const backColor = night ? '#0C2A47' : '#0E7C6B';
   const value = faceText[face] ?? face;
   const anchor = suit === 'wild' ? 'start' : 'middle';
   const text = { value, x: suit === 'wild' ? 9 : 24, ...textMetrics(face, value), anchor } as const;
   return {
-    background: suit === 'back' ? '#0E7C6B' : (look?.bg ?? ink),
+    background: suit === 'back' ? backColor : (look?.bg ?? ink),
     foreground: look?.fg ?? '#FFFFFF',
-    batik: batik[suit],
+    batik: (night ? nightBatik : batik)[suit],
     parts,
     text: suit === 'back' || icon ? null : text,
     label: cardLabel(suit, face),
   };
 }
 
-function characters(suit: CardSuit, face: CardFace): Part[] {
-  if (suit === 'back') return snackParts('back', 'happy', { x: 50, y: 72, size: 32 });
-  if (face === 'dare') return snackParts('dare', 'happy', { x: 50, y: 90, size: 36 });
+function characters(suit: CardSuit, face: CardFace, night: boolean): Part[] {
+  if (suit === 'back') return snackParts('back', 'happy', { x: 50, y: 72, size: 32 }, night);
+  if (face === 'dare') return snackParts('dare', 'happy', { x: 50, y: 90, size: 36 }, night);
   if (suit === 'wild') {
     const mood: Mood = face === 'wild4' ? 'surprised' : 'happy';
     const places: [Suit, number, number][] = [
@@ -112,17 +133,17 @@ function characters(suit: CardSuit, face: CardFace): Part[] {
       ['laut', 29, 111],
       ['plum', 71, 111],
     ];
-    return places.flatMap(([each, x, y]) => snackParts(each, mood, { x, y, size: 16 }));
+    return places.flatMap(([each, x, y]) => snackParts(each, mood, { x, y, size: 16 }, night));
   }
   if (face === 'draw2') {
     return [
-      ...snackParts(suit, 'surprised', { x: 33, y: 113, size: 20 }),
-      ...snackParts(suit, 'surprised', { x: 68, y: 81, size: 20 }),
+      ...snackParts(suit, 'surprised', { x: 33, y: 113, size: 20 }, night),
+      ...snackParts(suit, 'surprised', { x: 68, y: 81, size: 20 }, night),
     ];
   }
   if (face === 'reverse') {
     const turn = `rotate(180 ${hero.x} ${hero.y - 3})`;
-    return snackParts(suit, 'happy', { ...hero, y: hero.y - 3, size: 31, turn });
+    return snackParts(suit, 'happy', { ...hero, y: hero.y - 3, size: 31, turn }, night);
   }
-  return snackParts(suit, face === 'skip' ? 'sleepy' : 'happy', hero);
+  return snackParts(suit, face === 'skip' ? 'sleepy' : 'happy', hero, night);
 }

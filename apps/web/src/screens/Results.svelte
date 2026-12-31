@@ -179,6 +179,7 @@
   {#each view.punishments ?? [] as punishment, index (index)}
     <Punishment
       {punishment}
+      adult={view.rules.adult}
       who={strings.joinNames(punishment.seats.map(nameOf))}
       onPick={answersFor(punishment.seats) ? (kind) => onPunish(index, kind) : undefined}
       onSwap={answersFor(punishment.seats) ? () => onSwapCard(index) : undefined}
@@ -319,6 +320,7 @@
     padding: 18px 20px 34px;
     border-radius: 6px 6px 0 0;
     background: var(--cloth);
+    color: var(--ink);
     font-size: 14px;
     line-height: 20px;
     /* A bill torn off the pad: a zigzag along the bottom. */
@@ -395,6 +397,7 @@
 
   .score.leading {
     background: var(--table);
+    color: var(--ink);
   }
 
   .name {

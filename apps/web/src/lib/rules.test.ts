@@ -16,3 +16,10 @@ test('the summary names the kind of WANI! cards, and nothing without them', () =
   expect(rulesSummary(rules)).toContain('kartu WANI! jarak jauh');
   expect(rulesSummary(defaultRules)).not.toContain('WANI!');
 });
+
+test('the summary names the version for adults, and a jury time other than the usual one', () => {
+  expect(rulesSummary({ ...rules, adult: true })).toContain('versi 18+');
+  expect(rulesSummary({ ...rules, juryTime: 120 })).toContain('juri menilai 2 menit');
+  expect(rulesSummary(rules)).not.toMatch(/18\+|juri/);
+  expect(rulesSummary({ ...defaultRules, juryTime: 120 })).not.toContain('juri');
+});

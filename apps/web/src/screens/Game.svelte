@@ -13,6 +13,7 @@
   import { screenIn, screenOut, type ScreenMotion } from '../lib/motion';
   import { teammates } from '../lib/teams';
   import { setTrack, type Track } from '../lib/music.svelte';
+  import { theme } from '../lib/theme.svelte';
   import { playCues } from '../lib/sound.svelte';
   import HowToPlay from './HowToPlay.svelte';
   import PassDevice from './PassDevice.svelte';
@@ -112,7 +113,7 @@
     const phase = (client.watching ?? view)?.phase ?? 'lobby';
     if (phase === 'lobby') return 'menu';
     if (phase === 'roundOver' || phase === 'matchOver') return null;
-    return 'game';
+    return theme.night ? 'night' : 'game';
   });
   $effect(() => setTrack(track));
 

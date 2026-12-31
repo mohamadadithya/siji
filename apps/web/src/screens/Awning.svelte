@@ -3,10 +3,11 @@
   // with --awning (see .screen), and pages scroll away underneath.
 </script>
 
-<div aria-hidden="true"></div>
+<div class="awning" aria-hidden="true"></div>
+<div class="bulbs" aria-hidden="true"></div>
 
 <style>
-  div {
+  .awning {
     --stripe: calc(var(--awning) - 2px);
     position: fixed;
     inset: 0 0 auto;
@@ -24,6 +25,42 @@
         var(--stripe) calc(var(--stripe) / 2) repeat-x;
     pointer-events: none;
     animation: unroll 600ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  :global(.night) .awning {
+    background: repeating-linear-gradient(
+      90deg,
+      var(--terpal) 0 var(--stripe),
+      var(--night-awning) var(--stripe) calc(var(--stripe) * 2)
+    );
+  }
+
+  /* A string of light bulbs hangs below the awning at night. */
+  .bulbs {
+    display: none;
+  }
+
+  :global(.night) .bulbs {
+    position: fixed;
+    inset: calc(var(--awning) - 4px) 0 auto;
+    z-index: 5;
+    display: block;
+    height: 18px;
+    background: radial-gradient(
+        circle,
+        var(--bulb) 3.5px,
+        color-mix(in srgb, var(--bulb) 45%, transparent) 4px,
+        transparent 9px
+      )
+      50% 0 / 38px 18px;
+    pointer-events: none;
+    animation: glow 2.4s ease-in-out infinite alternate;
+  }
+
+  @keyframes glow {
+    from {
+      opacity: 0.65;
+    }
   }
 
   @keyframes unroll {

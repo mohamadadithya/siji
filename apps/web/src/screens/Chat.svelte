@@ -194,12 +194,14 @@
     border: 2px solid var(--ink);
     border-radius: 16px 16px 16px 4px;
     background: var(--cloth);
+    color: var(--ink);
   }
 
   .mine .bubble {
     margin-right: 8px;
     border-radius: 16px 16px 4px 16px;
     background: var(--kunyit);
+    color: var(--ink);
   }
 
   .bubble::after {
@@ -310,6 +312,7 @@
     border: var(--edge);
     border-radius: 12px;
     background: var(--kunyit);
+    color: var(--ink);
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 17px;

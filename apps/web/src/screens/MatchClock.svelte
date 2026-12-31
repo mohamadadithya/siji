@@ -31,6 +31,7 @@
     border: 2px solid var(--ink);
     border-radius: 6px;
     background: var(--white);
+    color: var(--ink);
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 17px;
@@ -40,5 +41,6 @@
 
   .last {
     background: var(--kunyit);
+    color: var(--ink);
   }
 </style>

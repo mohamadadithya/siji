@@ -13,6 +13,8 @@ export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
   teams: fc.boolean(), // dropped by runMatch when the number of players does not allow it
   punishment: fc.boolean(),
   dare: fc.constantFrom('off', 'together', 'remote'),
+  juryTime: fc.constant(60),
+  adult: fc.constant(false),
   callPenalty: fc.constantFrom(2, 4),
   sevenZero: fc.boolean(),
   timer: fc.constantFrom(0, 20, 30),

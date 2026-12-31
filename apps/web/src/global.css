@@ -15,7 +15,7 @@
 html,
 body {
   margin: 0;
-  background: var(--table);
+  background: var(--room);
   color: var(--ink);
   font-family: var(--font-body);
   -webkit-tap-highlight-color: transparent;
@@ -122,6 +122,7 @@ p {
   border-radius: 10px;
   background: var(--cloth);
   box-shadow: var(--lift);
+  color: var(--ink);
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 28px;
@@ -129,6 +130,15 @@ p {
   rotate: -1.2deg;
   transform-origin: 20% 0;
   animation: swing 900ms ease-out;
+}
+
+/* At night the signboard is a neon sign. */
+.night .sign {
+  border-color: var(--neon);
+  background: var(--night);
+  box-shadow: 0 0 14px var(--neon);
+  color: var(--neon);
+  text-shadow: 0 0 10px var(--neon);
 }
 
 /* Just hung up: it swings a few times and comes to rest. */
@@ -179,7 +189,7 @@ p {
    its column (or the wider one a screen sets in --screen-width), and the background color
    reaches both edges through an outset border image. */
 .screen {
-  --screen-bg: var(--table);
+  --screen-bg: var(--room);
   /* Upright planks in the screen's color. */
   --plank: color-mix(in srgb, var(--screen-bg) 93%, var(--ink));
   --wall: repeating-linear-gradient(90deg, var(--screen-bg) 0 53px, var(--plank) 53px 56px);
@@ -197,6 +207,12 @@ p {
   border-top: var(--awning) solid transparent;
   /* Opaque, so a screen sliding over another hides it. Screens with a color set their own. */
   background: var(--wall);
+  color: var(--on-wall);
+}
+
+/* Things on the wall are written in ink, whatever the wall is. */
+.night :where(button, input, summary, dialog) {
+  color: var(--ink);
 }
 
 /* A game screen is as tall as the phone: a region of it shrinks with the height (see

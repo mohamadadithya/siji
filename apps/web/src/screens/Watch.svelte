@@ -64,7 +64,7 @@
   });
 </script>
 
-<main class="screen watch" style:--screen-bg="var(--table-{view.activeColor})">
+<main class="screen watch" style:--screen-bg="var(--wall-{view.activeColor})">
   <header>
     <div class="label">
       <span>{text.label}</span>
@@ -138,14 +138,18 @@
 
   <p class="status" role="status">{status}</p>
   {#if view.dare}
-    <DareCard challenge={view.dare.challenge} name={nameOf(view.turn)} />
+    <DareCard challenge={view.dare.challenge} name={nameOf(view.turn)} adult={view.rules.adult} />
   {/if}
   {#if !lobby && !finished}
     <div class="match-clock"><MatchClock ends={matchEnds} timeUp={view.timeUp} /></div>
   {/if}
 
   {#each view.punishments ?? [] as punishment, index (index)}
-    <Punishment {punishment} who={strings.joinNames(punishment.seats.map(nameOf))} />
+    <Punishment
+      {punishment}
+      adult={view.rules.adult}
+      who={strings.joinNames(punishment.seats.map(nameOf))}
+    />
   {/each}
 
   {#if view.phase === 'matchOver' && !view.teams && view.revealed}
@@ -215,6 +219,7 @@
     border: 3px solid color-mix(in srgb, var(--ink) 25%, transparent);
     border-radius: 14px;
     background: var(--cloth);
+    color: var(--ink);
   }
 
   .player.moving {
@@ -226,8 +231,9 @@
   }
 
   .player.empty {
-    border: 3px dashed var(--ink);
+    border: 3px dashed var(--on-wall);
     background: transparent;
+    color: var(--on-wall);
   }
 
   .who {
@@ -267,6 +273,7 @@
     border-block: 8px solid var(--wood-dark);
     margin-inline: calc(var(--screen-edge) * -1);
     background: var(--taplak);
+    color: var(--ink);
   }
 
   .deck span {
@@ -274,12 +281,14 @@
     border: 2px solid var(--ink);
     border-radius: 6px;
     background: var(--kunyit);
+    color: var(--ink);
   }
 
   .top {
     padding: 5px;
     border-radius: 24px;
     background: var(--white);
+    color: var(--ink);
   }
 
   .deck {
@@ -307,6 +316,7 @@
     border: var(--edge);
     border-radius: 14px;
     background: var(--cloth);
+    color: var(--ink);
   }
 
   .loser {

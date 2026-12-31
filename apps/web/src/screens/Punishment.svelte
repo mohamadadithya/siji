@@ -10,16 +10,19 @@
   let {
     punishment,
     who,
+    adult,
     onPick,
     onSwap,
   }: {
     punishment: Punishment;
     who: string;
+    adult: boolean;
     onPick?: (kind: PunishmentKind) => void;
     onSwap?: () => void;
   } = $props();
 
   const text = strings.punishment;
+  const cards = $derived(adult ? strings.adult.punishments : text.cards);
   const kinds = ['honest', 'brave'] as const;
   const suits = { honest: 'laut', brave: 'koral' } as const;
 </script>
@@ -32,7 +35,7 @@
         <Character suit={suits[punishment.kind]} size={56} />
         <div>
           <strong>{text.kinds[punishment.kind]}</strong>
-          <p>{text.cards[punishment.kind][punishment.card]}</p>
+          <p>{cards[punishment.kind][punishment.card]}</p>
         </div>
       </div>
     {/key}
@@ -63,6 +66,7 @@
     border: var(--edge);
     border-radius: 16px;
     background: var(--cloth);
+    color: var(--ink);
     box-shadow: var(--lift);
     font-size: 16px;
     line-height: 22px;

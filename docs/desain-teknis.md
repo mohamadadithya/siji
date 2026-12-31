@@ -199,6 +199,17 @@ Pilihan "Kartu WANI!" menambah empat kartu liar yang menantang pemain berikutnya
 - **Penilaian:** hasil keluar begitu suara yang tersisa tidak bisa mengubahnya lagi. Seri berarti berhasil. Isi suara tidak dikirim ke siapa pun sebelum diputuskan.
 - **Batasnya:** kartu terakhir di tangan tidak bisa dibuang sebagai hadiah, dan WANI! sebagai kartu terakhir langsung memenangkan ronde.
 
+## Versi 18+
+
+Pilihan "Versi 18+" (`adult`) mengganti isi kartu WANI! dan "Jujur atau Berani" dengan teks yang genit dan nakal, lalu memindahkan tampilannya ke pasar malam. Aturan mainnya tidak berubah.
+
+- **Batas isi:** menggoda, tidak vulgar. Tidak ada tantangan membuka baju, menyentuh tubuh, atau minum alkohol, dan tidak ada yang melibatkan orang di luar permainan. Jumlah dan urutannya sama dengan versi biasa, jadi engine tetap hanya tahu nomornya.
+- **Konfirmasi umur:** host mengonfirmasi saat menyalakannya. Pemain dan penonton lain mengirim `adult: true` di pesan `join` atau `watch`; tanpa itu server menolak dengan `adult_room`, dan layar Gabung menampilkan tombol "Saya 18+". Pemain yang kembali dengan token tidak ditanya lagi. Di satu HP cukup sekali untuk semua. Umur hanya ditanyakan, tidak bisa dibuktikan.
+- **Tetap selama room hidup:** server menolak perubahan aturan yang mengganti `adult`, karena semua orang masuk dengan tahu jenis roomnya.
+- **Tema:** kelas `night` di `<html>` mengganti token dinding, taplak, terpal, dan papan judul. Kertas dan tombol tetap.
+- **Musik:** selama ronde, lagu meja diganti "Pasar Malam": trombon redam dan bas berjalan di nada minor, dengan jentikan jari. Lagu lobi dan jinglenya sama.
+- **Kartu dan tokoh:** warna kartu lebih gelap, berbingkai neon, dengan batik bermotif hati di kartu liar dan belakang kartu. Tumpeng memakai kacamata hati, onde-onde kacamata hitam, kue lapis berkumis dan berdasi kupu-kupu, wajik berbulu mata lentik dan berlipstik, klepon dan lemper mengedip. Bentuk dan rona dasarnya tetap, supaya kartu dikenali seperti biasa.
+
 ## Chat
 
 Hanya di room (online, LAN, Siji Host), tidak di satu HP.
@@ -291,7 +302,7 @@ function spectatorView(state: GameState): SpectatorView; // tanpa kartu siapa pu
 
 Penghitung waktu ada di server, bukan di engine. Saat waktu habis, server mengirim aksi `timeout` (batas waktu giliran) atau `timeUp` (durasi permainan), sehingga engine tetap bisa diuji tanpa menunggu.
 
-Penilaian tantangan WANI! selalu dibatasi 60 detik, juga kalau batas waktu giliran mati. Suara yang masuk dan juri yang keluar tidak mengulang hitungannya. Jeda menyimpan sisa waktunya, tetapi kalau tantangan berakhir selama jeda, giliran berikutnya mendapat waktunya sendiri.
+Penilaian tantangan WANI! selalu dibatasi waktu juri (`juryTime`: 30 detik, **1 menit**, 2 menit, atau 3 menit), juga kalau batas waktu giliran mati. Suara yang masuk dan juri yang keluar tidak mengulang hitungannya. Jeda menyimpan sisa waktunya, tetapi kalau tantangan berakhir selama jeda, giliran berikutnya mendapat waktunya sendiri.
 
 ## Protokol pesan
 

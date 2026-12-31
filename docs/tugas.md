@@ -119,5 +119,8 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Siji WANI!".
 - [x] Kartu WANI!, layar ditantang, dinilai, dan hadiah, termasuk satu HP, penonton, dan keyboard
 - [x] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
 - [x] E2E online tiga browser
+- [x] Waktu juri bisa dipilih
+- [x] Versi 18+: isi kartu, tema pasar malam, kartu dan tokoh malam, dan konfirmasi umur untuk semua yang masuk
+- [ ] Isi kartu 18+ ditinjau pemilik proyek
 - [ ] Deploy dan rilis Siji Host
 - [ ] Ditinjau

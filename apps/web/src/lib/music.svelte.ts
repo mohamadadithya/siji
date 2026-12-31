@@ -2,11 +2,13 @@ import gameMp3 from '../assets/music/game.mp3';
 import gameOgg from '../assets/music/game.ogg';
 import menuMp3 from '../assets/music/menu.mp3';
 import menuOgg from '../assets/music/menu.ogg';
+import nightMp3 from '../assets/music/night.mp3';
+import nightOgg from '../assets/music/night.ogg';
 import splashJingle from '../assets/music/splash.mp3';
 
 // The tunes are rendered by scripts/music.mjs.
-// One tune outside a match, another during it; none on the results, where the jingles play.
-export type Track = 'menu' | 'game';
+// One tune outside a match, another during it, or a third for the version for adults; none on the results, where the jingles play.
+export type Track = 'menu' | 'game' | 'night';
 
 const storageKey = 'siji:music';
 // The loops play under the sound effects.
@@ -21,6 +23,7 @@ const opus = new Audio().canPlayType('audio/ogg; codecs=opus') !== '';
 const sources: Record<Track, string> = {
   menu: opus ? menuOgg : menuMp3,
   game: opus ? gameOgg : gameMp3,
+  night: opus ? nightOgg : nightMp3,
 };
 const buffers: Partial<Record<Track, Promise<AudioBuffer | null>>> = {};
 

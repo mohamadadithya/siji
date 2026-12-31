@@ -77,6 +77,7 @@
 
   .own {
     background: var(--table);
+    color: var(--ink);
   }
 
   .place {
@@ -86,6 +87,7 @@
     border: 2px solid var(--ink);
     border-radius: 12px;
     background: var(--white);
+    color: var(--ink);
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 15px;
@@ -95,6 +97,7 @@
 
   .place-1 {
     background: var(--kunyit);
+    color: var(--ink);
   }
 
   .place-2 {
@@ -103,6 +106,7 @@
 
   .place-3 {
     background: var(--koral);
+    color: var(--ink);
   }
 
   .name {

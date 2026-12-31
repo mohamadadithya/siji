@@ -172,6 +172,7 @@
     border: var(--edge);
     border-radius: 16px;
     background: var(--cloth);
+    color: var(--ink);
     box-shadow: var(--lift);
     text-align: center;
     font-size: 15px;
@@ -200,6 +201,7 @@
     border: 3px solid var(--ink);
     border-radius: var(--button-radius);
     background: var(--white);
+    color: var(--ink);
     box-shadow: 0 4px 0 var(--ink);
     font-family: var(--font-heading);
     font-weight: 700;
@@ -247,14 +249,16 @@
     border: var(--edge);
     border-radius: 14px;
     background: var(--cloth);
+    color: var(--ink);
     box-shadow: var(--lift);
     font-size: 14px;
     line-height: 20px;
   }
 
   .seat.empty {
-    border-style: dashed;
+    border: 3px dashed var(--on-wall);
     background: transparent;
+    color: var(--on-wall);
     box-shadow: none;
   }
 
@@ -274,6 +278,7 @@
     border: 2px dashed var(--ink);
     border-radius: 10px;
     background: var(--cloth);
+    color: var(--ink);
     font-size: 15px;
     line-height: 22px;
   }

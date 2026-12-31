@@ -39,6 +39,10 @@ type Move = Exclude<ClientMessage, { type: 'join' | 'watch' | 'chat' | 'close' }
 export const cleanupDelay = 30 * 60_000;
 const seatsOf = (room: RoomRecord) => room.tokens.map((_, index) => index as Seat);
 const seated = (room: RoomRecord) => seatsOf(room).filter((seat) => room.tokens[seat] !== null);
+// Whether someone new must first confirm their age. A returning player already has.
+export const needsAge = (room: RoomRecord, { adult }: { adult?: true }) =>
+  room.game.rules.adult && !adult;
+
 // The first seated player starts matches and sets the rules.
 const hostOf = (room: RoomRecord): Seat | undefined => seated(room)[0];
 export const mayClose = (room: RoomRecord, seat: Seat) => hostOf(room) === seat;
@@ -116,11 +120,13 @@ function run(room: RoomRecord, seat: Seat, action: Action, now: number): Change 
 
 export function join(
   room: RoomRecord,
-  input: { token?: string; name: string },
+  input: { token?: string; name: string; adult?: true },
   now: number,
   // Given by a host without `crypto`; used only when a new player sits down.
   newPlayerToken = newToken(),
-): { ok: true; seat: Seat; token: string; events: GameEvent[] } | { ok: false; code: 'room_full' } {
+):
+  | { ok: true; seat: Seat; token: string; events: GameEvent[] }
+  | { ok: false; code: 'room_full' | 'adult_room' } {
   const returning = seatsOf(room).find((seat) => input.token && room.tokens[seat] === input.token);
   if (returning !== undefined) {
     return { ok: true, seat: returning, token: input.token ?? '', events: [] };
@@ -129,6 +135,7 @@ export function join(
   const between = room.game.phase === 'lobby' || room.game.phase === 'matchOver';
   const seat = seatsOf(room).find((s) => room.tokens[s] === null);
   if (seat === undefined || !between) return { ok: false, code: 'room_full' };
+  if (needsAge(room, input)) return { ok: false, code: 'adult_room' };
 
   const token = newPlayerToken;
   room.tokens[seat] = token;
@@ -164,6 +171,10 @@ export function handle(
       return run(room, seat, { type: 'start', seats: seated(room) }, now);
     case 'rules':
       if (hostOf(room) !== seat) return { ok: false, code: 'illegal_action' };
+      // Everyone here came in knowing what kind of room it is.
+      if (message.rules.adult !== Boolean(room.game.rules.adult)) {
+        return { ok: false, code: 'illegal_action' };
+      }
       return run(room, seat, { type: 'setRules', rules: message.rules }, now);
     case 'catch':
       if (now - room.catchableSince < catchDelay) return { ok: false, code: 'illegal_action' };

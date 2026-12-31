@@ -89,6 +89,7 @@
     padding: 0;
     overflow: hidden;
     background: var(--table);
+    color: var(--ink);
   }
 
   .menu {

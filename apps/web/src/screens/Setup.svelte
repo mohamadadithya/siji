@@ -3,6 +3,7 @@
   import { isRules, nameMaxLength, seatCounts } from '@siji/protocol';
   import { strings } from '../strings';
   import { finalRules } from '../lib/rules';
+  import AdultSwitch from './AdultSwitch.svelte';
   import Icon from './Icon.svelte';
   import RulesForm from './RulesForm.svelte';
 
@@ -10,12 +11,14 @@
   // creator and picks how many seats the room has.
   let {
     mode,
+    adult = $bindable(),
     onStart,
     onBack,
     busy = false,
     error = null,
   }: {
     mode: 'local' | 'room';
+    adult: boolean;
     onStart: (names: string[], rules: Rules, seats: number) => void;
     onBack: () => void;
     busy?: boolean;
@@ -61,7 +64,7 @@
     localStorage.setItem(storageKey, JSON.stringify({ names, rules, seats }));
     onStart(
       names.map((name, index) => name.trim() || strings.setup.player(index + 1)),
-      finalRules(rules, players),
+      { ...finalRules(rules, players), adult },
       players,
     );
   }
@@ -133,6 +136,8 @@
       onSeats={(count) => (seats = count)}
       oneDevice={local}
     />
+
+    <AdultSwitch bind:on={adult} oneDevice={local} />
 
     <p class="error" aria-live="assertive">{error ?? ''}</p>
     <button type="submit" class="button-primary" disabled={busy}>
@@ -209,9 +214,10 @@
     width: 100%;
     height: 48px;
     margin-top: 8px;
-    border: 3px dashed var(--ink);
+    border: 3px dashed var(--on-wall);
     border-radius: 16px;
     background: transparent;
+    color: var(--on-wall);
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 17px;

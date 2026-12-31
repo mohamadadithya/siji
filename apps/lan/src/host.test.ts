@@ -166,3 +166,27 @@ test('the host closes the room: it is forgotten first, then everyone is told and
   expect(host.has('ABCDE')).toBe(false);
   expect(host.close(2, 20)).toEqual([]);
 });
+
+test('a room for adults refuses players and spectators who did not confirm their age', () => {
+  const host = createRoomHost();
+  const adults = JSON.stringify({ rules: { ...defaultRules, adult: true }, seats: 2 });
+  host.create(adults, { code: 'ABCDE', seed, now: 0 });
+  const receive = (connection: number, message: object) => {
+    host.open(connection, 'ABCDE');
+    return host.receive(connection, JSON.stringify(message), { now: 10, token: 'a'.repeat(32) });
+  };
+  const refusal = { type: 'error', code: 'adult_room' };
+  for (const [connection, message] of [
+    [1, { type: 'join', name: 'Adit' }],
+    [2, { type: 'watch' }],
+  ] as const) {
+    expect(receive(connection, message)).toContainEqual({
+      type: 'send',
+      connection,
+      message: refusal,
+    });
+    expect(JSON.stringify(receive(connection + 2, { ...message, adult: true }))).not.toContain(
+      'adult_room',
+    );
+  }
+});

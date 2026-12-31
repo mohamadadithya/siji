@@ -542,7 +542,7 @@
 
 <main
   class={['screen fit table', { shake: client.cues.includes('hit') }]}
-  style:--screen-bg="var(--table-{view.activeColor})"
+  style:--screen-bg="var(--wall-{view.activeColor})"
   style:--hit="{motion.hit}ms"
   style:--flip="{motion.flip}ms"
   bind:this={table}
@@ -626,7 +626,7 @@
       {#key view.activeColor}
         <div
           class="color-field"
-          style:background="var(--{view.activeColor})"
+          style:background="var(--card-{view.activeColor})"
           aria-hidden="true"
           in:growColor
         ></div>
@@ -936,6 +936,7 @@
   .player.moving {
     border-color: var(--ink);
     background: var(--white);
+    color: var(--ink);
     animation: your-go 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
@@ -967,6 +968,7 @@
     padding: 0 8px;
     border-radius: 10px;
     background: var(--koral);
+    color: var(--ink);
   }
 
   /* Each player is an initial and a small card with the number of cards, over the name. */
@@ -1009,6 +1011,7 @@
     border: 2px solid var(--ink);
     border-radius: 5px;
     background: var(--white);
+    color: var(--ink);
     font-weight: 700;
     font-size: 14px;
   }
@@ -1017,6 +1020,7 @@
     padding: 3px 0;
     border-radius: 5px;
     background: var(--koral);
+    color: var(--ink);
   }
 
   /* Little room for each player, as with five to a row: the card laps over the initial. */
@@ -1081,6 +1085,7 @@
     padding: 0 10px;
     border-radius: 12px;
     background: var(--koral);
+    color: var(--ink);
   }
 
   /* Held above the edge of the board. */
@@ -1286,6 +1291,7 @@
     border: 4px solid var(--ink);
     border-radius: 18px;
     background: var(--white);
+    color: var(--ink);
     box-shadow: 6px 6px 0 var(--stamp-color);
     font-family: var(--font-heading);
     font-weight: 800;
@@ -1303,6 +1309,7 @@
     border: 3px solid var(--ink);
     border-radius: 20px;
     background: var(--white);
+    color: var(--ink);
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 24px;
@@ -1374,6 +1381,7 @@
     border: 2px solid var(--ink);
     border-radius: 6px;
     background: var(--kunyit);
+    color: var(--ink);
     font-weight: 700;
     font-size: 14px;
     line-height: 20px;
@@ -1595,10 +1603,12 @@
 
   .draw {
     background-color: var(--kunyit);
+    color: var(--ink);
   }
 
   .catch {
     background-color: var(--koral);
+    color: var(--ink);
   }
 
   .key,

@@ -44,7 +44,7 @@
 
 <style>
   .pass {
-    --screen-bg: var(--laut);
+    --screen-bg: var(--card-laut);
     color: var(--white);
     gap: 16px;
     padding: 0 20px 32px;
@@ -68,7 +68,7 @@
   }
 
   .second {
-    border: 4px solid var(--laut);
+    border: 4px solid var(--card-laut);
     border-radius: 26px;
   }
 

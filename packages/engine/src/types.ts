@@ -17,6 +17,10 @@ export type Rules = {
   // Four more wild cards that dare the next player: 'together' for players in one place, 'remote'
   // for only the challenges that work in the chat. Needs three players or more, and no teams.
   dare: 'off' | 'together' | 'remote';
+  juryTime: 30 | 60 | 120 | 180; // seconds the jury of a dare gets, with or without a turn timer
+  // The cards of the dares and punishments for adults. Everyone confirms their age on the way in,
+  // so a room keeps this rule for as long as it lives.
+  adult: boolean;
   callPenalty: 2 | 4; // cards drawn when caught without "Siji!"
   sevenZero: boolean; // 7 swaps hands with another player, 0 passes every hand along
   timer: 0 | 20 | 30; // seconds, 0 = off

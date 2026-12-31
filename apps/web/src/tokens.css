@@ -11,6 +11,12 @@
   --plum-light: #7d4bab;
   --card-back: #0e7c6b;
 
+  /* Where a card's color fills more than the card */
+  --card-koral: var(--koral);
+  --card-kunyit: var(--kunyit);
+  --card-laut: var(--laut);
+  --card-plum: var(--plum);
+
   /* Avatars of seats five to ten; the first four take the card colors */
   --avatar-pink: #ff9ecb;
   --avatar-lime: #b5dd4c;
@@ -28,6 +34,29 @@
   --table-laut: #b5cbf6;
   --table-plum: #c5b4d4;
   --white: #ffffff;
+
+  /* The walls, and what is written straight on them */
+  --room: var(--table);
+  --on-wall: var(--ink);
+  --wall-koral: var(--table-koral);
+  --wall-kunyit: var(--table-kunyit);
+  --wall-laut: var(--table-laut);
+  --wall-plum: var(--table-plum);
+
+  /* The night market, for the version for adults */
+  --night: #24123f;
+  --night-koral: #57203a;
+  --night-kunyit: #4d3a1c;
+  --night-laut: #1c3268;
+  --night-plum: #3d1c5c;
+  --night-card-koral: #8f1d3a;
+  --night-card-kunyit: #e09a00;
+  --night-card-laut: #163a9e;
+  --night-card-plum: #46127d;
+  --night-cloth: #d3b4c4;
+  --night-awning: #4a2370;
+  --neon: #ff8ad0;
+  --bulb: #ffd977;
 
   /* The warung: a painted plank wall, a striped awning, cloth and paper */
   --warung: #66cbb9;
@@ -69,6 +98,27 @@
   --button-radius-primary: 14px;
   --card-ratio: 1.45;
   --card-radius: 13%;
+}
+
+/* Only the walls, the cloth and the awning change: cards, paper and buttons keep their colors. */
+:root.night {
+  --room: var(--night);
+  --warung: var(--night);
+  --card-koral: var(--night-card-koral);
+  --card-kunyit: var(--night-card-kunyit);
+  --card-laut: var(--night-card-laut);
+  --card-plum: var(--night-card-plum);
+  --on-wall: var(--cloth);
+  --wall-koral: var(--night-koral);
+  --wall-kunyit: var(--night-kunyit);
+  --wall-laut: var(--night-laut);
+  --wall-plum: var(--night-plum);
+  --taplak:
+    linear-gradient(90deg, color-mix(in srgb, var(--terpal) 22%, transparent) 50%, transparent 0) 0
+      0 / 36px 36px,
+    linear-gradient(color-mix(in srgb, var(--terpal) 22%, transparent) 50%, transparent 0) 0 0 /
+      36px 36px,
+    var(--night-cloth);
 }
 
 /* A short phone needs the height for the game. */

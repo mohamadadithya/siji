@@ -1,5 +1,5 @@
 import { defaultRules, playableCardIds, type Rules } from '@siji/engine';
-import { judgingTime, type ServerMessage } from '@siji/protocol';
+import type { ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   callTime,
@@ -324,7 +324,7 @@ describe('single-device transport', () => {
     test('one answer counts for the whole jury, and a success leads to the reward', () => {
       const { transport, last } = dared();
       expect(last().view.phase).toBe('judging');
-      expect(last().deadline).toBe(Date.now() + judgingTime);
+      expect(last().deadline).toBe(Date.now() + 60_000);
       transport.send({ type: 'vote', success: true, challenge: 7 });
       expect(last().view).toMatchObject({ phase: 'reward', seat: 1 });
       expect(last().deadline).toBeUndefined();

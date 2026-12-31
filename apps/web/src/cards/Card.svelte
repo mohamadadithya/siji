@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { theme } from '../lib/theme.svelte';
   import { batikUrl } from './batik';
   import { calmCorner, cardArt, type CardFace, type CardSuit, type Part } from './cards';
 
@@ -14,7 +15,7 @@
     /** Seconds before the character first blinks; without it the eyes stay open. */
     blink?: number;
   } = $props();
-  const art = $derived(cardArt(suit, face));
+  const art = $derived(cardArt(suit, face, theme.night));
   const unit = $derived(width / 100);
   const background = $derived.by(() => {
     const size = art.batik.width * unit;

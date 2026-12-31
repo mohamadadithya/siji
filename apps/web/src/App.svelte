@@ -5,6 +5,7 @@
   import { setTrack } from './lib/music.svelte';
   import { screenIn, screenOut, type ScreenMotion } from './lib/motion';
   import { localGamePath, pathOf, roomPath, routeOf, type Page } from './lib/routes';
+  import { theme } from './lib/theme.svelte';
   import Awning from './screens/Awning.svelte';
   import Game from './screens/Game.svelte';
   import Download from './screens/Download.svelte';
@@ -15,7 +16,12 @@
   import Splash from './screens/Splash.svelte';
   import { strings } from './strings';
   import { createLocalTransport, type LocalMatch } from './transport/local';
-  import { createOnlineTransport, hasToken, isWatching } from './transport/online';
+  import {
+    createOnlineTransport,
+    hasToken,
+    isWatching,
+    isWatchingAsAdult,
+  } from './transport/online';
 
   type Screen = Page | 'joinRoom';
   const nameKey = 'siji:name';
@@ -44,6 +50,10 @@
   let homeError = $state<string | null>(null);
   // The room just turned this player away as full; the join screen offers to watch.
   let roomFull = $state(false);
+  // The room is for adults: the join screen asks to confirm, and joining says so to the room.
+  let roomAdult = $state(false);
+  // The choice on the setup screens, not remembered after a reload.
+  let setupAdult = $state(false);
   let createError = $state<string | null>(null);
   let creating = $state(false);
 
@@ -151,7 +161,7 @@
     code = roomCode;
     // The room code stays in the address, so reloading or reopening the link rejoins the seat.
     enterGame(roomPath(roomCode));
-    client = new GameClient(createOnlineTransport({ code: roomCode, name }));
+    client = new GameClient(createOnlineTransport({ code: roomCode, name, adult: roomAdult }));
   }
 
   async function createRoom([name = '']: string[], rules: Rules, seats: number) {
@@ -169,6 +179,7 @@
       }
       if (!response.ok) throw new Error(`status ${response.status}`);
       const created = (await response.json()) as CreateRoomResponse;
+      roomAdult = rules.adult;
       connect(created.code, name);
     } catch {
       createError = navigator.onLine ? strings.createRoom.failed : strings.createRoom.offline;
@@ -180,6 +191,7 @@
   // A player with a seat in the room goes back to it, even from a link to watch.
   function openRoom(roomCode: string, watch = false) {
     code = roomCode;
+    roomAdult = isWatchingAsAdult(roomCode);
     homeError = null;
     const name = localStorage.getItem(nameKey);
     if (name && hasToken(roomCode)) return connect(roomCode, name);
@@ -194,18 +206,20 @@
     localStorage.removeItem(localMatchKey);
     homeError = error;
     roomFull = false;
+    roomAdult = false;
     history.replaceState(null, '', '/');
     screen = 'home';
   }
 
-  // A full room offers to watch instead. A room that is gone, or refused for another reason,
+  // A full room offers to watch instead, and a room for adults asks for the player's age. A room that is gone, or refused for another reason,
   // sends the player home with the reason under the code field.
   $effect(() => {
     const failure = client?.error;
-    if (failure === 'room_full') {
+    if (failure === 'room_full' || failure === 'adult_room') {
       client?.leave();
       client = null;
-      roomFull = true;
+      if (failure === 'room_full') roomFull = true;
+      else roomAdult = true;
       goTo(roomPath(code));
       screen = 'joinRoom';
       return;
@@ -219,6 +233,21 @@
     const refusals = ['room_not_found', 'rate_limited', 'spectators_full'] as const;
     const refusal = refusals.find((reason) => reason === failure);
     if (refusal) exit(strings.errors[refusal]);
+  });
+
+  // Games for adults, and the screens that lead to one, move to the night market.
+  const night = $derived.by(() => {
+    if (client) return Boolean((client.view ?? client.watching)?.rules.adult ?? roomAdult);
+    if (screen === 'joinRoom') return roomAdult;
+    return setupAdult && (screen === 'localSetup' || screen === 'createRoom');
+  });
+  $effect(() => {
+    const page = document.documentElement;
+    theme.night = night;
+    page.classList.toggle('night', night);
+    // The browser's own bar takes the color of the walls.
+    const wall = getComputedStyle(page).getPropertyValue('--warung');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', wall);
   });
 
   function leaveSplash() {
@@ -253,10 +282,11 @@
       {:else if screen === 'download'}
         <Download onBack={back} />
       {:else if screen === 'localSetup'}
-        <Setup mode="local" onStart={startLocal} onBack={back} />
+        <Setup mode="local" bind:adult={setupAdult} onStart={startLocal} onBack={back} />
       {:else if screen === 'createRoom'}
         <Setup
           mode="room"
+          bind:adult={setupAdult}
           onStart={createRoom}
           onBack={back}
           busy={creating || client !== null}
@@ -267,6 +297,7 @@
           {code}
           name={localStorage.getItem(nameKey) ?? ''}
           full={roomFull}
+          adult={roomAdult}
           onJoin={(name) => connect(code, name)}
           onWatch={() => connect(code, null)}
           onBack={() => exit()}

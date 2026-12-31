@@ -25,6 +25,7 @@
     pointsTarget: [200, 500, 1000],
     handSize: [5, 7, 10],
     callPenalty: [2, 4],
+    juryTime: [30, 60, 120, 180],
     duration: [0, 5, 10, 15],
   } as const satisfies { [K in keyof Rules]?: readonly Rules[K][] };
   const timers: Rules['timer'][] = [0, 20, 30];
@@ -116,6 +117,10 @@
   </div>
   <p class="note">{canDare ? strings.dareRule.notes[dare] : strings.dareRule.unavailable}</p>
 </fieldset>
+
+{#if dare !== 'off'}
+  {@render choices(strings.dareRule.juryTime, 'juryTime', strings.dareRule.juryChoice)}
+{/if}
 
 <details class="advanced">
   <summary>{strings.setup.advanced}</summary>
@@ -286,6 +291,7 @@
     border: 5px solid var(--wood-dark);
     border-radius: 14px;
     background: var(--cloth);
+    color: var(--ink);
   }
 
   [role='switch'] {
@@ -330,6 +336,7 @@
     border: 2px solid var(--ink);
     border-radius: 10px;
     background: var(--cloth);
+    color: var(--ink);
     font-weight: 700;
     font-size: 16px;
     cursor: pointer;

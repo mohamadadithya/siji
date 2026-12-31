@@ -1,12 +1,13 @@
 <script lang="ts">
   import { playableCardIds, type Card as EngineCard, type PlayerView } from '@siji/engine';
   import Card from '../cards/Card.svelte';
-  import { looks } from '../cards/cards';
+  import { lookOf } from '../cards/cards';
   import { cardProps } from '../cards/fromEngine';
   import { secondsLeft } from '../lib/countdown.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
   import { fitHeight } from '../lib/fit';
   import { motion } from '../lib/motion';
+  import { theme } from '../lib/theme.svelte';
   import { strings } from '../strings';
   import Icon from './Icon.svelte';
 
@@ -53,8 +54,8 @@
 
 <main
   class="screen fit penalty"
-  style:--screen-bg="var(--{view.activeColor})"
-  style:color={looks[view.activeColor].fg}
+  style:--screen-bg="var(--card-{view.activeColor})"
+  style:color={lookOf(view.activeColor, theme.night).fg}
   style:--hit="{motion.hit}ms"
 >
   <div class="heading">
@@ -169,14 +170,17 @@
 
   .challenge {
     background: var(--koral);
+    color: var(--ink);
   }
 
   .stack {
     background: var(--kunyit);
+    color: var(--ink);
   }
 
   .accept {
     background: var(--table);
+    color: var(--ink);
   }
 
   .timer {

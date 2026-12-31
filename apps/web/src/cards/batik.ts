@@ -1,6 +1,6 @@
 // The batik behind the characters: one small tile per color, repeated over the card. Tiles are
 // in card units (a card is 100 wide) and seamless on every side.
-import { oval } from './paths';
+import { heart, oval } from './paths';
 
 export type Batik = { width: number; height: number; art: string };
 
@@ -63,6 +63,15 @@ function truntum(color: string): Batik {
   return { width: 20, height: 20, art };
 }
 
+// Hearts, large and small, for the night market.
+function hearts(color: string): Batik {
+  const art = fill(
+    heart(6, 6, 4) + heart(18, 18, 4) + heart(18, 6, 1.8) + heart(6, 18, 1.8),
+    color,
+  );
+  return { width: 24, height: 24, art };
+}
+
 export const batik = {
   koral: parang('#FF816F'),
   kunyit: kawung('#FFD56A'),
@@ -70,6 +79,15 @@ export const batik = {
   plum: truntum('#6D3C9A'),
   wild: truntum('#3F2C58'),
   back: kawung('#1D907E'),
+};
+
+export const nightBatik: typeof batik = {
+  koral: parang('#A92B4A'),
+  kunyit: kawung('#EDAA1F'),
+  laut: megaMendung('#2350BF'),
+  plum: truntum('#5E2299'),
+  wild: hearts('#4A1F4E'),
+  back: hearts('#1B3F63'),
 };
 
 // For a CSS background: the browser draws the tile once and shares it between cards.

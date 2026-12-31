@@ -48,6 +48,18 @@ const textPairs = [
   ['ink', 'table-kunyit'],
   ['ink', 'table-laut'],
   ['ink', 'table-plum'],
+  // The night market: writing on the walls, the cloth, and the neon signs.
+  ['cloth', 'night'],
+  ['cloth', 'night-koral'],
+  ['cloth', 'night-kunyit'],
+  ['cloth', 'night-laut'],
+  ['cloth', 'night-plum'],
+  ['ink', 'night-cloth'],
+  ['neon', 'night'],
+  ['white', 'night-card-koral'],
+  ['ink', 'night-card-kunyit'],
+  ['white', 'night-card-laut'],
+  ['white', 'night-card-plum'],
 ] as const;
 
 const componentPairs = [
@@ -71,6 +83,16 @@ const backgrounds = [
   'warung',
   'cloth',
   'terpal',
+  'night',
+  'night-koral',
+  'night-kunyit',
+  'night-laut',
+  'night-plum',
+  'night-card-koral',
+  'night-card-kunyit',
+  'night-card-laut',
+  'night-card-plum',
+  'night-cloth',
 ] as const;
 
 test.each(textPairs)('text %s on %s reaches 4.5:1', (foreground, background) => {

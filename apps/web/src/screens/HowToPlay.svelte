@@ -41,6 +41,7 @@
     { name: strings.houseRules.drawUntil.name, note: text.houseRules.drawUntil },
     { name: strings.houseRules.punishment.name, note: text.houseRules.punishment },
     { name: strings.dareRule.title, note: text.houseRules.dare(refusedCards, failedCards) },
+    { name: strings.adult.name, note: text.houseRules.adult },
     { name: strings.houseRules.teams.name, note: text.houseRules.teams },
     { name: strings.houseRules.wild4OnDraw2.name, note: text.houseRules.wild4OnDraw2 },
     { name: strings.houseRules.sevenZero.name, note: text.houseRules.sevenZero },
@@ -194,6 +195,7 @@
     border: 5px solid var(--wood-dark);
     border-radius: var(--button-radius);
     background: var(--cloth);
+    color: var(--ink);
     font-size: 16px;
     line-height: 24px;
   }
@@ -282,6 +284,7 @@
 
   .call {
     background: var(--kunyit);
+    color: var(--ink);
   }
 
   .actions {

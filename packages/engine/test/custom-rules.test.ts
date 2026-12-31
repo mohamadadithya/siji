@@ -20,6 +20,8 @@ describe('default rules', () => {
       teams: false,
       punishment: false,
       dare: 'off',
+      juryTime: 60,
+      adult: false,
       callPenalty: 2,
       sevenZero: false,
       timer: 0,

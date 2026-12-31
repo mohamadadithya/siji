@@ -13,6 +13,7 @@ import {
   handle,
   join,
   mayClose,
+  needsAge,
   nextAlarm,
   presence,
   say,
@@ -157,6 +158,10 @@ export function createRoomHost() {
       }
       if (!canWatch(audience(room).spectators)) {
         refuse(commands, connection, 'spectators_full');
+        return commands;
+      }
+      if (needsAge(room.record, message)) {
+        refuse(commands, connection, 'adult_room');
         return commands;
       }
       room.seating.set(connection, { spectator: true });

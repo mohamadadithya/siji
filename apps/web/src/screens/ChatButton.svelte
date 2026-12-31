@@ -111,6 +111,7 @@
     border: var(--edge);
     border-radius: 18px;
     background: var(--cloth);
+    color: var(--ink);
     box-shadow: var(--lift);
     font-size: 15px;
     line-height: 20px;

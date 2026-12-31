@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { Card as EngineCard, Color } from '@siji/engine';
   import Card from '../cards/Card.svelte';
-  import { looks } from '../cards/cards';
+  import { lookOf } from '../cards/cards';
   import Character from '../cards/Character.svelte';
   import { cardProps } from '../cards/fromEngine';
   import { fitHeight } from '../lib/fit';
+  import { theme } from '../lib/theme.svelte';
   import { strings } from '../strings';
   import Icon from './Icon.svelte';
   import ScrollFade from './ScrollFade.svelte';
@@ -32,8 +33,8 @@
   <div class="colors fit-region" {@attach fitHeight(380, 132)}>
     {#each colors as color (color)}
       <button
-        style:background="var(--{color})"
-        style:color={looks[color].fg}
+        style:background="var(--card-{color})"
+        style:color={lookOf(color, theme.night).fg}
         onclick={() => onPick(color)}
       >
         <span class="character"><Character suit={color} /></span>

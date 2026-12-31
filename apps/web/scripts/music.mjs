@@ -206,6 +206,16 @@ function shaker() {
   return edges(b, 0.001);
 }
 
+// Fingers snapping: a short click with a woody ring.
+function snap() {
+  const b = highpass(buffer(0.12).map(() => noise()));
+  for (let i = 0; i < b.length; i++) {
+    const t = i / SR;
+    b[i] = 0.4 * b[i] * Math.exp(-t * 70) + 0.5 * Math.sin(TAU * 1650 * t) * Math.exp(-t * 60);
+  }
+  return edges(b, 0.001);
+}
+
 function crash() {
   const b = highpass(
     buffer(2.5).map(() => noise()),
@@ -625,4 +635,125 @@ const roots = new Map([
   mix.reverb(0.25);
   // Its long held notes sound louder than the others at the same peak.
   mix.save('lose', { trimSilence: true, level: 0.5 });
+}
+
+// ---------- 7. BGM "Pasar Malam", for the version for adults: a sly muted trombone over a
+// walking bass and snapping fingers, with the motif in minor ----------
+{
+  const bpm = 100;
+  const beat = 60 / bpm;
+  const bars = 16;
+  const length = bars * 4 * beat;
+  const mix = new Mix(length + 4);
+  const swing = (b) => (Math.abs((b % 1) - 0.5) < 1e-6 ? Math.floor(b) + 0.66 : b);
+  // [beat, length, note, how far the pitch sags at the end]
+  const melody = [
+    [0, 0.5, 64, 0],
+    [0.5, 0.4, 69, 0],
+    [1, 0.9, 72, 0],
+    [2, 0.5, 71, 0],
+    [2.5, 1.6, 69, 1],
+    [6.5, 0.3, 67, 0],
+    [7, 0.4, 68, 0],
+    [7.5, 0.4, 69, 0],
+    [8, 0.5, 65, 0],
+    [8.5, 0.4, 69, 0],
+    [9, 1.3, 72, 0],
+    [10.5, 0.4, 71, 0],
+    [11, 0.9, 69, 1],
+    [12.5, 0.4, 68, 0],
+    [13, 0.5, 71, 0],
+    [13.5, 1.2, 74, 0],
+    [15, 0.5, 72, 0],
+    [15.5, 0.4, 71, 0],
+    [16, 0.5, 64, 0],
+    [16.5, 0.4, 69, 0],
+    [17, 0.9, 72, 0],
+    [18, 0.5, 71, 0],
+    [18.5, 1.4, 69, 1],
+    [20.5, 0.4, 69, 0],
+    [21, 0.5, 72, 0],
+    [21.5, 1.3, 75, 0],
+    [23, 0.5, 74, 0],
+    [23.5, 0.4, 72, 0],
+    [24, 0.5, 74, 0],
+    [24.5, 0.4, 72, 0],
+    [25, 0.5, 71, 0],
+    [25.5, 1.3, 68, 0],
+    [27, 0.8, 64, 0],
+    [28, 1.8, 69, 2],
+  ];
+  // Small answers in the gaps of the melody, the second time around.
+  const answers = [
+    [4.5, 76],
+    [5, 79],
+    [5.5, 76],
+    [30, 81],
+    [30.5, 79],
+    [31, 76],
+    [31.5, 75],
+  ];
+  // Per bar: the chord, and the four steps of the bass.
+  const chart = [
+    [
+      [57, 60, 64, 67],
+      [45, 45, 43, 43],
+    ],
+    [
+      [57, 60, 64, 66],
+      [42, 42, 41, 40],
+    ],
+    [
+      [57, 60, 62, 65],
+      [38, 41, 45, 44],
+    ],
+    [
+      [56, 59, 62, 64],
+      [40, 44, 47, 46],
+    ],
+    [
+      [57, 60, 64, 67],
+      [45, 45, 43, 43],
+    ],
+    [
+      [57, 60, 63, 65],
+      [41, 45, 48, 47],
+    ],
+    [
+      [56, 59, 62, 65],
+      [47, 41, 40, 44],
+    ],
+    [
+      [57, 60, 64, 66],
+      [45, 40, 33, 40],
+    ],
+  ];
+  for (let half = 0; half < 2; half++) {
+    const offset = half * 32;
+    for (const [b, d, m, sag] of melody) {
+      const t = (offset + swing(b)) * beat;
+      mix.add(trombone(m - 12, d * beat, sag), t, 0.3, -0.1, 0.3);
+      if (half === 1) mix.add(marimba(m), t, 0.2, 0.3, 0.3);
+    }
+    if (half === 1) {
+      for (const [b, m] of answers) mix.add(bell(m), (offset + swing(b)) * beat, 0.16, 0.4, 0.45);
+    }
+    chart.forEach(([chord, steps], bar) => {
+      const start = offset + bar * 4;
+      for (const [b, d] of [
+        [swing(1.5), 0.3],
+        [swing(3.5), 0.5],
+      ]) {
+        chord.forEach((m) => mix.add(epiano(m, d * beat), (start + b) * beat, 0.12, 0.2, 0.3));
+      }
+      steps.forEach((m, k) => mix.add(bass(m, 0.85 * beat), (start + k) * beat, 0.6, 0, 0.02));
+    });
+  }
+  pattern(mix, bars, beat, '....x.......x...', snap, 0.75, 0.15, 0.3);
+  pattern(mix, bars, beat, 'x...x.x.x...x.x.', () => hat(), 0.4, -0.35, 0.05, 1 / 6);
+  pattern(mix, bars, beat, 'x.........x.....', kick, 0.5);
+  mix.reverb(0.4);
+  mix.fold(length);
+  // As loud as the other tune of a match.
+  mix.save('night', { loop: true, level: 0.65 });
 }

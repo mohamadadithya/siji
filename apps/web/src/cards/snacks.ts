@@ -2,7 +2,7 @@
 // (triangle, circle, square, diamond), so colors can also be told apart by shape. Drawn in a
 // box of about -1 to 1 around the center; the card moves and scales them.
 import type { Mood, Part, Suit } from './cards';
-import { oval } from './paths';
+import { heart, oval } from './paths';
 
 export type Snack = Suit | 'back' | 'dare';
 type Shape = Omit<Part, 't'>;
@@ -168,11 +168,96 @@ const faces: Record<Snack, { y: number; size: number }> = {
   dare: { y: 0.1, size: 0.86 },
 };
 
-function face(snack: Snack, mood: Mood): Shape[] {
+const lipstick = '#E5245E';
+const pout = (x: number, y: number, s: number) =>
+  `M${x - 0.24 * s} ${y} q${0.12 * s} ${-0.2 * s} ${0.24 * s} ${-0.06 * s} q${0.12 * s} ${-0.14 * s} ${0.24 * s} ${0.06 * s} q${-0.24 * s} ${0.3 * s} ${-0.48 * s} 0 Z`;
+
+// What each character puts on for the night market, over its face.
+function nightWear(snack: Snack, mood: Mood): Shape[] {
+  const { y, size: s } = faces[snack];
+  const sides = [-1, 1];
+  const mouth = y + 0.42 * s;
+  switch (snack) {
+    // Glasses shaped like hearts.
+    case 'koral':
+      return [
+        line(`M${-0.1 * s} ${y - 0.04 * s} h${0.2 * s}`, lipstick, 0.09 * s),
+        ...sides.map((side) => fill(heart(side * 0.4 * s, y, 0.36 * s), lipstick)),
+        ...sides.map((side) =>
+          line(
+            `M${side * 0.4 * s - 0.2 * s} ${y - 0.08 * s} l${0.1 * s} ${-0.1 * s}`,
+            '#FFFFFF',
+            0.07 * s,
+          ),
+        ),
+      ];
+    // Dark sunglasses.
+    case 'kunyit':
+      return [
+        line(`M${-0.72 * s} ${y - 0.16 * s} H${0.72 * s}`, ink, 0.11 * s),
+        ...sides.map((side) =>
+          fill(
+            `M${side * 0.36 * s - 0.29 * s} ${y - 0.18 * s} h${0.58 * s} v${0.14 * s} q0 ${0.28 * s} ${-0.29 * s} ${0.28 * s} q${-0.29 * s} 0 ${-0.29 * s} ${-0.28 * s} Z`,
+            ink,
+          ),
+        ),
+        ...sides.map((side) =>
+          line(`M${side * 0.36 * s - 0.16 * s} ${y} l${0.12 * s} ${-0.1 * s}`, '#FFFFFF', 0.06 * s),
+        ),
+      ];
+    // A raised eyebrow, a thin moustache and a bow tie.
+    case 'laut':
+      return [
+        line(`M${-0.56 * s} ${y - 0.32 * s} h${0.36 * s}`, ink, 0.09 * s),
+        line(`M${0.18 * s} ${y - 0.4 * s} q${0.2 * s} ${-0.16 * s} ${0.38 * s} 0`, ink, 0.09 * s),
+        line(
+          `M0 ${mouth - 0.13 * s} q${-0.14 * s} ${-0.1 * s} ${-0.34 * s} ${0.04 * s} M0 ${mouth - 0.13 * s} q${0.14 * s} ${-0.1 * s} ${0.34 * s} ${0.04 * s}`,
+          ink,
+          0.1 * s,
+        ),
+        rounded('M0 .74 L-.36 .56 V.92 Z M0 .74 L.36 .56 V.92 Z', lipstick, 0.08),
+        fill(oval(0, 0.74, 0.1, 0.1), '#FFD977'),
+      ];
+    // Heavy eyelids with lashes, and lipstick.
+    case 'plum':
+      return [
+        ...(mood === 'sleepy' ? [] : sides.flatMap((side) => eyelid(side, y, s))),
+        fill(oval(0.42 * s, mouth - 0.02 * s, 0.045 * s, 0.045 * s), ink),
+      ];
+    case 'back':
+      return sides.map((side) =>
+        fill(oval(side * 0.56 * s, y + 0.3 * s, 0.13 * s, 0.08 * s), '#FF8AA8'),
+      );
+    // The mark of a kiss on the cheek.
+    case 'dare':
+      return [fill(pout(-0.4, 0.74, 0.62), lipstick)];
+  }
+}
+
+function eyelid(side: number, y: number, s: number): Shape[] {
+  const x = side * 0.36 * s;
+  const r = 0.25 * s;
+  const lash = (out: number, up: number) =>
+    `M${x + side * out * r} ${y - 0.1 * r} l${side * 0.12 * s} ${-up * s}`;
+  return [
+    { ...fill(`M${x - r} ${y} A${r} ${r} 0 0 1 ${x + r} ${y} Z`, '#E27BD0'), eye: true },
+    {
+      ...line(`M${x - r} ${y} H${x + r} ${lash(1, 0.12)} ${lash(0.7, 0.2)}`, ink, 0.07 * s),
+      eye: true,
+    },
+  ];
+}
+
+// At night the klepon and the lemper wink, and those with lipstick pout instead of smiling.
+const winks: Snack[] = ['back', 'dare'];
+const pouts: Snack[] = ['plum', 'back'];
+
+function face(snack: Snack, mood: Mood, night: boolean): Shape[] {
   const { y, size } = faces[snack];
   const eyes = [-1, 1].flatMap((side): Shape[] => {
     const x = side * 0.36 * size;
-    if (mood === 'sleepy') {
+    const winking = night && mood === 'happy' && side === 1 && winks.includes(snack);
+    if (mood === 'sleepy' || winking) {
       const lid = `M${x - 0.17 * size} ${y} q${0.17 * size} ${0.2 * size} ${0.34 * size} 0`;
       return [line(lid, ink, 0.11 * size)];
     }
@@ -189,6 +274,7 @@ function face(snack: Snack, mood: Mood): Shape[] {
   if (mood === 'sleepy') {
     return [...eyes, line(`M${-0.1 * size} ${mouth} h${0.2 * size}`, ink, 0.11 * size)];
   }
+  if (night && pouts.includes(snack)) return [...eyes, fill(pout(0, mouth, size), lipstick)];
   const smile = `M${-0.24 * size} ${mouth - 0.06 * size} q${0.24 * size} ${0.34 * size} ${0.48 * size} 0 Z`;
   return [...eyes, fill(smile, ink)];
 }
@@ -198,7 +284,9 @@ export function snackParts(
   snack: Snack,
   mood: Mood,
   place: { x: number; y: number; size: number; turn?: string },
+  night = false,
 ): Part[] {
   const t = `${place.turn ?? ''} translate(${place.x} ${place.y}) scale(${place.size})`.trim();
-  return [...bodies[snack], ...face(snack, mood)].map((shape) => ({ ...shape, t }));
+  const wear = night ? nightWear(snack, mood) : [];
+  return [...bodies[snack], ...face(snack, mood, night), ...wear].map((shape) => ({ ...shape, t }));
 }

@@ -8,6 +8,7 @@
     code,
     name: initialName,
     full = false,
+    adult = false,
     onJoin,
     onWatch,
     onBack,
@@ -15,6 +16,7 @@
     code: string;
     name: string;
     full?: boolean;
+    adult?: boolean; // both buttons confirm the player's age
     onJoin: (name: string) => void;
     onWatch: () => void;
     onBack: () => void;
@@ -46,6 +48,12 @@
       </button>
       <h1 class="sign">{strings.joinRoom.title(code)}</h1>
     </div>
+    {#if adult}
+      <div class="adult" role="alert">
+        <strong>{strings.adult.roomTitle}</strong>
+        <p>{strings.adult.roomNote}</p>
+      </div>
+    {/if}
     {#if full}
       <p class="full" role="alert">{strings.errors.room_full}</p>
     {:else}
@@ -64,12 +72,12 @@
       {#if !full}
         <button type="submit" class="button-primary">
           <Icon name="door" />
-          {strings.joinRoom.start}
+          {adult ? strings.adult.join : strings.joinRoom.start}
         </button>
       {/if}
       <button type="button" class={full ? 'button-primary' : 'button'} onclick={onWatch}>
         <Icon name="eye" />
-        {strings.joinRoom.watch}
+        {adult ? strings.adult.watch : strings.joinRoom.watch}
       </button>
       <p class="note">{strings.joinRoom.watchNote}</p>
     </div>
@@ -107,6 +115,23 @@
     font-family: var(--font-heading);
     font-weight: 700;
     font-size: 20px;
+  }
+
+  .adult {
+    padding: 14px 18px;
+    border: var(--edge);
+    border-radius: 14px;
+    background: var(--cloth);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .adult strong {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 22px;
+    line-height: 28px;
   }
 
   .full {

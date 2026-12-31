@@ -2,12 +2,12 @@
   import { strings } from '../strings';
 
   // The challenge on a sheet of paper, for everyone at the table and for spectators.
-  let { challenge, name }: { challenge: number; name: string } = $props();
+  let { challenge, name, adult }: { challenge: number; name: string; adult: boolean } = $props();
 </script>
 
 <div class="paper">
   <span class="for">{strings.dare.for(name)}</span>
-  <p>{strings.dare.challenges[challenge]}</p>
+  <p>{(adult ? strings.adult.challenges : strings.dare.challenges)[challenge]}</p>
 </div>
 
 <style>

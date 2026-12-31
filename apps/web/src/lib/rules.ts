@@ -27,13 +27,18 @@ export function rulesSummary(rules: Rules): string {
     'sevenZero',
     'punishment',
   ] as const;
+  // Rooms made before a rule existed lack it.
+  const { dare = 'off', juryTime = defaultRules.juryTime } = rules;
+  const juryNote =
+    dare === 'off' || juryTime === defaultRules.juryTime ? null : summary.juryTime(juryTime);
   const parts = [
+    rules.adult ? summary.adult : null,
     rules.match === 'points' ? summary.points(rules.pointsTarget) : summary.match[rules.match],
     rules.duration ? summary.duration(rules.duration) : null,
     rules.handSize === defaultRules.handSize ? null : summary.handSize(rules.handSize),
     ...switches.filter((rule) => rules[rule]).map((rule) => summary[rule]),
-    // Absent from a room made before the rule existed.
-    summary.dare[rules.dare ?? 'off'],
+    summary.dare[dare],
+    juryNote,
     rules.callPenalty === defaultRules.callPenalty ? null : summary.callPenalty(rules.callPenalty),
     summary.timer(rules.timer),
   ].filter((part) => part !== null);

@@ -14,18 +14,26 @@ export function isWatching(code: string) {
   return localStorage.getItem(watchKey(code)) !== null;
 }
 
+// Whether the player confirmed their age when they started watching.
+export function isWatchingAsAdult(code: string) {
+  return localStorage.getItem(watchKey(code)) === 'adult';
+}
+
 // Online room: the engine runs on the server. PartySocket reconnects by itself, and every new
 // connection joins again with the stored token, which brings the player back to their seat.
 // Without a name, the connection watches instead.
 export function createOnlineTransport({
   code,
   name,
+  adult = false,
 }: {
   code: string;
   name: string | null;
+  adult?: boolean; // the player confirmed they are 18 or older
 }): Transport {
-  if (name === null) localStorage.setItem(watchKey(code), '1');
+  if (name === null) localStorage.setItem(watchKey(code), adult ? 'adult' : '1');
   else localStorage.removeItem(watchKey(code));
+  const age = adult ? { adult } : {};
   const listeners = new Set<(message: TransportMessage) => void>();
   const socket = new PartySocket({ host: location.host, party: 'room', room: code });
 
@@ -35,9 +43,9 @@ export function createOnlineTransport({
 
   socket.addEventListener('open', () => {
     emit({ type: 'connection', online: true });
-    if (name === null) return socket.send(JSON.stringify({ type: 'watch' }));
+    if (name === null) return socket.send(JSON.stringify({ type: 'watch', ...age }));
     const token = localStorage.getItem(tokenKey(code));
-    socket.send(JSON.stringify({ type: 'join', name, ...(token ? { token } : {}) }));
+    socket.send(JSON.stringify({ type: 'join', name, ...age, ...(token ? { token } : {}) }));
   });
   socket.addEventListener('close', () => emit({ type: 'connection', online: false }));
   socket.addEventListener('message', (event: MessageEvent<string>) => {
@@ -46,7 +54,13 @@ export function createOnlineTransport({
     emit(message);
     if (message.type !== 'error') return;
     // The room is gone or taken: stop reconnecting. Too many tries: stop too, but keep the seat.
-    const refused = ['room_full', 'room_not_found', 'room_closed', 'spectators_full'] as const;
+    const refused = [
+      'room_full',
+      'room_not_found',
+      'room_closed',
+      'spectators_full',
+      'adult_room',
+    ] as const;
     const isRefused = refused.some((refusal) => refusal === message.code);
     if (isRefused) {
       localStorage.removeItem(tokenKey(code));

@@ -2,13 +2,14 @@
   import { failedCards, jury, refusedCards, type PlayerView, type Seat } from '@siji/engine';
   import type { Snippet } from 'svelte';
   import Card from '../cards/Card.svelte';
-  import { looks } from '../cards/cards';
+  import { lookOf } from '../cards/cards';
   import Character from '../cards/Character.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { secondsLeft } from '../lib/countdown.svelte';
   import { fitHeight } from '../lib/fit';
   import type { GameClient } from '../lib/game-client.svelte';
   import { shoutSiji } from '../lib/sound.svelte';
+  import { theme } from '../lib/theme.svelte';
   import { strings } from '../strings';
   import DareCard from './DareCard.svelte';
   import Icon from './Icon.svelte';
@@ -113,8 +114,8 @@
 
 <main
   class={['screen fit dare', { waiting: phase === 'verdict' || (phase === 'reward' && !mine) }]}
-  style:--screen-bg="var(--{view.activeColor})"
-  style:color={looks[view.activeColor].fg}
+  style:--screen-bg="var(--card-{view.activeColor})"
+  style:color={lookOf(view.activeColor, theme.night).fg}
 >
   <header>
     {@render chat?.()}
@@ -128,7 +129,9 @@
     {#if note}<p>{note}</p>{/if}
   </div>
   {#if view.dare && showsChallenge}
-    <div class="challenge"><DareCard challenge={view.dare.challenge} name={targetName} /></div>
+    <div class="challenge">
+      <DareCard challenge={view.dare.challenge} name={targetName} adult={view.rules.adult} />
+    </div>
   {/if}
 
   {#if phase !== 'verdict'}
@@ -359,15 +362,18 @@
   .brave,
   .success {
     background: var(--kunyit);
+    color: var(--ink);
   }
 
   .refuse,
   .fail {
     background: var(--cloth);
+    color: var(--ink);
   }
 
   .catch {
     background: var(--koral);
+    color: var(--ink);
   }
 
   .line {
@@ -375,6 +381,7 @@
     padding: 2px 10px;
     border-radius: 8px;
     background: var(--cloth);
+    color: var(--ink);
     font-weight: 600;
     font-size: 15px;
     line-height: 21px;
