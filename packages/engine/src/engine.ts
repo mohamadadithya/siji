@@ -1,8 +1,8 @@
 import { buildDeck, cardPoints } from './deck';
-import { punishmentsFor, swapPunishment, takePunishment } from './punishment';
+import { drawPunishment, punishmentsFor } from './punishment';
 import { canTeamUp, sameTeam, teamsFor } from './teams';
 import { canPlay, canStack, nextSeat, type Table } from './legal';
-import { randomInt, seedRng, shuffle } from './rng';
+import { randomInt, shuffle } from './rng';
 import type {
   Action,
   Card,
@@ -11,6 +11,7 @@ import type {
   GameEvent,
   GameState,
   Pending,
+  PunishmentKind,
   Result,
   Rules,
   Seat,
@@ -47,6 +48,8 @@ function matchTarget(rules: Rules): number {
 }
 
 export function createGame(rules: Rules, rngState: number[], players = minPlayers): GameState {
+  const valid = rngState.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff);
+  if (rngState.length !== 4 || !valid) throw new Error('rngState must contain four uint32 numbers');
   if (!Number.isInteger(players) || players < minPlayers || players > maxPlayers) {
     throw new Error(`A game has ${minPlayers} to ${maxPlayers} seats`);
   }
@@ -74,8 +77,15 @@ export function createGame(rules: Rules, rngState: number[], players = minPlayer
     round: 0,
     winner: null,
     punishments: null,
-    rngState: seedRng(rngState),
+    rngState: warmUp(rngState),
   };
+}
+
+// Early sfc32 outputs from small seeds look alike, so discard a few first.
+function warmUp(seed: number[]): number[] {
+  const rngState = [...seed];
+  for (let i = 0; i < 15; i++) randomInt(rngState, 1);
+  return rngState;
 }
 
 export function apply(state: GameState, seat: Seat, action: Action): Result {
@@ -151,9 +161,9 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
     case 'setRules':
       return setRules(s, action.rules, events);
     case 'punish':
-      return takePunishment(s, seat, action.index, action.kind) ? null : 'illegal_action';
+      return punish(s, seat, action.index, action.kind);
     case 'swapCard':
-      return swapPunishment(s, seat, action.index) ? null : 'illegal_action';
+      return swapCard(s, seat, action.index);
     case 'pause':
       return pause(s, events);
     case 'resume':
@@ -469,6 +479,24 @@ function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
   s.drawnCardId = null;
   s.punishments = s.rules.punishment ? punishmentsFor(s, winner) : null;
   events.push({ type: 'matchOver', winner });
+  return null;
+}
+
+function punish(s: GameState, seat: Seat, index: number, kind: PunishmentKind): Outcome {
+  const punishment = s.punishments?.[index];
+  if (!punishment?.seats.includes(seat) || punishment.kind) return 'illegal_action';
+  punishment.card = drawPunishment(s, kind);
+  punishment.kind = kind;
+  return null;
+}
+
+function swapCard(s: GameState, seat: Seat, index: number): Outcome {
+  const punishment = s.punishments?.[index];
+  if (!punishment?.seats.includes(seat) || !punishment.kind || punishment.swapped) {
+    return 'illegal_action';
+  }
+  punishment.card = drawPunishment(s, punishment.kind);
+  punishment.swapped = true;
   return null;
 }
 

@@ -58,8 +58,8 @@ export default defineConfig(
     },
   },
   {
-    // Game rules are pure: randomness only from rngState, no time or I/O.
-    files: ['packages/engine/src/**/*.ts', 'packages/tower/src/**/*.ts'],
+    // The engine is pure: randomness only from rngState, no time or I/O.
+    files: ['packages/engine/src/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: {
       'no-restricted-globals': [
@@ -72,28 +72,9 @@ export default defineConfig(
         'performance',
       ],
       'no-restricted-properties': ['error', { object: 'Math', property: 'random' }],
-    },
-  },
-  {
-    files: ['packages/engine/src/**/*.ts'],
-    ignores: ['**/*.test.ts'],
-    rules: {
       'no-restricted-imports': [
         'error',
         { patterns: [{ regex: '^[^.]', message: 'The engine must not have dependencies.' }] },
-      ],
-    },
-  },
-  {
-    files: ['packages/tower/src/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { regex: '^(?!\\.|@siji/engine$)', message: 'The tower may only use the engine.' },
-          ],
-        },
       ],
     },
   },
