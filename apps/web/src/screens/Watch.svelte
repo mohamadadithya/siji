@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { sameTeam, type Seat, type SpectatorView } from '@siji/engine';
+  import { isCounting, sameTeam, type Seat, type SpectatorView } from '@siji/engine';
   import Card from '../cards/Card.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { strings } from '../strings';
@@ -8,6 +8,7 @@
   import MatchClock from './MatchClock.svelte';
   import Punishment from './Punishment.svelte';
   import Ranking from './Ranking.svelte';
+  import Shelf from './Shelf.svelte';
 
   // A spectator's whole room: who is in, the table, whose turn it is, and the result. No hand,
   // no actions; the only way out is to stop watching.
@@ -28,6 +29,8 @@
   } = $props();
 
   const text = strings.watch;
+  // Siji Ngitung has no active color.
+  const wall = $derived(isCounting(view.rules) ? 'var(--room)' : `var(--wall-${view.activeColor})`);
   const nameOf = (seat: Seat) => names[seat] ?? '';
   const seats = $derived(view.handCounts.map((_, index) => index as Seat));
   // In the lobby every seat shows, empty ones too; in a match only the players.
@@ -64,7 +67,7 @@
   });
 </script>
 
-<main class="screen watch" style:--screen-bg="var(--wall-{view.activeColor})">
+<main class="screen watch" style:--screen-bg={wall}>
   <header>
     <div class="label">
       <span>{text.label}</span>
@@ -123,12 +126,14 @@
   </ul>
 
   {#if !lobby}
-    <div class="board">
+    <div class={['board', { counting: isCounting(view.rules) }]}>
       <div class="deck">
-        <Card suit="back" width={96} />
+        <Card suit="back" width={isCounting(view.rules) ? 60 : 96} />
         <span>{strings.table.deckLeft(view.drawCount)}</span>
       </div>
-      {#if view.topCard}
+      {#if isCounting(view.rules)}
+        <Shelf shelf={view.shelf} width={72} />
+      {:else if view.topCard}
         <div class="top" role="img" aria-label={strings.table.topCard(cardLabel(view.topCard))}>
           <Card {...cardProps(view.topCard)} width={136} />
         </div>
@@ -274,6 +279,11 @@
     margin-inline: calc(var(--screen-edge) * -1);
     background: var(--taplak);
     color: var(--ink);
+  }
+
+  .board.counting {
+    gap: 10px;
+    padding-inline: 8px;
   }
 
   .deck span {

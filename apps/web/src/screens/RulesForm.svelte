@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { canTeamUp, hasDares, type Rules } from '@siji/engine';
+  import { canTeamUp, hasDares, isCounting, type Rules } from '@siji/engine';
   import { seatCounts } from '@siji/protocol';
   import type { Snippet } from 'svelte';
+  import { finalRules } from '../lib/rules';
   import { strings } from '../strings';
   import Toggle from './Toggle.svelte';
 
@@ -23,6 +24,7 @@
     dareOptions?: Snippet; // shown while the WANI! cards are on
   } = $props();
 
+  const games: Rules['game'][] = ['siji', 'ngitung'];
   const matches: Rules['match'][] = ['one', 'bestOf3', 'points'];
   const numberChoices = {
     pointsTarget: [200, 500, 1000],
@@ -39,8 +41,36 @@
   const teams = $derived(rules.teams && canTeamUp(players));
   const canDare = $derived(hasDares({ ...rules, teams, dare: 'together' }));
   const dare = $derived(canDare ? rules.dare : 'off');
-  const houseRules = ['stack', 'challenge', 'drawUntil', 'punishment'] as const;
+  // Choices that the game does not have stay in `rules`, for when the player changes back.
+  const counting = $derived(isCounting(rules));
+  const final = $derived(finalRules(rules, players));
+  const houseRules = $derived(
+    counting
+      ? (['punishment'] as const)
+      : (['stack', 'challenge', 'drawUntil', 'punishment'] as const),
+  );
+  const offered = $derived({
+    ...numberChoices,
+    pointsTarget: counting && players === 2 ? ([200] as const) : numberChoices.pointsTarget,
+  });
 </script>
+
+<fieldset>
+  <legend>{strings.games.title}</legend>
+  <div class="row">
+    {#each games as game (game)}
+      <button
+        type="button"
+        class="choice"
+        aria-pressed={rules.game === game}
+        onclick={() => (rules.game = game)}
+      >
+        {strings.games.names[game]}
+      </button>
+    {/each}
+  </div>
+  <p class="note">{strings.games.notes[rules.game]}</p>
+</fieldset>
 
 {#if seats !== undefined}
   <fieldset>
@@ -103,23 +133,25 @@
   </div>
 </fieldset>
 
-<fieldset>
-  <legend>{strings.dareRule.title}</legend>
-  <div class="row">
-    {#each dares as choice (choice)}
-      <button
-        type="button"
-        class="choice"
-        aria-pressed={dare === choice}
-        disabled={!canDare}
-        onclick={() => (rules.dare = choice)}
-      >
-        {strings.dareRule.choices[choice]}
-      </button>
-    {/each}
-  </div>
-  <p class="note">{canDare ? strings.dareRule.notes[dare] : strings.dareRule.unavailable}</p>
-</fieldset>
+{#if !counting}
+  <fieldset>
+    <legend>{strings.dareRule.title}</legend>
+    <div class="row">
+      {#each dares as choice (choice)}
+        <button
+          type="button"
+          class="choice"
+          aria-pressed={dare === choice}
+          disabled={!canDare}
+          onclick={() => (rules.dare = choice)}
+        >
+          {strings.dareRule.choices[choice]}
+        </button>
+      {/each}
+    </div>
+    <p class="note">{canDare ? strings.dareRule.notes[dare] : strings.dareRule.unavailable}</p>
+  </fieldset>
+{/if}
 
 {#if dare !== 'off'}
   {@render choices(strings.dareRule.juryTime, 'juryTime', strings.dareRule.juryChoice)}
@@ -131,10 +163,12 @@
   <div class="advanced-rules">
     {@render choices(strings.setup.handSize, 'handSize', strings.setup.cards)}
     {@render choices(strings.setup.callPenalty, 'callPenalty', strings.setup.cards)}
-    <div class="rules">
-      {@render toggle('wild4OnDraw2', !rules.stack)}
-      {@render toggle('sevenZero', false)}
-    </div>
+    {#if !counting}
+      <div class="rules">
+        {@render toggle('wild4OnDraw2', !rules.stack)}
+        {@render toggle('sevenZero', false)}
+      </div>
+    {/if}
   </div>
 </details>
 
@@ -162,11 +196,11 @@
   <fieldset>
     <legend>{legend}</legend>
     <div class="row">
-      {#each numberChoices[key] as value (value)}
+      {#each offered[key] as value (value)}
         <button
           type="button"
           class="choice"
-          aria-pressed={rules[key] === value}
+          aria-pressed={final[key] === value}
           onclick={() => (rules = { ...rules, [key]: value })}
         >
           {label(value)}

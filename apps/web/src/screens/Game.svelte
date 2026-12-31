@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { nextSeat, sameTeam, type Color, type Seat } from '@siji/engine';
+  import { isCounting, nextSeat, sameTeam, type Color, type Seat } from '@siji/engine';
   import { cardLabel } from '../cards/fromEngine';
   import type { GameClient } from '../lib/game-client.svelte';
   import { strings } from '../strings';
   import Chat from './Chat.svelte';
   import ChatButton from './ChatButton.svelte';
   import ColorPicker from './ColorPicker.svelte';
+  import CountingTable from './CountingTable.svelte';
   import Dare from './Dare.svelte';
   import Disconnected from './Disconnected.svelte';
   import Lobby from './Lobby.svelte';
@@ -62,10 +63,20 @@
   );
 
   const lastMove = $derived.by(() => {
+    if (view && isCounting(view.rules)) return lastMatches(view.seat);
     const played = client.lastPlayed;
     if (!played || !view || played.seat === view.seat) return null;
     return strings.passDevice.lastMove(client.nameOf(played.seat), cardLabel(played.card));
   });
+
+  // Two cards in one color made the player who takes the phone draw a card.
+  function lastMatches(seat: Seat) {
+    const last = client.lastTurn;
+    if (!last || last.seat === seat) return null;
+    const count = last.matches.reduce((sum, { cards }) => sum + cards.length, 0);
+    const drawn = last.matches.filter(({ cards, sameColor }) => sameColor && cards.length === 2);
+    return strings.passDevice.lastMatches(client.nameOf(last.seat), count, drawn.length);
+  }
 
   // Only the players of a room chat: not on one device, and not as a spectator.
   const chat = $derived(code && !client.watching ? chatButton : undefined);
@@ -242,6 +253,8 @@
         <Penalty {view} {client} {fromName} onWild={pickWild} />
       {:else if screen === 'dare'}
         <Dare {view} {client} oneDevice={!code} {chat} onHelp={() => (helping = true)} {onExit} />
+      {:else if isCounting(view.rules)}
+        <CountingTable {view} {client} {chat} onHelp={() => (helping = true)} {onExit} />
       {:else}
         <Table
           {view}

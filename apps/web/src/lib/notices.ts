@@ -29,6 +29,13 @@ export function noticeFor(
   if (removed) return text.removed(nameOf(removed.seat));
   const swapped = find('swapped');
   if (swapped) return swapText(swapped.seats, seat, nameOf);
+  const matched = find('matched');
+  const drewByMatch = events.some(
+    (event) => event.type === 'drew' && event.seat === seat && event.count > 0,
+  );
+  if (matched && matched.seat !== seat && drewByMatch) {
+    return text.sameColorYou(nameOf(matched.seat));
+  }
   const dared = dareText(events, seat, nameOf);
   if (dared) return dared;
   const challenged = find('challenged');
@@ -40,6 +47,11 @@ export function noticeFor(
   if (kept && kept.seat !== seat) return text.kept(nameOf(kept.seat));
   const drew = find('drew');
   if (drew && drew.seat !== seat) return text.drew(nameOf(drew.seat), drew.count);
+  if (matched && matched.seat !== seat) {
+    return text.matched(nameOf(matched.seat), matched.cards.length);
+  }
+  const placed = find('placed');
+  if (placed && placed.seat !== seat) return text.placed(nameOf(placed.seat));
   return null;
 }
 

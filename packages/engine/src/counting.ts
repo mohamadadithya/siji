@@ -15,11 +15,18 @@ function range({ face }: Card): [low: number, high: number] {
   return face.kind === 'any' ? [1, 10] : [2, 2];
 }
 
-// Sums of ranges are ranges without gaps, so it is enough that the two ranges meet.
+// Sums of ranges are ranges without gaps.
+export function sumRange(cards: Card[]): [low: number, high: number] {
+  const ranges = cards.map(range);
+  return [
+    ranges.reduce((sum, [low]) => sum + low, 0),
+    ranges.reduce((sum, [, high]) => sum + high, 0),
+  ];
+}
+
 export function fits(target: Card, played: Card[]): boolean {
   const [targetLow, targetHigh] = range(target);
-  const low = played.reduce((sum, card) => sum + range(card)[0], 0);
-  const high = played.reduce((sum, card) => sum + range(card)[1], 0);
+  const [low, high] = sumRange(played);
   return low <= targetHigh && high >= targetLow;
 }
 

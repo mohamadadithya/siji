@@ -136,6 +136,16 @@ export const strings = {
     },
   },
 
+  // Which of the two games the match is.
+  games: {
+    title: 'Mau main apa?',
+    names: { siji: 'Siji', ngitung: 'Siji Ngitung' } satisfies Record<Rules['game'], string>,
+    notes: {
+      siji: 'Cocokkan warna atau angka, plus kartu jahil.',
+      ngitung: 'Cocokkan angka di etalase, pakai satu kartu atau jumlah dua kartu.',
+    } satisfies Record<Rules['game'], string>,
+  },
+
   setup: {
     title: 'Main di satu HP',
     names: 'Siapa aja yang main?',
@@ -217,6 +227,7 @@ export const strings = {
     save: 'Oke, simpan',
   },
   rulesSummary: {
+    counting: 'Siji Ngitung',
     match: { one: 'satu ronde', bestOf3: 'menang 2 dari 3' },
     points: (target: number) => `sampai ${target} poin`,
     duration: (minutes: number) => `paling lama ${minutes} menit`,
@@ -335,6 +346,30 @@ export const strings = {
     keyboardHint: 'Pilih pakai panah, mainkan pakai Enter',
   },
 
+  // The table of Siji Ngitung.
+  counting: {
+    shelf: 'Etalase',
+    matchedWith: (card: string, others: string) => `${card}, sudah dicocokkan dengan ${others}`,
+    partner: (card: string) => `${card}, bisa jadi pasangannya`,
+    number: (value: string) => `Angka ${value}`,
+    // "4 + 3 = 7"; a Bebas card makes the sum a range
+    sum: (cards: string[], total: string) => `${cards.join(' + ')} = ${total}`,
+    range: (low: number, high: number) => `${low} sampai ${high}`,
+    find: 'Cari angka yang sama, atau dua kartu yang jumlahnya pas',
+    findMore: 'Masih ada yang cocok. Lanjut atau selesai?',
+    pickTarget: (sum: string) => `${sum}. Ketuk kartu yang cocok di etalase!`,
+    pickPartner: (sum: string) => `${sum}. Tambah satu kartu bertanda\u00a0+`,
+    draw: 'Nggak ada yang cocok. Ambil satu kartu, yuk!',
+    stillNothing: 'Belum cocok juga. Tekan Selesai, lalu taruh 1 kartu',
+    done: 'Mantap! Tekan Selesai',
+    doneBonus: (count: number) => `Sewarna! Tekan Selesai, lalu taruh ${count} kartu lagi`,
+    putHint: (count: number) => `Pilih ${count} kartu buat ditaruh di etalase`,
+    endTurn: 'Selesai',
+    put: 'Taruh',
+    sameColor: 'Sewarna!',
+    keyboardHint: 'Pilih kartu pakai panah dan Enter, cocokkan pakai 1 sampai 6',
+  },
+
   // Online rooms only.
   chat: {
     title: 'Chat',
@@ -383,6 +418,9 @@ export const strings = {
     failed: (name: string, count: number) => `${name} gagal! Kena ${count} kartu`,
     failedYou: (count: number) => `Yah, gagal! Kamu kena ${count} kartu`,
     dropped: (name: string) => `${name} buang satu kartu`,
+    matched: (name: string, count: number) => `${name} mencocokkan ${count} kartu`,
+    sameColorYou: (name: string) => `${name} dapat sewarna! Kamu ambil 1 kartu`,
+    placed: (name: string) => `${name} taruh 1 kartu di etalase`,
     reshuffled: 'Dek habis, dikocok lagi!',
     timeUp: 'Waktu habis! Giliran ini yang terakhir',
     tied: 'Seri! Lanjut sampai ada yang unggul',
@@ -433,6 +471,12 @@ export const strings = {
     turnOf: (name: string) => `Giliran ${name}`,
     handOver: 'Oper HP-nya dulu, dan jangan ngintip! Kartunya baru kebuka kalau tombolnya ditekan.',
     lastMove: (name: string, card: string) => `${name} barusan main ${card}`,
+    // Siji Ngitung; `drawn`: cards the matches made the next player draw
+    lastMatches: (name: string, count: number, drawn: number) => {
+      if (count === 0) return `${name} nggak punya yang cocok`;
+      const penalty = drawn > 0 ? ` Ada yang sewarna, jadi kamu ambil ${drawn} kartu!` : '';
+      return `${name} barusan mencocokkan ${count} kartu.${penalty}`;
+    },
     reveal: 'Ini aku, buka!',
   },
 

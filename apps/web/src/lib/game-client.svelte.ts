@@ -14,6 +14,7 @@ import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
 
 type Played = Extract<GameEvent, { type: 'played' }>;
+type Matched = Extract<GameEvent, { type: 'matched' }>;
 const pileDepth = 4;
 const incomingTime = 4_000;
 
@@ -39,6 +40,9 @@ export class GameClient {
   online = $state(true);
   error = $state<ErrorCode | null>(null);
   lastPlayed = $state<Played | null>(null);
+  // Siji Ngitung: what the player before this one matched.
+  lastTurn = $state.raw<{ seat: Seat; matches: Matched[] } | null>(null);
+  #turnNow: { seat: Seat; matches: Matched[] } | null = null;
   // What happened in the latest update, for motion and sound.
   events = $state.raw<GameEvent[]>([]);
   cues = $state.raw<Cue[]>([]);
@@ -100,6 +104,18 @@ export class GameClient {
       if (event.type === 'roundStarted') this.lastPlayed = null;
       if (event.type === 'played') this.lastPlayed = event;
     }
+    this.#rememberTurn(message.events, message.view.turn);
+  }
+
+  #rememberTurn(events: GameEvent[], turn: Seat) {
+    if (events.some((event) => event.type === 'roundStarted')) {
+      this.lastTurn = null;
+      this.#turnNow = null;
+    }
+    this.#turnNow?.matches.push(...events.filter((event) => event.type === 'matched'));
+    if (this.#turnNow?.seat === turn) return;
+    this.lastTurn = this.#turnNow;
+    this.#turnNow = { seat: turn, matches: [] };
   }
 
   // The first list after joining is what was said before; it does not count as new. A list after
@@ -152,7 +168,16 @@ export class GameClient {
     return this.names[seat] ?? '';
   }
 
-  decide(type: 'draw' | 'keep' | 'accept' | 'challenge') {
+  // Siji Ngitung: one or two cards on a card of the shelf.
+  match(targetId: string, cardIds: string[]) {
+    this.#transport.send({ type: 'match', targetId, cardIds, rev: this.#rev });
+  }
+
+  place(cardId: string) {
+    this.#transport.send({ type: 'place', cardId, rev: this.#rev });
+  }
+
+  decide(type: 'draw' | 'keep' | 'accept' | 'challenge' | 'endTurn') {
     this.#transport.send({ type, rev: this.#rev });
   }
 

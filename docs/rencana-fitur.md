@@ -356,7 +356,7 @@ Layar harus jelas soal urutan: kalau QR room di-scan sebelum tersambung ke Wi-Fi
 
 Dicatat 31 Desember 2026. Pemain menghabiskan kartu dengan mencocokkan angka ke kartu di etalase, memakai satu kartu yang angkanya sama atau dua kartu yang jumlahnya sama.
 
-**Status (31 Desember 2026):** rancangan disetujui pemilik proyek. Engine sudah selesai.
+**Status (31 Desember 2026):** rancangan disetujui pemilik proyek. Engine, room, kartu, dan layar sudah selesai. Bunyi, animasi, dan Cara main belum.
 
 **Batasnya sama seperti WANI!:** yang diambil hanya jenis permainannya. DOS adalah merek dagang Mattel, jadi nama, aturan tertulis, dan gambarnya tidak muncul di kode, UI, metadata, aset, maupun materi promosi.
 

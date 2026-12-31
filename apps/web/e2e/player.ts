@@ -55,6 +55,8 @@ export async function takeStep(page: Page): Promise<'finished' | 'acted' | 'wait
   // there is nothing to do.
   if (!(await page.getByText(strings.table.yourTurn, { exact: true }).isVisible()))
     return 'waiting';
+  const shelf = page.getByRole('group', { name: strings.counting.shelf });
+  if (await shelf.isVisible()) return countingStep(page, hand, shelf);
   const playable = hand.locator('button[aria-disabled="false"]');
   if ((await playable.count()) > 0) {
     // Cards overlap, so tap the visible left edge like a thumb would.
@@ -75,4 +77,36 @@ export async function takeStep(page: Page): Promise<'finished' | 'acted' | 'wait
     return 'acted';
   }
   return 'waiting';
+}
+
+// One tap of a player of Siji Ngitung who matches whatever they can.
+async function countingStep(page: Page, hand: Locator, shelf: Locator): Promise<'acted'> {
+  const text = strings.counting;
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const edge = { position: { x: 20, y: 40 } };
+  const chosen = hand.locator('button[aria-pressed="true"]');
+  if (await button(text.put).isVisible()) {
+    await capture(page, 'counting-place');
+    if ((await chosen.count()) === 0) await tap(hand.getByRole('button').first(), edge);
+    await tap(button(text.put));
+    return 'acted';
+  }
+  const target = shelf.locator('button[aria-disabled="false"]');
+  if ((await target.count()) > 0) {
+    await capture(page, 'counting-target');
+    await tap(target.first());
+    return 'acted';
+  }
+  const partner = hand.getByRole('button', { name: text.partner('') });
+  if ((await partner.count()) > 0) {
+    await capture(page, 'counting-partner');
+    await tap(partner.first(), edge);
+    return 'acted';
+  }
+  const useful = hand.locator('button[aria-disabled="false"]');
+  if ((await useful.count()) > 0) await tap(useful.first(), edge);
+  else if (await button(strings.table.draw).isVisible()) await tap(button(strings.table.draw));
+  // Done ignores taps for a moment after it takes the place of Draw.
+  else await tap(button(text.endTurn));
+  return 'acted';
 }

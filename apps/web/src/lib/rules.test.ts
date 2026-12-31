@@ -12,6 +12,23 @@ test('WANI! cards work with any number of players, but not with teams', () => {
   expect(finalRules({ ...rules, teams: true }, 5)).toMatchObject({ teams: false, dare: 'remote' });
 });
 
+test('Siji Ngitung goes without the rules about action and wild cards', () => {
+  const all = {
+    stack: true,
+    wild4OnDraw2: true,
+    challenge: true,
+    drawUntil: true,
+    sevenZero: true,
+  };
+  const chosen: Rules = { ...rules, ...all, game: 'ngitung', punishment: true, pointsTarget: 500 };
+  const final = finalRules(chosen, 4);
+  expect(final).toMatchObject({ dare: 'off', punishment: true, pointsTarget: 500 });
+  for (const rule of Object.keys(all)) expect(final).toHaveProperty(rule, false);
+  expect(finalRules(chosen, 2).pointsTarget).toBe(200);
+  expect(finalRules({ ...chosen, game: 'siji' }, 2)).toMatchObject({ ...all, pointsTarget: 500 });
+  expect(rulesSummary(final)).toMatch(/^Siji Ngitung, /);
+});
+
 test('the summary names the kind of WANI! cards, and nothing without them', () => {
   expect(rulesSummary(rules)).toContain('kartu WANI! jarak jauh');
   expect(rulesSummary(defaultRules)).not.toContain('WANI!');

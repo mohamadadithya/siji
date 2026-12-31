@@ -166,16 +166,20 @@ const allNames = [
   'Hadi',
   'Wulandari',
 ];
-for (const [height, players] of [
-  [540, 2],
-  [600, 2],
-  [700, 2],
-  [540, 8],
-  [600, 8],
-  [540, 10],
-  [700, 10],
+for (const [height, players, game] of [
+  [540, 2, 'siji'],
+  [600, 2, 'siji'],
+  [700, 2, 'siji'],
+  [540, 8, 'siji'],
+  [600, 8, 'siji'],
+  [540, 10, 'siji'],
+  [700, 10, 'siji'],
+  [540, 2, 'ngitung'],
+  [540, 10, 'ngitung'],
+  [700, 4, 'ngitung'],
 ] as const) {
-  test(`every game screen fits a phone ${height} px tall with ${players} players`, async ({
+  const siji = game === 'siji';
+  test(`every screen of ${game} fits a phone ${height} px tall with ${players} players`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: 360, height });
@@ -185,7 +189,8 @@ for (const [height, players] of [
       if (index >= 2) await page.getByRole('button', { name: strings.setup.addPlayer }).click();
       await page.getByRole('textbox', { name: strings.setup.player(index + 1) }).fill(name);
     }
-    for (const rule of ['stack', 'challenge'] as const) {
+    await page.getByRole('button', { name: strings.games.names[game], exact: true }).click();
+    for (const rule of siji ? (['stack', 'challenge'] as const) : []) {
       const toggle = page.getByRole('switch', { name: strings.houseRules[rule].name });
       if ((await toggle.getAttribute('aria-checked')) === 'false') await toggle.click();
     }
@@ -196,6 +201,8 @@ for (const [height, players] of [
     // A 7 then opens the screen that lists every other player, and the hand-over names the team.
     if (players > 2) {
       await page.getByRole('switch', { name: strings.houseRules.teams.name }).click();
+    }
+    if (players > 2 && siji) {
       await page.getByText(strings.setup.advanced).click();
       await page.getByRole('switch', { name: strings.houseRules.sevenZero.name }).click();
     }

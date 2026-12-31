@@ -362,3 +362,10 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Dek selalu disusun baru saat match dimulai,** karena host bisa berganti game di antara match.
 - **Match satu HP yang tersimpan sebelum aturan `game` ada tidak bisa dilanjutkan,** seperti setiap kali aturan bertambah. Room online yang sedang berjalan tetap lanjut sebagai Siji.
 - **Gambar kartu dipilih pemilik proyek (31 Desember 2026)** dari tiga contoh Loro dan tiga contoh Bebas. Loro bergambar dua cenil belang yang berdua memakai keempat warna. Bebas bergambar tokoh warnanya bersama sempoa sepuluh biji, dengan tulisan "1-10". Bentuk tokohnya tetap, supaya warnanya bisa dikenali dari bentuk. Di malam hari kedua cenil saling menggoda.
+- **Meja Siji Ngitung punya layar sendiri** (`CountingTable.svelte`). Kepala meja, taplak, kabar singkat, status, tangan, dan tombolnya komponen yang sama dengan meja Siji. Tampilan meja Siji tidak berubah.
+- **Urutannya kartu tangan dulu, lalu kartu etalase.** Ketukan kedua pada kartu yang sama membatalkan pilihan, karena satu kartu bisa cocok dengan beberapa kartu etalase. Saat menaruh, ketukan kedua langsung menaruhnya, seperti memainkan kartu di Siji.
+- **Etalase menghitung ukurannya dari ruang yang ada,** paling banyak tiga kartu sebaris. Di HP yang sangat pendek empat sampai enam kartu berjajar satu baris supaya area sentuhnya tetap 44 px.
+- **Kartu lawan tidak dikipas di meja ini,** juga saat berdua. Tempatnya dipakai etalase, dan jumlah kartunya tetap tertulis.
+- **Kartu belum bisa diseret di Siji Ngitung,** karena satu kecocokan bisa memakai dua kartu.
+- **Tombol "Selesai" mengabaikan ketukan selama setengah detik pertama,** supaya ketukan ganda di "Ambil kartu" tidak mengakhiri giliran.
+- **Untuk dua pemain, target poin Siji Ngitung hanya 200.** Rata-rata satu ronde hanya bernilai 17 poin.

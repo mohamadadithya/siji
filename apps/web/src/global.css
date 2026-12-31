@@ -363,6 +363,32 @@ p {
   white-space: nowrap;
 }
 
+/* A speech bubble: the opponent's points up to them, yours points down to your hand. */
+.speech {
+  position: absolute;
+  z-index: 3;
+  padding: 6px 16px;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 30px;
+  pointer-events: none;
+}
+
+.speech::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: solid var(--ink);
+  background: var(--white);
+  rotate: 45deg;
+}
+
 /* Shared motion. Durations come from lib/motion.ts through custom properties. */
 @keyframes shake {
   0%,
@@ -400,6 +426,19 @@ p {
   }
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes deal {
+  from {
+    transform: translate(-60px, -160px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(-5px);
   }
 }
 

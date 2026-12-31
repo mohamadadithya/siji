@@ -136,8 +136,8 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Ngitung".
 - [x] Engine: tes skenario, `counting.ts`, dek kedua, fase `place`, tes rahasia, dan tes acak untuk kedua game
 - [x] Room: protokol, Worker, LAN, dan bundel sandbox
 - [x] Kartu 10, Loro, dan Bebas, siang dan malam, ditinjau pemilik proyek
-- [ ] Layar: pilihan game, meja, satu HP, penonton, dan keyboard
+- [x] Layar: pilihan game, meja, satu HP, penonton, dan keyboard
 - [ ] Bunyi, getar, animasi, Cara main, dan ringkasan aturan
-- [ ] E2E satu HP dan online dua browser
+- [x] E2E satu HP dan online dua browser
 - [ ] Deploy dan rilis Siji Host
 - [ ] Ditinjau
