@@ -1,3 +1,4 @@
+import { inPlay } from '@siji/engine';
 import type {
   Card,
   Color,
@@ -17,8 +18,9 @@ const pileDepth = 4;
 const incomingTime = 4_000;
 
 // It is this player's turn to act.
+// It is not while the jury judges them.
 const decides = ({ phase, turn, seat }: PlayerView) =>
-  turn === seat && (phase === 'turn' || phase === 'drawn' || phase === 'respond');
+  turn === seat && inPlay(phase) && phase !== 'judging';
 
 // Keeps the latest view from the Transport and sends the player's intents.
 export class GameClient {

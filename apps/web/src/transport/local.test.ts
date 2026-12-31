@@ -1,5 +1,5 @@
 import { defaultRules, playableCardIds, type Rules } from '@siji/engine';
-import type { ServerMessage } from '@siji/protocol';
+import { judgingTime, type ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   callTime,
@@ -297,4 +297,59 @@ describe('single-device transport', () => {
       expect(last().view.seat).toBe(last().view.winner);
     },
   );
+
+  describe('a WANI! dare', () => {
+    // Four players around one phone; seat 1 was dared and holds the phone.
+    function dared(overrides: Partial<Rules> = {}) {
+      const saved: LocalMatch[] = [];
+      const table = ['Adit', 'Rani', 'Budi', 'Sari'];
+      const setup = { names: table, rules: { ...rules, dare: 'together' as const, ...overrides } };
+      createLocalTransport({ ...setup, onSave: (match) => saved.push(match) }).close();
+      const match = saved.at(-1);
+      if (!match) throw new Error('Nothing saved');
+      const dare = { challenge: 7, from: 0 as const, votes: [null, null, null, null] };
+      const state = { ...match.state, phase: 'dared' as const, turn: 1 as const, dare };
+      const transport = createLocalTransport({
+        ...setup,
+        saved: { names: table, state, shownSeat: 1 },
+      });
+      const messages: TransportMessage[] = [];
+      transport.subscribe((message) => messages.push(message));
+      const last = () => messages.findLast((m) => m.type === 'state') as StateMessage;
+      transport.send({ type: 'answerDare', brave: true, rev: last().view.rev });
+      return { transport, last, messages };
+    }
+
+    test('one answer counts for the whole jury, and a success leads to the reward', () => {
+      const { transport, last } = dared();
+      expect(last().view.phase).toBe('judging');
+      expect(last().deadline).toBe(Date.now() + judgingTime);
+      transport.send({ type: 'vote', success: true, challenge: 7 });
+      expect(last().view).toMatchObject({ phase: 'reward', seat: 1 });
+      expect(last().deadline).toBeUndefined();
+      const [cardId = ''] = playableCardIds(last().view);
+      transport.send({ type: 'dropCard', cardId, rev: last().view.rev });
+      expect(last().view.hand).toHaveLength(6);
+      vi.advanceTimersByTime(handOverDelay);
+      expect(last()).toMatchObject({ covered: true, view: { phase: 'turn', seat: 2 } });
+    });
+
+    test('a failure draws four, seen by the dared player before the phone moves on', () => {
+      const { transport, last } = dared();
+      transport.send({ type: 'vote', success: false, challenge: 7 });
+      expect(last().events).toContainEqual(
+        expect.objectContaining({ type: 'judged', seat: 1, success: false, no: 2 }),
+      );
+      expect(last().view.seat).toBe(1);
+      expect(last().view.hand).toHaveLength(11);
+      vi.advanceTimersByTime(handOverDelay + 3 * extraCardDelay);
+      expect(last()).toMatchObject({ covered: true, view: { seat: 2 } });
+    });
+
+    test('a vote without a dare is refused', () => {
+      const { transport, messages } = start({}, [1, 2, 3, 4], ['Adit', 'Rani', 'Budi']);
+      transport.send({ type: 'vote', success: true, challenge: 7 });
+      expect(messages.at(-1)).toEqual({ type: 'error', code: 'illegal_action' });
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { defaultRules, type Rules, type Seat } from '@siji/engine';
-import { catchDelay, chatLimit, pauseLimit } from '@siji/protocol';
+import { catchDelay, chatLimit, judgingTime, pauseLimit } from '@siji/protocol';
 import { describe, expect, test } from 'vitest';
 import {
   chatFor,
@@ -11,6 +11,7 @@ import {
   nextAlarm,
   presence,
   say,
+  spectatorStateFor,
   stateFor,
   wake,
   type RoomRecord,
@@ -415,4 +416,94 @@ test('after the match only the punished player may take a card, and everyone see
   expect(handle(room, 1, pick, start, [0, 1])).toEqual({ ok: false, code: 'illegal_action' });
   expect(handle(room, 0, pick, start, [0, 1]).ok).toBe(true);
   expect(stateFor(room, 1, []).view.punishments?.[0]).toMatchObject({ seats: [0], kind: 'brave' });
+});
+
+describe('a WANI! dare', () => {
+  const everyone: Seat[] = [0, 1, 2, 3];
+
+  // Four players; seat 0 dared seat 1, who accepted, so 2 and 3 are the jury.
+  function judging(overrides: Partial<Rules> = {}): RoomRecord {
+    const room = createRoom({ ...rules, dare: 'together', ...overrides }, seed, start, 4);
+    for (const name of ['Adit', 'Rani', 'Budi', 'Sari']) join(room, { name }, start);
+    handle(room, 0, { type: 'start' }, start, everyone);
+    presence(room, everyone, start);
+    const dare = { challenge: 7, from: 0 as Seat, votes: [null, null, null, null] };
+    room.game = { ...room.game, phase: 'dared', turn: 1, dare };
+    const answer = { type: 'answerDare', brave: true, rev: room.game.rev } as const;
+    expect(handle(room, 1, answer, start, everyone).ok).toBe(true);
+    return room;
+  }
+  const vote = (room: RoomRecord, seat: Seat, success: boolean, now: number) =>
+    handle(room, seat, { type: 'vote', success, challenge: 7 }, now, everyone);
+
+  test('the jury gets a minute, even without a turn timer, and a vote does not extend it', () => {
+    const room = judging();
+    expect(room.deadline).toBe(start + judgingTime);
+    expect(vote(room, 2, false, start + 10_000).ok).toBe(true);
+    expect(room.game.phase).toBe('judging');
+    expect(room.deadline).toBe(start + judgingTime);
+    expect(nextAlarm(room)).toBe(start + judgingTime);
+  });
+
+  test('when the minute is over, the votes cast decide', () => {
+    const room = judging();
+    vote(room, 2, false, start + 10_000);
+    const events = wake(room, start + judgingTime);
+    expect(events).toContainEqual({ type: 'judged', seat: 1, success: false, yes: 0, no: 1 });
+    expect(room.game).toMatchObject({ phase: 'turn', turn: 2 });
+    expect(room.deadline).toBeNull();
+  });
+
+  test('once settled, the turn timer takes over again', () => {
+    const room = judging({ timer: 20 });
+    vote(room, 3, true, start + 30_000);
+    expect(room.game.phase).toBe('reward');
+    expect(room.deadline).toBe(start + 50_000);
+  });
+
+  test('two votes sent at the same moment both count', () => {
+    const room = judging();
+    expect(vote(room, 2, false, start).ok).toBe(true);
+    expect(vote(room, 3, false, start).ok).toBe(true);
+    expect(room.game.phase).toBe('turn');
+  });
+
+  test('votes are not in what players and spectators get', () => {
+    const room = judging();
+    vote(room, 2, false, start);
+    const audience = { online: everyone, spectators: 1 };
+    for (const message of [stateFor(room, 1, []), spectatorStateFor(room, [], audience)]) {
+      expect(message.view.dare).toEqual({
+        challenge: 7,
+        from: 0,
+        voted: [false, false, true, false],
+      });
+    }
+  });
+
+  test('a pause keeps the time the jury had left', () => {
+    const room = judging();
+    presence(room, [0, 1, 2], start + 20_000);
+    expect(room.game.phase).toBe('paused');
+    presence(room, everyone, start + 90_000);
+    expect(room.game.phase).toBe('judging');
+    expect(room.deadline).toBe(start + 90_000 + 40_000);
+  });
+
+  test('a jury time cut short by a pause is not left to the next turn', () => {
+    // The juror who is away settles the vote by not coming back.
+    const settled = judging();
+    vote(settled, 2, false, start);
+    presence(settled, [0, 1, 2], start);
+    handle(settled, 0, { type: 'end' }, start + pauseLimit, [0, 1, 2]);
+    expect(settled.game).toMatchObject({ phase: 'turn', turn: 2 });
+    expect(settled.deadline).toBeNull();
+
+    // The dared player does not come back, so the dare is off.
+    const dropped = judging({ timer: 20 });
+    presence(dropped, [0, 2, 3], start);
+    handle(dropped, 0, { type: 'end' }, start + pauseLimit, [0, 2, 3]);
+    expect(dropped.game).toMatchObject({ phase: 'turn', turn: 2, dare: null });
+    expect(dropped.deadline).toBe(start + pauseLimit + 20_000);
+  });
 });

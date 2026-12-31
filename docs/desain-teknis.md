@@ -282,6 +282,8 @@ function spectatorView(state: GameState): SpectatorView; // tanpa kartu siapa pu
 
 Penghitung waktu ada di server, bukan di engine. Saat waktu habis, server mengirim aksi `timeout` (batas waktu giliran) atau `timeUp` (durasi permainan), sehingga engine tetap bisa diuji tanpa menunggu.
 
+Penilaian tantangan WANI! selalu dibatasi 60 detik, juga kalau batas waktu giliran mati. Suara yang masuk dan juri yang keluar tidak mengulang hitungannya. Jeda menyimpan sisa waktunya, tetapi kalau tantangan berakhir selama jeda, giliran berikutnya mendapat waktunya sendiri.
+
 ## Protokol pesan
 
 Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penuh milik pemain itu. Mengirim tampilan penuh lebih sederhana daripada mengirim selisih, dan sekaligus menyelesaikan kasus sambung ulang.
@@ -304,6 +306,9 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `rules` | `rules` | Host mengubah aturan match berikutnya, di lobi atau setelah match |
 | Klien ke server | `punish` | `index`, `kind` | Yang kalah memilih jujur atau berani, setelah match |
 | Klien ke server | `swapCard` | `index` | Mengganti kartu hukuman, sekali |
+| Klien ke server | `answerDare` | `brave`, `rev` | Yang kena kartu WANI! memilih wani atau menyerah |
+| Klien ke server | `vote` | `success`, `challenge` | Juri menilai. Tanpa `rev`, supaya suara juri lain yang datang bersamaan tidak membuatnya tertolak; server mencocokkan nomor tantangannya |
+| Klien ke server | `dropCard` | `cardId`, `rev` | Hadiah: membuang satu kartu pilihan |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
 | Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |

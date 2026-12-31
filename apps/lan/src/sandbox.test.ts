@@ -83,3 +83,48 @@ test('two players start a match through the bundle alone', () => {
     seat: 1,
   });
 });
+
+test('a dare is answered and judged through the bundle alone', () => {
+  const body = JSON.stringify({ rules: { ...defaultRules, dare: 'together' }, seats: 3 });
+  const created = dispatch({ type: 'create', body, random: bytes(64, 100), now: 0 }) as {
+    code: string;
+  };
+  const receive = (connection: number, message: object) =>
+    dispatch({
+      type: 'receive',
+      connection,
+      text: JSON.stringify(message),
+      random: bytes(16, connection),
+      now: 10,
+    }) as Command[];
+  for (const connection of [11, 12, 13]) {
+    dispatch({ type: 'open', connection, code: created.code });
+    receive(connection, { type: 'join', name: `P${connection}` });
+  }
+  const saved = receive(11, { type: 'start' }).find((command) => command.type === 'save');
+  if (saved?.type !== 'save' || !saved.record) throw new Error('No saved room');
+
+  // The same room under another code, at the moment seat 1 has been dared by seat 0.
+  const { record } = saved;
+  const dare = { challenge: 7, from: 0 as const, votes: [null, null, null] };
+  const game = { ...record.game, phase: 'dared' as const, turn: 1 as const, dare };
+  dispatch({ type: 'restore', rooms: { DAREE: { ...record, game } } });
+  let rev = 0;
+  for (const [seat, connection] of [21, 22, 23].entries()) {
+    dispatch({ type: 'open', connection, code: 'DAREE' });
+    const joined = receive(connection, { type: 'join', name: 'P', token: record.tokens[seat] });
+    for (const message of messagesTo(joined, connection)) {
+      if (message.type === 'state') rev = message.rev;
+    }
+  }
+
+  const answered = messagesTo(receive(22, { type: 'answerDare', brave: true, rev }), 23);
+  expect(answered).toContainEqual(
+    expect.objectContaining({ view: expect.objectContaining({ phase: 'judging' }) }),
+  );
+  // Seat 2 is the whole jury.
+  const judged = messagesTo(receive(23, { type: 'vote', success: true, challenge: 7 }), 21);
+  expect(judged).toContainEqual(
+    expect.objectContaining({ view: expect.objectContaining({ phase: 'reward', turn: 1 }) }),
+  );
+});

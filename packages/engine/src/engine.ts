@@ -159,7 +159,10 @@ const playing = (s: GameState) => seatsOf(s).filter((seat) => !s.out[seat]);
 
 const next = nextSeat;
 
-const deciding: Phase[] = ['turn', 'drawn', 'respond', 'dared', 'judging', 'reward'];
+const playPhases: Phase[] = ['turn', 'drawn', 'respond', 'dared', 'judging', 'reward'];
+
+// A round is under way: the game waits for a move, or for the jury.
+export const inPlay = (phase: Phase) => playPhases.includes(phase);
 
 function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Outcome {
   switch (action.type) {
@@ -180,7 +183,7 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
     case 'forfeit':
       return forfeit(s, seat, events);
   }
-  if (!deciding.includes(s.phase)) return 'illegal_action';
+  if (!inPlay(s.phase)) return 'illegal_action';
   if (s.out[seat]) return 'illegal_action';
   if (action.type === 'timeUp') return timeUp(s, events);
   if (action.type === 'call') return call(s, seat, events);
@@ -727,7 +730,7 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   events.push({ type: 'removed', seat });
 
   const phase = s.phase === 'paused' ? s.pausedFrom : s.phase;
-  if (!phase || !deciding.includes(phase)) return null;
+  if (!phase || !inPlay(phase)) return null;
   if (s.turn !== seat) {
     // Without a jury the dare lapses, and the dared player takes a normal turn.
     if (s.dare && phase !== 'reward' && jury(s).length === 0) backToTurn(s);

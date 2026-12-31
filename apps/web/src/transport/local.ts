@@ -1,6 +1,12 @@
-import { apply, createGame, viewFor } from '@siji/engine';
-import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
-import { matchTime, type ClientMessage, type ErrorCode, type ServerMessage } from '@siji/protocol';
+import { apply, createGame, inPlay, jury, viewFor } from '@siji/engine';
+import type { Action, GameEvent, GameState, Result, Rules, Seat } from '@siji/engine';
+import {
+  matchTime,
+  phaseTime,
+  type ClientMessage,
+  type ErrorCode,
+  type ServerMessage,
+} from '@siji/protocol';
 import type { Transport, TransportMessage } from './transport';
 
 // What a reload needs to pick a match up again: the game, whose cards are uncovered, and when
@@ -58,8 +64,6 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   // Results are shown from the winner's side.
   const activeSeat = (): Seat => (finished() && state.winner !== null ? state.winner : state.turn);
   const covered = () => !finished() && activeSeat() !== shownSeat;
-  const deciding = () =>
-    state.phase === 'turn' || state.phase === 'drawn' || state.phase === 'respond';
 
   function message(events: GameEvent[], seat = activeSeat()): ServerMessage {
     return {
@@ -100,8 +104,9 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     clearTimeout(timer);
     timer = undefined;
     deadline = undefined;
-    if (!state.rules.timer || !deciding() || covered()) return;
-    deadline = until ?? Date.now() + state.rules.timer * 1_000;
+    const time = phaseTime(state.rules, state.phase);
+    if (time === null || covered()) return;
+    deadline = until ?? Date.now() + time;
     timer = setTimeout(
       () => run(state.turn, { type: 'timeout' }),
       Math.max(0, deadline - Date.now()),
@@ -111,7 +116,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   // The match time runs only while someone can play: not while the phone is handed over.
   function runMatchTime() {
     const over = finished() || state.timeUp;
-    const running = !over && deciding() && !covered();
+    const running = !over && inPlay(state.phase) && !covered();
     if (matchEnds !== undefined && !running) {
       clearTimeout(matchTimer);
       matchLeft = matchEnds - Date.now();
@@ -124,8 +129,8 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   }
 
   function run(seat: Seat, action: Action) {
-    const wasOnTable = deciding() && !covered();
-    const result = apply(state, seat, action);
+    const wasOnTable = inPlay(state.phase) && !covered();
+    const result = action.type === 'vote' ? agree(action) : apply(state, seat, action);
     if (!result.ok) return fail(result.code);
     state = result.state;
     if (finished()) shownSeat = activeSeat();
@@ -138,6 +143,20 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     save();
     if (!wasOnTable || !covered()) return publish(result.events);
     landThenCover(result.events);
+  }
+
+  // The players around the phone judge a dare together, so one answer is the whole jury's vote.
+  function agree(vote: Extract<Action, { type: 'vote' }>): Result {
+    const events: GameEvent[] = [];
+    let current = state;
+    for (const juror of jury(state)) {
+      const result = apply(current, juror, vote);
+      if (!result.ok) return result;
+      events.push(...result.events);
+      current = result.state;
+      if (current.phase !== 'judging') break;
+    }
+    return { ok: true, state: current, events };
   }
 
   // The mover sees the result from their own seat first; until the cover, only their "Siji!"

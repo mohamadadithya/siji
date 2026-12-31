@@ -5,6 +5,7 @@ import {
   chatLimit,
   matchTime,
   pauseLimit,
+  phaseTime,
   roomCodeAlphabet,
   roomCodeLength,
   spectatorLimit,
@@ -81,22 +82,27 @@ const newToken = () => tokenFrom(crypto.getRandomValues(new Uint8Array(16)));
 
 // The turn timer counts each decision.
 function restartTimer(room: RoomRecord, now: number) {
-  const { phase, rules } = room.game;
-  const deciding = phase === 'turn' || phase === 'drawn' || phase === 'respond';
-  room.deadline = rules.timer && deciding ? now + rules.timer * 1_000 : null;
+  const time = phaseTime(room.game.rules, room.game.phase);
+  room.deadline = time === null ? null : now + time;
 }
 
 function run(room: RoomRecord, seat: Seat, action: Action, now: number): Change {
   const result = apply(room.game, seat, action);
   if (!result.ok) return result;
-  const wasCatchable = room.game.catchable;
+  const { catchable: wasCatchable, phase, pausedFrom } = room.game;
   room.game = result.state;
   if (room.game.catchable !== null && room.game.catchable !== wasCatchable) {
     room.catchableSince = now;
   }
   // None of these is a decision, so the turn keeps the time it had.
   const decided = !['call', 'catch', 'timeUp'].includes(action.type);
-  if (decided) restartTimer(room, now);
+  // The jury shares one time limit, so a vote or a juror leaving does not start it again.
+  const stillJudging = phase === 'judging' && room.game.phase === 'judging';
+  if (decided && !stillJudging) restartTimer(room, now);
+  // Someone leaving during a pause can end a dare; what comes after it gets its own time.
+  if (room.game.pausedFrom && room.game.pausedFrom !== pausedFrom) {
+    room.remaining = phaseTime(room.game.rules, room.game.pausedFrom);
+  }
   if (result.events.some((event) => event.type === 'roundStarted')) {
     const time = matchTime(room.game.rules);
     room.matchEnds = time === null ? null : now + time;
@@ -266,8 +272,11 @@ export function presence(room: RoomRecord, online: Seat[], now: number): GameEve
   if (!away && room.game.phase === 'paused') {
     const result = apply(room.game, 0, { type: 'resume' });
     if (!result.ok) return [];
+    const { pausedFrom } = room.game;
     room.game = result.state;
     room.deadline = room.remaining === null ? null : now + room.remaining;
+    // A juror who left during the pause can settle the vote now.
+    if (room.game.phase !== pausedFrom) restartTimer(room, now);
     room.remaining = null;
     room.matchEnds = typeof room.matchLeft === 'number' ? now + room.matchLeft : null;
     room.matchLeft = null;

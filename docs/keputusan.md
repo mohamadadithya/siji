@@ -341,3 +341,4 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Minimal tiga pemain,** supaya selalu ada juri yang bukan pelempar maupun yang ditantang.
 - **Ada pilihan jarak jauh,** yang hanya mengundi tantangan kata-kata untuk dikerjakan lewat chat. Suara dan video di dalam Siji ditolak: pekerjaannya besar, dan browser tidak memberi akses mikrofon dan kamera di alamat `http://` milik LAN dan Siji Host.
 - **Juri yang keluar bisa langsung memutuskan hasil,** karena jumlah juri dihitung ulang. Saat match dijeda, penghitungannya menunggu sampai match lanjut.
+- **Di satu HP, satu jawaban berlaku untuk semua juri.** Semua orang duduk bersama, jadi mereka sepakat dulu lalu menekan sekali.

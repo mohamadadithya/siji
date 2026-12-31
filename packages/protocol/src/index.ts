@@ -1,7 +1,8 @@
-import { colors } from '@siji/engine';
+import { colors, inPlay } from '@siji/engine';
 import type {
   ErrorCode as EngineErrorCode,
   GameEvent,
+  Phase,
   PlayerView,
   Rules,
   Seat,
@@ -18,6 +19,13 @@ export const nameMaxLength = 12;
 // Server timing rules, shared by the online room and the single-device adapter.
 export const catchDelay = 1_000;
 export const pauseLimit = 120_000;
+export const judgingTime = 60_000;
+// How long the players get in this phase, in milliseconds, or null without a limit. The jury
+// always has one, so a dare cannot hold up a match without a turn timer.
+export function phaseTime({ timer }: Rules, phase: Phase): number | null {
+  if (phase === 'judging') return judgingTime;
+  return timer && inPlay(phase) ? timer * 1_000 : null;
+}
 // How long a match may take, in milliseconds, or null without a limit. The rule is absent from a
 // room or match saved before it existed.
 export const matchTime = ({ match, duration }: Rules) =>
@@ -72,7 +80,8 @@ export type RoomSummary = {
   spectators: number;
 };
 
-// Which of the table's punishments; the engine rejects one that is not there.
+const cardId = v.pipe(v.string(), v.maxLength(16));
+// Which punishment or challenge; the engine rejects one that is not there.
 const index = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 export const clientMessageSchema = v.variant('type', [
@@ -85,13 +94,17 @@ export const clientMessageSchema = v.variant('type', [
   v.strictObject({ type: v.literal('watch') }),
   v.strictObject({
     type: v.literal('play'),
-    cardId: v.pipe(v.string(), v.maxLength(16)),
+    cardId,
     color: v.optional(v.picklist(colors)),
     target: v.optional(seat),
     rev,
   }),
   v.strictObject({ type: v.picklist(['draw', 'keep', 'accept', 'challenge']), rev }),
   v.strictObject({ type: v.picklist(['call', 'catch']) }),
+  v.strictObject({ type: v.literal('answerDare'), brave: v.boolean(), rev }),
+  // No rev: another juror's vote may arrive just before this one. The challenge stands in for it.
+  v.strictObject({ type: v.literal('vote'), success: v.boolean(), challenge: index }),
+  v.strictObject({ type: v.literal('dropCard'), cardId, rev }),
   // `end`: after a disconnected player's pause runs out, the players still here go on without them.
   // `start`: the first seated player starts a room of three seats or more.
   v.strictObject({ type: v.picklist(['next', 'leave', 'end', 'start']) }),
