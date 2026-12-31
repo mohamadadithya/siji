@@ -740,7 +740,7 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 Dicatat 31 Desember 2026. Satu orang bermain melawan satu sampai sembilan bot, di semua game Siji, tanpa internet.
 
-**Status (31 Desember 2026):** rancangan disetujui pemilik proyek. Belum ada kode. `desain-teknis.md` menyebut lawan komputer di luar rilis pertama, jadi bagian itu diperbarui saat fiturnya dikerjakan.
+**Status (31 Desember 2026):** rancangan disetujui pemilik proyek. Sudah bisa dimainkan di ketiga game, belum dirilis.
 
 ### Bentuknya
 

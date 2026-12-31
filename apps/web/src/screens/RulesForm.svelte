@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { levels, type Level } from '@siji/bot';
   import { canTeamUp, hasDares, isCounting, isRefusing, type Rules } from '@siji/engine';
   import { seatCounts } from '@siji/protocol';
   import type { Snippet } from 'svelte';
-  import { finalRules } from '../lib/rules';
+  import { botRules, finalRules } from '../lib/rules';
   import { strings } from '../strings';
   import GamePicker from './GamePicker.svelte';
   import Toggle from './Toggle.svelte';
@@ -15,6 +16,7 @@
     seats,
     onSeats,
     oneDevice = false,
+    level = $bindable(),
     dareOptions,
   }: {
     rules: Rules;
@@ -22,6 +24,7 @@
     seats?: number;
     onSeats?: (count: number) => void;
     oneDevice?: boolean; // no chat, so no dares from afar
+    level?: Level; // against bots, who leave out the rules that need people
     dareOptions?: Snippet; // shown while the WANI! cards are on
   } = $props();
 
@@ -37,8 +40,9 @@
     oneDevice ? ['off', 'together'] : ['off', 'together', 'remote'],
   );
   // Whether there could be dares at all; `rules` still holds the choice while there cannot.
-  const teams = $derived(rules.teams && canTeamUp(players));
-  const canDare = $derived(hasDares({ ...rules, teams, dare: 'together' }));
+  const bots = $derived(level !== undefined);
+  const teams = $derived(rules.teams && canTeamUp(players) && !bots);
+  const canDare = $derived(!bots && hasDares({ ...rules, teams, dare: 'together' }));
   const dare = $derived(canDare ? rules.dare : 'off');
   // Choices that the game does not have stay in `rules`, for when the player changes back.
   const counting = $derived(isCounting(rules));
@@ -47,10 +51,11 @@
   const matches = $derived<Rules['match'][]>(
     refusing ? ['one', 'bestOf3'] : ['one', 'bestOf3', 'points'],
   );
-  const final = $derived(finalRules(rules, players));
-  const houseRules = $derived(
-    siji ? (['stack', 'challenge', 'drawUntil', 'punishment'] as const) : (['punishment'] as const),
-  );
+  const final = $derived((bots ? botRules : finalRules)(rules, players));
+  const houseRules = $derived([
+    ...(siji ? (['stack', 'challenge', 'drawUntil'] as const) : []),
+    ...(bots ? [] : (['punishment'] as const)),
+  ]);
   const offered = $derived({
     ...numberChoices,
     pointsTarget: counting && players === 2 ? ([200] as const) : numberChoices.pointsTarget,
@@ -65,7 +70,7 @@
 
 {#if seats !== undefined}
   <fieldset>
-    <legend>{strings.createRoom.seats}</legend>
+    <legend>{bots ? strings.bots.count : strings.createRoom.seats}</legend>
     <div class="row seats">
       {#each seatCounts as count (count)}
         <button
@@ -74,10 +79,29 @@
           aria-pressed={seats === count}
           onclick={() => onSeats?.(count)}
         >
-          {strings.createRoom.people(count)}
+          {bots ? strings.bots.bots(count - 1) : strings.createRoom.people(count)}
         </button>
       {/each}
     </div>
+  </fieldset>
+{/if}
+
+{#if level !== undefined}
+  <fieldset>
+    <legend>{strings.bots.level}</legend>
+    <div class="row">
+      {#each levels as choice (choice)}
+        <button
+          type="button"
+          class="choice"
+          aria-pressed={level === choice}
+          onclick={() => (level = choice)}
+        >
+          {strings.bots.levels[choice]}
+        </button>
+      {/each}
+    </div>
+    <p class="note">{strings.bots.notes[level]}</p>
   </fieldset>
 {/if}
 
@@ -103,28 +127,30 @@
   {@render choices(strings.setup.pointsTarget, 'pointsTarget', String)}
 {/if}
 
-<fieldset>
-  <legend>{strings.setup.houseRules}</legend>
-  <div class="rules">
-    {#each houseRules as rule (rule)}
-      <button
-        type="button"
-        role="switch"
-        aria-checked={rules[rule]}
-        onclick={() => (rules[rule] = !rules[rule])}
-      >
-        <span class="description">
-          <span class="name">{strings.houseRules[rule].name}</span>
-          <span>{strings.houseRules[rule].note}</span>
-        </span>
-        <Toggle on={rules[rule]} />
-      </button>
-    {/each}
-    {#if !refusing}{@render toggle('teams', !canTeamUp(players))}{/if}
-  </div>
-</fieldset>
+{#if siji || !bots}
+  <fieldset>
+    <legend>{strings.setup.houseRules}</legend>
+    <div class="rules">
+      {#each houseRules as rule (rule)}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={rules[rule]}
+          onclick={() => (rules[rule] = !rules[rule])}
+        >
+          <span class="description">
+            <span class="name">{strings.houseRules[rule].name}</span>
+            <span>{strings.houseRules[rule].note}</span>
+          </span>
+          <Toggle on={rules[rule]} />
+        </button>
+      {/each}
+      {#if !refusing && !bots}{@render toggle('teams', !canTeamUp(players))}{/if}
+    </div>
+  </fieldset>
+{/if}
 
-{#if siji}
+{#if siji && !bots}
   <fieldset>
     <legend>{strings.dareRule.title}</legend>
     <div class="row">

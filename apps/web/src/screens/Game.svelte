@@ -227,6 +227,7 @@
           names={client.names}
           {chat}
           onNext={() => client.signal('next')}
+          botLevel={client.botLevel}
           oneDevice={!code}
           onPunish={(index, kind) => client.punish(index, kind)}
           onSwapCard={(index) => client.swapCard(index)}
@@ -261,7 +262,7 @@
         <RefusingTable
           {view}
           {client}
-          oneDevice={!code}
+          oneDevice={!code && !client.botLevel}
           {chat}
           onHelp={() => (helping = true)}
           {onExit}

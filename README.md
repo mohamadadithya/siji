@@ -44,6 +44,7 @@ The offline modes share one room core (`apps/lan/src/host.ts`), written as event
 | ------------------- | --------------------------------------------------------------- |
 | `packages/engine`   | Game rules, state, and per-player views                         |
 | `packages/protocol` | Message schemas shared by client and server (Valibot)           |
+| `packages/bot`      | Moves of the bots, from a player's view only                    |
 | `apps/room`         | Cloudflare Worker: room server (PartyServer) and static hosting |
 | `apps/web`          | Svelte 5 web app                                                |
 | `apps/lan`          | Room core for offline play, and its Node.js LAN server (`ws`)   |

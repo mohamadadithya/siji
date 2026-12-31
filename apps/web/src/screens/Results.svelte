@@ -12,6 +12,7 @@
     type Rules,
     type Seat,
   } from '@siji/engine';
+  import type { Level } from '@siji/bot';
   import type { Snippet } from 'svelte';
   import Card from '../cards/Card.svelte';
   import Character from '../cards/Character.svelte';
@@ -35,6 +36,7 @@
     view,
     names,
     chat,
+    botLevel,
     oneDevice,
     onNext,
     onPunish,
@@ -47,6 +49,7 @@
     view: PlayerView;
     names: string[];
     chat?: Snippet;
+    botLevel?: Level;
     oneDevice: boolean; // whoever holds the phone answers for every player
     onNext: () => void;
     onPunish: (index: number, kind: PunishmentKind) => void;
@@ -204,6 +207,7 @@
       <div>
         <h2>{strings.results.nota}</h2>
         <p>{subtitle}</p>
+        {#if botLevel}<p>{strings.bots.against(botLevel)}</p>{/if}
       </div>
       {#if stamp}<span class="rubber-stamp" in:stampIn|global={{ delay: 750 }}>{stamp}</span>{/if}
     </div>

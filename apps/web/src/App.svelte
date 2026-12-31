@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Level } from '@siji/bot';
   import type { Rules } from '@siji/engine';
   import { isRules, type CreateRoomResponse } from '@siji/protocol';
   import { GameClient } from './lib/game-client.svelte';
@@ -37,6 +38,7 @@
     home: 0,
     howToPlay: 1,
     localSetup: 1,
+    botSetup: 1,
     createRoom: 1,
     download: 1,
     joinRoom: 1,
@@ -119,9 +121,13 @@
   const saveLocal = (match: LocalMatch) =>
     localStorage.setItem(localMatchKey, JSON.stringify(match));
 
-  function startLocal(names: string[], rules: Rules) {
+  function startLocal(names: string[], rules: Rules, bots?: Level) {
     enterGame(localGamePath);
-    client = new GameClient(createLocalTransport({ names, rules, onSave: saveLocal }));
+    client = new GameClient(createLocalTransport({ names, rules, bots, onSave: saveLocal }), bots);
+  }
+
+  function startWithBots([name = '']: string[], rules: Rules, seats: number, level: Level) {
+    startLocal([name, ...strings.bots.cast.slice(0, seats - 1)], rules, level);
   }
 
   // shortcut: the saved match is trusted as this device wrote it; a broken one sends the player
@@ -151,6 +157,7 @@
         saved,
         onSave: saveLocal,
       }),
+      saved.bots,
     );
   }
 
@@ -282,7 +289,14 @@
       {:else if screen === 'download'}
         <Download onBack={back} />
       {:else if screen === 'localSetup'}
-        <Setup mode="local" bind:adult={setupAdult} onStart={startLocal} onBack={back} />
+        <Setup
+          mode="local"
+          bind:adult={setupAdult}
+          onStart={(names, rules) => startLocal(names, rules)}
+          onBack={back}
+        />
+      {:else if screen === 'botSetup'}
+        <Setup mode="bots" bind:adult={setupAdult} onStart={startWithBots} onBack={back} />
       {:else if screen === 'createRoom'}
         <Setup
           mode="room"
@@ -310,6 +324,7 @@
             onCreateRoom={() => go('createRoom')}
             onJoin={openRoom}
             onPlayOnOneDevice={() => go('localSetup')}
+            onPlayBots={() => go('botSetup')}
             onHowToPlay={() => go('howToPlay')}
             onDownload={() => go('download')}
           />

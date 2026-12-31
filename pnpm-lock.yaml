@@ -289,6 +289,9 @@ importers:
       '@fontsource/figtree':
         specifier: ^6.0.0
         version: 6.0.0
+      '@siji/bot':
+        specifier: workspace:*
+        version: link:../../packages/bot
       '@siji/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -317,6 +320,12 @@ importers:
       vite:
         specifier: ^8.4.6
         version: 8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(tsx@4.23.16)
+
+  packages/bot:
+    dependencies:
+      '@siji/engine':
+        specifier: workspace:*
+        version: link:../engine
 
   packages/engine:
     devDependencies:

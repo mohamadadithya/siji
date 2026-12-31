@@ -388,3 +388,13 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Nilai kemenangan ronde adalah jumlah selisih kenyang pemenang dengan tiap lawan.** Hanya dipakai di layar Hasil, karena target poin tidak ditawarkan di game ini.
 - **Aturan yang ditawarkan hanya panjang match (satu ronde atau menang 2x), batas waktu mikir, dan "Jujur atau Berani".** Aturan lain tidak berlaku di game ini atau belum dirancang untuknya, seperti main tim.
 - **Akibat tiap piring dihitungkan di layar.** Kartu urut sewarna mudah salah hitung, dan simulasi menunjukkan pemula sering kalah karena itu.
+
+## Lawan bot
+
+Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Lawan bot".
+
+- **Tingkat bot tertulis di menu meja dan di Hasil,** tidak di meja langsung, karena kepala meja di layar 360 px sudah penuh.
+- **Bot yang lupa "Siji!" memberi waktu 3 detik** sebelum bot berikutnya bergerak, supaya pemain sempat menekan "Tangkap!".
+- **Bot Jago menantang +4 di 30% kesempatan.** Ia tidak tahu apakah lawannya bohong, dan kalau tidak pernah menantang, pemain bisa selalu bohong.
+- **Bobot Jago di Siji Nolak dicari lewat duel antar-bot,** satu set untuk berdua dan satu untuk bertiga ke atas.
+- **Empat pilihan di bawah Beranda dijadikan satu baris** dengan huruf 14 px, supaya "Lawan bot" muat tanpa baris baru.

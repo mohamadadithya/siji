@@ -9,6 +9,7 @@ import type {
   Seat,
   SpectatorView,
 } from '@siji/engine';
+import type { Level } from '@siji/bot';
 import type { ChatMessage, ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
@@ -59,7 +60,11 @@ export class GameClient {
   readonly #transport: Transport;
   readonly #unsubscribe: () => void;
 
-  constructor(transport: Transport) {
+  // `botLevel`: the others are bots, this good.
+  constructor(
+    transport: Transport,
+    readonly botLevel?: Level,
+  ) {
     this.#transport = transport;
     this.#unsubscribe = transport.subscribe((message) => this.#receive(message));
   }

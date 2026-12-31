@@ -2,13 +2,14 @@ import { roomCodePattern } from '@siji/protocol';
 
 // The pages that have an address of their own. A match has one too: its room (online), or the
 // address of the match saved on this device.
-export type Page = 'home' | 'howToPlay' | 'localSetup' | 'createRoom' | 'download';
+export type Page = 'home' | 'howToPlay' | 'localSetup' | 'botSetup' | 'createRoom' | 'download';
 export type Route = { page: Page } | { room: string; watch?: true } | { localGame: true };
 
 const paths: Record<Page, string> = {
   home: '/',
   howToPlay: '/cara-main',
   localSetup: '/satu-hp',
+  botSetup: '/lawan-bot',
   createRoom: '/buat-room',
   download: '/unduh',
 };

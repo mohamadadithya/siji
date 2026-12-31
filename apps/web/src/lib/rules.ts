@@ -35,6 +35,10 @@ export function finalRules(rules: Rules, players: number): Rules {
   };
 }
 
+// Dares and punishments need people to do and judge them, and bots do not play in teams.
+export const botRules = (rules: Rules, players: number): Rules =>
+  finalRules({ ...rules, teams: false, dare: 'off', punishment: false, adult: false }, players);
+
 // One sentence for the lobby and the results. Choices left at their usual value are not listed.
 export function rulesSummary(rules: Rules): string {
   const summary = strings.rulesSummary;

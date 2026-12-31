@@ -11,6 +11,7 @@
   let {
     onCreateRoom,
     onJoin,
+    onPlayBots,
     onPlayOnOneDevice,
     onHowToPlay,
     onDownload,
@@ -19,6 +20,7 @@
   }: {
     onCreateRoom: () => void;
     onJoin: (code: string) => void;
+    onPlayBots: () => void;
     onPlayOnOneDevice: () => void;
     onHowToPlay: () => void;
     onDownload: () => void;
@@ -149,6 +151,10 @@
     </form>
     <p bind:this={errorLine} id="join-error" class="error" aria-live="assertive">{error ?? ''}</p>
     <div class="links">
+      <button class="link" onclick={onPlayBots}>
+        <Icon name="bot" />
+        {strings.bots.title}
+      </button>
       <button class="link" onclick={onPlayOnOneDevice}>
         <Icon name="phone" />
         {strings.playOnOneDevice}
@@ -463,15 +469,16 @@
   }
 
   .links .link {
-    flex: 1 1 auto;
     flex-direction: column;
     gap: 2px;
-    padding-inline: 8px;
+    padding-inline: 2px;
+    font-size: 14px;
+    white-space: nowrap;
   }
 
   .links {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
   }
 

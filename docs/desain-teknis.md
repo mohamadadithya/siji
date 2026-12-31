@@ -63,6 +63,7 @@ Semua bagian memakai TypeScript, supaya aturan game yang sama jalan di browser, 
 siji/
   packages/engine/      aturan, kocok, viewFor()
   packages/protocol/    skema pesan (Valibot)
+  packages/bot/         langkah bot, dari PlayerView saja
   apps/web/             Svelte 5, tiga adapter Transport
   apps/room/            Cloudflare Worker + Durable Object
   apps/lan/             server Node.js untuk mode offline
@@ -220,6 +221,15 @@ Game ketiga di engine yang sama. Sudah bisa dimainkan online dan di satu HP deng
 - **Satu HP:** tidak ada layar oper HP, karena tidak ada kartu yang dirahasiakan. Tampilannya langsung berganti ke pemain berikutnya, dan semua pemain selalu tampil di urutan yang sama.
 - **Meja:** tiap piring menulis akibatnya bagi pemain ("Kenyang +4") di atas tombol "Ambil" dan "Tolak". Tombol "Semua jajanan" membuka kartu semua pemain. Ketukan dalam 0,4 detik setelah meja berubah diabaikan, supaya ketukan ganda tidak menjadi langkah pemain berikutnya.
 - **Keyboard:** 1 dan 2 untuk mengambil piring kiri dan kanan, Q dan W untuk menolak, S untuk "Siji!".
+
+## Lawan bot
+
+Satu orang melawan satu sampai sembilan bot di ketiga game, tanpa internet. Rancangannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Lawan bot".
+
+- **Langkah bot** dipilih `chooseMove(view, level, random)` di `packages/bot`. Bot hanya menerima `PlayerView` kursinya, dan langkahnya lewat `apply` seperti langkah pemain.
+- **Tingkat:** `easy` (Gampang), `normal` (Biasa), dan `hard` (Jago). Biasa adalah Jago yang di 40% langkahnya bermain seperti Gampang.
+- **Mode satu HP yang menjalankannya:** kursi 0 selalu orangnya, dan `local.ts` menjadwalkan langkah bot, "Siji!", serta menangkap. Layar oper HP tidak pernah muncul. Match tersimpan mencatat tingkatnya di `bots`.
+- **Aturan yang tidak ditawarkan:** WANI!, versi 18+, "Jujur atau Berani", dan main tim.
 
 ## Versi 18+
 
@@ -393,7 +403,7 @@ Gaya visualnya cerah dan playful: warna solid, bentuk tebal, dan gerak memantul.
 
 | Layar | Isi utama | Keadaan lain yang harus ada |
 | --- | --- | --- |
-| Beranda | Buat room, isi kode, main di satu HP | Kode salah, room penuh, tanpa internet |
+| Beranda | Buat room, isi kode, lawan bot, main di satu HP | Kode salah, room penuh, tanpa internet |
 | Cara main | Contoh match yang berputar sendiri seperti video, lalu langkah bergambar sampai aturan rumah | Bisa dibuka dari beranda dan menu meja main tanpa menghentikan match. Di dalam match hanya game yang sedang dimainkan; dari beranda bisa memilih Siji atau Siji Ngitung |
 | Buat room | Nama, panjang match, aturan rumah, batas waktu | Pilihan terakhir diingat |
 | Lobi | QR, kode, bagikan tautan, dua kursi | Main otomatis saat pemain kedua masuk |
@@ -491,7 +501,7 @@ Mulai dari engine, karena bug aturan jauh lebih murah dicari sebelum ada jaringa
 - [ ] Ketersediaan nama Siji di pangkalan data merek DJKI, toko aplikasi, dan domain
 - [x] Tidak ada nama, logo, atau gambar kartu UNO di game maupun materi promosinya, karena UNO adalah merek Mattel. Kode, teks UI, metadata, ikon, dan gambar pratinjau sudah diperiksa; materi promosi yang dibuat nanti perlu dicek lagi.
 
-**Tidak masuk rilis pertama:** akun, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Aturan lanjutan, tiga sampai sepuluh pemain, penonton, main tim, dan chat sudah dikerjakan sesudahnya (tahap 7 sampai 11 di `tugas.md`, sebagian rencananya di [`rencana-fitur.md`](rencana-fitur.md)). Karena tidak ada akun, data yang disimpan hanya nama panggilan, chat, dan state room, dan semuanya ikut terhapus bersama room.
+**Tidak masuk rilis pertama:** akun, papan peringkat, lawan komputer, penonton, dan lebih dari dua pemain. Aturan lanjutan, tiga sampai sepuluh pemain, penonton, main tim, chat, dan lawan bot sudah dikerjakan sesudahnya (tahap 7 sampai 15 di `tugas.md`, sebagian rencananya di [`rencana-fitur.md`](rencana-fitur.md)). Karena tidak ada akun, data yang disimpan hanya nama panggilan, chat, dan state room, dan semuanya ikut terhapus bersama room.
 
 ## Sumber
 

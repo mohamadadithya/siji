@@ -1,14 +1,15 @@
 <script lang="ts">
+  import { levels, type Level } from '@siji/bot';
   import { defaultRules, maxPlayers, minPlayers, type Rules } from '@siji/engine';
   import { isRules, nameMaxLength, seatCounts } from '@siji/protocol';
   import { strings } from '../strings';
-  import { finalRules } from '../lib/rules';
+  import { botRules, finalRules } from '../lib/rules';
   import AdultSwitch from './AdultSwitch.svelte';
   import Icon from './Icon.svelte';
   import RulesForm from './RulesForm.svelte';
 
   // Single-device play names every player, two to ten. Creating an online room names only the
-  // creator and picks how many seats the room has.
+  // creator and picks how many seats the room has; a match against bots does the same.
   let {
     mode,
     adult = $bindable(),
@@ -17,27 +18,41 @@
     busy = false,
     error = null,
   }: {
-    mode: 'local' | 'room';
+    mode: 'local' | 'room' | 'bots';
     adult: boolean;
-    onStart: (names: string[], rules: Rules, seats: number) => void;
+    onStart: (names: string[], rules: Rules, seats: number, level: Level) => void;
     onBack: () => void;
     busy?: boolean;
     error?: string | null;
   } = $props();
 
   // svelte-ignore state_referenced_locally
-  const local = mode === 'local';
-  const text = local ? strings.setup : strings.createRoom;
-  const storageKey = local ? 'siji:local-setup' : 'siji:room-setup';
+  const { local, bots, text, storageKey } = {
+    local: { local: true, bots: false, text: strings.setup, storageKey: 'siji:local-setup' },
+    room: { local: false, bots: false, text: strings.createRoom, storageKey: 'siji:room-setup' },
+    bots: { local: false, bots: true, text: strings.bots, storageKey: 'siji:bot-setup' },
+  }[mode];
+  const placeholder = (index: number) =>
+    bots ? strings.bots.you : strings.setup.player(index + 1);
 
   // The last choices are remembered. Storage can hold anything, so the rules are checked whole;
   // fields added since they were saved take their usual value.
-  function remembered(): { names: string[]; rules: Rules; seats: number } {
-    const blank = local ? ['', ''] : [''];
+  function remembered() {
+    const blank = {
+      names: local ? ['', ''] : [''],
+      rules: defaultRules,
+      seats: minPlayers as number,
+      level: 'normal' as Level,
+    };
     try {
       const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
       if (typeof saved !== 'object' || saved === null) throw new Error('nothing saved');
-      const { names, rules, seats } = saved as { names?: unknown; rules?: object; seats?: unknown };
+      const { names, rules, seats, level } = saved as {
+        names?: unknown;
+        rules?: object;
+        seats?: unknown;
+        level?: unknown;
+      };
       const name = (value: unknown) =>
         typeof value === 'string' ? value.slice(0, nameMaxLength) : '';
       const list: unknown[] = Array.isArray(names) ? names : [];
@@ -47,9 +62,10 @@
         names: Array.from({ length: count }, (_, index) => name(list[index])),
         rules: isRules(merged) ? merged : defaultRules,
         seats: seatCounts.find((choice) => choice === seats) ?? minPlayers,
+        level: levels.find((choice) => choice === level) ?? blank.level,
       };
     } catch {
-      return { names: blank, rules: defaultRules, seats: minPlayers };
+      return blank;
     }
   }
 
@@ -57,20 +73,23 @@
   let names = $state(initial.names);
   let rules = $state(initial.rules);
   let seats = $state(initial.seats);
+  let level = $state(initial.level);
   const players = $derived(local ? names.length : seats);
+  const chosenRules = $derived((bots ? botRules : finalRules)(rules, players));
 
   // Only a match with WANI! cards has a version for adults.
   $effect(() => {
-    if (finalRules(rules, players).dare === 'off') adult = false;
+    if (chosenRules.dare === 'off') adult = false;
   });
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    localStorage.setItem(storageKey, JSON.stringify({ names, rules, seats }));
+    localStorage.setItem(storageKey, JSON.stringify({ names, rules, seats, level }));
     onStart(
-      names.map((name, index) => name.trim() || strings.setup.player(index + 1)),
-      { ...finalRules(rules, players), adult },
+      names.map((name, index) => name.trim() || placeholder(index)),
+      { ...chosenRules, adult },
       players,
+      level,
     );
   }
 </script>
@@ -101,7 +120,7 @@
             <input
               class="field"
               aria-label={local ? strings.setup.player(index + 1) : text.names}
-              placeholder={strings.setup.player(index + 1)}
+              placeholder={placeholder(index)}
               maxlength={nameMaxLength}
               autocomplete="off"
               bind:value={names[index]}
@@ -136,6 +155,7 @@
 
     <RulesForm
       bind:rules
+      bind:level={() => (bots ? level : undefined), (choice) => (level = choice ?? level)}
       {players}
       seats={local ? undefined : seats}
       onSeats={(count) => (seats = count)}
@@ -148,7 +168,7 @@
 
     <p class="error" aria-live="assertive">{error ?? ''}</p>
     <button type="submit" class="button-primary" disabled={busy}>
-      <Icon name={local ? 'play' : 'add'} />
+      <Icon name={mode === 'room' ? 'add' : 'play'} />
       {text.start}
     </button>
   </form>

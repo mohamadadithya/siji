@@ -163,9 +163,9 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Nolak".
 Rancangannya ada di `rencana-fitur.md`, bagian "Lawan bot". Dikerjakan sesudah meja polos Siji Nolak.
 
 - [x] Rancangan disetujui pemilik proyek
-- [ ] `packages/bot`: ketiga game, tiga tingkat kesulitan, dan simulasi kekuatannya
-- [ ] Mode satu HP: giliran bot, "Siji!", menangkap, dan match tersimpan
-- [ ] Layar: tombol di Beranda, jumlah bot, tingkat kesulitan, dan nama bot
-- [ ] E2E satu match melawan bot
+- [x] `packages/bot`: ketiga game, tiga tingkat kesulitan, dan simulasi kekuatannya
+- [x] Mode satu HP: giliran bot, "Siji!", menangkap, dan match tersimpan
+- [x] Layar: tombol di Beranda, jumlah bot, tingkat kesulitan, dan nama bot
+- [x] E2E satu match melawan bot
 - [ ] Deploy dan rilis Siji Host
 - [ ] Ditinjau

@@ -39,6 +39,9 @@
       {#if client.spectators > 0}
         <p class="spectators">{strings.watch.count(client.spectators)}</p>
       {/if}
+      {#if client.botLevel}
+        <p class="spectators">{strings.bots.against(client.botLevel)}</p>
+      {/if}
       <button class="button-primary" onclick={() => menu.close()}>
         <Icon name="play" />
         {strings.menu.resume}

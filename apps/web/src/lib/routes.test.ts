@@ -2,7 +2,14 @@ import { expect, test } from 'vitest';
 import { localGamePath, pathOf, roomPath, routeOf, watchPath } from './routes';
 
 test('every page reads back from its own address', () => {
-  for (const page of ['home', 'howToPlay', 'localSetup', 'createRoom', 'download'] as const) {
+  for (const page of [
+    'home',
+    'howToPlay',
+    'localSetup',
+    'botSetup',
+    'createRoom',
+    'download',
+  ] as const) {
     expect(routeOf(pathOf(page))).toEqual({ page });
   }
 });

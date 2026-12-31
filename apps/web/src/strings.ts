@@ -2,6 +2,8 @@ import type { ActionKind, Color, Rules } from '@siji/engine';
 import type { ErrorCode } from '@siji/protocol';
 
 // Every piece of UI text lives in this file. The UI language is Indonesian.
+const botLevels = { easy: 'Gampang', normal: 'Biasa', hard: 'Jago' };
+
 // A real minus sign, as wide as the plus.
 const minus = (value: number | string) => String(value).replace('-', '−');
 
@@ -493,6 +495,23 @@ export const strings = {
   },
 
   // Online rooms only.
+  bots: {
+    title: 'Lawan bot',
+    names: 'Nama panggilanmu',
+    cast: ['Tumpeng', 'Klepon', 'Lemper', 'Onde-onde', 'Cenil', 'Cilok', 'Putu', 'Serabi', 'Lupis'],
+    you: 'Kamu',
+    count: 'Berapa bot?',
+    bots: (count: number) => `${count} bot`,
+    level: 'Seberapa jago?',
+    levels: botLevels,
+    notes: {
+      easy: 'Sering asal pilih, dan suka lupa teriak Siji!',
+      normal: 'Mainnya wajar, sesekali meleset.',
+      hard: 'Mikir tiap langkah, dan nggak pernah lupa Siji!',
+    },
+    against: (level: keyof typeof botLevels) => `Lawan bot: ${botLevels[level]}`,
+    start: 'Gas, lawan!',
+  },
   // Siji Nolak.
   refusing: {
     plates: 'Piring',
