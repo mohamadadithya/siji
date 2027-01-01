@@ -5,12 +5,20 @@ import {
   isCounting,
   isRacing,
   isRefusing,
+  isTrading,
   type Rules,
 } from '@siji/engine';
 import { strings } from '../strings';
 
-// Siji Nolak and Siji-do are played without cards in hand.
-export const hasHands = (rules: Rules) => !isRefusing(rules) && !isRacing(rules);
+// The other games are played without cards in hand.
+export const hasHands = (rules: Rules) =>
+  !isRefusing(rules) && !isRacing(rules) && !isTrading(rules);
+
+// Siji Juragan is as long as its laps, and the other games without hands have no points.
+function matchOf(rules: Rules): Rules['match'] {
+  if (isTrading(rules)) return 'one';
+  return !hasHands(rules) && rules.match === 'points' ? 'one' : rules.match;
+}
 
 // +4 on a +2 is a stacking rule, so it only counts while stacking is on. Teams need the right
 // number of players, a dare needs a jury without a side, and only a match of one round has a
@@ -21,7 +29,7 @@ export function finalRules(rules: Rules, players: number): Rules {
   const hands = hasHands(rules);
   const teams = rules.teams && canTeamUp(players) && hands;
   const siji = rules.game === 'siji';
-  const match = !hands && rules.match === 'points' ? 'one' : rules.match;
+  const match = matchOf(rules);
   return {
     ...rules,
     match,
@@ -43,6 +51,13 @@ export function finalRules(rules: Rules, players: number): Rules {
 export const botRules = (rules: Rules, players: number): Rules =>
   finalRules({ ...rules, teams: false, dare: 'off', punishment: false, adult: false }, players);
 
+function lengthOf(rules: Rules): string {
+  const summary = strings.rulesSummary;
+  if (isTrading(rules)) return summary.laps(rules.laps);
+  if (rules.match === 'points') return summary.points(rules.pointsTarget);
+  return summary.match[rules.match];
+}
+
 // One sentence for the lobby and the results. Choices left at their usual value are not listed.
 export function rulesSummary(rules: Rules): string {
   const summary = strings.rulesSummary;
@@ -63,7 +78,7 @@ export function rulesSummary(rules: Rules): string {
     game === 'siji' ? null : strings.games.names[game],
     isRacing(rules) ? summary.board[rules.board] : null,
     rules.adult ? summary.adult : null,
-    rules.match === 'points' ? summary.points(rules.pointsTarget) : summary.match[rules.match],
+    lengthOf(rules),
     rules.duration ? summary.duration(rules.duration) : null,
     rules.handSize === defaultRules.handSize ? null : summary.handSize(rules.handSize),
     ...switches.filter((rule) => rules[rule]).map((rule) => summary[rule]),

@@ -1,4 +1,11 @@
-import { sameTeam, type Color, type GameEvent, type Seat } from '@siji/engine';
+import {
+  sameTeam,
+  type Color,
+  type GameEvent,
+  type Payment,
+  type PaymentReason,
+  type Seat,
+} from '@siji/engine';
 
 // What the player should see, hear and feel for one state update.
 export type Cue =
@@ -21,7 +28,26 @@ export type Cue =
   | 'stuck'
   | 'step'
   | 'kick'
-  | 'home';
+  | 'home'
+  | 'surprise'
+  | 'jail'
+  | 'earn'
+  | 'pay'
+  | 'buy'
+  | 'build';
+
+// Siji Juragan. A swap sounds like its answer, and the others depend on who gets the coins.
+const paymentCues: Partial<Record<PaymentReason, Cue | null>> = {
+  purchase: 'buy',
+  building: 'build',
+  swap: null,
+};
+function paymentCue({ to, reason }: Payment, seat: Seat): Cue | null {
+  const own = paymentCues[reason];
+  if (own !== undefined) return own;
+  if (reason === 'rent') return to === seat ? 'earn' : 'pay';
+  return to === null ? 'pay' : 'earn';
+}
 
 // `responding`: the update leaves this player to answer a +2 or +4.
 export function cuesFor(
@@ -81,6 +107,22 @@ export function cuesFor(
         cues.add('roll');
         if (event.seat !== seat) cues.add('call');
         break;
+      // Siji Juragan. The table itself sounds the walk and the surprise, as it shows them.
+      case 'rolledDice':
+        cues.add('roll');
+        break;
+      case 'paid': {
+        const cue = paymentCue(event, seat);
+        if (cue) cues.add(cue);
+        break;
+      }
+      case 'regained':
+        cues.add('bonus');
+        break;
+      case 'answered':
+        cues.add(event.accept ? 'bonus' : 'stuck');
+        break;
+      case 'haggled':
       case 'called':
         if (event.seat !== seat) cues.add('call');
         break;

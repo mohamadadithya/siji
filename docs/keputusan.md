@@ -129,7 +129,7 @@ Dipilih sendiri:
 - **Karakter kartu berkedip.** `cards.ts` hanya menandai mata yang terbuka (`eye`); bentuk kartu tidak berubah. `Card` membuat mata itu berkedip kalau diberi `blink` (jeda awal dalam detik). Kartu di tangan, kartu lawan, dek, dan kartu teratas berkedip dengan jeda berbeda.
 - **Kartu bergerak sesuai giliran.** Di giliranmu, kartu yang bisa dimainkan naik turun pelan. Di giliran lawan, kartu lawan bergoyang seperti sedang dipilih.
 - **Cap aksi.** Lewati, Balik arah, +2, Liar, dan +4 memunculkan cap besar di tengah meja selama 1 detik, dengan bayangan warna aktif. Animasi masuknya 240 ms.
-- **Balon Siji!** Teriakan Siji! muncul sebagai balon kata di sisi pemanggil: kiri atas untuk lawan, kanan bawah untuk kamu.
+- **Balon Siji!** Teriakan Siji! muncul sebagai balon kata di sisi pemanggil: tepat di bawah avatar untuk pemain lain, kanan bawah di atas kartumu untuk kamu.
 - **Kartu terakhir.** Saat salah satu pemain tinggal satu kartu, papan berdenyut seperti detak jantung. Nama lawan diberi latar koral, atau kartumu yang terakhir bercahaya.
 - **Tepi tangan memudar.** Kalau kartu di tangan terlalu banyak sehingga harus digeser, sisi yang masih menyimpan kartu memudar.
 - **Mode kurangi gerakan.** Animasi berulang berhenti setelah satu putaran pendek (`animation-iteration-count: 1`), jadi tidak ada yang berkedip atau bergoyang terus.
@@ -436,3 +436,45 @@ Ditutup 1 Januari 2027, sebelum Siji Juragan dikerjakan.
 - **Jatah yang habis tidak langsung mengeluarkan pemain.** Pemain lain yang memutuskan lewat tombol yang sama seperti sebelumnya.
 - **Acak baru dicampur, bukan mengganti,** jadi generatornya tidak pernah lebih lemah daripada sebelumnya.
 - **Keluar saat match dijeda tidak lagi menghapus hitung mundurnya.** Dulu, kalau satu pemain terputus lalu pemain lain keluar, sisanya tidak pernah bisa lanjut tanpa yang terputus.
+
+## Siji Juragan
+
+Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan". Yang di bawah ini hal kecil yang tidak disebut di sana.
+
+- **Keluar dari Penjara dengan membayar memakai lemparan yang gagal itu.** Di giliran kedua yang gagal, pemain membayar 4 koin lalu langsung jalan sebanyak dadunya, seperti di simulasi.
+- **Setengah nilai properti dibulatkan ke bawah,** dan biaya bangunan dibulatkan ke atas.
+- **Pemain yang tertahan tetap mendapat penutup giliran,** jadi masih bisa membangun atau menawar.
+- **Kalau pemilik properti keluar sebelum sewanya dibayar, sewa itu batal.** Yang belum memilih boleh membeli propertinya. Properti yang sudah telanjur dijual tidak kembali.
+- **Yang keluar sebelum memilih "Siji!" membayar sewa penuh.**
+- **Kalau penawar atau yang ditawari keluar, giliran itu selesai.** Tawarannya tetap terhitung.
+- **Waktu habis saat ditawari** tidak menambah hitungan lalai.
+- **Riwayat uang disimpan di state,** bukan dikumpulkan klien dari event. Dengan begitu catatannya tetap lengkap setelah putus-sambung, dan semua orang melihat catatan server yang sama. Ukurannya ikut di setiap pesan `state`, sekitar 5 sampai 6 KB di akhir match berempat.
+- **Batas 20 detik untuk menjawab tawaran berlaku juga tanpa batas waktu mikir,** seperti juri WANI!, supaya tawaran tidak bisa menahan match.
+- **Pemain lain yang keluar tidak memulai ulang jam** pemain yang sedang jalan.
+- **Kalau pemain giliran keluar saat match dijeda, pemain berikutnya mendapat waktu penuh.** Dulu ia hanya mendapat sisa waktu pemain yang keluar. Ini berlaku di semua game.
+- **Bot yang mau bertukar hanya menawar di setengah gilirannya,** supaya tawaran yang terus ditolak tidak menghalanginya membangun.
+- **Bot Jago boleh menghabiskan cadangannya untuk properti kedua dan seterusnya di satu warna.** Cadangan 6 koin dan "Siji!" mulai sewa 6 dibandingkan dengan nilai lain di simulasi, dan hasilnya termasuk yang terbaik.
+- **Kekuatan bot Jago melawan Gampang:** 1,33 kali jatah adil berdua, 1,59 bertiga, 1,86 berempat. Berdua, dadu paling menentukan, jadi batas di tes khusus untuk itu 1,2, bukan 1,3.
+- **Ketukan dalam 0,4 detik setelah keadaan berubah diabaikan,** karena tombol keputusan berikutnya sering muncul di tempat yang sama.
+- **Di kepala meja, kekayaan ditulis "total".** Ikon toa berarti "Siji!" pemain itu belum terpakai.
+- **Pemilik properti ditandai huruf depan, warna, dan bentuk tanda,** karena dua nama bisa berhuruf depan sama.
+- **Di satu HP kabar selalu menyebut nama,** bukan "Kamu", karena "kamu" berganti tiap giliran.
+- **Di HP petak hanya menampilkan gambar, pemilik, dan tingkatnya.** Harga atau sewanya terbaca setelah petak diketuk. Di laptop nama dan angkanya selalu tampil.
+- **Properti yang punya pemilik memakai terpal** berwarna pemiliknya, selain tanda huruf depan. Rumah, hotel, dan landmark punya tanda masing-masing, dan gambar landmark yang sudah jadi berlatar emas.
+- **Gambar properti berlatar bulat putih,** supaya terbaca di keempat warna petak.
+- **Jumlah koin di kepala meja baru berubah setelah pion sampai,** supaya hasil lemparan tidak bocor duluan.
+- **Di mode satu HP semua orang mendengar bunyi yang sama,** dan bunyi sewa mengikuti pemain yang sedang tampil.
+- **Kota, KRL, pembangkit listrik, pelabuhan, dan perusahaan air menggantikan lapak jajanan** atas permintaan pemilik proyek. Dua petak Uang keamanan dan dua Angkot memberi tempat untuk empat properti baru.
+- **Petak lainnya mengikuti papan jual-beli tanah pada umumnya,** atas permintaan pemilik proyek: Mulai di kanan bawah, lalu searah jarum jam Penjara, Parkir gratis, dan Masuk penjara di tiap sudut. Ada dua pajak (Pajak penghasilan dan PBB) dan dua macam kartu (Kejutan dan Kas warga). Kehujanan, Ngopi dulu, Badai, dan Bandara dihapus. Gambar, nama, dan teks kartunya tetap buatan sendiri.
+- **Tombol keputusan ada di bar bawah, bukan di tengah papan,** atas keluhan pemilik proyek. Paling banyak dua tombol bersebelahan, di jangkauan jempol. Barisnya tetap ada walau kosong, supaya papan tidak bergeser. Di laptop barisnya ada di panel kanan.
+- **Tengah papan hanya berisi dadu dan kabar.** Keterangan petak dan sertifikat tampil sebagai popup. Popup itu terbuka sendiri saat ada properti yang harus diputuskan, lengkap dengan tombolnya. Kalau ditutup, tombol yang sama ada di bar bawah.
+- **Dadu di tengah papan tidak lagi berupa tombol.** Melemparnya lewat tombol "Lempar dadu" atau tombol D.
+- **Pajaknya dihitung dari kekayaan,** bukan jumlah tetap. Yang unggul membayar lebih banyak, jadi yang tertinggal masih bisa mengejar.
+- **Parkir gratis mengembalikan "Siji!",** dan tidak membagikan uang pajak, karena hadiah uang sebesar itu membuat match ditentukan keberuntungan.
+- **Makin tinggi tahapnya, makin mahal biayanya** (setengah, satu, lalu satu setengah harga tanah), supaya hotel dan landmark tidak semurah rumah. Sewanya ikut naik, 2, 4, lalu 7 kali, jadi tiap rupiah menghasilkan tambahan sewa yang sama.
+- **Tahap pertama boleh dibangun di giliran yang sama dengan pembelian tanahnya.** Batasnya tetap satu tahap per giliran.
+- **Di hitungan total sewa dan di penilaian bot, layanan umum memakai angka dadu 7,** rata-rata dua dadu.
+- **Layanan umum tidak memakai nama perusahaan sungguhan.**
+- **Pulau Komodo, Borobudur, dan Bunaken ada di dekat kotanya, bukan di dalamnya.** Yang dipilih landmark yang paling dikenal.
+- **Uang ditampilkan dalam rupiah, 1 satuan di engine = Rp100 juta,** atas permintaan pemilik proyek, yang ingin harganya realistis. Tanah berharga Rp600 juta sampai Rp2,4 miliar, dan rumah Rp300 juta sampai Rp1,2 miliar. "Siji!" berarti membayar Rp100 juta. Di meja ditulis "jt" dan "M" supaya muat di HP. Engine dan protokol tetap memakai bilangan bulat kecil.
+- **Harga KRL, Pelabuhan, dan layanan umum disebut harga sebagian sahamnya** di sertifikat, karena harga utuhnya jauh di atas itu.

@@ -131,6 +131,31 @@ const sounds: Record<Cue, () => void> = {
   },
   home: () =>
     [659, 880, 1_319].forEach((note, step) => tone(note, note, 0.12 + step * 0.09, 0.18, 'sine')),
+  // Someone waits behind the curtain: what is it?
+  surprise: () =>
+    [587, 740, 988].forEach((note, step) => tone(note, note, step * 0.07, 0.12, 'triangle')),
+  // A barred door that falls shut.
+  jail: () => {
+    tone(900, 300, 0, 0.1, 'square');
+    noise(0.12, 900, 0.1);
+    tone(140, 90, 0.1, 0.4, 'triangle');
+  },
+  // Coins: falling into the till, and counted out of it.
+  earn: () => [1_760, 2_349].forEach((note, step) => tone(note, note, step * 0.08, 0.16, 'sine')),
+  pay: () =>
+    [1_480, 1_175, 880].forEach((note, step) => tone(note, note, 0.2 + step * 0.08, 0.09, 'sine')),
+  // The drawer of a cash register, and its bell.
+  buy: () => {
+    noise(0.05, 1_400);
+    noise(0.07, 2_200, 0.09);
+    tone(2_093, 2_093, 0.18, 0.35, 'sine');
+  },
+  // Three knocks of a hammer.
+  build: () =>
+    [0, 0.15, 0.3].forEach((start) => {
+      noise(0.04, 1_100, start);
+      tone(320, 200, start, 0.06, 'triangle');
+    }),
   win: () => clip(theme.night ? 'winNight' : 'win'),
   lose: () => clip(theme.night ? 'loseNight' : 'lose'),
 };
@@ -152,6 +177,7 @@ const vibrations: Partial<Record<Cue, number>> = {
   match: 10,
   hit: 30,
   kick: 30,
+  jail: 30,
   dared: 60,
 };
 

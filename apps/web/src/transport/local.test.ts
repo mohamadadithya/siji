@@ -1,4 +1,11 @@
-import { defaultRules, matchesFor, playableCardIds, raceMoves, type Rules } from '@siji/engine';
+import {
+  defaultRules,
+  marketMoves,
+  matchesFor,
+  playableCardIds,
+  raceMoves,
+  type Rules,
+} from '@siji/engine';
 import type { ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
@@ -420,4 +427,34 @@ test('a match of Siji-do is played to its end without handing the phone over', (
     else transport.send({ type: 'roll', rev });
   }
   expect(last().view.phase).toBe('matchOver');
+});
+
+test('a match of Siji Juragan is played to its end without handing the phone over', () => {
+  const { transport, last } = start({ game: 'juragan', timer: 30 });
+  for (let step = 0; step < 3_000 && last().view.phase !== 'matchOver'; step++) {
+    const { view, covered } = last();
+    expect(covered).toBeUndefined();
+    expect(view.seat).toBe(view.turn);
+    const moves = view.market ? marketMoves(view.market, view.phase, view.seat) : [];
+    const move = moves[(step * 7) % moves.length];
+    if (!move) throw new Error(`No move in ${view.phase}`);
+    transport.send({ ...move, rev: view.rev } as Parameters<typeof transport.send>[0]);
+  }
+  expect(last().view.phase).toBe('matchOver');
+});
+
+test('a turn of Siji Juragan keeps its time until the next roll', () => {
+  const { transport, last } = start({ game: 'juragan', timer: 30 });
+  // Waits 10 seconds before every move. Only a roll, an offer or a new turn starts the clock.
+  for (let step = 0; step < 60; step++) {
+    const { view, deadline } = last();
+    const moves = view.market ? marketMoves(view.market, view.phase, view.seat) : [];
+    const move = moves.find(({ type }) => type !== 'offerSwap');
+    if (!move || deadline === undefined) throw new Error(`No move in ${view.phase}`);
+    vi.advanceTimersByTime(10_000);
+    if (last().view.rev !== view.rev) continue; // out of time
+    transport.send({ ...move, rev: view.rev } as Parameters<typeof transport.send>[0]);
+    const sameTurn = last().view.turn === view.turn && move.type !== 'roll';
+    expect(last().deadline).toBe(sameTurn ? deadline : Date.now() + 30_000);
+  }
 });

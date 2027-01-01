@@ -1,9 +1,19 @@
 import { callChance, catchChance, chooseMove, type Level } from '@siji/bot';
-import { apply, createGame, inPlay, isRacing, isRefusing, jury, viewFor } from '@siji/engine';
+import {
+  apply,
+  createGame,
+  inPlay,
+  isRacing,
+  isRefusing,
+  isTrading,
+  jury,
+  viewFor,
+} from '@siji/engine';
 import type { Action, GameEvent, GameState, Result, Rules, Seat } from '@siji/engine';
 import {
   matchTime,
   phaseTime,
+  restartsClock,
   type ClientMessage,
   type ErrorCode,
   type ServerMessage,
@@ -61,6 +71,8 @@ export const botTimes = {
   catch: [2_000, 4_000],
   forgotten: [3_000, 3_500],
 } as const satisfies Record<string, readonly [number, number]>;
+// Siji Juragan tells what a roll did once the pawn has arrived; this is the time to read it.
+const rollReading = 800;
 const between = ([least, most]: readonly [number, number]) =>
   least + Math.random() * (most - least);
 
@@ -93,8 +105,9 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     if (bots) return 0;
     return finished() && state.winner !== null ? state.winner : state.turn;
   };
-  // Siji Nolak and Siji-do have nothing to hide, so there the phone is never handed over.
-  const open = () => isRefusing(state.rules) || isRacing(state.rules);
+  // These games have nothing to hide, so there the phone is never handed over.
+  const open = () =>
+    [isRefusing, isRacing, isTrading].some((hasNoHands) => hasNoHands(state.rules));
   const covered = () => !open() && !finished() && activeSeat() !== shownSeat;
 
   function message(events: GameEvent[], seat = activeSeat()): ServerMessage {
@@ -131,7 +144,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     for (const listener of listeners) listener({ type: 'error', code });
   }
 
-  // The turn timer counts each decision, and starts only once the cards are revealed. A resumed
+  // The turn timer starts only once the cards are revealed. A resumed
   // match passes the deadline it was saved with.
   function schedule(until?: number) {
     clearTimeout(timer);
@@ -165,10 +178,10 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     const wasOnTable = inPlay(state.phase) && !covered();
     const result = action.type === 'vote' ? agree(action) : apply(state, seat, action);
     if (!result.ok) return fail(result.code);
+    const before = state;
     state = result.state;
     if (finished()) shownSeat = activeSeat();
-    // None of these is a decision, so the turn keeps the time it had.
-    if (!['call', 'catch', 'timeUp'].includes(action.type)) schedule();
+    if (restartsClock(before, state, action.type)) schedule();
     if (result.events.some((event) => event.type === 'roundStarted')) {
       matchLeft = matchTime(state.rules) ?? undefined;
     }
@@ -206,7 +219,8 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   // How long the cards of this change are still on their way.
   function landing(events: GameEvent[]) {
     if (events.some((event) => event.type === 'roundStarted')) return dealTime;
-    return (mostDrawn(events) - 1) * extraCardDelay + walkTime(events);
+    const reading = events.some((event) => event.type === 'rolledDice') ? rollReading : 0;
+    return (mostDrawn(events) - 1) * extraCardDelay + walkTime(events) + reading;
   }
 
   // The players around the phone judge a dare together, so one answer is the whole jury's vote.

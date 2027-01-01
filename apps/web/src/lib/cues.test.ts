@@ -1,4 +1,4 @@
-import type { Card, GameEvent } from '@siji/engine';
+import type { Card, GameEvent, PaymentReason } from '@siji/engine';
 import { describe, expect, test } from 'vitest';
 import { cuesFor } from './cues';
 
@@ -54,6 +54,27 @@ describe('cues for player 0', () => {
     ]);
     expect(cuesFor([{ type: 'madeOne', seat: 1, die: 4 }], 0, 'laut')).toEqual(['roll', 'call']);
     expect(cuesFor([{ type: 'madeOne', seat: 0, die: 4 }], 0, 'laut')).toEqual(['roll']);
+  });
+
+  test('at the market every payment sounds like what it is for', () => {
+    const paid = (from: 0 | 1 | null, to: 0 | 1 | null, reason: PaymentReason): GameEvent => ({
+      type: 'paid',
+      from,
+      to,
+      amount: 5,
+      reason,
+    });
+    const cueOf = (event: GameEvent) => cuesFor([event], 0, 'laut');
+    expect(cueOf(paid(null, 1, 'gate'))).toEqual(['earn']);
+    expect(cueOf(paid(1, 0, 'rent'))).toEqual(['earn']);
+    expect(cueOf(paid(0, 1, 'rent'))).toEqual(['pay']);
+    expect(cueOf(paid(0, null, 'tax'))).toEqual(['pay']);
+    expect(cueOf(paid(0, null, 'purchase'))).toEqual(['buy']);
+    expect(cueOf(paid(0, null, 'building'))).toEqual(['build']);
+    expect(cueOf(paid(0, 1, 'swap'))).toEqual([]);
+    expect(cueOf({ type: 'answered', seat: 1, accept: true })).toEqual(['bonus']);
+    expect(cueOf({ type: 'haggled', seat: 1, rent: 30 })).toEqual(['call']);
+    expect(cueOf({ type: 'haggled', seat: 0, rent: 30 })).toEqual([]);
   });
 
   test('a round won by a teammate is a win', () => {

@@ -29,10 +29,11 @@
 
   // The last card makes the board beat like a heart.
   const tense = $derived(view.handCounts.some((_, seat) => holdsLast(view, seat as Seat)));
-  // Saying Siji shows as a speech bubble on the caller's side of the table.
+  // Your own "Siji!", over your hand. That of another player hangs from their avatar (TableFrame).
   const bubble = flash(
     () => view.rev,
-    () => client.events.find((event) => event.type === 'called')?.seat ?? null,
+    () =>
+      client.events.some((event) => event.type === 'called' && event.seat === view.seat) || null,
     motion.notice,
   );
 </script>
@@ -44,12 +45,7 @@
   </div>
   {#if bubble.current}
     {#key bubble.current.rev}
-      <div
-        class={['speech', bubble.current.value === view.seat ? 'mine' : 'theirs']}
-        aria-hidden="true"
-        in:popIn
-        out:fade={{ duration: 150 }}
-      >
+      <div class="speech mine" aria-hidden="true" in:popIn out:fade={{ duration: 150 }}>
         {strings.table.call}
       </div>
     {/key}
@@ -93,17 +89,6 @@
     50% {
       scale: 1;
     }
-  }
-
-  .speech.theirs {
-    top: 0;
-    left: 20px;
-  }
-
-  .speech.theirs::after {
-    top: -9px;
-    left: 22px;
-    border-width: 3px 0 0 3px;
   }
 
   .speech.mine {

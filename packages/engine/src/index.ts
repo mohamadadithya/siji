@@ -60,5 +60,37 @@ export {
 } from './racing';
 export { rankingOf, type Rank } from './ranking';
 export { dishPoints, effectOf, fullness, isRefusing, plateCount } from './refusing';
+export {
+  buildingCost,
+  cellCount,
+  cellKind,
+  gateCoins,
+  idleMove,
+  incomeOf,
+  isTrading,
+  marketMoves,
+  maxTraders,
+  jailCell,
+  rentOf,
+  salePrice,
+  topLevel,
+  taxAt,
+  groupOf,
+  isCity,
+  ownedInGroup,
+  propertyAt,
+  rentFor,
+  properties,
+  propertiesOf,
+  startMarket,
+  chances,
+  funds,
+  swapDue,
+  swapGains,
+  valueOf,
+  worthOf,
+  type Property,
+  type PropertyGroup,
+} from './trading';
 export { canTeamUp, sameTeam, teamsFor } from './teams';
 export { spectatorView, viewFor } from './view';

@@ -1,12 +1,13 @@
 <script lang="ts">
   import { flip } from 'svelte/animate';
   import Card from '../cards/Card.svelte';
-  import type { Rules } from '@siji/engine';
   import type { CardFace, CardSuit } from '../cards/cards';
-  import { demos, raceDemo } from '../lib/demos';
+  import type { Rules } from '@siji/engine';
+  import { demos, marketDemo, raceDemo } from '../lib/demos';
   import { demoCardIn, demoCardOut, motion, popIn, reduced } from '../lib/motion';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import DemoMarket from './DemoMarket.svelte';
   import DemoRace from './DemoRace.svelte';
   import Icon from './Icon.svelte';
 
@@ -19,9 +20,10 @@
   let index = $state(0);
   // With reduced motion the reader turns the scenes.
   let playing = $state(!reduced.current);
-  const scene = $derived(game === 'sijido' ? undefined : demos[game][index]);
   const raceScene = $derived(game === 'sijido' ? raceDemo[index] : undefined);
-  const now = $derived(scene ?? raceScene);
+  const marketScene = $derived(game === 'juragan' ? marketDemo[index] : undefined);
+  const scene = $derived(game === 'sijido' || game === 'juragan' ? undefined : demos[game][index]);
+  const now = $derived(scene ?? raceScene ?? marketScene);
   const last = $derived(index === captions.length - 1);
 
   // Long enough to see the cards move and then read the caption.
@@ -79,6 +81,10 @@
         <span class="tea" in:popIn>{strings.refusing.tea(scene.tea[who])}</span>
       {/key}
     {/if}
+    {#if marketScene}
+      {const coins = $derived(marketScene.market.coins[who === 'me' ? 0 : 1] ?? 0)}
+      {#key coins}<span class="tea" in:popIn>{strings.trading.coins(coins)}</span>{/key}
+    {/if}
     {#if now?.shout && now.turn === who}
       <span class="shout" in:popIn>{strings.table.call}</span>
     {/if}
@@ -92,6 +98,10 @@
   {#if raceScene}
     <div class="stage" aria-hidden="true">
       {#key raceScene.part}<DemoRace scene={raceScene} {player} />{/key}
+    </div>
+  {:else if marketScene}
+    <div class="stage" aria-hidden="true">
+      {#key marketScene.part}<DemoMarket scene={marketScene} {player} />{/key}
     </div>
   {:else if scene}
     <!-- The captions say everything the pictures show. -->

@@ -25,6 +25,7 @@
   import { teamNames } from '../lib/teams';
   import { strings } from '../strings';
   import { fullnessOf } from '../lib/dishes';
+  import { wealthOf } from '../lib/market';
   import { countPawns } from '../lib/race';
   import Banner from './Banner.svelte';
   import CloseRoom from './CloseRoom.svelte';
@@ -112,9 +113,12 @@
   );
   // The match time ran out before a hand was empty: the points left decided, so every hand shows.
   const race = $derived(view.race);
-  const timedOut = $derived(!refusing && !race && view.timeUp && (hands[winner]?.length ?? 0) > 0);
+  const market = $derived(view.market);
+  const timedOut = $derived(
+    !refusing && !race && !market && view.timeUp && (hands[winner]?.length ?? 0) > 0,
+  );
   const shown = $derived(
-    timedOut || refusing || race
+    timedOut || refusing || race || market
       ? seats.filter((seat) => !view.out[seat]).map((seat) => ({ seat, cards: hands[seat] ?? [] }))
       : losers,
   );
@@ -165,7 +169,7 @@
   const answersFor = (punished: Seat[]) => oneDevice || punished.includes(view.seat);
 
   function cardsTitle(seat: Seat) {
-    if (race) return nameOf(seat);
+    if (race || market) return nameOf(seat);
     if (refusing) return strings.refusing.dishesOf(nameOf(seat));
     return seat === view.seat ? strings.results.yourCards : strings.results.cardsOf(nameOf(seat));
   }
@@ -237,6 +241,9 @@
           <p>
             {strings.racing.sum(countPawns(race, loser.seat).home, stepsLeft(race, loser.seat))}
           </p>
+        {:else if market}
+          {const wealth = $derived(wealthOf(market, loser.seat))}
+          <p>{strings.trading.sum(wealth.coins, wealth.properties, wealth.worth)}</p>
         {:else if refusing}
           <Dishes cards={loser.cards} width={44} wrap />
           <p>

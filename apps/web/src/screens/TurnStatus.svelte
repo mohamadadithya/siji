@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PlayerView } from '@siji/engine';
+  import { phaseTime } from '@siji/protocol';
   import { secondsLeft } from '../lib/countdown.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
   import { popIn } from '../lib/motion';
@@ -23,6 +24,8 @@
   const ringLength = 145; // circumference of the timer ring, r = 23
   const myTurn = $derived(view.turn === view.seat);
   const timer = secondsLeft(() => client.deadline);
+  // Not always the turn timer: the answer to a swap has a limit of its own.
+  const fullTime = $derived((phaseTime(view.rules, view.phase) ?? 0) / 1_000);
 </script>
 
 <div class="status">
@@ -53,7 +56,8 @@
           fill="none"
           stroke="var(--ink)"
           stroke-width="8"
-          stroke-dasharray="{(ringLength * timer.value) / view.rules.timer} {ringLength}"
+          stroke-dasharray="{(ringLength * timer.value) /
+            (fullTime || timer.value || 1)} {ringLength}"
           stroke-linecap="round"
           transform="rotate(-90 28 28)"
         />

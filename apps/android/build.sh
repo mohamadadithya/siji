@@ -6,8 +6,8 @@
 set -eu
 
 # Raise both for every APK handed out: Android installs an update only over a lower or equal code.
-versionCode=11
-versionName=2.0
+versionCode=12
+versionName=2.1
 
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)

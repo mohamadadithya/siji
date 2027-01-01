@@ -382,6 +382,47 @@ test('Siji-do is played over the connection, and its rooms have four seats at mo
   expect(moved.view.race?.pawns[turn]?.[1]).toEqual({ steps: 0 });
 });
 
+test('Siji Juragan is played over the connection, and no message can name an amount of coins', async () => {
+  const trading = { ...rules, game: 'juragan' } as const;
+  const tooBig = await exports.default.fetch('http://room.test/api/rooms', {
+    method: 'POST',
+    headers: { 'CF-Connecting-IP': newAddress() },
+    body: JSON.stringify({ rules: trading, seats: 5 }),
+  });
+  expect(tooBig.status).toBe(400);
+
+  const code = await createRoom(trading);
+  const adit = await connect(code);
+  const rani = await connect(code);
+  for (const player of [adit, rani]) {
+    player.send({ type: 'join', name: 'P' });
+    await player.next((m) => m.type === 'welcome');
+  }
+  const dealt = await adit.next(isState('turn'));
+  if (dealt.type !== 'state') throw new Error('expected a state');
+  const [mover, waiting] = dealt.view.turn === 0 ? [adit, rani] : [rani, adit];
+  const { rev } = dealt;
+  const forged = [
+    { type: 'buy', rev, price: 0 },
+    { type: 'offerSwap', give: 0, take: 1, due: -50, rev },
+    { type: 'sell', property: 20, rev },
+    { type: 'answerSwap', accept: true },
+  ];
+  for (const message of forged) {
+    mover.send(message);
+    expect(await mover.next((m) => m.type === 'error')).toMatchObject({ code: 'bad_message' });
+  }
+  waiting.send({ type: 'roll', rev });
+  expect(await waiting.next((m) => m.type === 'error')).toMatchObject({ code: 'not_your_turn' });
+
+  mover.send({ type: 'roll', rev });
+  const rolled = await waiting.next(
+    (m) => m.type === 'state' && m.events.some((event) => event.type === 'rolledDice'),
+  );
+  if (rolled.type !== 'state') throw new Error('expected a state');
+  expect(rolled.view.market?.cells[dealt.view.turn]).toBeGreaterThan(0);
+});
+
 test('every message stirs fresh randomness into the room', async () => {
   const code = await createRoom();
   const generator = () =>

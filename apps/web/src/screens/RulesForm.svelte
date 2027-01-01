@@ -1,6 +1,14 @@
 <script lang="ts">
   import { levels, type Level } from '@siji/bot';
-  import { canTeamUp, hasDares, isCounting, isRacing, seatLimit, type Rules } from '@siji/engine';
+  import {
+    canTeamUp,
+    hasDares,
+    isCounting,
+    isRacing,
+    isTrading,
+    seatLimit,
+    type Rules,
+  } from '@siji/engine';
   import { seatCounts } from '@siji/protocol';
   import type { Snippet } from 'svelte';
   import { botRules, finalRules, hasHands } from '../lib/rules';
@@ -36,6 +44,7 @@
     callPenalty: [2, 4],
     juryTime: [30, 60, 120, 180],
     duration: [0, 5, 10, 15],
+    laps: [10, 15],
   } as const satisfies { [K in keyof Rules]?: readonly Rules[K][] };
   const timers: Rules['timer'][] = [0, 20, 30];
   const boards: Rules['board'][] = ['near', 'middle', 'far'];
@@ -59,6 +68,13 @@
     ...(siji ? (['stack', 'challenge', 'drawUntil'] as const) : []),
     ...(bots ? [] : (['punishment'] as const)),
   ]);
+  // A room that has Siji Juragan starts out with a turn timer; the host may turn it off.
+  function pickGame(game: Rules['game']) {
+    rules.game = game;
+    const inRoom = !bots && !oneDevice;
+    if (isTrading(rules) && inRoom && rules.timer === 0) rules.timer = 30;
+  }
+
   const offered = $derived({
     ...numberChoices,
     pointsTarget: counting && players === 2 ? ([200] as const) : numberChoices.pointsTarget,
@@ -67,7 +83,7 @@
 
 <fieldset>
   <legend>{strings.games.title}</legend>
-  <GamePicker game={rules.game} {people} onPick={(game) => (rules.game = game)} />
+  <GamePicker game={rules.game} {people} onPick={pickGame} />
   <p class="note">{strings.games.notes[rules.game]}</p>
 </fieldset>
 
@@ -108,21 +124,25 @@
   </fieldset>
 {/if}
 
-<fieldset>
-  <legend>{strings.setup.matchLength}</legend>
-  <div class="row">
-    {#each matches as match (match)}
-      <button
-        type="button"
-        class="choice"
-        aria-pressed={final.match === match}
-        onclick={() => (rules.match = match)}
-      >
-        {strings.matchLengths[match]}
-      </button>
-    {/each}
-  </div>
-</fieldset>
+{#if isTrading(rules)}
+  {@render choices(strings.setup.matchLength, 'laps', strings.setup.laps)}
+{:else}
+  <fieldset>
+    <legend>{strings.setup.matchLength}</legend>
+    <div class="row">
+      {#each matches as match (match)}
+        <button
+          type="button"
+          class="choice"
+          aria-pressed={final.match === match}
+          onclick={() => (rules.match = match)}
+        >
+          {strings.matchLengths[match]}
+        </button>
+      {/each}
+    </div>
+  </fieldset>
+{/if}
 
 {#if isRacing(rules)}
   <fieldset>

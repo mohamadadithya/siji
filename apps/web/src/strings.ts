@@ -1,10 +1,23 @@
-import type { ActionKind, Color, Rules } from '@siji/engine';
+import type {
+  ActionKind,
+  Color,
+  PaymentReason,
+  PropertyGroup,
+  Rules,
+  Surprise,
+} from '@siji/engine';
 import type { ErrorCode } from '@siji/protocol';
 
 // Every piece of UI text lives in this file. The UI language is Indonesian.
 const botLevels = { easy: 'Gampang', normal: 'Biasa', hard: 'Jago' };
 
 // A real minus sign, as wide as the plus.
+// Money in Siji Juragan: one coin of the engine is 100 million rupiah. "jt" and "M" are the usual
+// short forms of juta (million) and miliar (billion).
+const inMiliar = (coins: number) => String(coins / 10).replace('.', ',');
+const amountOf = (coins: number) =>
+  coins > 0 && coins < 10 ? `${coins * 100}\u00a0jt` : `${inMiliar(coins)}\u00a0M`;
+const rupiah = (coins: number) => (coins === 0 ? 'Rp0' : `Rp${amountOf(coins)}`);
 const minus = (value: number | string) => String(value).replace('-', '−');
 
 export const strings = {
@@ -110,6 +123,18 @@ export const strings = {
           'Tiga pionmu sudah pulang. Yang terakhir di lorong warnamu, kurang 2 langkah. Dadunya harus pas!',
           'Dapat 2, pas! Pionnya masuk ke tengah. Semua pulang, kamu menang!',
         ],
+        juragan: [
+          'Semua berangkat dari Mulai dengan modal sekitar Rp6 miliar. Yang paling kaya di akhir menang.',
+          'Kamu dapat 3 + 1, jadi mampir di Palembang. Belum ada yang punya.',
+          'Beli tanahnya, Rp800 juta! Siapa pun yang mampir di situ sekarang bayar sewa ke kamu.',
+          'Beberapa putaran kemudian kamu punya dua kota di Sumatra. Sewa keduanya jadi dua kali lipat.',
+          'Bangun rumah di Palembang: bayar Rp400 juta, sewanya naik dari Rp400 juta jadi Rp800 juta.',
+          'Lawan dapat 4 + 2. Lewat Mulai dapat Rp1 miliar, tapi berhenti di kotamu. Sewa Rp800 juta buat kamu!',
+          'Di putaran 6, giliranmu. Hati-hati, di depan ada Magelang punya lawan, lengkap dengan hotelnya.',
+          'Aduh, 5 + 3, pas di Magelang. Sewanya Rp4 miliar!',
+          'Teriak Siji! Kamu cukup bayar Rp100 juta. Siji!-mu kembali kalau berhenti di Parkir gratis.',
+          'Putaran habis! Uang ditambah nilai aset: kamu Rp8 miliar, lawan Rp7 miliar. Kamu menang!',
+        ],
       },
     },
     match: {
@@ -205,6 +230,42 @@ export const strings = {
         text: 'Setelah satu putaran, pion belok ke lorong warnanya sendiri, dan di sana nggak bisa digusur. Buat masuk ke tengah papan, angkanya harus pas. Kelebihan? Pion itu diam dulu. Tiap pion yang pulang juga dapat bonus lempar sekali. Yang keempat pionnya pulang duluan menang.',
       },
     },
+    trading: {
+      intro:
+        'Jadi juragan se-Indonesia! Keliling, beli kota, bangun landmarknya, dan tarik sewa dari yang mampir. Yang paling kaya di akhir menang!',
+      buy: {
+        title: '1. Lempar, lalu beli',
+        text: 'Lempar dadunya, pionmu jalan sebanyak jumlahnya. Belum ada yang punya? Boleh dibeli, boleh dilewati. Dadu kembar dapat lempar sekali lagi, tapi kembar tiga kali berturut-turut bikin kamu langsung masuk Penjara.',
+      },
+      rent: {
+        title: '2. Bangun sampai landmark',
+        text: 'Yang kamu beli baru tanahnya. Di akhir giliran kamu boleh membangun satu tahap di salah satu kotamu: rumah, hotel, lalu landmarknya. Tiap tahap bikin sewanya naik, dan makin banyak kotamu yang sewarna, makin mahal semuanya. Ketuk kotanya buat lihat sertifikatnya.',
+      },
+      shout: {
+        title: '3. Teriak Siji!',
+        text: 'Sewanya kemahalan? Teriak Siji! dan bayar Rp100 juta aja. Kamu cuma bisa simpan satu, dan dapat lagi kalau berhenti di Parkir gratis.',
+      },
+      places: '4. Kenalan sama petak lain',
+      // What is for sale besides the cities.
+      other: {
+        transport:
+          'Bisa dibeli. Sewanya Rp600 juta, atau Rp1,2 miliar kalau Pelabuhan juga punyamu.',
+        utility:
+          'Bisa dibeli. Sewanya Rp100 juta × jumlah dadu, dua kali lipat bareng Perusahaan air.',
+      },
+      swap: {
+        title: '5. Tukar guling',
+        text: 'Di akhir giliran kamu juga boleh menawarkan satu punyamu untuk satu punya lawan, asal dua-duanya belum dibangun. Selisih harganya dihitung otomatis. Kamu punya tiga tawaran per match.',
+      },
+      debt: {
+        title: '6. Uangnya kurang?',
+        text: 'Jual asetmu ke bank, setengah nilainya. Kalau semuanya sudah terjual dan masih kurang, sisa utangnya dihapus. Nggak ada yang tersingkir, kamu lanjut main.',
+      },
+      finish: {
+        title: '7. Putaran habis, hitung!',
+        text: 'Setelah putaran terakhir, uang dijumlahkan dengan nilai semua kota, bangunan, dan aset lain. Yang paling kaya menang.',
+      },
+    },
     // The parts that are different in Siji Ngitung.
     refusing: {
       intro:
@@ -296,12 +357,15 @@ export const strings = {
       ngitung: 'Siji Ngitung',
       nolak: 'Siji Nolak',
       sijido: 'Siji-do',
+      juragan: 'Siji Juragan',
     } satisfies Record<Rules['game'], string>,
     notes: {
       siji: 'Cocokkan warna atau angka, plus kartu jahil.',
       ngitung: 'Cocokkan angka di etalase, pakai satu kartu atau jumlah dua kartu.',
       nolak: 'Ambil jajanannya, atau bayar teh untuk menolak. Yang paling tidak kenyang menang.',
       sijido: 'Balapan pulang pakai dadu. Pion lawan di petak yang sama kena gusur!',
+      juragan:
+        'Keliling Indonesia, beli kota, bangun landmark, tarik sewa. Yang paling kaya menang.',
     } satisfies Record<Rules['game'], string>,
     tooMany: (game: string, limit: number) => `${game} cuma muat ${limit} orang.`,
   },
@@ -317,6 +381,7 @@ export const strings = {
     handSize: 'Kartu di awal',
     callPenalty: 'Lupa teriak Siji, kena',
     cards: (count: number) => `${count} kartu`,
+    laps: (count: number) => `${count} putaran`,
     turnTimer: 'Batas waktu mikir',
     duration: 'Durasi permainan',
     minutes: (count: number) => (count ? `${count} menit` : 'Bebas'),
@@ -389,6 +454,7 @@ export const strings = {
   rulesSummary: {
     board: { near: 'jarak dekat', middle: 'jarak sedang', far: 'jarak jauh' },
     match: { one: 'satu ronde', bestOf3: 'menang 2 dari 3' },
+    laps: (count: number) => `${count} putaran`,
     points: (target: number) => `sampai ${target} poin`,
     duration: (minutes: number) => `paling lama ${minutes} menit`,
     handSize: (count: number) => `mulai dengan ${count} kartu`,
@@ -647,6 +713,221 @@ export const strings = {
     movesAlone: (die: number) => `Cuma satu pilihan, jalan ${die}`,
     keyboardHint: 'Lempar pakai D, pilih pion pakai 1 sampai 4',
   },
+  // Siji Juragan. The properties are in the order of the engine: the cities first.
+  trading: {
+    properties: [
+      'Banda Aceh',
+      'Bukittinggi',
+      'Palembang',
+      'Medan',
+      'Pontianak',
+      'Banjarmasin',
+      'Manado',
+      'Makassar',
+      'Ambon',
+      'Jayapura',
+      'Labuan Bajo',
+      'Denpasar',
+      'Magelang',
+      'Bandung',
+      'Surabaya',
+      'Jakarta',
+      'Stasiun KRL',
+      'Pelabuhan',
+      'Pembangkit listrik',
+      'Perusahaan air',
+    ],
+    landmarks: [
+      {
+        name: 'Masjid Raya Baiturrahman',
+        fact: 'Masjid berkubah hitam ini tetap berdiri saat tsunami 2004.',
+      },
+      { name: 'Jam Gadang', fact: 'Angka empat di jamnya ditulis IIII, bukan IV.' },
+      { name: 'Jembatan Ampera', fact: 'Membentang di atas Sungai Musi sejak 1965.' },
+      { name: 'Istana Maimun', fact: 'Istana Kesultanan Deli, selesai dibangun tahun 1891.' },
+      { name: 'Tugu Khatulistiwa', fact: 'Menandai garis khatulistiwa yang lewat kota ini.' },
+      { name: 'Pasar Terapung', fact: 'Penjual dan pembelinya sama-sama naik perahu.' },
+      { name: 'Taman Laut Bunaken', fact: 'Terkenal dengan tebing karang di bawah lautnya.' },
+      { name: 'Benteng Rotterdam', fact: 'Dilihat dari atas, bentuknya mirip penyu.' },
+      { name: 'Gong Perdamaian Dunia', fact: 'Diresmikan tahun 2009 sebagai lambang perdamaian.' },
+      { name: 'Jembatan Youtefa', fact: 'Melintasi Teluk Youtefa sejak 2019.' },
+      { name: 'Pulau Komodo', fact: 'Rumah komodo, kadal terbesar di dunia.' },
+      { name: 'Monumen Bajra Sandhi', fact: 'Bentuknya seperti genta pendeta Bali.' },
+      { name: 'Candi Borobudur', fact: 'Candi Buddha terbesar di dunia, dari sekitar abad ke-9.' },
+      { name: 'Gedung Sate', fact: 'Hiasan di puncaknya mirip enam tusuk sate.' },
+      { name: 'Patung Sura dan Baya', fact: 'Hiu dan buaya dari asal-usul nama Surabaya.' },
+      { name: 'Monas', fact: 'Tingginya 132 meter, dan lidah apinya berlapis emas.' },
+    ],
+    // What the owner has in a city, by level.
+    stages: ['Tanah', 'Rumah', 'Hotel', 'Landmark'],
+    groups: {
+      koral: 'Sumatra',
+      kunyit: 'Kalimantan dan Sulawesi',
+      laut: 'Bali sampai Papua',
+      plum: 'Jawa',
+      transport: 'Transportasi',
+      utility: 'Layanan umum',
+    } satisfies Record<PropertyGroup, string>,
+    certificate: {
+      title: (name: string) => `Sertifikat ${name}`,
+      stage: 'Tahap',
+      cost: 'Biaya',
+      rent: 'Sewa',
+      owned: 'Dipunya',
+      places: (count: number) => `${count} tempat`,
+      diceRent: (count: number) => `${rupiah(count)} × jumlah dadu`,
+      perCity: (region: string) =>
+        `Sewanya dikali jumlah kota ${region} milik orang yang sama, paling banyak 4.`,
+      counted: (count: number) => `Di tabel ini sudah dikali ${count}.`,
+      owner: 'Pemilik',
+      nobody: 'Belum ada',
+      shares: 'Yang dibeli sebagian sahamnya.',
+      price: 'Harga',
+      value: 'Nilai sekarang',
+      sale: 'Kalau dijual ke bank',
+    },
+    cells: {
+      gate: { name: 'Mulai', note: 'Lewat atau berhenti di sini, dapat Rp1 miliar.' },
+      chance: { name: 'Kejutan', note: 'Ambil satu kartu Kejutan. Bisa untung, bisa buntung.' },
+      fund: { name: 'Kas warga', note: 'Ambil satu kartu Kas warga. Lebih sering untung.' },
+      incomeTax: { name: 'Pajak penghasilan', note: 'Bayar 10% dari uang dan semua asetmu.' },
+      propertyTax: {
+        name: 'PBB',
+        note: 'Bayar Rp100 juta per aset, ditambah Rp100 juta per tahap bangunan.',
+      },
+      jail: { name: 'Penjara', note: 'Cuma berkunjung? Aman, nggak terjadi apa-apa.' },
+      rest: {
+        name: 'Parkir gratis',
+        note: 'Istirahat dulu. Siji!-mu kembali kalau sudah terpakai.',
+      },
+      police: { name: 'Masuk penjara', note: 'Langsung ke Penjara, tanpa lewat Mulai.' },
+    },
+    surprises: {
+      sales: 'musim liburan ramai, dapat Rp800 juta',
+      lottery: 'menang undian, dapat Rp500 juta',
+      fine: 'telat lapor pajak, bayar Rp600 juta',
+      repairs: 'renovasi bangunan, bayar Rp200 juta per tahap',
+      gate: 'balik ke Mulai',
+      group: 'ikut rombongan, maju 3 petak',
+      capital: 'ada urusan di ibu kota, langsung ke Jakarta',
+      arrest: 'ketahuan parkir sembarangan, masuk penjara',
+      bonus: 'THR cair, dapat Rp1 miliar',
+      refund: 'kelebihan pajak dikembalikan, dapat Rp300 juta',
+      contest: 'juara lomba 17-an, dapat Rp200 juta',
+      savings: 'bunga tabungan cair, dapat Rp400 juta',
+      hospital: 'biaya rumah sakit, bayar Rp500 juta',
+      school: 'uang sekolah anak, bayar Rp300 juta',
+      pool: 'arisan juragan cair, terima Rp300 juta dari tiap lawan',
+      shout: 'dapat Siji! lagi kalau sudah terpakai',
+    } satisfies Record<Surprise, string>,
+    board: 'Papan kota',
+    you: 'Kamu',
+    lapNumber: (lap: number) => `Putaran ${lap}`,
+    lap: (lap: number, laps: number) => `Putaran ${lap} dari ${laps}`,
+    coins: rupiah,
+    tag: amountOf, // on a cell of the board
+    worth: (count: number) => `total ${rupiah(count)}`,
+    // In the same unit, one right above the other.
+    head: (coins: number) => `Rp${inMiliar(coins)}\u00a0M`,
+    headWorth: (worth: number) => `total ${inMiliar(worth)}`,
+    change: (amount: number) => `${amount > 0 ? '+' : '−'}${amountOf(Math.abs(amount))}`,
+    canShout: 'masih punya Siji!',
+    sum: (coins: number, properties: number, worth: number) =>
+      `Uang ${rupiah(coins)} + aset ${rupiah(properties)} = ${rupiah(worth)}`,
+    mine: 'Punyamu',
+    offersLeft: (count: number) => `${count} tawaran`,
+    dice: (one: number, other: number) => `Dadu ${one} dan ${other}`,
+    // Read out for a cell of the board.
+    here: (names: string) => `ada ${names}`,
+    pickable: 'bisa dipilih',
+    free: (price: number, rent: number) =>
+      `Masih kosong. Harga ${rupiah(price)}, sewa mulai ${rupiah(rent)}.`,
+    freeUtility: (price: number) =>
+      `Masih kosong. Harga ${rupiah(price)}, sewanya ${rupiah(1)} × jumlah dadu.`,
+    owned: (name: string, building: string | null, rent: number) =>
+      `Punya ${name}${building === null ? '' : `, ada ${building}`}. Sewa ${rupiah(rent)}.`,
+    close: 'Tutup',
+    // The buttons tell what happens to the coins, on a second line.
+    buy: (price: number, left: number) => [`Beli ${rupiah(price)}`, `sisa ${rupiah(left)}`],
+    pass: ['Lewati'],
+    payOne: (rent: number) => [`Siji! ${rupiah(1)}`, `bukan ${rupiah(rent)}`],
+    pay: (rent: number, left: number) => [
+      `Bayar ${rupiah(rent)}`,
+      left < 0 ? `kurang ${rupiah(-left)}` : `sisa ${rupiah(left)}`,
+    ],
+    sell: (price: number) => [`Jual ${rupiah(price)}`],
+    build: (stage: string, cost: number, rent: number) => [
+      `${stage} ${rupiah(cost)}`,
+      `sewa jadi ${rupiah(rent)}`,
+    ],
+    swap: 'Tukar guling',
+    endTurn: ['Selesai'],
+    offer: 'Tawarkan',
+    cancel: 'Nggak jadi',
+    accept: 'Terima',
+    decline: 'Tolak',
+    hints: {
+      walking: 'Pionnya lagi jalan',
+      roll: 'Lempar dadunya, yuk',
+      rollAgain: 'Dadunya kembar! Lempar sekali lagi',
+      jailed: (tries: number) => `Lempar kembar buat bebas, sisa ${tries}×`,
+      buy: 'Belum ada yang punya. Mau dibeli?',
+      rent: 'Mampir di punya lawan, bayar sewanya',
+      debt: (short: number) => `Uangmu kurang ${rupiah(short)}. Jual aset dulu, ya`,
+      closing: 'Ada lagi sebelum selesai?',
+      offer: 'Ada yang ngajak tukar guling',
+      waitOffer: (name: string) => `Tunggu, ${name} lagi mikirin tawaranmu`,
+    },
+    debtText: 'Ketuk petak bertanda buat dijual ke bank, setengah nilainya.',
+    buildText: 'Ketuk kota bertanda buat dibangun.',
+    pickGive: 'Ketuk punyamu yang mau ditukar.',
+    pickTake: (give: string) => `${give} ditukar sama apa? Ketuk punya lawan.`,
+    gives: (name: string, property: string) => `${name} kasih ${property}`,
+    even: 'Harganya sama, jadi nggak ada selisih.',
+    settles: (name: string, amount: number) => `${name} nambah ${rupiah(amount)}.`,
+    rentChange: (name: string, before: number, after: number) =>
+      `Sewa ${name}: ${rupiah(before)} → ${rupiah(after)}`,
+    keyboardHint: 'Lempar pakai D, pilih petak pakai Tab dan Enter',
+    // What a player did, as parts of one sentence that starts with their name.
+    news: {
+      rolled: (one: number, other: number) => `dapat ${one} + ${other}`,
+      third: 'dapat kembar tiga kali',
+      walked: (cell: string) => `mampir di ${cell}`,
+      jailed: 'masuk penjara',
+      surprised: (card: string) => `dapat kartu: ${card}`,
+      haggled: (rent: number) => `teriak Siji! buat sewa ${rupiah(rent)}`,
+      regained: 'dapat Siji! lagi',
+      bought: (property: string) => `beli ${property}`,
+      sold: (property: string) => `jual ${property}`,
+      built: (building: string, city: string) => `bangun ${building} di ${city}`,
+      offered: (give: string, take: string) => `nawarin ${give} buat ${take}`,
+      accepted: 'setuju bertukar',
+      declined: 'nolak tawarannya',
+      forgiven: (amount: number) => `sisa utang ${rupiah(amount)} dihapus`,
+      gate: (amount: number) => `lewat Mulai dapat ${rupiah(amount)}`,
+      rent: (amount: number, owner: string) => `bayar sewa ${rupiah(amount)} ke ${owner}`,
+      tax: (amount: number) => `bayar pajak ${rupiah(amount)}`,
+      bail: (amount: number) => `bayar ${rupiah(amount)} buat uang jaminan`,
+    },
+    // Every coin that moved, for anyone to check.
+    ledger: {
+      title: 'Riwayat uang',
+      empty: 'Belum ada uang yang pindah.',
+      bank: 'Bank',
+      line: (from: string, to: string) => `${from} → ${to}`,
+      reasons: {
+        gate: 'Lewat Mulai',
+        card: 'Kartu',
+        tax: 'Pajak',
+        bail: 'Uang jaminan',
+        rent: 'Sewa',
+        purchase: 'Pembelian',
+        building: 'Bangun',
+        sale: 'Penjualan',
+        swap: 'Tukar guling',
+      } satisfies Record<PaymentReason, string>,
+    },
+  },
   notices: {
     drew: (name: string, count: number) => `${name} ambil ${count} kartu`,
     kept: (name: string) => `${name} simpan kartunya`,
@@ -777,6 +1058,7 @@ export const strings = {
     tiedFull: (score: number, value: number) => `skor ${score}, kenyang ${minus(value)}`,
     pawns: (count: number) => `sisa ${count} pion`,
     allHome: 'pulang semua!',
+    worth: (count: number) => `kekayaan ${rupiah(count)}`,
     tiedPawns: (score: number, count: number) => `skor ${score}, sisa ${count} pion`,
   },
 

@@ -37,7 +37,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe.each(['siji', 'ngitung', 'nolak'] as const)('%s against bots', (game) => {
+describe.each(['siji', 'ngitung', 'nolak', 'juragan'] as const)('%s against bots', (game) => {
   test('is played to the end from the seat of the person, without a hand-over', () => {
     const { transport, states, last } = start({ game }, 'normal');
     for (let step = 0; step < 3_000 && last().view.phase !== 'matchOver'; step++) {

@@ -241,9 +241,29 @@ Game papan semacam ludo untuk dua sampai empat orang. Bisa dimainkan online, di 
 - **Contoh match di Cara main** (`DemoRace.svelte`, `raceDemo` di `demos.ts`) memakai papan dan dadu asli di ukuran Dekat. Langkah pemainnya dihitung engine, jadi contohnya tidak bisa melanggar aturan.
 - **Ketukan ganda aman:** satu giliran hanya satu lemparan dan satu langkah, jadi ketukan kedua tidak menjadi langkah pemain berikutnya.
 
+## Siji Juragan
+
+Game papan jual-beli kota untuk dua sampai empat orang. Bisa dimainkan online, di LAN, di satu HP, dan lawan bot. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Juragan".
+
+- **Intinya:** lempar dua dadu mengelilingi 28 petak, beli kota, bangun bertahap sampai landmark, dan terima sewa. Setelah `laps` putaran (10 atau 15), yang kekayaannya terbesar menang. Tidak ada yang tersingkir.
+- **State:** `market`, semuanya terbuka. Di game lain nilainya `null`. Properti disebut dengan nomor: 0 sampai 15 kota urut petak, 16 dan 17 transportasi, 18 dan 19 layanan umum. Nama, landmark, dan keterangannya milik aplikasi.
+- **Fase:** `turn` (lempar), `buy`, `rent`, `debt`, `closing`, dan `offer`. Fase yang tidak ada pilihannya dilewati. Di `offer`, `turn` berpindah ke pemilik properti yang diminta, lalu giliran lanjut ke pemain setelah penawar.
+- **Aksi:** `roll`, `buy`, `pass`, `payRent` (`siji`), `sell` dan `build` (`stall`), `offerSwap` (`give`, `take`), `answerSwap` (`accept`), dan `endTurn`. Tidak ada aksi yang berisi jumlah koin.
+- **Langkah yang sah** dihitung `marketMoves(market, phase, seat)`. Engine menolak apa pun di luar daftar itu. Bot dan layar memakai fungsi yang sama.
+- **Uang** hanya berpindah lewat satu fungsi, `pay`, yang selalu mengirim event `paid` berisi asal, tujuan, jumlah, dan alasannya. Catatan yang sama masuk ke `market.ledger`, jadi pemain yang tersambung lagi dan penonton melihat riwayat lengkap ronde itu.
+- **Jam** (`restartsClock` di `packages/protocol`, dipakai room dan satu HP): mulai saat giliran mulai, di setiap lemparan, dan saat ada tawaran. Keputusan lain memakai sisa waktu yang ada. Dengan batas 30 detik, satu giliran paling lama 2 menit 20 detik.
+- **Menjawab tawaran** selalu dibatasi 20 detik (`offerTime`), juga kalau batas waktu mikir dimatikan.
+- **Paling banyak empat pemain,** sama seperti Siji-do. Di satu HP tidak ada layar oper HP.
+- **Layar:** `TradingTable.svelte` mengisi tengah `MarketBoard.svelte` dengan dadu dan kabar, dan menaruh tombol keputusannya di bar bawah. Petak yang bisa dipakai (bangun, jual, tukar) bertanda garis putus-putus. Mengetuk petak mana pun membuka `Certificate.svelte` sebagai popup, lengkap dengan tombolnya kalau ada.
+- **Urutan setelah melempar** diputar `marketStage` (`lib/market-stage.svelte.ts`) dari event: dadu berguling, pion berjalan, kartu kejutan terbaca, lalu keputusan, koin, dan kabar muncul. Lamanya dihitung `marketFrames` di `lib/walk.ts`, yang juga dipakai bot dan bunyi untuk menunggu.
+- **Gambar petak** ada di `cards/market.ts`: landmark 16 kota, empat properti lain, dan tujuh jenis tempat yang tidak dijual, sebagai SVG.
+- **Sertifikat** (`Certificate.svelte`) terbuka dari nama properti di tengah papan: biaya dan sewa tiap tahap, pemilik, nilai, harga jual, dan keterangan landmarknya.
+- **Kabar terakhir** disusun `newsOf` di `lib/market.ts` dari event, satu kalimat per langkah. **Riwayat uang** (`Ledger.svelte`) dibuka dari menu dan membaca `market.ledger`.
+- **Bot** ada di `packages/bot/src/trading.ts`. Ukuran untuk menilai tawaran sama bagi siapa pun.
+
 ## Lawan bot
 
-Satu orang melawan satu sampai sembilan bot di ketiga game, tanpa internet. Rancangannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Lawan bot".
+Satu orang melawan bot di semua game: satu sampai sembilan, atau paling banyak tiga di Siji-do dan Siji Juragan, tanpa internet. Rancangannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Lawan bot".
 
 - **Langkah bot** dipilih `chooseMove(view, level, random)` di `packages/bot`. Bot hanya menerima `PlayerView` kursinya, dan langkahnya lewat `apply` seperti langkah pemain.
 - **Tingkat:** `easy` (Gampang), `normal` (Biasa), dan `hard` (Jago). Biasa adalah Jago yang di 40% langkahnya bermain seperti Gampang.
@@ -388,6 +408,11 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `roll` | `rev` | Siji-do: melempar dadu |
 | Klien ke server | `makeOne` | `rev` | "Siji!" di Siji-do: dadunya menjadi 1 |
 | Klien ke server | `move` | `pawn`, `rev` | Siji-do: memajukan pion `pawn` (0 sampai 3) sebanyak angka dadu |
+| Klien ke server | `buy`, `pass` | `rev` | Siji Juragan: membeli properti, atau melewatkannya. `roll` dan `endTurn` juga dipakai |
+| Klien ke server | `payRent` | `siji`, `rev` | Siji Juragan: membayar sewa penuh, atau 1 koin dengan "Siji!" |
+| Klien ke server | `sell`, `build` | `property` (0 sampai 19), `rev` | Siji Juragan: menjual properti saat uang kurang, atau membangun |
+| Klien ke server | `offerSwap` | `give`, `take`, `rev` | Siji Juragan: menawarkan properti `give` untuk properti `take` |
+| Klien ke server | `answerSwap` | `accept`, `rev` | Siji Juragan: menjawab tawaran |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
 | Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |
@@ -474,6 +499,8 @@ Koral berbentuk segitiga, Kunyit lingkaran, Laut kotak, dan Plum wajik. Angka at
 | Mencocokkan (Siji Ngitung) | Kartu tangan terbang ke atas kartu etalase, 280 ms | Tepuk kartu dan dua ketukan biji sempoa, getar 10 ms; dua nada naik kalau sewarna |
 | Kena ambil 1 karena dua kartu sewarna | Layar bergeser sedikit, kartunya terbang dari dek, 220 ms | Nada turun, getar 30 ms |
 | Etalase berganti | Kartu yang sudah dicocokkan memudar di tempatnya, 280 ms; kartu taruhan terbang dari tangan dan kartu baru dari dek | Tepuk kartu dan gesekan |
+| Dadu dan pion (Siji Juragan) | Dua dadu berguling 700 ms, pion melompat petak demi petak 170 ms (keliling penuh paling lama 2 detik), kartu kejutan tampil 1,2 detik | Dadu, langkah, tiga nada naik untuk kejutan, pintu besi dan getar 30 ms kalau masuk penjara |
+| Koin berpindah (Siji Juragan) | Jumlahnya muncul di dekat avatar, 1,8 detik | Denting naik untuk koin masuk, turun untuk koin keluar, mesin kasir saat membeli, tiga ketukan palu saat membangun |
 | Menang | Keempat tokoh melompat dari tepi layar, 1,2 detik | Melodi singkat |
 | Pesan chat datang | Tombol chat bergoyang, lalu balon keluar dari ekornya, 340 ms; di panel tiap pesan muncul dari sisi pengirimnya, dan pesan emoji saja tampil besar dan menari | |
 | Match selesai | Nota tercetak dari atas, 700 ms, lalu dicap | Stempel |

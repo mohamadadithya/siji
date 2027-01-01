@@ -4,7 +4,7 @@ import { levels } from '../src/index';
 import { pickOne } from '../src/random';
 import { playMatch, seeded } from './play';
 
-const games = ['siji', 'ngitung', 'nolak', 'sijido'] as const;
+const games = ['siji', 'ngitung', 'nolak', 'sijido', 'juragan'] as const;
 
 function randomRules(random: () => number): Rules {
   const chance = () => random() < 0.5;

@@ -1,4 +1,4 @@
-import { defaultRules } from '@siji/engine';
+import { defaultRules, marketMoves } from '@siji/engine';
 import { roomCodePattern, type ServerMessage } from '@siji/protocol';
 import { createContext, runInContext } from 'node:vm';
 import { beforeAll, expect, test } from 'vitest';
@@ -221,4 +221,31 @@ test('a turn of Siji-do is played through the bundle alone', () => {
   const moved = receive(51 + turn, { type: 'move', pawn: 1, rev: state.rev });
   // The 6 also earns another roll.
   expect(moved.view).toMatchObject({ turn, race: { die: null } });
+});
+
+test('turns of Siji Juragan are played through the bundle alone', () => {
+  const body = JSON.stringify({ rules: { ...defaultRules, game: 'juragan' }, seats: 2 });
+  const { code } = dispatch({ type: 'create', body, random: bytes(64, 70), now: 0 }) as {
+    code: string;
+  };
+  const receive = (connection: number, message: object) => {
+    const commands = dispatch({
+      type: 'receive',
+      connection,
+      text: JSON.stringify(message),
+      random: bytes(32, connection),
+      now: 10,
+    }) as Command[];
+    const state = messagesTo(commands, connection).findLast(({ type }) => type === 'state');
+    if (state?.type !== 'state') throw new Error('No state came back');
+    return state;
+  };
+  for (const connection of [61, 62]) dispatch({ type: 'open', connection, code });
+  receive(61, { type: 'join', name: 'Adit' });
+  let { view } = receive(62, { type: 'join', name: 'Rani' });
+  for (let step = 0; step < 40 && view.market; step++) {
+    const [move] = marketMoves(view.market, view.phase, view.turn);
+    view = receive(61 + view.turn, { ...move, rev: view.rev }).view;
+  }
+  expect(view.market?.ledger.length).toBeGreaterThan(5);
 });

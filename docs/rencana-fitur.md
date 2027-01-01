@@ -15,7 +15,7 @@ Fitur:
 9. Game baru: Siji Nolak (ambil jajanannya, atau bayar untuk menolak).
 10. Lawan bot: main sendirian melawan komputer.
 11. Game baru: Siji-do (balapan pulang di papan, semacam ludo).
-12. Game baru: Siji Juragan (jual-beli lapak di papan).
+12. Game baru: Siji Juragan (jual-beli kota di papan).
 
 ## Urutan yang disarankan
 
@@ -987,13 +987,15 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 ## 12. Game baru: Siji Juragan
 
-Dicatat 1 Januari 2027. Game papan jual-beli lapak seperti Monopoly, untuk satu sampai empat orang.
+Dicatat 1 Januari 2027. Game papan jual-beli kota seperti Monopoly, untuk satu sampai empat orang.
 
-**Status (1 Januari 2027):** rancangan kedua, disetujui pemilik proyek. Yang sudah dikerjakan baru dua celah lama yang berlaku untuk semua game. Rancangan pertama diuji ulang khusus untuk kecurangan, dan dua aturannya ternyata bisa diakali: match yang selesai begitu ada yang bangkrut, dan beli paksa. Keduanya diganti.
+**Status (1 Januari 2027):** rancangan kedua, disetujui pemilik proyek. Yang sudah dikerjakan: dua celah lama yang berlaku untuk semua game, engine, protokol, room, bot, papan, gambar, bunyi, animasi, dan Cara main. Belum dirilis. Rancangan pertama diuji ulang khusus untuk kecurangan, dan dua aturannya ternyata bisa diakali: match yang selesai begitu ada yang bangkrut, dan beli paksa. Keduanya diganti.
 
 ### Temanya
 
-Setiap pemain adalah juragan yang keliling pasar, membeli lapak jajanan, lalu menarik sewa dari juragan lain yang mampir. Yang paling kaya saat pasar tutup menang.
+Setiap pemain adalah juragan yang keliling Indonesia, membeli kota, membangunnya bertahap sampai landmark, lalu menarik sewa dari juragan lain yang mampir. Yang paling kaya di akhir menang.
+
+Sampai 1 Januari 2027 petaknya lapak jajanan pasar. Pemilik proyek menggantinya menjadi kota, dengan landmark bertahap, sertifikat, KRL, dan pembangkit listrik.
 
 Cara mainnya memakai pola umum game jual-beli tanah: lempar dadu, beli, sewa, bangun. Nama, papan, petak, kartu, tokoh, dan gambarnya dibuat sendiri. Nama, logo, tata letak, teks kartu, dan gambar Monopoly tidak dipakai di kode, UI, metadata, maupun aset.
 
@@ -1003,78 +1005,100 @@ Cara mainnya memakai pola umum game jual-beli tanah: lempar dadu, beli, sewa, ba
 - **Modal:** pemain pertama 60 koin, dan tiap urutan berikutnya 4 koin lebih banyak (64, 68, 72), supaya urutan jalan adil. Di match 10 putaran selisihnya 3 koin.
 - **Giliranmu:**
   1. Lempar dua dadu, maju sebanyak jumlahnya, lalu jalankan petaknya.
-  2. Dadu kembar memberi satu lemparan lagi. Kembar ketiga berturut-turut tidak dijalankan: kamu langsung ke Kehujanan.
+  2. Dadu kembar memberi satu lemparan lagi. Kembar ketiga berturut-turut tidak dijalankan: kamu langsung masuk Penjara.
   3. Setelah lemparan terakhir, pilih satu penutup: bangun, tawarkan tukar, atau selesai.
-- **Lapak kosong:** boleh dibeli sesuai harganya, atau dilewati.
-- **Lapak lawan:** sewanya terpotong sendiri. Sewa = sewa dasar × jumlah lapak sewarna milik pemiliknya × (1 + tingkat bangunannya).
-- **"Siji!":** bayar sewa 1 koin saja. Tiap orang mulai dengan satu, dan mendapatkannya lagi saat berhenti di Ngopi dulu. Paling banyak menyimpan satu.
-- **Bangun:** naikkan satu lapak satu tingkat kalau punya sedikitnya dua lapak sewarna. Biayanya setengah harga lapak, paling tinggi tingkat 3.
-- **Tukar guling:** tawarkan satu lapakmu untuk satu lapak lawan, keduanya tanpa bangunan. Selisih harganya dihitung dan dibayar otomatis dengan koin. Lawan menerima atau menolak dalam 20 detik. Tiap orang punya tiga tawaran per match.
-- **Uang kurang:** pilih lapak yang dijual ke pasar setengah nilainya sampai cukup. Nilai lapak adalah harganya ditambah biaya semua bangunannya. Kalau semuanya sudah terjual dan tetap kurang, sisa utangnya dihapus, dan kamu lanjut main dengan 0 koin.
-- **Tertahan di Kehujanan:** lempar kembar untuk keluar, tanpa lemparan tambahan. Setelah dua giliran gagal, bayar 4 koin lalu jalan. Selama tertahan kamu tetap menerima sewa.
-- **Selesai:** setelah 15 putaran, atau 10 kalau memilih yang singkat. Semua pemain mendapat giliran sama banyak. Kekayaan (koin ditambah nilai lapak) terbesar menang. Kalau sama, yang koinnya lebih banyak, lalu yang jalannya belakangan.
-- **Waktu habis:** server menyelesaikan seluruh giliran itu: melempar, tidak membeli, membayar sewa penuh, menjual lapak yang sewanya paling kecil kalau kurang, dan tidak membangun.
+- **Petak yang belum dimiliki:** kota, transportasi, dan layanan umum boleh dibeli sesuai harganya, atau dilewati. Yang dibeli dari sebuah kota baru tanahnya.
+- **Kota lawan:** bayar sewanya. Sewa = sewa dasar × jumlah kota sewarna milik pemiliknya × pengali tahapnya: tanah 1, rumah 2, hotel 4, landmark 7.
+- **Transportasi lawan** (Stasiun KRL, Pelabuhan): sewanya 6, atau 12 kalau pemiliknya punya keduanya.
+- **Layanan umum lawan** (Pembangkit listrik, Perusahaan air): sewanya jumlah dadu, atau dua kalinya kalau pemiliknya punya keduanya.
+- **"Siji!":** bayar sewa 1 koin saja. Tiap orang mulai dengan satu, dan mendapatkannya lagi saat berhenti di Parkir gratis. Paling banyak menyimpan satu.
+- **Bangun:** di akhir giliran, naikkan satu kota mana pun milikmu satu tahap: rumah, hotel, lalu landmark. Rumah berharga setengah harga tanahnya, hotel sama dengan harga tanah, dan landmark satu setengah kalinya, dibulatkan ke atas.
+- **Tukar guling:** tawarkan satu milikmu untuk satu milik lawan, keduanya tanpa bangunan. Selisih harganya dihitung dan dibayar otomatis dengan koin. Lawan menerima atau menolak dalam 20 detik. Tiap orang punya tiga tawaran per match.
+- **Uang kurang:** pilih milikmu yang dijual ke bank setengah nilainya sampai cukup. Nilainya adalah harga ditambah biaya semua bangunannya. Kalau semuanya sudah terjual dan tetap kurang, sisa utangnya dihapus, dan kamu lanjut main dengan 0 koin.
+- **Di Penjara:** lempar kembar untuk keluar, tanpa lemparan tambahan. Setelah dua giliran gagal, bayar 4 koin lalu jalan. Selama tertahan kamu tetap menerima sewa.
+- **Selesai:** setelah 15 putaran, atau 10 kalau memilih yang singkat. Semua pemain mendapat giliran sama banyak. Kekayaan (koin ditambah nilai semua milikmu) terbesar menang. Kalau sama, yang koinnya lebih banyak, lalu yang jalannya belakangan.
+- **Waktu habis:** server menyelesaikan seluruh giliran itu: melempar, tidak membeli, membayar sewa penuh, menjual yang sewanya paling kecil kalau kurang, dan tidak membangun.
 
 ### Papan
 
-Persegi 8 × 8 dengan 28 petak di tepinya, berputar searah jarum jam dari kiri bawah. Tengahnya untuk dadu, keterangan petak, dan tombol keputusan.
+Persegi 8 × 8 dengan 28 petak di tepinya, berputar searah jarum jam dari kanan bawah. Keempat sudutnya Mulai, Penjara, Parkir gratis, dan Masuk penjara. Tengahnya untuk dadu, keterangan petak, dan tombol keputusan.
 
 ```
- 7   8   9  10  11  12  13  14
- 6                          15
- 5                          16
- 4                          17
- 3                          18
- 2                          19
- 1                          20
- 0  27  26  25  24  23  22  21
+14  15  16  17  18  19  20  21
+13                          22
+12                          23
+11                          24
+10                          25
+ 9                          26
+ 8                          27
+ 7   6   5   4   3   2   1   0
 ```
 
 | Petak | Nomor | Akibatnya |
 | --- | --- | --- |
-| Gerbang pasar | 0 | Start. Melewatinya atau berhenti di situ memberi 10 koin |
-| Kejutan | 3, 9, 17, 23 | Satu kartu kejutan |
-| Uang keamanan | 5, 19 | Bayar 5 koin |
-| Kehujanan | 7 | Kalau hanya mampir, tidak terjadi apa-apa |
-| Angkot | 12, 26 | Naik sampai 6 petak ke depan, atau tidak jadi. Tidak bisa turun di lapak lawan |
-| Ngopi dulu | 14 | "Siji!"-mu kembali kalau sudah terpakai |
-| Satpam | 21 | Langsung ke Kehujanan dan tertahan, tanpa melewati gerbang |
+| Mulai | 0 | Start. Melewatinya atau berhenti di situ memberi 10 koin |
+| Pajak penghasilan | 3 | Bayar 10% dari koin dan nilai semua milikmu, dibulatkan ke atas |
+| Penjara | 7 | Kalau hanya berkunjung, tidak terjadi apa-apa |
+| Kas warga | 9 | Satu kartu Kas warga |
+| Parkir gratis | 14 | "Siji!"-mu kembali kalau sudah terpakai |
+| Kejutan | 17 | Satu kartu Kejutan |
+| Masuk penjara | 21 | Langsung ke Penjara dan tertahan, tanpa melewati Mulai |
+| PBB | 26 | Bayar 1 koin per milikmu, ditambah 1 koin per tahap bangunan |
+| Stasiun KRL | 5 | Dijual 14 koin, tanpa bangunan |
+| Pelabuhan | 19 | Dijual 14 koin, tanpa bangunan |
+| Pembangkit listrik | 12 | Dijual 12 koin, tanpa bangunan |
+| Perusahaan air | 23 | Dijual 12 koin, tanpa bangunan |
 
-Lapaknya 16, empat sewarna di tiap sisi. Nama jajanannya usulan.
+Kotanya 16, empat sewarna di tiap sisi: Sumatra (koral), Kalimantan dan Sulawesi (kunyit), Bali sampai Papua (laut), dan Jawa (plum).
 
-| Petak | Lapak | Warna | Harga | Biaya per tingkat | Sewa dengan 1 / 2 / 3 / 4 lapak sewarna | Sewa tertinggi |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | Tahu isi | koral | 6 | 3 | 2 / 4 / 6 / 8 | 32 |
-| 2 | Bakwan | koral | 7 | 4 | 2 / 4 / 6 / 8 | 32 |
-| 4 | Pisang goreng | koral | 8 | 4 | 2 / 4 / 6 / 8 | 32 |
-| 6 | Risoles | koral | 9 | 5 | 2 / 4 / 6 / 8 | 32 |
-| 8 | Pukis | kunyit | 10 | 5 | 3 / 6 / 9 / 12 | 48 |
-| 10 | Kue cubit | kunyit | 11 | 6 | 3 / 6 / 9 / 12 | 48 |
-| 11 | Martabak | kunyit | 12 | 6 | 3 / 6 / 9 / 12 | 48 |
-| 13 | Terang bulan | kunyit | 13 | 7 | 3 / 6 / 9 / 12 | 48 |
-| 15 | Es teh | laut | 14 | 7 | 4 / 8 / 12 / 16 | 64 |
-| 16 | Es cendol | laut | 15 | 8 | 4 / 8 / 12 / 16 | 64 |
-| 18 | Es doger | laut | 16 | 8 | 4 / 8 / 12 / 16 | 64 |
-| 20 | Es campur | laut | 17 | 9 | 4 / 8 / 12 / 16 | 64 |
-| 22 | Bakso | plum | 18 | 9 | 5 / 10 / 15 / 20 | 80 |
-| 24 | Soto | plum | 20 | 10 | 5 / 10 / 15 / 20 | 80 |
-| 25 | Sate | plum | 22 | 11 | 6 / 12 / 18 / 24 | 96 |
-| 27 | Nasi padang | plum | 24 | 12 | 6 / 12 / 18 / 24 | 96 |
+| Petak | Kota | Landmark | Warna | Harga | Biaya rumah / hotel / landmark | Sewa tanah / rumah / hotel / landmark dengan satu kota | Sewa tertinggi |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Banda Aceh | Masjid Raya Baiturrahman | koral | 6 | 3 / 6 / 9 | 2 / 4 / 8 / 14 | 56 |
+| 2 | Bukittinggi | Jam Gadang | koral | 7 | 4 / 7 / 11 | 2 / 4 / 8 / 14 | 56 |
+| 4 | Palembang | Jembatan Ampera | koral | 8 | 4 / 8 / 12 | 2 / 4 / 8 / 14 | 56 |
+| 6 | Medan | Istana Maimun | koral | 9 | 5 / 9 / 14 | 2 / 4 / 8 / 14 | 56 |
+| 8 | Pontianak | Tugu Khatulistiwa | kunyit | 10 | 5 / 10 / 15 | 3 / 6 / 12 / 21 | 84 |
+| 10 | Banjarmasin | Pasar Terapung | kunyit | 11 | 6 / 11 / 17 | 3 / 6 / 12 / 21 | 84 |
+| 11 | Manado | Taman Laut Bunaken | kunyit | 12 | 6 / 12 / 18 | 3 / 6 / 12 / 21 | 84 |
+| 13 | Makassar | Benteng Rotterdam | kunyit | 13 | 7 / 13 / 20 | 3 / 6 / 12 / 21 | 84 |
+| 15 | Ambon | Gong Perdamaian Dunia | laut | 14 | 7 / 14 / 21 | 4 / 8 / 16 / 28 | 112 |
+| 16 | Jayapura | Jembatan Youtefa | laut | 15 | 8 / 15 / 23 | 4 / 8 / 16 / 28 | 112 |
+| 18 | Labuan Bajo | Pulau Komodo | laut | 16 | 8 / 16 / 24 | 4 / 8 / 16 / 28 | 112 |
+| 20 | Denpasar | Monumen Bajra Sandhi | laut | 17 | 9 / 17 / 26 | 4 / 8 / 16 / 28 | 112 |
+| 22 | Magelang | Candi Borobudur | plum | 18 | 9 / 18 / 27 | 5 / 10 / 20 / 35 | 140 |
+| 24 | Bandung | Gedung Sate | plum | 20 | 10 / 20 / 30 | 5 / 10 / 20 / 35 | 140 |
+| 25 | Surabaya | Patung Sura dan Baya | plum | 22 | 11 / 22 / 33 | 6 / 12 / 24 / 42 | 168 |
+| 27 | Jakarta | Monas | plum | 24 | 12 / 24 / 36 | 6 / 12 / 24 / 42 | 168 |
 
-Sewa di tabel untuk lapak tanpa bangunan. Tingkat 1, 2, dan 3 mengalikannya 2, 3, dan 4.
+Dengan dua, tiga, atau empat kota sewarna di satu tangan, semua sewanya dikali dua, tiga, atau empat.
 
-Delapan kartu kejutan, peluangnya selalu sama karena tidak ada tumpukan kartu:
+Diukur dengan pemain simulasi, 800 match per ukuran meja: sekitar 1 landmark jadi per match untuk dua pemain, dan 2 sampai 2,5 untuk empat pemain. Pajak mengambil 4 koin per pemain di match 10 putaran, dan 7 koin di 15 putaran. Dua teman yang bekerja sama menang 7,1% lebih sering daripada dua orang asing (9.000 match, batasnya 10%).
 
-| Kartu | Akibatnya |
+Angka di bagian ini memakai satuan engine. Di layar, 1 satuan ditulis Rp100 juta.
+
+Ada dua tumpukan, Kejutan (petak 17) dan Kas warga (petak 9), masing-masing delapan kartu. Peluangnya selalu sama karena kartunya diundi, tidak ditumpuk.
+
+| Kejutan | Akibatnya |
 | --- | --- |
-| Dagangan laris | Dapat 8 koin |
-| Uang kembalian ketemu | Dapat 5 koin |
-| Gerobak mogok | Bayar 6 koin |
-| Atap bocor | Bayar 2 koin per tingkat bangunan |
-| Balik ke gerbang | Ke gerbang, dan dapat 10 koinnya |
+| Musim liburan ramai | Dapat 8 koin |
+| Menang undian | Dapat 5 koin |
+| Telat lapor pajak | Bayar 6 koin |
+| Renovasi bangunan | Bayar 2 koin per tahap bangunan |
+| Balik ke Mulai | Ke Mulai, dan dapat 10 koinnya |
 | Ikut rombongan | Maju 3 petak, lalu jalankan petaknya |
-| Hujan deras | Ke Kehujanan dan tertahan |
-| Arisan cair | Terima 3 koin dari tiap lawan. Yang koinnya kurang membayar seadanya |
+| Urusan di ibu kota | Maju ke Jakarta, lalu jalankan petaknya |
+| Ketahuan parkir sembarangan | Ke Penjara dan tertahan |
+
+| Kas warga | Akibatnya |
+| --- | --- |
+| THR cair | Dapat 10 koin |
+| Kelebihan pajak dikembalikan | Dapat 3 koin |
+| Juara lomba 17-an | Dapat 2 koin |
+| Bunga tabungan cair | Dapat 4 koin |
+| Biaya rumah sakit | Bayar 5 koin |
+| Uang sekolah anak | Bayar 3 koin |
+| Arisan juragan cair | Terima 3 koin dari tiap lawan. Yang koinnya kurang membayar seadanya |
+| Dapat "Siji!" lagi | "Siji!"-mu kembali kalau sudah terpakai |
 
 ### Bedanya dengan Monopoly biasa
 
@@ -1082,7 +1106,7 @@ Delapan kartu kejutan, peluangnya selalu sama karena tidak ada tumpukan kartu:
 | --- | --- | --- |
 | Main sampai tinggal satu orang | 15 putaran, tidak ada yang tersingkir | Panjangnya terjamin, dan tidak ada yang bisa mengakhiri match demi temannya |
 | Tukar-menukar bebas, termasuk memberi uang | Tukar guling satu lawan satu, selisihnya dihitung server | Tukar bebas adalah celah sekongkol terbesar |
-| Satu warna lengkap untuk membangun | Dua lapak sewarna | Berdua, warna lengkap hanya muncul di 17% match |
+| Satu warna lengkap untuk membangun | Satu kota sudah cukup | Berdua, warna lengkap hanya muncul di 17% match |
 | Lelang | Tidak ada | Butuh tawaran rahasia serentak, jadi di satu HP layarnya harus dioper |
 | Gadai | Dijual ke pasar setengah nilainya | Satu aturan, bukan dua |
 | Sewa harus ditagih | Terpotong sendiri | Tidak ada sewa yang lolos karena pemiliknya lengah |
@@ -1097,10 +1121,10 @@ Delapan kartu kejutan, peluangnya selalu sama karena tidak ada tumpukan kartu:
 | Melempar ulang dadu yang jelek | Satu lemparan per langkah, dijaga `rev`, dan hasilnya disimpan sebelum dikirim. Putus koneksi tidak membatalkannya |
 | Menebak dadu berikutnya | Room mencampur acak baru dari `crypto` ke `rngState` sebelum setiap langkah. Lihat catatan di bawah |
 | Mengintip kartu kejutan | Tidak ada tumpukan yang bisa diintip. Kartunya diundi saat petaknya diinjak |
-| Memberi lapak atau uang ke teman | Tukar guling bernilai sama, dan lapak hanya bisa dijual saat uang kurang |
-| Sengaja membayar sewa teman | Angkot tidak bisa turun di lapak lawan |
-| Keluar atau sengaja bangkrut saat teman unggul | Match tetap jalan. Lapak yang ditinggalkan kembali kosong tanpa bangunan, tidak jatuh ke siapa pun |
-| Keluar supaya tidak membayar utang | Lapaknya dijual dulu dan penagihnya dibayar, baru pemain itu keluar |
+| Memberi properti atau uang ke teman | Tukar guling bernilai sama, dan properti hanya bisa dijual saat uang kurang |
+| Sengaja membayar sewa teman | Pion hanya digerakkan dadu dan kartu. Tidak ada petak yang bisa dipilih |
+| Keluar atau sengaja bangkrut saat teman unggul | Match tetap jalan. Properti yang ditinggalkan kembali kosong tanpa bangunan, tidak jatuh ke siapa pun |
+| Keluar supaya tidak membayar utang | Miliknya dijual dulu dan penagihnya dibayar, baru pemain itu keluar |
 | Mengulur waktu saat giliran | Jam dihitung sejak giliran mulai dan sejak tiap lemparan, bukan per keputusan. Dengan batas 30 detik, satu giliran paling lama 2 menit 20 detik, termasuk menunggu jawaban tawaran |
 | Mengulur waktu dengan putus-sambung | Jatah jeda 5 menit per orang per match. Lihat catatan di bawah |
 | Membanjiri lawan dengan tawaran | Tiga tawaran per match, dan tawaran menutup giliran. Tawaran yang tidak dijawab dianggap ditolak dan tidak dihitung sebagai lalai |
@@ -1118,7 +1142,7 @@ Dua di antaranya adalah celah di kode yang sudah ada, dan berlaku untuk semua ga
 
 | Aturan | Cara sekongkol | Main sendiri-sendiri | Bersekongkol | Tambahannya |
 | --- | --- | --- | --- | --- |
-| Tukar-menukar bebas | Menyerahkan semua lapak dan uang | 2,21 | 3,87 | 76% |
+| Tukar-menukar bebas | Menyerahkan semua properti dan uang | 2,21 | 3,87 | 76% |
 | Rancangan pertama, keluar dihitung bangkrut | Keluar saat temannya unggul | 2,04 | 2,92 | 43% |
 | **Siji Juragan** | Selalu setuju bertukar, dan menyimpan "Siji!" untuk lawan lain | 2,18 | 2,33 | 7% |
 | **Siji Juragan** | Keluar saat temannya unggul | 2,00 | 1,79 | malah rugi 11% |
@@ -1156,11 +1180,20 @@ Yang dicoba lalu dibuang:
 
 - **Beli paksa 1,5 kali nilai:** tidak pernah memakainya 1,01 dan selalu memakainya 1,02, jadi hampir tidak berpengaruh, padahal menambah satu keputusan per sewa.
 - **Selesai saat ada yang bangkrut pertama:** membuka celah keluar demi teman.
-- **Tukar hanya kalau keduanya mendapat lapak sewarna:** tambahan sekongkolnya hanya turun dari 7% ke 6%, dan aturannya lebih sulit dijelaskan.
+- **Tukar hanya kalau keduanya mendapat properti sewarna:** tambahan sekongkolnya hanya turun dari 7% ke 6%, dan aturannya lebih sulit dijelaskan.
 - **20 putaran:** di 88% match ada yang kehabisan modal, rata-rata di putaran ke-14, lalu bermain enam putaran tanpa harapan.
 - **Dadu yang bisa dibuktikan adil** (server dan pemain saling mengunci angka acak): hanya berguna melawan pemilik server LAN, dan `crypto.subtle` tidak tersedia di halaman `http://`.
 
-Simulasi mengukur panjang, keadilan, dan sekongkol, bukan keseruan. Pemainnya sederhana, jadi cara curang yang lebih cerdik mungkin belum ketemu. Semua angka diukur ulang setelah engine jadi.
+Simulasi mengukur panjang, keadilan, dan sekongkol, bukan keseruan. Pemainnya sederhana, jadi cara curang yang lebih cerdik mungkin belum ketemu. 
+
+**Diukur ulang di engine** (1 Januari 2027, 6.000 sampai 12.000 match per angka). Hasilnya sama dengan simulasi, dalam batas kebetulan:
+
+- **Sekongkol:** saling bertukar dan menyimpan "Siji!" menambah 7% berempat (2,37 dibanding 2,21) dan 8% bertiga (2,18 dibanding 2,02). Keluar saat temannya unggul malah rugi 9%.
+- **Panjang:** 15 putaran berempat 70 lemparan, 95% selesai dalam 76, terpanjang 83. Kehabisan modal di 56% match, rata-rata di putaran ke-12 atau ke-13.
+- **Urutan jalan:** 0,93 sampai 1,05 kali jatah adil.
+- **Keputusan:** pemain hati-hati 1,41; menimbun uang 0,76; tanpa "Siji!" 0,73; tanpa bertukar 0,66; tanpa membangun 0,62; tanpa membeli 0,04.
+
+`packages/engine/test/collusion.test.ts` mengulang pengukuran sekongkol berempat di setiap `pnpm test`, dan gagal kalau tambahannya 10% atau lebih.
 
 ### Algoritma
 
@@ -1172,14 +1205,15 @@ type Market = {
   lap: number; // mulai dari 1
   cells: number[]; // per kursi, 0 sampai 27
   coins: number[];
-  stalls: { owner: Seat | null; level: number }[]; // 16 lapak, urut petak
+  properties: { owner: Seat | null; level: number }[]; // 16 kota urut petak, lalu 4 lainnya
   shouts: boolean[]; // masih punya "Siji!"
-  soaked: number[]; // sisa giliran tertahan, 0 = bebas
+  jailed: number[]; // sisa giliran di Penjara, 0 = bebas
   offersLeft: number[];
+  ledger: (Payment & { lap: number })[]; // riwayat uang ronde ini
   dice: [number, number] | null;
   doubles: number; // kembar berturut-turut di giliran ini
-  card: number | null; // kartu kejutan terakhir
-  debt: { amount: number; to: Seat | null } | null; // null = ke pasar
+  card: Surprise | null; // kartu kejutan terakhir
+  debt: { amount: number; to: Seat | null; reason: PaymentReason } | null; // to null = ke pasar
   offer: { from: Seat; give: number; take: number; due: number } | null; // due: dibayar penawar, negatif = diterima
 };
 ```
@@ -1187,27 +1221,27 @@ type Market = {
 | Fase | Yang memutuskan | Langkah sah | Kalau waktu habis |
 | --- | --- | --- | --- |
 | `turn` | Pemain giliran | `roll` | Lempar |
-| `buy` | Pemain giliran, di lapak kosong yang terbeli | `buy`, `pass` | `pass` |
+| `buy` | Pemain giliran, di properti kosong yang terbeli | `buy`, `pass` | `pass` |
 | `rent` | Pemain giliran, hanya kalau masih punya "Siji!" | `payRent` dengan `siji` ya atau tidak | Bayar penuh |
-| `ride` | Pemain giliran, di Angkot | `ride` 1 sampai 6, `pass` | `pass` |
 | `debt` | Pemain giliran yang koinnya kurang | `sell` | Jual yang sewanya paling kecil |
 | `closing` | Pemain giliran, setelah lemparan terakhir | `build`, `offerSwap`, `endTurn` | `endTurn` |
-| `offer` | Pemilik lapak yang diminta | `answerSwap` | Tolak |
+| `offer` | Pemilik properti yang diminta | `answerSwap` | Tolak |
 
 - **Satu jalan untuk uang:** semua perpindahan lewat `pay(from, to, amount, reason)`, yang mencatat event `paid`. Riwayat uang dan tes neraca memakai event yang sama.
-- **Fase yang tidak ada pilihannya dilewati.** Lapak yang tidak terbeli, sewa tanpa "Siji!", dan penutup tanpa bangunan atau tawaran yang mungkin langsung lanjut.
-- **Langkah sah dihitung satu fungsi,** `marketMoves(market, seat)`, yang dipakai engine, bot, dan layar.
-- **Pemain yang keluar:** utangnya dilunasi dari penjualan lapaknya, tawaran yang melibatkannya batal, lalu lapaknya kembali kosong. Kalau tinggal satu pemain, ia menang, seperti di game lain.
+- **Fase yang tidak ada pilihannya dilewati.** Properti yang tidak terbeli, sewa tanpa "Siji!", dan penutup tanpa bangunan atau tawaran yang mungkin langsung lanjut.
+- **Langkah sah dihitung satu fungsi,** `marketMoves(market, phase, seat)`, yang dipakai engine, bot, dan layar.
+- **Pemain yang keluar:** utangnya dilunasi dari penjualan miliknya, tawaran yang melibatkannya batal, lalu miliknya kembali kosong. Kalau tinggal satu pemain, ia menang, seperti di game lain.
 
-**Bot Jago** menyimpan cadangan 6 koin, mengutamakan warna yang sudah dimiliki, membangun di lapak dengan tambahan sewa terbesar per koin, dan memakai "Siji!" untuk sewa 6 ke atas. Tawaran diterima kalau sewanya sendiri naik dan kenaikan lawan paling banyak 1,5 kalinya. **Gampang** sering asal pilih, dan **Biasa** campuran keduanya.
+**Bot Jago** menyimpan cadangan 6 koin, mengutamakan warna yang sudah dimiliki, membangun di properti dengan tambahan sewa terbesar per koin, dan memakai "Siji!" untuk sewa 6 ke atas. Tawaran diterima kalau sewanya sendiri naik dan kenaikan lawan paling banyak 1,5 kalinya. **Gampang** sering asal pilih, dan **Biasa** campuran keduanya.
 
 ### Layar
 
 - **Papan di HP:** di layar 360 px satu petak sekitar 43 px. Petak hanya menampilkan gambar, warna pemilik, dan tingkatnya. Ketukan menuju petak terdekat, seperti di Siji-do.
-- **Tengah papan** menampilkan dadu, yang sekaligus tombolnya. Setelah mendarat, tempat itu menjadi kartu petak: nama, harga, sewa sekarang, dan tombol keputusannya.
-- **Akibat selalu tertulis di tombol,** misalnya "Beli 14 koin, sisa 9" atau "Siji! Bayar 1, bukan 24".
+- **Tengah papan** menampilkan dadu dan kabar. Setelah mendarat di properti yang harus diputuskan, sertifikatnya muncul sebagai popup dengan tombol keputusannya.
+- **Tombol keputusan** ada di bar bawah, paling banyak dua, dekat jempol. Di laptop ada di panel kanan.
+- **Akibat selalu tertulis di tombol,** misalnya "Beli Rp1,4 M, sisa Rp900 jt" atau "Siji! Rp100 jt, bukan Rp2,4 M".
 - **Kepala meja:** koin dan kekayaan tiap pemain, tanda "Siji!", dan putaran ke berapa.
-- **Tukar guling:** pilih lapakmu, pilih lapak lawan, lalu lihat selisih koin dan sewa kedua pihak sebelum dan sesudahnya. Semua orang melihat tawaran dan jawabannya.
+- **Tukar guling:** pilih milikmu, pilih milik lawan, lalu lihat selisih koin dan sewa kedua pihak sebelum dan sesudahnya. Semua orang melihat tawaran dan jawabannya.
 - **Riwayat uang** dibuka dari menu meja.
 - **Satu HP tanpa oper,** seperti Siji-do, karena tidak ada yang dirahasiakan.
 - **Keyboard dan pembaca layar:** tiap petak adalah tombol yang menyebut nama, pemilik, dan sewanya. Kepemilikan ditandai warna dan bentuk, bukan warna saja.
@@ -1216,8 +1250,8 @@ type Market = {
 
 | Bagian | Perubahan |
 | --- | --- |
-| `packages/engine` | `Rules.game` bertambah `'juragan'`, aturan `laps` (10 atau 15), aturan main di `trading.ts`, state `market`, enam fase baru, dan peringkat menurut kekayaan |
-| `packages/protocol` | Pesan `buy`, `pass`, `payRent`, `ride`, `sell`, `build`, `offerSwap`, dan `answerSwap`. `roll` dan `endTurn` sudah ada. Aturan kapan jam mulai lagi ditaruh di sini, dipakai room dan satu HP |
+| `packages/engine` | `Rules.game` bertambah `'juragan'`, aturan `laps` (10 atau 15), aturan main di `trading.ts`, state `market`, lima fase baru, dan peringkat menurut kekayaan |
+| `packages/protocol` | Pesan `buy`, `pass`, `payRent`, `sell`, `build`, `offerSwap`, dan `answerSwap`. `roll` dan `endTurn` sudah ada. Aturan kapan jam mulai lagi ditaruh di sini, dipakai room dan satu HP |
 | `apps/room` | Acak baru sebelum tiap langkah, dan jatah jeda per orang |
 | `apps/lan`, `apps/android` | `receive` dan `alarm` ikut membawa byte acak, jadi `HostServer.java` berubah dan butuh rilis Siji Host |
 | `packages/bot` | Strategi Gampang dan Jago |
@@ -1230,7 +1264,7 @@ type Market = {
 ### Pengujian
 
 - **Neraca:** di setiap langkah match acak, perubahan koin sama persis dengan jumlah event `paid`, dan tidak ada koin negatif.
-- **Tidak ada pemberian:** di state acak, setiap langkah pilihan (beli, lewat, bangun, jual, tukar, selesai) tidak menambah kekayaan pemain lain. Angkot tidak pernah menawarkan lapak lawan.
+- **Tidak ada pemberian:** di state acak, setiap langkah pilihan (beli, lewat, bangun, jual, tukar, selesai) tidak menambah kekayaan pemain lain.
 - **Fase × langkah:** tabel semua pasangan, dan yang tidak sah harus ditolak tanpa mengubah state.
 - **Keluar di setiap fase,** termasuk saat berutang, menawar, ditawari, dan dijeda.
 - **Acak baru:** dua room dengan state sama tetapi byte acak berbeda menghasilkan dadu berbeda. `rngState` tidak pernah ada di `PlayerView` maupun tampilan penonton.
@@ -1260,6 +1294,6 @@ Dijawab pemilik proyek, 1 Januari 2027. Semua usulan disetujui.
 
 1. **Match selesai setelah 15 putaran,** tanpa ada yang tersingkir.
 2. **Tukar guling bernilai sama,** bukan tukar-menukar bebas.
-3. **Membangun cukup dengan dua lapak sewarna.**
+3. **Membangun cukup dengan satu kota** (awalnya dua properti sewarna, diganti saat petaknya menjadi kota).
 4. **Jatah jeda 5 menit per orang per match,** untuk semua game.
 5. **Namanya Siji Juragan.**

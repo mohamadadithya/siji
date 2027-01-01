@@ -24,6 +24,7 @@
   import RulesEditor from './RulesEditor.svelte';
   import SwapPicker from './SwapPicker.svelte';
   import Table from './Table.svelte';
+  import TradingTable from './TradingTable.svelte';
   import Watch from './Watch.svelte';
 
   // `code` is set for an online room, for the lobby and the invite link.
@@ -195,6 +196,9 @@
           view={client.watching}
           names={client.names}
           rolled={client.rolled}
+          dice={client.dice}
+          recent={client.recent}
+          events={client.events}
           away={client.away}
           {code}
           matchEnds={client.matchEnds}
@@ -266,6 +270,16 @@
         <RacingTable
           {view}
           race={view.race}
+          {client}
+          oneDevice={!code && !client.botLevel}
+          {chat}
+          onHelp={() => (helping = true)}
+          {onExit}
+        />
+      {:else if view.market}
+        <TradingTable
+          {view}
+          market={view.market}
           {client}
           oneDevice={!code && !client.botLevel}
           {chat}

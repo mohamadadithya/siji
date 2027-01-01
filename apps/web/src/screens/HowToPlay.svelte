@@ -1,8 +1,19 @@
 <script lang="ts">
-  import { effectOf, failedCards, refusedCards, type Plate, type Rules } from '@siji/engine';
+  import {
+    cellKind,
+    groupOf,
+    propertyAt,
+    effectOf,
+    failedCards,
+    refusedCards,
+    type Plate,
+    type Rules,
+  } from '@siji/engine';
   import Card from '../cards/Card.svelte';
+  import CellPicture from '../cards/CellPicture.svelte';
   import type { CardFace, CardSuit } from '../cards/cards';
   import { signed } from '../lib/dishes';
+  import { cellName } from '../lib/market';
   import { wide } from '../lib/table';
   import { strings } from '../strings';
   import Demo from './Demo.svelte';
@@ -31,6 +42,7 @@
   const counting = $derived(shown === 'ngitung');
   const refusing = $derived(shown === 'nolak');
   const racing = $derived(shown === 'sijido');
+  const trading = $derived(shown === 'juragan');
 
   const text = strings.howToPlay;
   const examples: { suit: CardSuit; face: CardFace; label: string; allowed: boolean }[] = [
@@ -42,16 +54,26 @@
   const countingText = text.counting;
   const refusingText = text.refusing;
   const racingText = text.racing;
+  const tradingText = text.trading;
+  // One of every kind of cell nobody can buy, and one of each other kind.
+  const places = [5, 12, 0, 17, 9, 3, 26, 14, 21, 7];
+  function placeNote(cell: number) {
+    const kind = cellKind(cell);
+    if (kind !== 'property') return strings.trading.cells[kind].note;
+    const isUtility = groupOf(propertyAt(cell)) === 'utility';
+    return isUtility ? tradingText.other.utility : tradingText.other.transport;
+  }
   const examplePlates: Plate[] = [
     { card: { id: 'cheap', color: 'plum', face: { kind: 'number', value: 3 } }, tea: 4 },
     { card: { id: 'dear', color: 'koral', face: { kind: 'number', value: 9 } }, tea: 1 },
   ];
-  const hands = $derived(!refusing && !racing);
+  const hands = $derived(!refusing && !racing && !trading);
   const intros = {
     siji: text.intro,
     ngitung: countingText.intro,
     nolak: refusingText.intro,
     sijido: racingText.intro,
+    juragan: tradingText.intro,
   };
   const sums: { cards: { suit: CardSuit; face: CardFace }[]; label: string; allowed: boolean }[] = [
     {
@@ -119,7 +141,7 @@
     { name: strings.setup.turnTimer, note: text.houseRules.timer },
     { name: strings.setup.duration, note: countingText.duration },
   ];
-  // Also the ones of Siji-do.
+  // Also the ones of Siji-do and Siji Juragan.
   const refusingRules = [
     { name: strings.houseRules.punishment.name, note: text.houseRules.punishment },
     { name: strings.setup.turnTimer, note: text.houseRules.timer },
@@ -129,6 +151,7 @@
     ngitung: countingRules,
     nolak: refusingRules,
     sijido: refusingRules,
+    juragan: refusingRules,
   };
   const houseRules = $derived(rulesOf[shown]);
   const [m0, m1, m2, m3, m4] = text.match.text;
@@ -179,6 +202,23 @@
             <Pawn seat={1} size={84} mood="surprised" />
             <p>{racingText.kick.text}</p>
           </div>
+        </section>
+      {:else if trading}
+        <section>
+          <h2>{tradingText.buy.title}</h2>
+          <div class="row top">
+            <CellPicture cell={4} size={64} />
+            <p>{tradingText.buy.text}</p>
+          </div>
+        </section>
+        <section>
+          <h2>{tradingText.rent.title}</h2>
+          <p>{tradingText.rent.text}</p>
+        </section>
+        <section class="call">
+          <h2>{tradingText.shout.title}</h2>
+          <p>{tradingText.shout.text}</p>
+          {@render callButton()}
         </section>
       {:else if refusing}
         <section>
@@ -266,6 +306,22 @@
           {@render callButton()}
         </section>
         {@render rule(racingText.finish)}
+      {:else if trading}
+        <section>
+          <h2>{tradingText.places}</h2>
+          {#each places as cell (cell)}
+            <div class="row">
+              <CellPicture {cell} size={48} />
+              <div>
+                <h3>{cellName(cell)}</h3>
+                <p class="note">{placeNote(cell)}</p>
+              </div>
+            </div>
+          {/each}
+        </section>
+        {@render rule(tradingText.swap)}
+        {@render rule(tradingText.debt)}
+        {@render rule(tradingText.finish)}
       {:else if refusing}
         <section class="call">
           <h2>{refusingText.shout.title}</h2>

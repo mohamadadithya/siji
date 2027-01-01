@@ -6,6 +6,7 @@ import {
   isCounting,
   isRacing,
   isRefusing,
+  isTrading,
   raceMoves,
   shelfLimit,
   type GameState,
@@ -14,7 +15,7 @@ import {
 import { check, playersArbitrary, rngArbitrary, rulesArbitrary, runMatch } from './simulation';
 
 function deckSize(rules: Rules): number {
-  if (isRacing(rules)) return 0;
+  if (isRacing(rules) || isTrading(rules)) return 0;
   if (isRefusing(rules)) return 40;
   return hasDares(rules) ? 112 : 108;
 }

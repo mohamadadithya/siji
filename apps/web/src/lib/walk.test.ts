@@ -1,6 +1,15 @@
-import type { Race } from '@siji/engine';
+import { cellCount, jailCell, type GameEvent, type Race } from '@siji/engine';
 import { expect, test } from 'vitest';
-import { cueOf, framesOf, kickTime, stepTime, walkTime } from './walk';
+import {
+  cueOf,
+  framesOf,
+  kickTime,
+  marketFrames,
+  stepTime,
+  surpriseTime,
+  tumbleTime,
+  walkTime,
+} from './walk';
 
 const pawn = (steps: number) => ({ steps });
 const race = (...pawns: Race['pawns']): Race => ({
@@ -63,4 +72,33 @@ test('the walking time of the events is that of the frames', () => {
   expect(walkTime([{ type: 'moved', seat: 0, pawn: 0, from: -1, to: 0, home: false }])).toBe(
     stepTime,
   );
+});
+
+test('at the market the dice land, the pawn walks past the gate, and a surprise is read first', () => {
+  const events: GameEvent[] = [
+    { type: 'rolledDice', seat: 1, dice: [2, 3] },
+    { type: 'walked', seat: 1, from: 26, to: 3 },
+    { type: 'paid', from: null, to: 1, amount: 10, reason: 'gate' },
+    { type: 'surprised', seat: 1, card: 'arrest' },
+    { type: 'jailed', seat: 1 },
+  ];
+  const frames = marketFrames(events);
+  expect(frames.map((frame) => ('cell' in frame ? frame.cell : frame.kind))).toEqual([
+    'roll',
+    27,
+    0,
+    1,
+    2,
+    3,
+    'surprise',
+    jailCell,
+  ]);
+  expect(walkTime(events)).toBe(tumbleTime + 5 * stepTime + surpriseTime + kickTime);
+});
+
+test('a walk around the whole market goes faster, and nothing else makes the board wait', () => {
+  const around: GameEvent = { type: 'walked', seat: 0, from: 3, to: 0 };
+  expect(marketFrames([around])).toHaveLength(cellCount - 3);
+  expect(walkTime([around])).toBeCloseTo(2_000);
+  expect(walkTime([{ type: 'bought', seat: 0, property: 1 }])).toBe(0);
 });

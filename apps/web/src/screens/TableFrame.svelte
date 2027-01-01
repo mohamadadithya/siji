@@ -1,11 +1,15 @@
 <script lang="ts">
   import { sameTeam, type PlayerView, type Seat } from '@siji/engine';
   import type { Snippet } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import { flash } from '../lib/flash.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
-  import { motion } from '../lib/motion';
+  import { motion, popIn } from '../lib/motion';
   import { holdsLast, opponentsOf, wide } from '../lib/table';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import CoinChange from './CoinChange.svelte';
+  import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
 
   // The outside of a table: the other players, the menu, and what is below the middle.
@@ -16,6 +20,7 @@
     chat,
     onHelp,
     onExit,
+    onLedger,
     detail,
     everyone = false,
     beside = false,
@@ -29,8 +34,17 @@
     chat?: Snippet;
     onHelp: () => void;
     onExit: () => void;
+    onLedger?: () => void;
     // What to say about a player instead of how many cards they hold; `short` is for a crowd.
-    detail?: (seat: Seat) => { short: string; label: string; extra: string };
+    // `change`: coins that came or went just now.
+    detail?: (seat: Seat) => {
+      short: string;
+      label: string;
+      extra: string;
+      shortExtra?: string; // in place of `extra`, for a crowd
+      shout?: boolean;
+      change?: number;
+    };
     // One device in the middle of the table: every player shows, always in the same place.
     everyone?: boolean;
     beside?: boolean; // on a laptop the middle takes the whole height, next to the rest
@@ -53,6 +67,28 @@
   const opponent = $derived(others[0] ?? view.seat);
   const opponentName = $derived(client.nameOf(opponent));
   const calledBy = $derived(client.events.find((event) => event.type === 'called')?.seat);
+  // Another player's "Siji!" is a speech bubble right under their avatar.
+  const bubble = flash(
+    () => view.rev,
+    () => (calledBy === undefined || calledBy === view.seat ? null : calledBy),
+    motion.notice,
+  );
+  // It may not run off the table, but its tail keeps pointing at the avatar.
+  const tailGap = 11;
+  function hangFromAvatar(node: HTMLElement) {
+    const player = node.parentElement;
+    const avatar = player?.querySelector<HTMLElement>('.avatar');
+    if (!player || !avatar || !element) return;
+    const middle = avatar.offsetLeft + avatar.offsetWidth / 2;
+    const start = element.getBoundingClientRect().left - player.getBoundingClientRect().left;
+    const left = Math.min(
+      Math.max(middle - node.offsetWidth / 2, start + 4),
+      start + element.clientWidth - node.offsetWidth - 4,
+    );
+    node.style.left = `${left}px`;
+    node.style.top = `${avatar.offsetTop + avatar.offsetHeight + tailGap}px`;
+    node.style.setProperty('--tail', `${middle - left}px`);
+  }
   const countLabel = (seat: Seat) =>
     view.out[seat]
       ? strings.table.out
@@ -61,6 +97,31 @@
     view.out[seat] ? '–' : (detail?.(seat).short ?? view.handCounts[seat]);
   const isMate = (seat: Seat) => seat !== view.seat && sameTeam(view, seat, view.seat);
 </script>
+
+{#snippet speech(seat: Seat)}
+  {#if bubble.current?.value === seat}
+    {#key bubble.current.rev}
+      <span
+        class="speech"
+        aria-hidden="true"
+        {@attach hangFromAvatar}
+        in:popIn
+        out:fade={{ duration: 150 }}
+      >
+        {strings.table.call}
+      </span>
+    {/key}
+  {/if}
+{/snippet}
+
+<!-- This player still has the "Siji!" of a game where it is used up. -->
+{#snippet shout(seat: Seat)}
+  {#if detail?.(seat).shout}
+    <span class="has-shout">
+      <Icon name="call" /><span class="visually-hidden">{strings.trading.canShout}</span>
+    </span>
+  {/if}
+{/snippet}
 
 <main
   class={['screen fit table', { shake: client.cues.includes('hit'), beside }]}
@@ -100,25 +161,34 @@
             {:else}
               <span class="player-count">{countLabel(seat)}</span>
             {/if}
-            {#if detail && !view.out[seat]}<span class="extra">{detail(seat).extra}</span>{/if}
+            {#if detail && !view.out[seat]}
+              <span class="extra">{detail(seat).shortExtra ?? detail(seat).extra}</span>
+              {@render shout(seat)}
+              <span class="change"><CoinChange amount={detail(seat).change} /></span>
+            {/if}
+            {@render speech(seat)}
           </li>
         {/each}
       </ul>
     {:else}
       <div class="seat" data-seat={opponent}>
         <Avatar name={opponentName} seat={opponent} size={wide.current ? 56 : 48} />
+        {@render speech(opponent)}
+        <span class="change"><CoinChange amount={detail?.(opponent).change} /></span>
       </div>
       <div class="opponent">
         <div class={['name', { pulse: calledBy === opponent, last: holdsLast(view, opponent) }]}>
           {opponentName}
         </div>
         <div>
-          {countLabel(opponent)}{detail ? ` · ${detail(opponent).extra}` : ''}
+          {countLabel(opponent)}{detail ? ` · ${detail(opponent).extra}` : ''}{@render shout(
+            opponent,
+          )}
         </div>
       </div>
     {/if}
     <div class={['tools', { stacked: crowd && others.length > 4 }]}>
-      <Menu {client} {onHelp} {onExit} />
+      <Menu {client} {onHelp} {onExit} {onLedger} />
       {@render chat?.()}
     </div>
   </header>
@@ -338,7 +408,49 @@
     }
   }
 
+  .extra {
+    white-space: nowrap;
+  }
+
+  .has-shout {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: -3px;
+  }
+
+  /* In a row of players it sits beside the initial, so it takes no line of its own. */
+  .player .has-shout {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    margin: 0;
+  }
+
+  .has-shout :global(svg) {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Over the top of the avatar, which stays in place. */
+  .change {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    z-index: 2;
+  }
+
+  .speech {
+    white-space: nowrap;
+  }
+
+  .speech::after {
+    top: -9px;
+    left: calc(var(--tail) - 10px);
+    border-width: 3px 0 0 3px;
+  }
+
   .seat {
+    position: relative;
     display: flex;
   }
 

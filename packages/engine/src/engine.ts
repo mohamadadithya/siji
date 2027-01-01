@@ -33,6 +33,21 @@ import {
   startingTea,
 } from './refusing';
 import { randomInt, shuffle } from './rng';
+import {
+  clearTurn,
+  copyMarket,
+  dropDebt,
+  idleMove,
+  isOwed,
+  isTrading,
+  leaveMarket,
+  marketOrder,
+  maxTraders,
+  startMarket,
+  trade,
+  worthOf,
+  type Deal,
+} from './trading';
 import type {
   Action,
   Card,
@@ -40,6 +55,7 @@ import type {
   ErrorCode,
   GameEvent,
   GameState,
+  Market,
   Pending,
   Phase,
   Plate,
@@ -69,6 +85,7 @@ export const defaultRules: Rules = {
   dare: 'off',
   juryTime: 60,
   board: 'far',
+  laps: 15,
   adult: false,
   callPenalty: 2,
   sevenZero: false,
@@ -78,7 +95,10 @@ export const defaultRules: Rules = {
 
 export const minPlayers = 2;
 export const maxPlayers = 10;
-export const seatLimit = (rules: Rules) => (isRacing(rules) ? maxRacers : maxPlayers);
+export function seatLimit(rules: Rules): number {
+  if (isRacing(rules)) return maxRacers;
+  return isTrading(rules) ? maxTraders : maxPlayers;
+}
 
 function matchTarget(rules: Rules): number {
   if (rules.match === 'points') return rules.pointsTarget;
@@ -120,6 +140,7 @@ export function createGame(rules: Rules, rngState: number[], players = minPlayer
     forced: false,
     aside: [],
     race: null,
+    market: null,
     catchable: null,
     called: perSeat(() => false),
     timeouts: perSeat(() => 0),
@@ -167,6 +188,7 @@ function endedTurn(before: GameState, after: GameState, action: Action): boolean
 function settle(s: GameState, events: GameEvent[]): void {
   if (isRefusing(s.rules)) return finishMeal(s, events);
   if (s.race) return finishRace(s, s.race, events);
+  if (s.market) return finishMarket(s, s.market, events);
   const players = playing(s);
   const sides = players
     .filter((seat) => players.find((player) => sameTeam(s, player, seat)) === seat)
@@ -204,6 +226,7 @@ function copy(state: GameState): GameState {
     forced: state.forced ?? false,
     aside: [...(state.aside ?? [])],
     race: state.race ? copyRace(state.race) : null,
+    market: state.market ? copyMarket(state.market) : null,
     called: [...state.called],
     timeouts: [...state.timeouts],
     scores: [...state.scores],
@@ -217,7 +240,20 @@ const playing = (s: GameState) => seatsOf(s).filter((seat) => !s.out[seat]);
 
 const next = nextSeat;
 
-const playPhases: Phase[] = ['turn', 'drawn', 'respond', 'dared', 'judging', 'reward', 'place'];
+const playPhases: Phase[] = [
+  'turn',
+  'drawn',
+  'respond',
+  'dared',
+  'judging',
+  'reward',
+  'place',
+  'buy',
+  'rent',
+  'debt',
+  'closing',
+  'offer',
+];
 
 // A round is under way: the game waits for a move, or for the jury.
 export const inPlay = (phase: Phase) => playPhases.includes(phase);
@@ -264,6 +300,7 @@ const deciders: Record<Rules['game'], Decider> = {
   ngitung: decideCounting,
   nolak: decideRefusing,
   sijido: decideRacing,
+  juragan: decideTrading,
 };
 
 function decide(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Outcome {
@@ -797,6 +834,63 @@ function finishRace(s: GameState, race: Race, events: GameEvent[]): void {
   endForLowest(s, (seat) => raceOrder(race, seat), events);
 }
 
+function dealOf(s: GameState, market: Market, seat: Seat, events: GameEvent[]): Deal {
+  const rivals = playing(s).filter((other) => other !== seat);
+  return { market, seat, rivals, rngState: s.rngState, events };
+}
+
+function decideTrading(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Outcome {
+  const { market } = s;
+  if (!market) return 'illegal_action';
+  // An offer is answered by someone else than the player whose turn it is.
+  const player = market.offer?.from ?? seat;
+  const next = trade(dealOf(s, market, seat, events), s.phase, action);
+  if (next === 'illegal_action') return next;
+  goOn(s, market, player, next, events);
+  return null;
+}
+
+// Waits for the next decision in the turn of `player`, or ends it with null. Players can leave
+// during a pause, and then this is where the match picks up after it.
+function goOn(
+  s: GameState,
+  market: Market,
+  player: Seat,
+  phase: Phase | null,
+  events: GameEvent[],
+): void {
+  if (phase === null) return passMarket(s, market, player, events);
+  const asked = market.offer && market.properties[market.offer.take]?.owner;
+  s.turn = asked ?? player;
+  if (s.phase === 'paused') s.pausedFrom = phase;
+  else s.phase = phase;
+}
+
+// Everyone gets the same number of turns: a lap is over when the turn order starts again.
+function passMarket(s: GameState, market: Market, player: Seat, events: GameEvent[]): void {
+  clearTurn(market);
+  const turn = next(s, player);
+  const lapOver = market.seats.indexOf(turn) < market.seats.indexOf(player);
+  s.turn = turn;
+  backToTurn(s);
+  if (lapOver && market.lap === s.rules.laps) return finishMarket(s, market, events);
+  if (lapOver) market.lap += 1;
+}
+
+// The server takes the whole turn: it rolls, buys and builds nothing, and pays in full.
+function timeoutTrading(s: GameState, market: Market, seat: Seat, events: GameEvent[]): Outcome {
+  while (inPlay(s.phase) && s.turn === seat) {
+    const outcome = decideTrading(s, seat, idleMove(market, s.phase, seat), events);
+    if (outcome) return outcome;
+  }
+  return null;
+}
+
+// The richest player wins.
+function finishMarket(s: GameState, market: Market, events: GameEvent[]): void {
+  endForLowest(s, (seat) => marketOrder(market, seat), events);
+}
+
 function draw(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   const table = tableOf(s, seat);
   const untilPlayable = s.rules.drawUntil && !table.hand.some((c) => canPlay(table, c));
@@ -824,11 +918,16 @@ function timeout(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
     judge(s, true, events);
     return null;
   }
+  // An offer comes uninvited, so leaving it unanswered is not held against anyone.
+  if (s.market && s.phase === 'offer') {
+    return decideTrading(s, seat, idleMove(s.market, s.phase, seat), events);
+  }
   s.timeouts[seat] = (s.timeouts[seat] ?? 0) + 1;
   if ((s.timeouts[seat] ?? 0) >= 3) return removePlayer(s, seat, events);
   if (isCounting(s.rules)) return timeoutCounting(s, seat, events);
   if (isRefusing(s.rules)) return timeoutRefusing(s, seat, events);
   if (s.race) return timeoutRacing(s, s.race, seat, events);
+  if (s.market) return timeoutTrading(s, s.market, seat, events);
   if (s.phase === 'drawn') return keep(s, seat, events);
   if (s.phase === 'respond') return accept(s, seat, events);
   if (s.phase === 'dared') return answerDare(s, seat, false, events);
@@ -888,7 +987,7 @@ function drawOne(s: GameState, seat: Seat, events: GameEvent[]): Card | undefine
 }
 
 // What the others still hold; in Siji Nolak, how much fuller they are than the winner; in Siji-do,
-// the steps they still had to go.
+// the steps they still had to go; in Siji Juragan, how much poorer they are.
 function pointsWon(s: GameState, winner: Seat): number {
   const losers = seatsOf(s).filter((seat) => !sameTeam(s, winner, seat));
   if (isRefusing(s.rules)) {
@@ -897,7 +996,12 @@ function pointsWon(s: GameState, winner: Seat): number {
       .filter((seat) => !s.out[seat])
       .reduce<number>((sum, seat) => sum + full(seat) - full(winner), 0);
   }
-  const { race } = s;
+  const { race, market } = s;
+  if (market) {
+    return losers
+      .filter((seat) => !s.out[seat])
+      .reduce<number>((sum, seat) => sum + worthOf(market, winner) - worthOf(market, seat), 0);
+  }
   if (race) return losers.reduce<number>((sum, seat) => sum + stepsLeft(race, seat), 0);
   return losers
     .flatMap((seat) => s.hands[seat] ?? [])
@@ -918,6 +1022,8 @@ function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
   s.drew = false;
   s.forced = false;
   if (s.race) clearRoll(s.race);
+  if (s.market) clearTurn(s.market);
+  s.pausedFrom = null;
   s.phase = 'roundOver';
   events.push({ type: 'roundOver', winner, points });
   if ((s.scores[winner] ?? 0) >= matchTarget(s.rules)) endMatch(s, winner, events);
@@ -935,6 +1041,7 @@ function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
   s.drew = false;
   s.forced = false;
   if (s.race) clearRoll(s.race);
+  if (s.market) clearTurn(s.market);
   s.punishments = s.rules.punishment ? punishmentsFor(s, winner) : null;
   events.push({ type: 'matchOver', winner });
   return null;
@@ -1006,13 +1113,14 @@ function useDeck(s: GameState): void {
   s.taken = s.hands.map(() => []);
   s.aside = [];
   s.race = null;
+  s.market = null;
   s.drawPile = deckFor(s.rules);
 }
 
 function deckFor(rules: Rules): Card[] {
   if (isCounting(rules)) return buildCountingDeck();
   if (isRefusing(rules)) return buildDishDeck();
-  if (isRacing(rules)) return [];
+  if (isRacing(rules) || isTrading(rules)) return [];
   return buildDeck(hasDares(rules));
 }
 
@@ -1049,8 +1157,8 @@ function deal(s: GameState, first: Seat): void {
   s.timeouts = s.timeouts.map(() => 0);
 }
 
-// Takes the hands and the open cards off the shuffled cards; the rest is the draw pile. Siji-do has
-// no cards, only pawns.
+// Takes the hands and the open cards off the shuffled cards; the rest is the draw pile. Siji-do and
+// Siji Juragan have no cards.
 function layOut(s: GameState, cards: Card[], first: Seat): void {
   s.forced = false;
   s.shouted = s.shouted.map(() => false);
@@ -1063,13 +1171,11 @@ function layOut(s: GameState, cards: Card[], first: Seat): void {
     return;
   }
   if (isRacing(s.rules)) {
-    const players = playing(s);
-    const from = players.indexOf(first);
-    s.race = startRace(
-      s.rules.board,
-      [...players.slice(from), ...players.slice(0, from)],
-      seatsOf(s),
-    );
+    s.race = startRace(s.rules.board, orderFrom(s, first), seatsOf(s));
+    return;
+  }
+  if (isTrading(s.rules)) {
+    s.market = startMarket(s.rules.laps, orderFrom(s, first), seatsOf(s));
     return;
   }
   s.hands = seatsOf(s).map((seat) => (s.out[seat] ? [] : cards.splice(-s.rules.handSize)));
@@ -1079,6 +1185,13 @@ function layOut(s: GameState, cards: Card[], first: Seat): void {
     return;
   }
   openDiscard(s, cards);
+}
+
+// The players in turn order, `first` in front.
+function orderFrom(s: GameState, first: Seat): Seat[] {
+  const players = playing(s);
+  const from = players.indexOf(first);
+  return [...players.slice(from), ...players.slice(0, from)];
 }
 
 // Redraws the opening card until it is a number; others go back and are reshuffled.
@@ -1130,6 +1243,10 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   if (survivor !== undefined && others.every((player) => sameTeam(s, survivor, player))) {
     return endMatch(s, survivor, events);
   }
+  const phase = s.phase === 'paused' ? s.pausedFrom : s.phase;
+  const { market } = s;
+  const owed = market !== null && phase !== null && isOwed(market, phase, s.turn, seat);
+  if (market) leaveMarket(dealOf(s, market, seat, events), s.turn === seat ? phase : null);
   s.out[seat] = true;
   s.drawPile.push(...(s.hands[seat] ?? []));
   shuffle(s.rngState, s.drawPile);
@@ -1144,8 +1261,14 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
   if (s.pending?.from === seat) s.pending.canChallenge = false;
   events.push({ type: 'removed', seat });
 
-  const phase = s.phase === 'paused' ? s.pausedFrom : s.phase;
   if (!phase || !inPlay(phase)) return null;
+  if (market) {
+    const player = market.offer?.from ?? s.turn;
+    if (s.turn === seat || player === seat) passMarket(s, market, player, events);
+    else if (owed)
+      goOn(s, market, player, dropDebt(dealOf(s, market, player, events), phase), events);
+    return null;
+  }
   if (s.turn !== seat) {
     if (s.phase === 'judging') judge(s, false, events);
     return null;

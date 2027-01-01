@@ -10,7 +10,7 @@ export type Seat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export type Board = 'near' | 'middle' | 'far';
 
 export type Rules = {
-  game: 'siji' | 'ngitung' | 'nolak' | 'sijido'; // only Siji has the rules about action and wild cards
+  game: 'siji' | 'ngitung' | 'nolak' | 'sijido' | 'juragan'; // only Siji has the rules about action and wild cards
   match: 'one' | 'bestOf3' | 'points';
   pointsTarget: 200 | 500 | 1000; // used when match is 'points'
   handSize: 5 | 7 | 10;
@@ -31,6 +31,7 @@ export type Rules = {
   sevenZero: boolean; // 7 swaps hands with another player, 0 passes every hand along
   timer: 0 | 20 | 30; // seconds, 0 = off
   board: Board; // Siji-do
+  laps: 10 | 15; // Siji Juragan: turns for everyone
   duration: 0 | 5 | 10 | 15; // minutes for a match of one round, 0 = until a hand is empty
 };
 
@@ -54,6 +55,12 @@ export type Phase =
   | 'judging'
   | 'reward'
   | 'place' // Siji Ngitung: the turn ends with cards to put on the shelf
+  // Siji Juragan, after the roll. In 'offer', `turn` is the owner of the property that is asked for.
+  | 'buy'
+  | 'rent'
+  | 'debt'
+  | 'closing'
+  | 'offer'
   | 'paused'
   | 'roundOver'
   | 'matchOver';
@@ -89,6 +96,40 @@ export type Race = {
   shouts: boolean[]; // per seat: still has a "Siji!"
 };
 
+// Siji Juragan. The app holds the text of these cards.
+export type Chance =
+  'sales' | 'lottery' | 'fine' | 'repairs' | 'gate' | 'group' | 'capital' | 'arrest';
+export type Fund =
+  'bonus' | 'refund' | 'contest' | 'savings' | 'hospital' | 'school' | 'pool' | 'shout';
+export type Surprise = Chance | Fund;
+export type PaymentReason =
+  'gate' | 'card' | 'tax' | 'bail' | 'rent' | 'purchase' | 'building' | 'sale' | 'swap';
+// From and to a player or the market (null).
+export type Payment = { from: Seat | null; to: Seat | null; amount: number; reason: PaymentReason };
+export type Debt = { amount: number; to: Seat | null; reason: PaymentReason }; // null: the market
+// Properties are numbers from 0 to 19, see `properties`. `due`: what `from` pays on top,
+// below zero what they get.
+export type Offer = { from: Seat; give: number; take: number; due: number };
+export type Market = {
+  seats: Seat[]; // the players of this round in turn order
+  lap: number; // from 1
+  cells: number[]; // per seat, 0 to 27
+  coins: number[]; // per seat
+  properties: { owner: Seat | null; level: number }[];
+  shouts: boolean[]; // per seat: still has a "Siji!"
+  jailed: number[]; // per seat: tries left to get out of jail, 0 when free
+  offersLeft: number[]; // per seat
+  // Every payment of this round, for anyone who wants to check the sums. It is part of the state,
+  // so a player who comes back sees what they missed.
+  ledger: (Payment & { lap: number })[];
+  // All of these are about the turn in progress.
+  dice: [number, number] | null; // null before the first roll
+  doubles: number; // rolled in a row
+  card: Surprise | null; // the last one
+  debt: Debt | null;
+  offer: Offer | null;
+};
+
 export type GameState = {
   rev: number;
   rules: Rules;
@@ -118,6 +159,7 @@ export type GameState = {
   forced: boolean; // "Siji!": the player on turn has to take a plate
   aside: Card[]; // out of this round, secret
   race: Race | null; // Siji-do only, and open to all
+  market: Market | null; // Siji Juragan only, and open to all
   catchable: Seat | null; // one card left, button not pressed yet
   called: boolean[]; // pressed "Siji!" with one card left
   timeouts: number[];
@@ -146,6 +188,12 @@ export type Action =
   | { type: 'roll'; rev?: number }
   | { type: 'makeOne'; rev?: number } // "Siji!" in Siji-do: the die becomes a 1
   | { type: 'move'; pawn: number; rev?: number }
+  // Siji Juragan, with `roll` and `endTurn`. No action names an amount of coins.
+  | { type: 'buy' | 'pass'; rev?: number }
+  | { type: 'payRent'; siji: boolean; rev?: number } // siji: "Siji!", one coin is enough
+  | { type: 'sell' | 'build'; property: number; rev?: number }
+  | { type: 'offerSwap'; give: number; take: number; rev?: number }
+  | { type: 'answerSwap'; accept: boolean; rev?: number }
   | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
   | { type: 'swapCard'; index: number }
   | { type: 'timeout' | 'timeUp' | 'pause' | 'resume' | 'forfeit' } // server only
@@ -180,6 +228,18 @@ export type GameEvent =
   | { type: 'madeOne'; seat: Seat; die: number } // die: what it was
   | { type: 'moved'; seat: Seat; pawn: number; from: number; to: number; home: boolean } // in steps
   | { type: 'kicked'; seat: Seat; pawn: number; from: Seat }
+  | { type: 'rolledDice'; seat: Seat; dice: [number, number]; third?: true } // the third double
+  | { type: 'walked'; seat: Seat; from: number; to: number } // in cells
+  | { type: 'jailed'; seat: Seat } // straight to jail
+  | { type: 'surprised'; seat: Seat; card: Surprise }
+  | { type: 'bought' | 'sold'; seat: Seat; property: number }
+  | { type: 'built'; seat: Seat; property: number; level: number }
+  | { type: 'haggled'; seat: Seat; rent: number } // "Siji!" instead of this rent
+  | { type: 'regained'; seat: Seat } // the "Siji!"
+  | ({ type: 'offered' } & Offer)
+  | { type: 'answered'; seat: Seat; accept: boolean }
+  | ({ type: 'paid' } & Payment) // every coin that moves
+  | { type: 'forgiven'; seat: Seat; amount: number } // could not be paid
   | { type: 'removed'; seat: Seat }
   | { type: 'challenged'; seat: Seat; bluff: boolean }
   | { type: 'roundStarted'; round: number; turn: Seat }
@@ -219,6 +279,7 @@ export type TableView = {
   shouted: boolean[];
   forced: boolean;
   race: Race | null;
+  market: Market | null;
   catchable: Seat | null;
   called: boolean[];
   timeouts: number[];

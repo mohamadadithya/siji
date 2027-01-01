@@ -1,7 +1,8 @@
 import { cardPoints } from './deck';
 import { raceOrder } from './racing';
 import { isRefusing, mealOrder } from './refusing';
-import type { Card, Race, Rules, Seat } from './types';
+import { marketOrder } from './trading';
+import type { Card, Market, Race, Rules, Seat } from './types';
 
 export type Rank = { seat: Seat; place: number; pointsLeft: number };
 
@@ -15,6 +16,7 @@ type End = {
   taken?: Card[][];
   tea?: number[];
   race?: Race | null;
+  market?: Market | null;
   hands: Card[][];
   scores: number[];
   out: boolean[];
@@ -23,6 +25,7 @@ type End = {
 
 // How far a player is from winning the round; the first number is the one to show.
 function leftOf(end: End, seat: Seat): number[] {
+  if (end.market) return marketOrder(end.market, seat);
   if (end.race) return raceOrder(end.race, seat);
   if (end.rules && isRefusing(end.rules)) {
     return mealOrder(end.taken?.[seat] ?? [], end.tea?.[seat] ?? 0);
@@ -32,7 +35,8 @@ function leftOf(end: End, seat: Seat): number[] {
 
 // Everyone's place once a match is over, best first: the winner, then by match score (always 0
 // in a match of one round), then by the fewest points left in hand, in Siji Nolak by who is the
-// least full, or in Siji-do by the fewest pawns still to get home. Players who are out come last.
+// least full, in Siji-do by the fewest pawns still to get home, or in Siji Juragan by who is the
+// richest (`pointsLeft` is then below zero). Players who are out come last.
 // A tie shares the place, and the places it takes up are skipped: 1, 2, 2, 4.
 export function rankingOf(end: End): Rank[] {
   const standing = end.hands.map((_, seat) => {

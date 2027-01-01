@@ -3,17 +3,17 @@ import {
   apply,
   canTeamUp,
   createGame,
-  isRacing,
+  marketMoves,
   matchesFor,
   maxPlayers,
-  maxRacers,
+  seatLimit,
   minPlayers,
   raceMoves,
 } from '../src/index';
 import type { Action, Color, GameEvent, GameState, Rules, Seat } from '../src/index';
 
 export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
-  game: fc.constantFrom('siji', 'ngitung', 'nolak', 'sijido'),
+  game: fc.constantFrom('siji', 'ngitung', 'nolak', 'sijido', 'juragan'),
   match: fc.constantFrom('one', 'bestOf3', 'points'),
   pointsTarget: fc.constantFrom(200, 500, 1000),
   handSize: fc.constantFrom(5, 7, 10),
@@ -26,6 +26,7 @@ export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
   dare: fc.constantFrom('off', 'together', 'remote'),
   juryTime: fc.constant(60),
   board: fc.constantFrom('near', 'middle', 'far'),
+  laps: fc.constantFrom(10, 15),
   adult: fc.constant(false),
   callPenalty: fc.constantFrom(2, 4),
   sevenZero: fc.boolean(),
@@ -128,6 +129,10 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
       ...moves.map(({ pawn }): [Seat, Action] => [me, { type: 'move', pawn, rev }]),
     ];
   }
+  if (state.market) {
+    const moves = shuffled(marketMoves(state.market, state.phase, me), pick);
+    return [...extras, ...moves.map((move): [Seat, Action] => [me, Object.assign({ rev }, move)])];
+  }
   if (state.phase === 'judging') {
     const challenge = state.dare?.challenge ?? -1;
     const votes = shuffled(players, pick).map((seat): [Seat, Action] => [
@@ -151,12 +156,18 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
 function firstAccepted(state: GameState, actions: [Seat, Action][]) {
   for (const [seat, action] of actions) {
     const result = apply(state, seat, action);
-    if (result.ok) return result;
+    if (result.ok) return { ...result, seat, action };
   }
   return null;
 }
 
-export type Step = { before: GameState; state: GameState; events: GameEvent[] };
+export type Step = {
+  before: GameState;
+  state: GameState;
+  events: GameEvent[];
+  seat: Seat;
+  action: Action;
+};
 
 // Plays one match to the end. Fails if no action is legal or the match never ends.
 export function runMatch(
@@ -167,18 +178,19 @@ export function runMatch(
   seats = 2,
 ): GameState {
   const pick = chooser(seed);
-  const players = isRacing(rules) ? Math.min(seats, maxRacers) : seats;
+  const players = Math.min(seats, seatLimit(rules));
   let state = createGame({ ...rules, teams: rules.teams && canTeamUp(players) }, rngState, players);
-  const first = apply(state, 0, { type: 'nextRound' });
+  const begin: Action = { type: 'nextRound' };
+  const first = apply(state, 0, begin);
   if (!first.ok) throw new Error(`First round failed: ${first.code}`);
-  onStep({ before: state, state: first.state, events: first.events });
+  onStep({ ...first, before: state, seat: 0, action: begin });
   state = first.state;
 
   for (let step = 0; step < 20_000; step++) {
     if (state.phase === 'matchOver') return state;
     const accepted = firstAccepted(state, candidates(state, pick));
     if (!accepted) throw new Error(`Stuck in phase ${state.phase}`);
-    onStep({ before: state, state: accepted.state, events: accepted.events });
+    onStep({ ...accepted, before: state });
     state = accepted.state;
   }
   throw new Error('Match did not finish after 20,000 actions');

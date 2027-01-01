@@ -1,5 +1,6 @@
 import { inPlay } from '@siji/engine';
 import type {
+  Action,
   Card,
   Color,
   GameEvent,
@@ -10,7 +11,7 @@ import type {
   SpectatorView,
 } from '@siji/engine';
 import type { Level } from '@siji/bot';
-import type { ChatMessage, ErrorCode } from '@siji/protocol';
+import type { ChatMessage, ClientMessage, ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
 import { reduced } from './motion';
@@ -20,6 +21,7 @@ type Played = Extract<GameEvent, { type: 'played' }>;
 type Matched = Extract<GameEvent, { type: 'matched' }>;
 const pileDepth = 4;
 const incomingTime = 4_000;
+const recentUpdates = 6;
 
 // It is this player's turn to act.
 // It is not while the jury judges them.
@@ -50,7 +52,10 @@ export class GameClient {
   #turnNow: { seat: Seat; matches: Matched[] } | null = null;
   // Siji-do: the last roll, also once it is used. A new object for every roll.
   rolled = $state.raw<Roll | null>(null);
-  // The last pawn of a race is still on its way home, so the results wait.
+  // Siji Juragan: what happened in the latest updates, and the last roll, also once the turn is over.
+  recent = $state.raw<GameEvent[][]>([]);
+  dice = $state.raw<[number, number] | null>(null);
+  // The last pawn is still on its way, so the results wait.
   arriving = $state(false);
   #arrivingTimer: ReturnType<typeof setTimeout> | undefined;
   // What happened in the latest update, for motion and sound.
@@ -121,10 +126,11 @@ export class GameClient {
     }
     this.#rememberTurn(message.events, message.view.turn);
     this.#rememberRoll(message.events, message.view);
+    this.#rememberMarket(message.events, message.view);
     this.#waitForWalk(message.events);
   }
 
-  // Siji-do: whose turn it is and who won only sound once the die has landed and the pawns are there.
+  // Whose turn it is, who won and what was paid only sound once the dice have landed and the pawns are there.
   #holdCues(time: number) {
     if (time === 0 || reduced.current) return;
     const atOnce = (cue: Cue) => cue === 'roll' || cue === 'call';
@@ -136,9 +142,7 @@ export class GameClient {
   #waitForWalk(events: GameEvent[]) {
     clearTimeout(this.#arrivingTimer);
     this.arriving =
-      !reduced.current &&
-      events.some(({ type }) => type === 'moved') &&
-      events.some(({ type }) => type === 'roundOver');
+      !reduced.current && walkTime(events) > 0 && events.some(({ type }) => type === 'roundOver');
     if (!this.arriving) return;
     this.#arrivingTimer = setTimeout(() => (this.arriving = false), walkTime(events) + 600);
   }
@@ -151,6 +155,17 @@ export class GameClient {
       if (event.type === 'rolled') this.rolled = event;
       if (event.type === 'madeOne') this.rolled = { die: 1, seat: event.seat };
     }
+  }
+
+  #rememberMarket(events: GameEvent[], { market }: PlayerView | SpectatorView) {
+    if (!market) return;
+    if (events.some(({ type }) => type === 'roundStarted')) {
+      this.recent = [];
+      this.dice = null;
+    }
+    const roll = events.findLast((event) => event.type === 'rolledDice');
+    this.dice = roll?.dice ?? market.dice ?? this.dice;
+    if (events.length > 0) this.recent = [...this.recent, events].slice(-recentUpdates);
   }
 
   #rememberTurn(events: GameEvent[], turn: Seat) {
@@ -247,6 +262,11 @@ export class GameClient {
 
   movePawn(pawn: number) {
     this.#transport.send({ type: 'move', pawn, rev: this.#rev });
+  }
+
+  // Siji Juragan: one of the moves that `marketMoves` lists, which all have a message.
+  trade(move: Action) {
+    this.#transport.send({ ...move, rev: this.#rev } as ClientMessage);
   }
 
   decide(type: 'draw' | 'keep' | 'accept' | 'challenge' | 'endTurn') {
