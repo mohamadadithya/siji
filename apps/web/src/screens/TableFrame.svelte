@@ -8,6 +8,7 @@
   import { holdsLast, opponentsOf, wide } from '../lib/table';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import CoinChange from './CoinChange.svelte';
   import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
 
@@ -35,7 +36,15 @@
     onExit: () => void;
     onLedger?: () => void;
     // What to say about a player instead of how many cards they hold; `short` is for a crowd.
-    detail?: (seat: Seat) => { short: string; label: string; extra: string; shout?: boolean };
+    // `change`: coins that came or went just now.
+    detail?: (seat: Seat) => {
+      short: string;
+      label: string;
+      extra: string;
+      shortExtra?: string; // in place of `extra`, for a crowd
+      shout?: boolean;
+      change?: number;
+    };
     // One device in the middle of the table: every player shows, always in the same place.
     everyone?: boolean;
     beside?: boolean; // on a laptop the middle takes the whole height, next to the rest
@@ -153,8 +162,9 @@
               <span class="player-count">{countLabel(seat)}</span>
             {/if}
             {#if detail && !view.out[seat]}
-              <span class="extra">{detail(seat).extra}</span>
+              <span class="extra">{detail(seat).shortExtra ?? detail(seat).extra}</span>
               {@render shout(seat)}
+              <span class="change"><CoinChange amount={detail(seat).change} /></span>
             {/if}
             {@render speech(seat)}
           </li>
@@ -164,6 +174,7 @@
       <div class="seat" data-seat={opponent}>
         <Avatar name={opponentName} seat={opponent} size={wide.current ? 56 : 48} />
         {@render speech(opponent)}
+        <span class="change"><CoinChange amount={detail?.(opponent).change} /></span>
       </div>
       <div class="opponent">
         <div class={['name', { pulse: calledBy === opponent, last: holdsLast(view, opponent) }]}>
@@ -418,6 +429,14 @@
   .has-shout :global(svg) {
     width: 16px;
     height: 16px;
+  }
+
+  /* Over the top of the avatar, which stays in place. */
+  .change {
+    position: absolute;
+    top: -4px;
+    left: 0;
+    z-index: 2;
   }
 
   .speech {

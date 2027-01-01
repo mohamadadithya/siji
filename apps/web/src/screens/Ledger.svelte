@@ -10,7 +10,7 @@
   let dialog: HTMLDialogElement;
   export const open = () => dialog.showModal();
 
-  const nameOf = (side: Seat | null) => (side === null ? text.market : who(side));
+  const nameOf = (side: Seat | null) => (side === null ? text.bank : who(side));
   const laps = $derived(
     [...new Set(ledger.map(({ lap }) => lap))]
       .map((lap) => ({ lap, payments: ledger.filter((one) => one.lap === lap).reverse() }))
@@ -28,7 +28,7 @@
           <li>
             <span>{text.line(nameOf(from), nameOf(to))}</span>
             <span class="reason">{text.reasons[reason]}</span>
-            <strong>{amount}</strong>
+            <strong>{strings.trading.coins(amount)}</strong>
           </li>
         {/each}
       </ul>
@@ -83,7 +83,7 @@
 
   li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 32px;
+    grid-template-columns: minmax(0, 1fr) auto 60px;
     gap: 8px;
     padding: 4px 0;
     border-bottom: 1px solid color-mix(in srgb, var(--ink) 20%, transparent);

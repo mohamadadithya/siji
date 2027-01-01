@@ -55,10 +55,9 @@ export type Phase =
   | 'judging'
   | 'reward'
   | 'place' // Siji Ngitung: the turn ends with cards to put on the shelf
-  // Siji Juragan, after the roll. In 'offer', `turn` is the owner of the stall that is asked for.
+  // Siji Juragan, after the roll. In 'offer', `turn` is the owner of the property that is asked for.
   | 'buy'
   | 'rent'
-  | 'ride'
   | 'debt'
   | 'closing'
   | 'offer'
@@ -98,13 +97,17 @@ export type Race = {
 };
 
 // Siji Juragan. The app holds the text of these cards.
-export type Surprise = 'sales' | 'change' | 'cart' | 'roof' | 'gate' | 'group' | 'rain' | 'pool';
+export type Chance =
+  'sales' | 'lottery' | 'fine' | 'repairs' | 'gate' | 'group' | 'capital' | 'arrest';
+export type Fund =
+  'bonus' | 'refund' | 'contest' | 'savings' | 'hospital' | 'school' | 'pool' | 'shout';
+export type Surprise = Chance | Fund;
 export type PaymentReason =
-  'gate' | 'card' | 'security' | 'rain' | 'rent' | 'purchase' | 'building' | 'sale' | 'swap';
+  'gate' | 'card' | 'tax' | 'bail' | 'rent' | 'purchase' | 'building' | 'sale' | 'swap';
 // From and to a player or the market (null).
 export type Payment = { from: Seat | null; to: Seat | null; amount: number; reason: PaymentReason };
 export type Debt = { amount: number; to: Seat | null; reason: PaymentReason }; // null: the market
-// Stalls are numbers from 0 to 15, in the order of the board. `due`: what `from` pays on top,
+// Properties are numbers from 0 to 19, see `properties`. `due`: what `from` pays on top,
 // below zero what they get.
 export type Offer = { from: Seat; give: number; take: number; due: number };
 export type Market = {
@@ -112,9 +115,9 @@ export type Market = {
   lap: number; // from 1
   cells: number[]; // per seat, 0 to 27
   coins: number[]; // per seat
-  stalls: { owner: Seat | null; level: number }[];
+  properties: { owner: Seat | null; level: number }[];
   shouts: boolean[]; // per seat: still has a "Siji!"
-  soaked: number[]; // per seat: tries left to get out of the rain, 0 when free
+  jailed: number[]; // per seat: tries left to get out of jail, 0 when free
   offersLeft: number[]; // per seat
   // Every payment of this round, for anyone who wants to check the sums. It is part of the state,
   // so a player who comes back sees what they missed.
@@ -188,8 +191,7 @@ export type Action =
   // Siji Juragan, with `roll` and `endTurn`. No action names an amount of coins.
   | { type: 'buy' | 'pass'; rev?: number }
   | { type: 'payRent'; siji: boolean; rev?: number } // siji: "Siji!", one coin is enough
-  | { type: 'ride'; steps: number; rev?: number }
-  | { type: 'sell' | 'build'; stall: number; rev?: number }
+  | { type: 'sell' | 'build'; property: number; rev?: number }
   | { type: 'offerSwap'; give: number; take: number; rev?: number }
   | { type: 'answerSwap'; accept: boolean; rev?: number }
   | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
@@ -228,10 +230,10 @@ export type GameEvent =
   | { type: 'kicked'; seat: Seat; pawn: number; from: Seat }
   | { type: 'rolledDice'; seat: Seat; dice: [number, number]; third?: true } // the third double
   | { type: 'walked'; seat: Seat; from: number; to: number } // in cells
-  | { type: 'soaked'; seat: Seat } // straight to the shelter, and kept there by the rain
+  | { type: 'jailed'; seat: Seat } // straight to jail
   | { type: 'surprised'; seat: Seat; card: Surprise }
-  | { type: 'bought' | 'sold'; seat: Seat; stall: number }
-  | { type: 'built'; seat: Seat; stall: number; level: number }
+  | { type: 'bought' | 'sold'; seat: Seat; property: number }
+  | { type: 'built'; seat: Seat; property: number; level: number }
   | { type: 'haggled'; seat: Seat; rent: number } // "Siji!" instead of this rent
   | { type: 'regained'; seat: Seat } // the "Siji!"
   | ({ type: 'offered' } & Offer)

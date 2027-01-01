@@ -243,7 +243,7 @@
           </p>
         {:else if market}
           {const wealth = $derived(wealthOf(market, loser.seat))}
-          <p>{strings.trading.sum(wealth.coins, wealth.stalls, wealth.worth)}</p>
+          <p>{strings.trading.sum(wealth.coins, wealth.properties, wealth.worth)}</p>
         {:else if refusing}
           <Dishes cards={loser.cards} width={44} wrap />
           <p>

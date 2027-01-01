@@ -120,11 +120,9 @@ async function tradingStep(page: Page): Promise<'acted' | 'waiting'> {
   const names = [
     strings.racing.roll,
     text.accept,
-    /^(Beli|Siji! Bayar|Bayar|Jual,|Bangun) /,
-    text.rideHere,
+    /^(Beli|Siji!|Bayar|Jual|Rumah|Hotel|Landmark) /,
     new RegExp(text.pickable),
-    text.noRide,
-    text.endTurn,
+    text.endTurn[0] ?? '',
   ];
   for (const name of names) {
     const target = page.getByRole('button', { name, exact: true });

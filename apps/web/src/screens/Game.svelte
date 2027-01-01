@@ -198,6 +198,7 @@
           rolled={client.rolled}
           dice={client.dice}
           recent={client.recent}
+          events={client.events}
           away={client.away}
           {code}
           matchEnds={client.matchEnds}

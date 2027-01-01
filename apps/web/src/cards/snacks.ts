@@ -5,14 +5,14 @@ import type { Mood, Part, Suit } from './cards';
 import { heart, oval } from './paths';
 
 export type Snack = Suit | 'back' | 'dare' | 'cenilWarm' | 'cenilCool';
-type Shape = Omit<Part, 't'>;
+export type Shape = Omit<Part, 't'>;
 
 const ink = '#23123A';
-const fill = (d: string, f: string): Shape => ({ d, f, s: 'none', sw: 0 });
-const line = (d: string, s: string, sw: number): Shape => ({ d, f: 'none', s, sw });
-const rounded = (d: string, f: string, sw: number): Shape => ({ d, f, s: f, sw });
+export const fill = (d: string, f: string): Shape => ({ d, f, s: 'none', sw: 0 });
+export const line = (d: string, s: string, sw: number): Shape => ({ d, f: 'none', s, sw });
+export const rounded = (d: string, f: string, sw: number): Shape => ({ d, f, s: f, sw });
 // Grains, seeds or flakes: many small ovals at uneven angles, in one path.
-const crumbs = (points: [number, number][], rx: number, ry: number, f: string, twist = 47) =>
+export const crumbs = (points: [number, number][], rx: number, ry: number, f: string, twist = 47) =>
   fill(points.map(([x, y], index) => oval(x, y, rx, ry, (index * twist) % 180)).join(''), f);
 const square = 'M-.92 -.92 H.92 V.92 H-.92 Z';
 const layer = (row: number) => `M-.92 ${-0.92 + row * 0.368} h1.84 v.372 h-1.84 Z`;

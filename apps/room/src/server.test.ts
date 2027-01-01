@@ -405,8 +405,7 @@ test('Siji Juragan is played over the connection, and no message can name an amo
   const forged = [
     { type: 'buy', rev, price: 0 },
     { type: 'offerSwap', give: 0, take: 1, due: -50, rev },
-    { type: 'ride', steps: 7, rev },
-    { type: 'sell', stall: 16, rev },
+    { type: 'sell', property: 20, rev },
     { type: 'answerSwap', accept: true },
   ];
   for (const message of forged) {

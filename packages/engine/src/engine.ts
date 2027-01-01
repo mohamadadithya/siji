@@ -250,7 +250,6 @@ const playPhases: Phase[] = [
   'place',
   'buy',
   'rent',
-  'ride',
   'debt',
   'closing',
   'offer',
@@ -861,7 +860,7 @@ function goOn(
   events: GameEvent[],
 ): void {
   if (phase === null) return passMarket(s, market, player, events);
-  const asked = market.offer && market.stalls[market.offer.take]?.owner;
+  const asked = market.offer && market.properties[market.offer.take]?.owner;
   s.turn = asked ?? player;
   if (s.phase === 'paused') s.pausedFrom = phase;
   else s.phase = phase;

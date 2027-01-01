@@ -139,27 +139,4 @@
       rotate: 10deg;
     }
   }
-
-  /* Up in the air, two turns around, and one bounce. */
-  @keyframes tumble {
-    0% {
-      transform: none;
-    }
-
-    45% {
-      transform: translateY(-34px) rotate(400deg) scale(1.15);
-    }
-
-    75% {
-      transform: translateY(0) rotate(720deg) scale(1);
-    }
-
-    87% {
-      transform: translateY(-8px) rotate(720deg);
-    }
-
-    100% {
-      transform: rotate(720deg);
-    }
-  }
 </style>

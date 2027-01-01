@@ -55,7 +55,7 @@ export class GameClient {
   // Siji Juragan: what happened in the latest updates, and the last roll, also once the turn is over.
   recent = $state.raw<GameEvent[][]>([]);
   dice = $state.raw<[number, number] | null>(null);
-  // The last pawn of a race is still on its way home, so the results wait.
+  // The last pawn is still on its way, so the results wait.
   arriving = $state(false);
   #arrivingTimer: ReturnType<typeof setTimeout> | undefined;
   // What happened in the latest update, for motion and sound.
@@ -130,7 +130,7 @@ export class GameClient {
     this.#waitForWalk(message.events);
   }
 
-  // Siji-do: whose turn it is and who won only sound once the die has landed and the pawns are there.
+  // Whose turn it is, who won and what was paid only sound once the dice have landed and the pawns are there.
   #holdCues(time: number) {
     if (time === 0 || reduced.current) return;
     const atOnce = (cue: Cue) => cue === 'roll' || cue === 'call';
@@ -142,9 +142,7 @@ export class GameClient {
   #waitForWalk(events: GameEvent[]) {
     clearTimeout(this.#arrivingTimer);
     this.arriving =
-      !reduced.current &&
-      events.some(({ type }) => type === 'moved') &&
-      events.some(({ type }) => type === 'roundOver');
+      !reduced.current && walkTime(events) > 0 && events.some(({ type }) => type === 'roundOver');
     if (!this.arriving) return;
     this.#arrivingTimer = setTimeout(() => (this.arriving = false), walkTime(events) + 600);
   }

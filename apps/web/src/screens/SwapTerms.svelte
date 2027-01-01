@@ -1,9 +1,9 @@
 <script lang="ts">
   import { incomeOf, swapDue, swapGains, type Market, type Seat } from '@siji/engine';
-  import { stallName } from '../lib/market';
+  import { propertyName } from '../lib/market';
   import { strings } from '../strings';
 
-  // What a swap means for both players: the stalls, the coins on top, and their rents.
+  // What a swap means for both players: the properties, the coins on top, and their rents.
   let {
     market,
     from,
@@ -19,18 +19,18 @@
   } = $props();
 
   const text = strings.trading;
-  const to = $derived(market.stalls[take]?.owner ?? from);
+  const to = $derived(market.properties[take]?.owner ?? from);
   const due = $derived(swapDue(give, take));
   const gains = $derived(swapGains(market, { give, take }));
   const sides = $derived([
-    { seat: from, stall: give, gain: gains.from },
-    { seat: to, stall: take, gain: gains.to },
+    { seat: from, property: give, gain: gains.from },
+    { seat: to, property: take, gain: gains.to },
   ]);
 </script>
 
 <ul>
-  {#each sides as { seat, stall } (seat)}<li>
-      <strong>{text.gives(who(seat), stallName(stall))}</strong>
+  {#each sides as { seat, property } (seat)}<li>
+      <strong>{text.gives(who(seat), propertyName(property))}</strong>
     </li>{/each}
   <li>{due === 0 ? text.even : text.settles(who(due > 0 ? from : to), Math.abs(due))}</li>
   {#each sides as { seat, gain } (seat)}

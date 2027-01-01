@@ -197,7 +197,9 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan".
 - [x] Engine: tes skenario, `trading.ts`, tes rahasia, tes acak, neraca koin, dan simulasi sekongkol
 - [x] Protokol dan room, termasuk jam per giliran
 - [x] Bot dan papan polos
-- [ ] Dicoba pemilik proyek sebelum lanjut
-- [ ] Gambar, bunyi, animasi, dan Cara main
-- [ ] E2E, deploy, dan rilis Siji Host
+- [x] Dicoba pemilik proyek sebelum lanjut
+- [x] Gambar, bunyi, animasi, dan Cara main
+- [x] Petak menjadi kota: landmark bertahap, sertifikat, KRL, Pelabuhan, Pembangkit listrik, dan Perusahaan air
+- [x] Harga dalam rupiah yang realistis, dua pajak, Penjara, Parkir gratis, Kejutan, dan Kas warga. Mulai di kanan bawah
+- [x] E2E, deploy, dan rilis Siji Host 2.1
 - [ ] Ditinjau

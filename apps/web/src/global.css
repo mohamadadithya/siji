@@ -452,6 +452,29 @@ p {
 }
 
 /* Shared motion. Durations come from lib/motion.ts through custom properties. */
+/* Dice: up in the air, two turns around, and one bounce. */
+@keyframes tumble {
+  0% {
+    transform: none;
+  }
+
+  45% {
+    transform: translateY(-34px) rotate(400deg) scale(1.15);
+  }
+
+  75% {
+    transform: translateY(0) rotate(720deg) scale(1);
+  }
+
+  87% {
+    transform: translateY(-8px) rotate(720deg);
+  }
+
+  100% {
+    transform: rotate(720deg);
+  }
+}
+
 @keyframes shake {
   0%,
   100% {

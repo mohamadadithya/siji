@@ -1,12 +1,4 @@
-import {
-  colors,
-  defaultRules,
-  inPlay,
-  isTrading,
-  longestRide,
-  seatLimit,
-  stalls,
-} from '@siji/engine';
+import { colors, defaultRules, inPlay, isTrading, seatLimit, properties } from '@siji/engine';
 import type {
   Action,
   ErrorCode as EngineErrorCode,
@@ -116,8 +108,8 @@ export type RoomSummary = {
 const wholeBetween = (least: number, most: number) =>
   v.pipe(v.number(), v.integer(), v.minValue(least), v.maxValue(most));
 
-// Siji Juragan: the number of a stall.
-const stall = wholeBetween(0, stalls.length - 1);
+// Siji Juragan: the number of a property.
+const property = wholeBetween(0, properties.length - 1);
 const cardId = v.pipe(v.string(), v.maxLength(16));
 // Which punishment or challenge; the engine rejects one that is not there.
 const index = v.pipe(v.number(), v.integer(), v.minValue(0));
@@ -159,9 +151,8 @@ export const clientMessageSchema = v.variant('type', [
   // Siji Juragan, with `roll` and `endTurn`. None of these names an amount of coins.
   v.strictObject({ type: v.picklist(['buy', 'pass']), rev }),
   v.strictObject({ type: v.literal('payRent'), siji: v.boolean(), rev }),
-  v.strictObject({ type: v.literal('ride'), steps: wholeBetween(1, longestRide), rev }),
-  v.strictObject({ type: v.picklist(['sell', 'build']), stall, rev }),
-  v.strictObject({ type: v.literal('offerSwap'), give: stall, take: stall, rev }),
+  v.strictObject({ type: v.picklist(['sell', 'build']), property, rev }),
+  v.strictObject({ type: v.literal('offerSwap'), give: property, take: property, rev }),
   v.strictObject({ type: v.literal('answerSwap'), accept: v.boolean(), rev }),
   v.strictObject({ type: v.picklist(['call', 'catch']) }),
   v.strictObject({ type: v.literal('answerDare'), brave: v.boolean(), rev }),

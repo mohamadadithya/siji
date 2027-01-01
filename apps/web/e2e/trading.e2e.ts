@@ -15,7 +15,7 @@ const text = strings.trading;
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true });
 
-// Three players halfway: Adit and Rani each hold a stall that completes a pair for the other.
+// Three players halfway: Adit and Rani each hold a property that completes a pair for the other.
 function trading(phase: GameState['phase'], change: Partial<Market> = {}, turn: Seat = 0) {
   const names = ['Adit', 'Rani', 'Budi'];
   const rules = { ...defaultRules, game: 'juragan' } as const;
@@ -30,15 +30,17 @@ function trading(phase: GameState['phase'], change: Partial<Market> = {}, turn: 
     12: [2, 3],
     15: [2, 1],
     9: [0, 0],
+    16: [0, 0],
+    18: [1, 0],
   };
   const market: Market = {
     ...dealt.state.market,
     lap: 7,
     cells: [22, 16, 22],
     coins: [95, 31, 12],
-    stalls: dealt.state.market.stalls.map((stall, index) => {
+    properties: dealt.state.market.properties.map((property, index) => {
       const [owner, level] = owners[index] ?? [null, 0];
-      return owner === null ? stall : { owner, level };
+      return owner === null ? property : { owner, level };
     }),
     ...change,
   };
@@ -64,7 +66,7 @@ test('a match of Siji Juragan on one device, without handing the phone over', as
     finished = (await takeStep(page)) === 'finished';
     await expect(button(page, strings.passDevice.reveal)).toHaveCount(0);
     await page.clock.runFor(1_000);
-    if (step === 45) await capture(page, 'trading-midway');
+    if (step === 30) await capture(page, 'trading-midway');
   }
   expect(finished).toBe(true);
   await page.clock.runFor(2_000);
@@ -81,11 +83,11 @@ test('a swap shows what it means for both, and the other player answers it', asy
   await resume(page, trading('closing'));
   await button(page, text.swap).click();
   await capture(page, 'trading-swap-give');
-  await button(page, /^Pukis, /).click();
+  await button(page, /^Pontianak, /).click();
   await capture(page, 'trading-swap-take');
-  await button(page, /^Es teh, /).click();
+  await button(page, /^Ambon, /).click();
   await expect(page.getByText(text.settles('Adit', 4))).toBeVisible();
-  await expect(page.getByText(text.rentChange('Rani', 7, 12))).toBeVisible();
+  await expect(page.getByText(text.rentChange('Rani', 14, 19))).toBeVisible();
   await capture(page, 'trading-swap-terms');
   // A tap right after a change counts as the second of a double tap.
   await page.waitForTimeout(500);
@@ -94,13 +96,37 @@ test('a swap shows what it means for both, and the other player answers it', asy
   await page.waitForTimeout(500);
   await capture(page, 'trading-offer');
   await button(page, text.accept).click();
-  await expect(button(page, /^Pukis, Punya Rani/)).toBeVisible();
+  await expect(button(page, /^Pontianak, Punya Rani/)).toBeVisible();
 
   await button(page, strings.table.openMenu).click();
   await button(page, text.ledger.title).click();
   const ledger = page.getByRole('dialog', { name: text.ledger.title });
   await expect(ledger.getByText('Adit → Rani')).toBeVisible();
   await capture(page, 'trading-ledger');
+});
+
+test('a certificate shows what every stage of a city costs and brings in', async ({ page }) => {
+  const words = text.certificate;
+  await resume(page, trading('rent'));
+  // It pops up at the property to decide about.
+  const rented = page.getByRole('dialog', { name: words.title('Magelang') });
+  await expect(rented.getByText('Candi Borobudur')).toBeVisible();
+  await expect(rented.locator('[aria-current]')).toHaveText(/Landmark\s*Rp2,7\s*M\s*Rp7\s*M/);
+  await capture(page, 'trading-certificate');
+  await button(page, text.close).click();
+  await expect(rented).toHaveCount(0);
+  // Closed, the decision is still there.
+  await expect(button(page, /^Bayar /)).toBeVisible();
+  for (const [name, rent] of [
+    ['Stasiun KRL', text.coins(12)],
+    ['Pembangkit listrik', words.diceRent(2)],
+  ] as const) {
+    await button(page, new RegExp(`^${name}, `)).click();
+    const dialog = page.getByRole('dialog', { name: words.title(name) });
+    await expect(dialog.getByRole('row').last()).toContainText(rent);
+    await capture(page, `trading-certificate-${rent === text.coins(12) ? 'station' : 'power'}`);
+    await dialog.getByRole('button', { name: text.close }).last().click();
+  }
 });
 
 // The second tap of a double tap would otherwise answer the next question.
@@ -119,12 +145,48 @@ test('a double tap on the dice decides nothing', async ({ page }) => {
   expect(payments.filter(({ reason }) => reason === 'purchase')).toEqual([]);
 });
 
+test('the pawn walks before there is anything to decide, and the coins wait for it', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // Every roll from here passes the gate.
+  await resume(page, trading('turn', { cells: [27, 16, 22] }));
+  const coins = page.locator('[data-seat="0"] .player-count');
+  await expect(coins).toHaveText(text.head(95));
+  await page.waitForTimeout(500);
+  await button(page, strings.racing.roll).click();
+  await expect(page.getByRole('img', { name: strings.racing.rolling })).toBeVisible();
+  await expect(coins).toHaveText(text.head(95));
+  await expect(page.locator('.pawn.walking')).toHaveCount(1);
+  await capture(page, 'trading-walking');
+  await expect(page.locator('.pawn.walking')).toHaveCount(0);
+  await expect(coins).not.toHaveText(text.head(95));
+  await expect(page.locator('[data-seat="0"] .gain')).toBeVisible();
+  await capture(page, 'trading-arrived');
+});
+
+test('the guide and the example match of Siji Juragan', async ({ page }) => {
+  const { demo, trading: guide, call } = strings.howToPlay;
+  await page.goto('/cara-main');
+  await button(page, strings.games.names.juragan).click();
+  await expect(page.getByText(guide.intro)).toBeVisible();
+  await expect(page.getByRole('heading', { name: call.title })).toHaveCount(0);
+  await capture(page, 'trading-guide');
+  for (const [scene, caption] of demo.captions.juragan.entries()) {
+    if (scene > 0) await button(page, demo.next).click();
+    await expect(page.getByText(caption, { exact: true })).toBeVisible();
+    await capture(page, `trading-demo-${scene}`);
+  }
+  await expect(button(page, demo.next)).toBeDisabled();
+  await expect(page.locator('.demo .won')).toBeVisible();
+  await expect(page.locator('.demo .stage button:enabled')).toHaveCount(0);
+});
+
 const offer = { from: 0 as Seat, give: 4, take: 8, due: 4 };
 const states = {
-  turn: () => trading('turn', { soaked: [2, 0, 0], cells: [7, 7, 7] }),
+  turn: () => trading('turn', { jailed: [2, 0, 0], cells: [7, 7, 7] }),
   buy: () => trading('buy', { cells: [24, 16, 22] }),
   rent: () => trading('rent', { cells: [22, 16, 22] }),
-  ride: () => trading('ride', { cells: [12, 16, 22] }),
   debt: () => trading('debt', { coins: [3, 31, 12], debt: { amount: 60, to: 2, reason: 'rent' } }),
   closing: () => trading('closing'),
   offer: () => trading('offer', { offer }, 1),

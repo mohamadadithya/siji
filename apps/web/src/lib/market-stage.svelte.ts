@@ -1,0 +1,72 @@
+import type { GameEvent, Market, Surprise } from '@siji/engine';
+import { onDestroy, untrack } from 'svelte';
+import type { Cue } from './cues';
+import { reduced } from './motion';
+import { marketFrames, type MarketFrame } from './walk';
+
+// A tab that was out of sight, or a slow phone, catches up at once.
+const mostFrames = 60;
+
+// Plays what happened at the market: the dice tumble, the pawn walks, a surprise is read. Whoever
+// draws the market waits for it with everything that follows from the roll.
+export function marketStage(
+  read: () => { market: Pick<Market, 'cells'>; events: GameEvent[] },
+  onCue?: (cue: Cue) => void,
+) {
+  const start = untrack(read);
+  let cells = $state.raw(start.market.cells); // where the pawns are drawn
+  let frame = $state.raw<MarketFrame | null>(null);
+  let surprise = $state.raw<Surprise | null>(null); // stays until everything has been shown
+  let queue: MarketFrame[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let last = start.events; // these were over before the table opened
+
+  function advance() {
+    clearTimeout(timer);
+    const next = queue.shift() ?? null;
+    frame = next;
+    if (!next) {
+      surprise = null;
+      cells = untrack(read).market.cells;
+      return;
+    }
+    if (next.kind === 'surprise') surprise = next.card;
+    if (next.kind === 'step' || next.kind === 'jail') cells = cells.with(next.seat, next.cell);
+    // The roll already sounds with the update itself.
+    if (next.kind !== 'roll') onCue?.(next.kind);
+    timer = setTimeout(advance, next.time);
+  }
+
+  // Before the screen updates, so a decision never flashes by ahead of the dice.
+  $effect.pre(() => {
+    const { events } = read();
+    if (events === last) return;
+    last = events;
+    const frames = marketFrames(events);
+    untrack(() => {
+      if (reduced.current || document.hidden || queue.length + frames.length > mostFrames) {
+        const end = frames.at(-1);
+        if (end && end.kind !== 'roll') onCue?.(end.kind);
+        queue = [];
+        advance();
+        return;
+      }
+      queue.push(...frames);
+      if (!frame) advance();
+    });
+  });
+  onDestroy(() => clearTimeout(timer));
+
+  return {
+    get cells() {
+      return cells;
+    },
+    get frame() {
+      return frame;
+    },
+    get surprise() {
+      return surprise;
+    },
+  };
+}
+export type MarketStage = ReturnType<typeof marketStage>;

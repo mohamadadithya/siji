@@ -65,11 +65,41 @@ const logos: Record<Rules['game'], (night: boolean) => Part[]> = {
       { d: oval(0, 0, 6, 6), f: koral, s: 'none', sw: 0, t: die },
     ];
   },
-  // shortcut: a stand-in until the stalls of the market are drawn.
-  juragan: (night) => [
-    ...plate(lookOf('plum', night).bg),
-    ...snackParts('plum', 'happy', { x: 50, y: 52, size: 30 }, night),
-  ],
+  // A stall at the market, its owner behind the counter, and the first coin.
+  juragan: (night) => {
+    const koral = lookOf('koral', night).bg;
+    return [
+      ...plate(lookOf('laut', night).bg),
+      stroke('M25 36 V74 M75 36 V74', ink, 5),
+      ...snackParts('plum', 'happy', { x: 50, y: 53, size: 17 }, night),
+      { d: 'M22 64 H78 V80 Q50 88 22 80 Z', f: '#E8B47A', s: ink, sw: 4, t: '' },
+      { d: 'M27 20 H73 L82 38 H18 Z', f: '#FFFFFF', s: 'none', sw: 0, t: '' },
+      {
+        d: 'M27 20 H36.2 L30.8 38 H18 Z M45.4 20 H54.6 L56.4 38 H43.6 Z M63.8 20 H73 L82 38 H69.2 Z',
+        f: koral,
+        s: 'none',
+        sw: 0,
+        t: '',
+      },
+      {
+        d: 'M18 38 q6.4 9 12.8 0 Z M43.6 38 q6.4 9 12.8 0 Z M69.2 38 q6.4 9 12.8 0 Z',
+        f: koral,
+        s: ink,
+        sw: 3,
+        t: '',
+      },
+      {
+        d: 'M30.8 38 q6.4 9 12.8 0 Z M56.4 38 q6.4 9 12.8 0 Z',
+        f: '#FFFFFF',
+        s: ink,
+        sw: 3,
+        t: '',
+      },
+      stroke('M27 20 H73 L82 38 H18 Z', ink, 4),
+      { d: oval(74, 71, 13, 13), f: lookOf('kunyit', night).bg, s: ink, sw: 4, t: '' },
+      stroke('M71 67 L75 64 V78', ink, 4),
+    ];
+  },
   // A counting frame with a face, and what you do with it.
   ngitung: (night) => [
     ...plate(lookOf('laut', night).bg),

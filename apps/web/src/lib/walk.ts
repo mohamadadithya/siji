@@ -1,4 +1,13 @@
-import { homeSteps, inCart, type GameEvent, type Race, type Seat } from '@siji/engine';
+import {
+  cellCount,
+  homeSteps,
+  inCart,
+  jailCell,
+  type GameEvent,
+  type Race,
+  type Seat,
+  type Surprise,
+} from '@siji/engine';
 
 // How the pawns of Siji-do get from one state of the board to the next: a cell at a time, and
 // whoever is kicked out goes back once the other pawn has arrived.
@@ -51,6 +60,38 @@ export function cueOf({ race, time, mover }: Frame): 'step' | 'home' | 'kick' | 
   return steps >= homeSteps(race) ? 'home' : 'step';
 }
 
+// Siji Juragan: what the market shows after a roll, one thing after another.
+export const surpriseTime = 1_200; // to read the card
+const longestWalk = 2_000; // a walk all around the market goes faster
+export type MarketFrame = { seat: Seat; time: number } & (
+  { kind: 'roll' } | { kind: 'step' | 'jail'; cell: number } | { kind: 'surprise'; card: Surprise }
+);
+
+export function marketFrames(events: GameEvent[]): MarketFrame[] {
+  return events.flatMap((event): MarketFrame[] => {
+    switch (event.type) {
+      case 'rolledDice':
+        return [{ kind: 'roll', seat: event.seat, time: tumbleTime }];
+      case 'walked': {
+        const steps = (event.to - event.from + cellCount) % cellCount;
+        const time = Math.min(stepTime, longestWalk / steps);
+        return Array.from({ length: steps }, (_, step) => ({
+          kind: 'step',
+          seat: event.seat,
+          time,
+          cell: (event.from + step + 1) % cellCount,
+        }));
+      }
+      case 'surprised':
+        return [{ kind: 'surprise', seat: event.seat, time: surpriseTime, card: event.card }];
+      case 'jailed':
+        return [{ kind: 'jail', seat: event.seat, time: kickTime, cell: jailCell }];
+      default:
+        return [];
+    }
+  });
+}
+
 // How long the board is busy with these events.
 export function walkTime(events: GameEvent[]): number {
   const times = events.map((event) => {
@@ -59,5 +100,6 @@ export function walkTime(events: GameEvent[]): number {
     return 0;
   });
   const kick = events.some(({ type }) => type === 'kicked') ? kickTime : 0;
-  return times.reduce((sum, time) => sum + time, kick);
+  const market = marketFrames(events).reduce((sum, { time }) => sum + time, 0);
+  return times.reduce((sum, time) => sum + time, kick + market);
 }

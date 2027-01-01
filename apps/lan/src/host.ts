@@ -310,7 +310,6 @@ const statusByPhase: Record<Phase, RoomStatus> = {
   place: 'playing',
   buy: 'playing',
   rent: 'playing',
-  ride: 'playing',
   debt: 'playing',
   closing: 'playing',
   offer: 'playing',

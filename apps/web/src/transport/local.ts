@@ -71,9 +71,8 @@ export const botTimes = {
   catch: [2_000, 4_000],
   forgotten: [3_000, 3_500],
 } as const satisfies Record<string, readonly [number, number]>;
-// shortcut: the pawns of Siji Juragan do not walk yet, so this is the time to read what a roll
-// did. It goes once `walkTime` knows their walk.
-const rollReading = 1_200;
+// Siji Juragan tells what a roll did once the pawn has arrived; this is the time to read it.
+const rollReading = 800;
 const between = ([least, most]: readonly [number, number]) =>
   least + Math.random() * (most - least);
 

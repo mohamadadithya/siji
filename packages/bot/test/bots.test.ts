@@ -21,7 +21,7 @@ describe.each(games)('%s', (game) => {
     (players) => {
       const against = (one: 'normal' | 'hard') => strength(rules, one, 'easy', players, 2_000);
       const [normal, hard] = [against('normal'), against('hard')];
-      // With two players Siji Juragan leaves the most to the dice: 1.31 over 12,000 matches.
+      // With two players Siji Juragan leaves the most to the dice: 1.33 over 2,000 matches.
       expect(hard).toBeGreaterThan(game === 'juragan' && players === 2 ? 1.2 : 1.3);
       expect(normal).toBeGreaterThan(1.05);
       expect(normal).toBeLessThan(hard);

@@ -899,12 +899,12 @@ describe('a room of Siji Juragan', () => {
     if (!move) throw new Error(`No move in ${phase}`);
     return { ...move, rev } as Parameters<typeof handle>[2];
   };
-  // Seat 0 has the first stall and seat 1 the second, and seat 0 may close its turn.
+  // Seat 0 has the first property and seat 1 the second, and seat 0 may close its turn.
   const closing = (room: RoomRecord) => {
-    const stalls = (room.game.market?.stalls ?? []).map((stall, index) =>
-      index < 2 ? { owner: index as Seat, level: 0 } : stall,
+    const properties = (room.game.market?.properties ?? []).map((property, index) =>
+      index < 2 ? { owner: index as Seat, level: 0 } : property,
     );
-    change(room, { phase: 'closing', turn: 0 }, { seats: [0, 1, 2], stalls });
+    change(room, { phase: 'closing', turn: 0 }, { seats: [0, 1, 2], properties });
   };
   const offer = (room: RoomRecord, now: number) =>
     act(room, { type: 'offerSwap', give: 0, take: 1, rev: room.game.rev }, now);

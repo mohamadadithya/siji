@@ -3,13 +3,17 @@
     cellCount,
     cellKind,
     rentOf,
-    stallAt,
-    stalls,
+    propertyAt,
+    properties,
+    topLevel,
     type Market,
     type Seat,
   } from '@siji/engine';
   import type { Snippet } from 'svelte';
+  import CellPicture from '../cards/CellPicture.svelte';
   import { cellName, cellNote, cellPlace, marketSide } from '../lib/market';
+  import type { MarketStage } from '../lib/market-stage.svelte';
+  import { popIn } from '../lib/motion';
   import { strings } from '../strings';
   import Pawn from './Pawn.svelte';
 
@@ -17,6 +21,7 @@
   // takes the largest square of the box around it.
   let {
     market,
+    stage,
     out,
     who,
     nameOf = who,
@@ -26,6 +31,7 @@
     children,
   }: {
     market: Market;
+    stage: MarketStage; // where the pawns are on their way
     out: boolean[];
     who: (seat: Seat) => string; // may say "you"
     nameOf?: (seat: Seat) => string; // for the initial of an owner, the same as on their avatar
@@ -37,31 +43,22 @@
 
   const text = strings.trading;
   const cells = Array.from({ length: cellCount }, (_, cell) => cell);
-  // shortcut: stand-ins until the board has drawings of its own.
-  const signs = {
-    gate: '🏁',
-    card: '🎁',
-    security: '💰',
-    rain: '🌧️',
-    ride: '🚐',
-    rest: '☕',
-    guard: '👮',
-  };
   let width = $state(0);
   let height = $state(0);
   const cellSize = $derived(Math.max(0, Math.floor(Math.min(width, height) / marketSide)));
   const roomy = $derived(cellSize >= 72);
   const tight = $derived(cellSize < 40);
+  const pictureSize = $derived(cellSize * (roomy ? 0.4 : 0.8));
 
-  const visitors = (cell: number) =>
-    market.seats.filter((seat) => !out[seat] && market.cells[seat] === cell);
-  const stallOf = (cell: number) => {
-    const stall = stallAt(cell);
-    const { owner = null, level = 0 } = market.stalls[stall] ?? {};
-    return { ...stalls[stall], owner, level, rent: rentOf(market, stall) };
+  const standing = (cells: number[], cell: number) =>
+    market.seats.filter((seat) => !out[seat] && cells[seat] === cell);
+  const propertyOf = (cell: number) => {
+    const property = propertyAt(cell);
+    const { owner = null, level = 0 } = market.properties[property] ?? {};
+    return { ...properties[property], owner, level, rent: rentOf(market, property) };
   };
   function labelOf(cell: number) {
-    const here = visitors(cell).map(who);
+    const here = standing(market.cells, cell).map(who);
     return [
       cellName(cell),
       marked.has(cell) ? text.pickable : '',
@@ -72,12 +69,28 @@
       .join(', ');
   }
 
+  // A house, a tall hotel with windows, and a star for the landmark.
+  const buildings = [
+    'M6.5 2 L13 8 H11.5 V15 H1.5 V8 H0 Z M5 10 V15 H8 V10 Z',
+    'M1.5 1 H11.5 V15 H1.5 Z M3.5 3 V5 H5.5 V3 Z M7.5 3 V5 H9.5 V3 Z M3.5 7 V9 H5.5 V7 Z M7.5 7 V9 H9.5 V7 Z M5 11 V15 H8 V11 Z',
+    'M6.5 1.5 L8.4 6 L13 6.4 L9.5 9.6 L10.6 14.3 L6.5 11.8 L2.4 14.3 L3.5 9.6 L0 6.4 L4.6 6 Z',
+  ];
+
+  // The longest word has to fit in the cell.
+  const longest = (name: string) => Math.max(...name.split(' ').map((word) => word.length));
+
+  const settleTime = 200; // to make room for another pawn
+  function moodOf(seat: Seat, moving: boolean) {
+    if (moving && stage.frame?.kind === 'jail') return 'surprised';
+    return !moving && (market.jailed[seat] ?? 0) > 0 ? 'sleepy' : 'happy';
+  }
+
   // Where the feet of a pawn are, in pixels. Pawns in one cell stand next to each other.
   function standOf(seat: Seat) {
-    const cell = market.cells[seat] ?? 0;
+    const cell = stage.cells[seat] ?? 0;
     const { row, column } = cellPlace(cell);
-    const together = visitors(cell);
-    // To the right, clear of who owns the stall.
+    const together = standing(stage.cells, cell);
+    // To the right, clear of who owns the property.
     const along = (together.indexOf(seat) + 0.9) / (together.length + 0.25);
     return { x: (column - 1 + along) * cellSize, y: (row - 0.06) * cellSize };
   }
@@ -89,12 +102,14 @@
       {#each cells as cell (cell)}
         {const place = $derived(cellPlace(cell))}
         {const kind = $derived(cellKind(cell))}
-        {const stall = $derived(stallOf(cell))}
+        {const property = $derived(propertyOf(cell))}
         <button
           type="button"
           class={[
             'cell',
-            stall.color && `color-${stall.color}`,
+            property.group && `group-${property.group}`,
+            property.owner !== null && 'owned',
+            cell % (marketSide - 1) === 0 && `corner-${cell / (marketSide - 1)}`,
             { marked: marked.has(cell), chosen: chosen === cell },
           ]}
           style:grid-row={place.row}
@@ -104,19 +119,33 @@
           disabled={!onPick}
           onclick={() => onPick?.(cell)}
         >
-          {#if roomy}<span class="name">{cellName(cell)}</span>{/if}
-          {#if kind === 'stall'}
-            <span class="number">{stall.owner === null ? stall.price : stall.rent}</span>
-            {#if stall.owner !== null}
-              <span class="sale">
-                <span class="owner seat-{stall.owner}">
-                  {nameOf(stall.owner).charAt(0).toUpperCase()}
-                </span>
-                {#each { length: stall.level }}<span class="level"></span>{/each}
+          {#if property.owner !== null}<span class="awning seat-{property.owner}"></span>{/if}
+          {#if roomy}
+            <span class={['name', { long: longest(cellName(cell)) > 9 }]}>{cellName(cell)}</span>
+          {/if}
+          <span class="picture">
+            <CellPicture {cell} size={pictureSize} built={property.level === topLevel} />
+          </span>
+          {#if kind === 'property'}
+            {#if roomy}
+              <span class="number">
+                {text.tag(property.owner === null ? (property.price ?? 0) : property.rent)}
               </span>
             {/if}
-          {:else}
-            <span class="picture">{signs[kind]}</span>
+            {#if property.owner !== null}
+              <span class="sale" in:popIn>
+                <span class="owner seat-{property.owner}">
+                  {nameOf(property.owner).charAt(0).toUpperCase()}
+                </span>
+                {#if property.level > 0}
+                  {#key property.level}
+                    <svg class="building" viewBox="0 0 13 16" aria-hidden="true" in:popIn>
+                      <path d={buildings[property.level - 1]} />
+                    </svg>
+                  {/key}
+                {/if}
+              </span>
+            {/if}
           {/if}
         </button>
       {/each}
@@ -124,12 +153,16 @@
     <div class="middle">{@render children()}</div>
     {#each market.seats.filter((seat) => !out[seat]) as seat (seat)}
       {const stand = $derived(standOf(seat))}
-      <span class="pawn" style:--x="{stand.x}px" style:--y="{stand.y}px">
-        <Pawn
-          {seat}
-          size={cellSize * 0.6}
-          mood={(market.soaked[seat] ?? 0) > 0 ? 'sleepy' : 'happy'}
-        />
+      {const moving = $derived(stage.frame?.seat === seat ? stage.frame : null)}
+      <span
+        class={['pawn', { walking: moving?.kind === 'step' }]}
+        style:--x="{stand.x}px"
+        style:--y="{stand.y}px"
+        style:--time="{moving?.time ?? settleTime}ms"
+      >
+        <span class="figure">
+          <Pawn {seat} size={cellSize * 0.7} mood={moodOf(seat, moving !== null)} />
+        </span>
       </span>
     {/each}
   </div>
@@ -153,8 +186,11 @@
   }
 
   .board {
+    --round: 12px;
+    --round-inside: 9px; /* what the border of 3 px leaves */
+
     position: relative;
-    border-radius: 10px;
+    border-radius: var(--round);
     outline: 3px solid var(--ink);
     background: var(--cloth);
     color: var(--ink);
@@ -183,24 +219,41 @@
     line-height: 17px;
   }
 
+  /* The corners of the board: the start at the bottom right, and on clockwise. */
+  .corner-0 {
+    border-bottom-right-radius: var(--round-inside);
+  }
+
+  .corner-1 {
+    border-bottom-left-radius: var(--round-inside);
+  }
+
+  .corner-2 {
+    border-top-left-radius: var(--round-inside);
+  }
+
+  .corner-3 {
+    border-top-right-radius: var(--round-inside);
+  }
+
   .cell:disabled {
     opacity: 1;
   }
 
-  .color-koral {
+  .group-koral {
     background: var(--koral);
   }
 
-  .color-kunyit {
+  .group-kunyit {
     background: var(--kunyit);
   }
 
-  .color-laut {
+  .group-laut {
     background: var(--laut);
     color: var(--white);
   }
 
-  .color-plum {
+  .group-plum {
     background: var(--plum);
     color: var(--white);
   }
@@ -233,19 +286,55 @@
     line-height: 16px;
   }
 
+  .long {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+
   .picture {
+    display: flex;
     margin: auto;
-    font-size: calc(var(--cell) * 0.45);
-    line-height: 1;
+  }
+
+  /* A property with an owner has an awning in their color. */
+  .awning {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 8px;
+    border-bottom: 2px solid var(--ink);
+    background-image: repeating-linear-gradient(90deg, transparent 0 6px, var(--white) 6px 12px);
+  }
+
+  .owned .picture {
+    padding-top: 6px;
+  }
+
+  /* A price tag. */
+  .number {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    padding: 0 4px;
+    border: 1px solid var(--ink);
+    border-radius: 6px;
+    background: var(--white);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 18px;
+    white-space: nowrap;
   }
 
   .sale {
     position: absolute;
-    bottom: 2px;
-    left: 2px;
+    bottom: 1px;
+    left: 1px;
     display: flex;
     align-items: center;
     gap: 1px;
+    padding-right: 1px;
+    border-radius: 9px;
+    background: var(--white);
+    color: var(--ink);
   }
 
   .owner {
@@ -274,17 +363,15 @@
     border-radius: 50% 3px;
   }
 
-  .level {
-    width: 6px;
-    height: 12px;
-    border: 1px solid var(--white);
-    background: var(--ink);
+  .building {
+    width: 13px;
+    height: 16px;
+    fill: var(--ink);
+    fill-rule: evenodd;
   }
 
   .tight .cell {
     padding: 0;
-    font-size: 14px;
-    line-height: 16px;
   }
 
   .tight .owner {
@@ -305,9 +392,28 @@
     font-size: 16px;
   }
 
-  .roomy .level {
-    width: 9px;
+  /* Clear of the price tag. */
+  .roomy .sale {
+    flex-direction: column-reverse;
+    padding: 3px 0 0;
+    border-radius: 12px;
+  }
+
+  .roomy .building {
+    width: 15px;
     height: 18px;
+  }
+
+  .roomy .awning {
+    height: 11px;
+  }
+
+  .roomy .owned {
+    padding-top: 12px;
+  }
+
+  .roomy .owned .picture {
+    padding-top: 0;
   }
 
   .middle {
@@ -324,7 +430,22 @@
     z-index: 3;
     pointer-events: none;
     transform: translate(var(--x), var(--y)) translate(-50%, -100%);
-    transition: transform 500ms ease-in-out;
+    transition: transform var(--time) linear;
+  }
+
+  .figure {
+    display: flex;
+  }
+
+  /* A hop for every cell. */
+  .walking .figure {
+    animation: hop var(--time) ease-in-out infinite;
+  }
+
+  @keyframes hop {
+    50% {
+      translate: 0 -24%;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

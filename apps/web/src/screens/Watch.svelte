@@ -19,8 +19,7 @@
   import RollingDie from './RollingDie.svelte';
   import type { Roll } from '../lib/game-client.svelte';
   import Dishes from './Dishes.svelte';
-  import MarketBoard from './MarketBoard.svelte';
-  import MarketNews from './MarketNews.svelte';
+  import MarketWatch from './MarketWatch.svelte';
   import MatchClock from './MatchClock.svelte';
   import Plates from './Plates.svelte';
   import Punishment from './Punishment.svelte';
@@ -36,6 +35,7 @@
     rolled,
     dice,
     recent,
+    events,
     away,
     code,
     matchEnds,
@@ -46,6 +46,7 @@
     rolled: Roll | null; // Siji-do: the last roll
     dice: [number, number] | null; // Siji Juragan, as is `recent`
     recent: GameEvent[][];
+    events: GameEvent[]; // of the latest update
     away: Seat[];
     code: string;
     matchEnds: number | undefined;
@@ -166,14 +167,16 @@
     <div class="board racing"><RaceBoard race={view.race} {nameOf} /></div>
     <div class="die"><RollingDie {rolled} used={view.race.die === null} /></div>
   {:else if view.market && !lobby}
-    {const { lap } = $derived(view.market)}
     <div class="board racing">
-      <MarketBoard market={view.market} out={view.out} who={nameOf}>
-        <div class="market-news">
-          <p>{strings.trading.lap(lap, view.rules.laps)}</p>
-          <MarketNews {recent} who={nameOf} {dice} lines={3} />
-        </div>
-      </MarketBoard>
+      <MarketWatch
+        market={view.market}
+        laps={view.rules.laps}
+        out={view.out}
+        who={nameOf}
+        {events}
+        {recent}
+        {dice}
+      />
     </div>
   {:else if !lobby}
     <div class={['board', { counting: isCounting(view.rules) || refusing }]}>
@@ -356,15 +359,6 @@
     height: min(100vw + 32px, 560px);
     max-height: none;
     padding: 14px 8px;
-  }
-
-  .market-news {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 8px;
-    height: 100%;
-    text-align: center;
   }
 
   .deck span {

@@ -1,10 +1,15 @@
 import {
   armLengths,
+  cellCount,
   copyRace,
   homeSteps,
   inCart,
   moveInRace,
   raceMoves,
+  startMarket,
+  type GameEvent,
+  type Market,
+  type PaymentReason,
   type Race,
   type Rules,
   type Seat,
@@ -203,10 +208,8 @@ const nolak: DemoScene[] = [
   },
 ];
 
-// shortcut: Siji Juragan has no guide yet; it comes with the drawings of its board.
-export type GuideGame = Exclude<Rules['game'], 'juragan'>;
-
-export const demos: Record<Exclude<GuideGame, 'sijido'>, DemoScene[]> = {
+// The other two play on their own board.
+export const demos: Record<Exclude<Rules['game'], 'sijido' | 'juragan'>, DemoScene[]> = {
   siji,
   ngitung,
   nolak,
@@ -263,4 +266,99 @@ export const raceDemo: RaceScene[] = [
   { turn: 'me', part: 2, race: atStar, rolled: { die: 1, seat: me }, shout: true },
   { turn: 'me', part: 3, race: lastPawn, rolled: null },
   { turn: 'me', part: 3, race: moved(lastPawn, 2), rolled: { die: 2, seat: me }, won: true },
+];
+
+// Siji Juragan. `events`: what the board shows on the way to `market`.
+export type MarketScene = {
+  turn: 'me' | 'rival';
+  part: number;
+  market: Market;
+  events: GameEvent[];
+  shout?: boolean;
+  won?: boolean;
+};
+
+type Holding = [property: number, owner: Seat, level?: number];
+const marketWith = (
+  lap: number,
+  cells: [number, number],
+  coins: [number, number],
+  holdings: Holding[] = [],
+): Market => {
+  const market = startMarket(10, [me, rival], [me, rival]);
+  for (const [property, owner, level = 0] of holdings)
+    market.properties[property] = { owner, level };
+  return { ...market, lap, cells, coins };
+};
+// Everything the engine does for a roll of these dice.
+function rollTo(seat: Seat, dice: [number, number], from: number): GameEvent[] {
+  const to = (from + dice[0] + dice[1]) % cellCount;
+  return [
+    { type: 'rolledDice', seat, dice },
+    { type: 'walked', seat, from, to },
+  ];
+}
+const pay = (
+  from: Seat | null,
+  to: Seat | null,
+  amount: number,
+  reason: PaymentReason,
+): GameEvent => ({ type: 'paid', from, to, amount, reason });
+
+const [aceh, palembang, magelang, bandung] = [0, 2, 12, 13];
+const pair: Holding[] = [
+  [aceh, me],
+  [palembang, me],
+];
+const built: Holding[] = [
+  [aceh, me],
+  [palembang, me, 1],
+];
+const late: Holding[] = [...built, [magelang, rival, 2], [bandung, rival]];
+
+export const marketDemo: MarketScene[] = [
+  { turn: 'me', part: 0, market: marketWith(1, [0, 0], [60, 63]), events: [] },
+  {
+    turn: 'me',
+    part: 0,
+    market: marketWith(1, [4, 0], [60, 63]),
+    events: rollTo(me, [3, 1], 0),
+  },
+  {
+    turn: 'me',
+    part: 0,
+    market: marketWith(1, [4, 0], [52, 63], [[palembang, me]]),
+    events: [{ type: 'bought', seat: me, property: palembang }, pay(me, null, 8, 'purchase')],
+  },
+  { turn: 'me', part: 1, market: marketWith(3, [1, 26], [40, 45], pair), events: [] },
+  {
+    turn: 'me',
+    part: 1,
+    market: marketWith(3, [1, 26], [36, 45], built),
+    events: [
+      { type: 'built', seat: me, property: palembang, level: 1 },
+      pay(me, null, 4, 'building'),
+    ],
+  },
+  {
+    turn: 'rival',
+    part: 1,
+    market: marketWith(3, [1, 4], [44, 47], built),
+    events: [...rollTo(rival, [4, 2], 26), pay(null, rival, 10, 'gate'), pay(rival, me, 8, 'rent')],
+  },
+  { turn: 'me', part: 2, market: marketWith(6, [14, 9], [38, 20], late), events: [] },
+  {
+    turn: 'me',
+    part: 2,
+    market: marketWith(6, [22, 9], [38, 20], late),
+    events: rollTo(me, [5, 3], 14),
+  },
+  {
+    turn: 'me',
+    part: 2,
+    market: marketWith(6, [22, 9], [37, 21], late),
+    events: [{ type: 'haggled', seat: me, rent: 40 }, pay(me, rival, 1, 'rent')],
+    shout: true,
+  },
+  { turn: 'me', part: 3, market: marketWith(10, [22, 9], [62, 5], late), events: [], won: true },
 ];
