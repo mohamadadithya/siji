@@ -112,19 +112,29 @@ test('the last place takes a card after the match, and a new match clears it', a
   await expect(page.getByRole('main')).toHaveCount(1);
 });
 
-test('a card dragged up onto the table is played, and one let go low goes back', async ({
-  page,
-}) => {
+async function startOneDevice(page: Page) {
+  await page.goto('/satu-hp');
+  await page.getByRole('textbox', { name: strings.setup.player(1) }).fill('Adit');
+  await page.getByRole('textbox', { name: strings.setup.player(2) }).fill('Rani');
+  await page.getByRole('button', { name: strings.setup.start }).click();
+}
+
+async function startBots(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: strings.splash.start }).click();
+  await page.getByRole('button', { name: strings.bots.title }).click();
+  await page.getByRole('button', { name: strings.bots.start, exact: true }).click();
+}
+
+// Starts a round in which a card other than a wild can be played, and finds where to hold it.
+async function dealPlayable(page: Page, start: (page: Page) => Promise<void>) {
   const hand = page.getByRole('group', { name: strings.table.yourHand });
   // Deals are random: start again until a card other than a wild can be played.
   const playable = hand.locator('button[aria-disabled="false"]:not([aria-label^="Liar"])');
   for (let deal = 0; deal < 20 && (await playable.count()) === 0; deal++) {
     await page.goto('/satu-hp');
     await page.evaluate(() => localStorage.clear());
-    await page.goto('/satu-hp');
-    await page.getByRole('textbox', { name: strings.setup.player(1) }).fill('Adit');
-    await page.getByRole('textbox', { name: strings.setup.player(2) }).fill('Rani');
-    await page.getByRole('button', { name: strings.setup.start }).click();
+    await start(page);
     await expect(hand.getByRole('button').nth(6)).toBeVisible();
   }
   const card = playable.first();
@@ -134,6 +144,13 @@ test('a card dragged up onto the table is played, and one let go low goes back',
   // The cards overlap: hold the card by its left edge, which nothing covers.
   const x = box.x + 12;
   const y = box.y + 30;
+  return { hand, card, label, count, x, y };
+}
+
+test('a card dragged up onto the table is played, and one let go low goes back', async ({
+  page,
+}) => {
+  const { hand, card, label, count, x, y } = await dealPlayable(page, startOneDevice);
 
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -148,6 +165,32 @@ test('a card dragged up onto the table is played, and one let go low goes back',
   await page.mouse.up();
   await expect(page.getByRole('img', { name: strings.table.topCard(label) })).toBeVisible();
   await expect(hand.getByRole('button')).toHaveCount(count - 1);
+});
+
+test('a card flicked off the hand in one move is played', async ({ page }) => {
+  const { hand, label, count, x, y } = await dealPlayable(page, startOneDevice);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y - 300);
+  await page.mouse.up();
+  await expect(page.getByRole('img', { name: strings.table.topCard(label) })).toBeVisible();
+  await expect(hand.getByRole('button')).toHaveCount(count - 1);
+});
+
+test('a held card that leaves the hand does not stay stuck on screen', async ({ page }) => {
+  const { card, x, y } = await dealPlayable(page, startBots);
+  const id = await card.getAttribute('data-card');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 100, { steps: 5 });
+  await expect(page.locator('.dragged')).toBeVisible();
+  // The card is played by keyboard while the finger still holds it.
+  await card.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page.locator(`[data-card="${id}"]`)).toHaveCount(0);
+  await expect(page.locator('.dragged')).toHaveCount(0);
+  await page.mouse.up();
 });
 
 // Phone heights left after the browser's toolbars. Every screen of the game fills the height

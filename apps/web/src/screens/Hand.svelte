@@ -48,6 +48,7 @@
   // played at once. A sideways move stays a scroll of the hand; let go lower and it goes back.
   type Drag = {
     card: EngineCard;
+    button: HTMLElement;
     pointer: number;
     startX: number;
     startY: number;
@@ -74,10 +75,15 @@
   });
 
   function grab(event: PointerEvent, card: EngineCard) {
-    if (!onDrop || event.button !== 0 || !playable.has(card.id) || drag) return;
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    draggedJustNow = false;
+    if (!onDrop || event.button !== 0 || !playable.has(card.id)) return;
+    // A first finger means no other is down, so a drag still open has lost its end.
+    if (drag && (drag.returning || !event.isPrimary)) return;
+    const button = event.currentTarget as HTMLElement;
+    const rect = button.getBoundingClientRect();
     drag = {
       card,
+      button,
       pointer: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
@@ -101,7 +107,7 @@
         drag = null;
         return;
       }
-      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+      drag.button.setPointerCapture(event.pointerId);
       drag.moving = true;
     }
     drag.x = event.clientX;
@@ -120,8 +126,7 @@
       return;
     }
     // The button's own offset in the hand is part of its box; the drop adds to it.
-    const button = event.currentTarget as HTMLElement;
-    const [shiftX = 0, shiftY = 0] = getComputedStyle(button)
+    const [shiftX = 0, shiftY = 0] = getComputedStyle(drag.button)
       .translate.split(' ')
       .map((value) => Number.parseFloat(value) || 0);
     dropped = {
@@ -144,7 +149,11 @@
   // Let go too low: the card glides back to its place in the hand.
   let ghost = $state<HTMLElement>();
   function putBack() {
-    if (!drag || !ghost) return;
+    if (!drag) return;
+    if (!ghost) {
+      drag = null;
+      return;
+    }
     drag.returning = true;
     const home = { translate: '0px 0px', rotate: '0deg', scale: '1' };
     const glide = ghost.animate([home], {
@@ -161,6 +170,11 @@
   function cancelDrag(event: PointerEvent) {
     if (drag && event.pointerId === drag.pointer && !drag.returning) drag = null;
   }
+
+  // The turn can end while a card is held, for example when the time runs out.
+  $effect(() => {
+    if (drag && !drag.returning && !playable.has(drag.card.id)) drag = null;
+  });
 
   function click(card: EngineCard) {
     if (draggedJustNow) {
@@ -227,6 +241,9 @@
   export const pendingScroll = () => revealingScroll() - hand.parentElement!.scrollLeft;
 </script>
 
+<!-- On the window: a fast finger leaves the card before it is captured, and a played card is gone. -->
+<svelte:window onpointermove={move} onpointerup={release} onpointercancel={cancelDrag} />
+
 <ScrollFade class="hand-area">
   <div
     class={['hand', { dealing, 'my-turn': myTurn, last: cards.length === 1 }]}
@@ -256,9 +273,6 @@
         style:translate={dropped?.id === card.id ? `${dropped.x}px ${dropped.y}px` : undefined}
         onclick={() => click(card)}
         onpointerdown={(event) => grab(event, card)}
-        onpointermove={move}
-        onpointerup={release}
-        onpointercancel={cancelDrag}
         style:--order={index}
         in:handCardIn={{
           order: Math.max(0, arrivals.indexOf(card.id)),
