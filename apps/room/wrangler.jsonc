@@ -3,6 +3,10 @@
   "name": "siji",
   "main": "./src/index.ts",
   "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "siji.click", "custom_domain": true }],
+  // Setting routes turns the workers.dev address off by default. Keep it: names, saved matches
+  // and room tokens of earlier players live in that address's localStorage.
+  "workers_dev": true,
   // One Worker serves the whole site: the built web app, and the room API and sockets on the
   // same origin. Every other address gets index.html, so page addresses survive a reload.
   "assets": {

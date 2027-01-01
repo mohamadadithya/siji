@@ -10,7 +10,7 @@
 
 A fast card game for two to ten players, in the browser. Match a card by color or number, shout "Siji!" when you hold your last card, and empty your hand first. The interface is in Indonesian.
 
-**Play now: [siji.mohamadadithya.workers.dev](https://siji.mohamadadithya.workers.dev)** · [Download Siji Host](https://siji.mohamadadithya.workers.dev/unduh)
+**Play now: [siji.click](https://siji.click)** · [Download Siji Host](https://siji.click/unduh)
 
 ![Siji home screen](apps/web/public/og.png)
 
