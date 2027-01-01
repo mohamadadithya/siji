@@ -989,7 +989,7 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 Dicatat 1 Januari 2027. Game papan jual-beli lapak seperti Monopoly, untuk satu sampai empat orang.
 
-**Status (1 Januari 2027):** rancangan kedua, disetujui pemilik proyek. Yang sudah dikerjakan baru dua celah lama yang berlaku untuk semua game. Rancangan pertama diuji ulang khusus untuk kecurangan, dan dua aturannya ternyata bisa diakali: match yang selesai begitu ada yang bangkrut, dan beli paksa. Keduanya diganti.
+**Status (1 Januari 2027):** rancangan kedua, disetujui pemilik proyek. Yang sudah dikerjakan: dua celah lama yang berlaku untuk semua game, dan engine-nya. Belum bisa dimainkan. Rancangan pertama diuji ulang khusus untuk kecurangan, dan dua aturannya ternyata bisa diakali: match yang selesai begitu ada yang bangkrut, dan beli paksa. Keduanya diganti.
 
 ### Temanya
 
@@ -1160,7 +1160,16 @@ Yang dicoba lalu dibuang:
 - **20 putaran:** di 88% match ada yang kehabisan modal, rata-rata di putaran ke-14, lalu bermain enam putaran tanpa harapan.
 - **Dadu yang bisa dibuktikan adil** (server dan pemain saling mengunci angka acak): hanya berguna melawan pemilik server LAN, dan `crypto.subtle` tidak tersedia di halaman `http://`.
 
-Simulasi mengukur panjang, keadilan, dan sekongkol, bukan keseruan. Pemainnya sederhana, jadi cara curang yang lebih cerdik mungkin belum ketemu. Semua angka diukur ulang setelah engine jadi.
+Simulasi mengukur panjang, keadilan, dan sekongkol, bukan keseruan. Pemainnya sederhana, jadi cara curang yang lebih cerdik mungkin belum ketemu. 
+
+**Diukur ulang di engine** (1 Januari 2027, 6.000 sampai 12.000 match per angka). Hasilnya sama dengan simulasi, dalam batas kebetulan:
+
+- **Sekongkol:** saling bertukar dan menyimpan "Siji!" menambah 7% berempat (2,37 dibanding 2,21) dan 8% bertiga (2,18 dibanding 2,02). Keluar saat temannya unggul malah rugi 9%.
+- **Panjang:** 15 putaran berempat 70 lemparan, 95% selesai dalam 76, terpanjang 83. Kehabisan modal di 56% match, rata-rata di putaran ke-12 atau ke-13.
+- **Urutan jalan:** 0,93 sampai 1,05 kali jatah adil.
+- **Keputusan:** pemain hati-hati 1,41; menimbun uang 0,76; tanpa "Siji!" 0,73; tanpa bertukar 0,66; tanpa membangun 0,62; tanpa membeli 0,04.
+
+`packages/engine/test/collusion.test.ts` mengulang pengukuran sekongkol berempat di setiap `pnpm test`, dan gagal kalau tambahannya 10% atau lebih.
 
 ### Algoritma
 
@@ -1178,8 +1187,8 @@ type Market = {
   offersLeft: number[];
   dice: [number, number] | null;
   doubles: number; // kembar berturut-turut di giliran ini
-  card: number | null; // kartu kejutan terakhir
-  debt: { amount: number; to: Seat | null } | null; // null = ke pasar
+  card: Surprise | null; // kartu kejutan terakhir
+  debt: { amount: number; to: Seat | null; reason: PaymentReason } | null; // to null = ke pasar
   offer: { from: Seat; give: number; take: number; due: number } | null; // due: dibayar penawar, negatif = diterima
 };
 ```
@@ -1196,7 +1205,7 @@ type Market = {
 
 - **Satu jalan untuk uang:** semua perpindahan lewat `pay(from, to, amount, reason)`, yang mencatat event `paid`. Riwayat uang dan tes neraca memakai event yang sama.
 - **Fase yang tidak ada pilihannya dilewati.** Lapak yang tidak terbeli, sewa tanpa "Siji!", dan penutup tanpa bangunan atau tawaran yang mungkin langsung lanjut.
-- **Langkah sah dihitung satu fungsi,** `marketMoves(market, seat)`, yang dipakai engine, bot, dan layar.
+- **Langkah sah dihitung satu fungsi,** `marketMoves(market, phase, seat)`, yang dipakai engine, bot, dan layar.
 - **Pemain yang keluar:** utangnya dilunasi dari penjualan lapaknya, tawaran yang melibatkannya batal, lalu lapaknya kembali kosong. Kalau tinggal satu pemain, ia menang, seperti di game lain.
 
 **Bot Jago** menyimpan cadangan 6 koin, mengutamakan warna yang sudah dimiliki, membangun di lapak dengan tambahan sewa terbesar per koin, dan memakai "Siji!" untuk sewa 6 ke atas. Tawaran diterima kalau sewanya sendiri naik dan kenaikan lawan paling banyak 1,5 kalinya. **Gampang** sering asal pilih, dan **Biasa** campuran keduanya.

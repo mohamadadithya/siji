@@ -1,0 +1,1019 @@
+import * as fc from 'fast-check';
+import { describe, expect, test } from 'vitest';
+import {
+  apply,
+  buildingCost,
+  cellKind,
+  createGame,
+  defaultRules,
+  marketMoves,
+  rankingOf,
+  rentOf,
+  seatLimit,
+  spectatorView,
+  stallAt,
+  stalls,
+  surprises,
+  viewFor,
+  worthOf,
+} from '../src/index';
+import type {
+  Action,
+  GameEvent,
+  GameState,
+  Market,
+  PaymentReason,
+  Phase,
+  Rules,
+  Seat,
+  Surprise,
+} from '../src/index';
+import { randomInt } from '../src/rng';
+import { ok, play, table } from './helpers';
+import { check, rngArbitrary, rulesArbitrary, runMatch } from './simulation';
+
+const illegalAction = { ok: false, code: 'illegal_action' };
+
+// Names for the stalls these tests use, by number.
+const tahu = 0;
+const bakwan = 1;
+const pisang = 2;
+const risoles = 3;
+const pukis = 4;
+const cubit = 5;
+const esTeh = 8;
+const bakso = 12;
+const soto = 13;
+const sate = 14;
+const padang = 15;
+
+// Random numbers that make the next roll these dice, and then draw this card.
+function rngFor(dice: [number, number][], card?: Surprise): number[] {
+  const wanted = dice.flat().map((die) => [6, die - 1] as const);
+  const draws = card ? [...wanted, [8, surprises.indexOf(card)] as const] : wanted;
+  for (let seed = 1; seed < 1_000_000; seed++) {
+    // Small seeds look alike, see warmUp in the engine.
+    const start = [1, 2, 3, 4].map((salt) => Math.imul(seed, 2654435761 * salt) >>> 0);
+    const rngState = [...start];
+    if (draws.every(([n, value]) => randomInt(rngState, n) === value)) return start;
+  }
+  throw new Error('No seed rolls these dice');
+}
+
+type Setup = {
+  coins: number[];
+  cells?: number[];
+  // Who has which stalls, as [stall] or [stall, level].
+  owned?: [stall: number, level?: number][][];
+  dice?: [number, number][]; // the next rolls
+  card?: Surprise; // drawn after them
+  phase?: Phase;
+  turn?: Seat;
+  out?: boolean[];
+  lap?: number;
+  market?: Partial<Market>;
+  rules?: Partial<Rules>;
+};
+function market(setup: Setup): GameState {
+  const { coins, cells, owned = [], dice, card, phase = 'turn', turn = 0, out, lap = 1 } = setup;
+  const places: Market['stalls'] = stalls.map(() => ({ owner: null, level: 0 }));
+  owned.forEach((own, seat) => {
+    for (const [stall, level = 0] of own) places[stall] = { owner: seat as Seat, level };
+  });
+  return {
+    ...table({
+      hands: coins.map(() => []),
+      top: 'koral-1-a',
+      turn,
+      ...(out && { out }),
+      rules: { game: 'juragan', ...setup.rules },
+    }),
+    discard: [],
+    phase,
+    market: {
+      seats: coins.map((_, seat) => seat as Seat),
+      lap,
+      cells: cells ?? coins.map(() => 0),
+      coins,
+      stalls: places,
+      shouts: coins.map(() => false),
+      soaked: coins.map(() => 0),
+      offersLeft: coins.map(() => 3),
+      dice: null,
+      doubles: 0,
+      card: null,
+      debt: null,
+      offer: null,
+      ...setup.market,
+    },
+    ...(dice && { rngState: rngFor(dice, card) }),
+  };
+}
+
+const roll: Action = { type: 'roll' };
+const buy: Action = { type: 'buy' };
+const pass: Action = { type: 'pass' };
+const endTurn: Action = { type: 'endTurn' };
+const timeout: Action = { type: 'timeout' };
+const forfeit: Action = { type: 'forfeit' };
+const payRent = (siji: boolean): Action => ({ type: 'payRent', siji });
+const ride = (steps: number): Action => ({ type: 'ride', steps });
+const sell = (stall: number): Action => ({ type: 'sell', stall });
+const build = (stall: number): Action => ({ type: 'build', stall });
+const offerSwap = (give: number, take: number): Action => ({ type: 'offerSwap', give, take });
+const answerSwap = (accept: boolean): Action => ({ type: 'answerSwap', accept });
+
+function marketOf(state: GameState): Market {
+  if (!state.market) throw new Error('expected a market');
+  return state.market;
+}
+function eventsOf(state: GameState, seat: Seat, action: Action): GameEvent[] {
+  const result = apply(state, seat, action);
+  if (!result.ok) expect.fail(result.code);
+  return result.events;
+}
+const paid = (from: Seat | null, to: Seat | null, amount: number, reason: PaymentReason) => ({
+  type: 'paid',
+  from,
+  to,
+  amount,
+  reason,
+});
+const ownerOf = (state: GameState, stall: number) => marketOf(state).stalls[stall]?.owner;
+
+describe('the board', () => {
+  // The table of docs/rencana-fitur.md: cell, price, cost of a level, and the highest rent.
+  test.each([
+    [1, 'koral', 6, 3, 32],
+    [2, 'koral', 7, 4, 32],
+    [4, 'koral', 8, 4, 32],
+    [6, 'koral', 9, 5, 32],
+    [8, 'kunyit', 10, 5, 48],
+    [10, 'kunyit', 11, 6, 48],
+    [11, 'kunyit', 12, 6, 48],
+    [13, 'kunyit', 13, 7, 48],
+    [15, 'laut', 14, 7, 64],
+    [16, 'laut', 15, 8, 64],
+    [18, 'laut', 16, 8, 64],
+    [20, 'laut', 17, 9, 64],
+    [22, 'plum', 18, 9, 80],
+    [24, 'plum', 20, 10, 80],
+    [25, 'plum', 22, 11, 96],
+    [27, 'plum', 24, 12, 96],
+  ])('the stall on cell %i: %s, costs %i, %i a level, rent up to %i', (...row) => {
+    const [cell, color, price, cost, highest] = row;
+    const stall = stallAt(cell);
+    expect(stalls[stall]).toMatchObject({ cell, color, price });
+    expect(buildingCost(stall)).toBe(cost);
+    const all = stalls.map((_, index): [number, number] => [index, 3]);
+    expect(rentOf(marketOf(market({ coins: [0, 0], owned: [all] })), stall)).toBe(highest);
+  });
+
+  test('the other cells', () => {
+    const special = Array.from({ length: 28 }, (_, cell) => cell)
+      .filter((cell) => stallAt(cell) === -1)
+      .map((cell) => `${cell} ${cellKind(cell)}`);
+    expect(special).toEqual([
+      '0 gate',
+      '3 card',
+      '5 security',
+      '7 rain',
+      '9 card',
+      '12 ride',
+      '14 rest',
+      '17 card',
+      '19 security',
+      '21 guard',
+      '23 card',
+      '26 ride',
+    ]);
+  });
+
+  test('rent grows with the stalls in one color and with the level of this stall', () => {
+    const one = marketOf(market({ coins: [0, 0], owned: [[[tahu]]] }));
+    expect(rentOf(one, tahu)).toBe(2);
+    const more = marketOf(market({ coins: [0, 0], owned: [[[tahu, 2], [bakwan], [pukis]]] }));
+    expect([tahu, bakwan, pukis, cubit].map((stall) => rentOf(more, stall))).toEqual([12, 4, 3, 0]);
+  });
+});
+
+describe('the start of a round', () => {
+  const start = (players: number, rules: Partial<Rules> = {}) =>
+    apply(createGame({ ...defaultRules, game: 'juragan', ...rules }, [1, 2, 3, 4], players), 0, {
+      type: 'nextRound',
+    });
+
+  test.each([
+    [15, [60, 64, 68, 72]],
+    [10, [60, 63, 66, 69]],
+  ] as const)('%i laps: going later brings more coins', (laps, coins) => {
+    for (const players of [2, 3, 4]) {
+      const state = ok(start(players, { laps }));
+      const { seats, ...rest } = marketOf(state);
+      expect(seats[0]).toBe(state.turn);
+      expect(seats.map((seat) => rest.coins[seat])).toEqual(coins.slice(0, players));
+      expect(rest).toMatchObject({
+        lap: 1,
+        cells: Array(players).fill(0),
+        shouts: Array(players).fill(true),
+        offersLeft: Array(players).fill(3),
+        dice: null,
+      });
+      expect(state).toMatchObject({ phase: 'turn', drawPile: [], discard: [] });
+    }
+  });
+
+  test('five players do not fit', () => {
+    expect(seatLimit({ ...defaultRules, game: 'juragan' })).toBe(4);
+    expect(start(5)).toMatchObject(illegalAction);
+  });
+
+  test('a card game after it has its whole deck again', () => {
+    const over = market({ coins: [5, 9], phase: 'matchOver' });
+    const next = play(over, [
+      [0, { type: 'setRules', rules: defaultRules }],
+      [0, { type: 'nextRound' }],
+    ]);
+    expect(next.market).toBeNull();
+    expect([...next.hands.flat(), ...next.drawPile, ...next.discard]).toHaveLength(108);
+  });
+});
+
+describe('the roll', () => {
+  test('moves the player by both dice', () => {
+    const state = market({ coins: [20, 20], dice: [[1, 3]] });
+    expect(eventsOf(state, 0, roll)).toEqual([
+      { type: 'rolledDice', seat: 0, dice: [1, 3] },
+      { type: 'walked', seat: 0, from: 0, to: 4 },
+    ]);
+    const next = ok(apply(state, 0, roll));
+    expect(next).toMatchObject({ phase: 'buy', turn: 0 });
+    expect(marketOf(next)).toMatchObject({ cells: [4, 0], dice: [1, 3] });
+  });
+
+  test('passing the gate or stopping there brings 10 coins', () => {
+    const passing = market({ coins: [0, 20], cells: [25, 0], dice: [[1, 4]] });
+    expect(eventsOf(passing, 0, roll)).toContainEqual(paid(null, 0, 10, 'gate'));
+    const stopping = market({ coins: [0, 20], cells: [25, 0], dice: [[1, 2]] });
+    expect(marketOf(ok(apply(stopping, 0, roll)))).toMatchObject({
+      coins: [10, 20],
+      cells: [0, 0],
+    });
+  });
+
+  test('a double gives one more roll, after the cell is dealt with', () => {
+    const state = market({ coins: [20, 20], dice: [[2, 2]] });
+    const bought = play(state, [
+      [0, roll],
+      [0, buy],
+    ]);
+    expect(bought).toMatchObject({ phase: 'turn', turn: 0 });
+    expect(ownerOf(bought, pisang)).toBe(0);
+  });
+
+  test('the third double in a row is not walked: straight to the rain', () => {
+    const state = market({
+      coins: [20, 20],
+      cells: [24, 0],
+      dice: [[2, 2]],
+      market: { doubles: 2 },
+    });
+    expect(eventsOf(state, 0, roll)).toEqual([
+      { type: 'rolledDice', seat: 0, dice: [2, 2], third: true },
+      { type: 'soaked', seat: 0 },
+    ]);
+    const next = ok(apply(state, 0, roll));
+    expect(next.turn).toBe(1);
+    expect(marketOf(next)).toMatchObject({
+      cells: [7, 0],
+      soaked: [2, 0],
+      coins: [20, 20],
+      doubles: 0,
+      dice: null,
+    });
+  });
+});
+
+describe('a stall', () => {
+  test('is for sale at its price, and can be passed up', () => {
+    const state = market({ coins: [20, 20], dice: [[1, 3]] });
+    const landed = ok(apply(state, 0, roll));
+    expect(eventsOf(landed, 0, buy)).toEqual([
+      { type: 'bought', seat: 0, stall: pisang },
+      paid(0, null, 8, 'purchase'),
+    ]);
+    const bought = ok(apply(landed, 0, buy));
+    expect(bought).toMatchObject({ phase: 'turn', turn: 1 });
+    expect(marketOf(bought).coins).toEqual([12, 20]);
+    const passed = ok(apply(landed, 0, pass));
+    expect(ownerOf(passed, pisang)).toBeNull();
+    expect(passed.turn).toBe(1);
+  });
+
+  test('that costs too much is not offered', () => {
+    const state = market({ coins: [7, 20], dice: [[1, 3]] });
+    expect(ok(apply(state, 0, roll))).toMatchObject({ phase: 'turn', turn: 1 });
+  });
+
+  test('of your own costs nothing', () => {
+    const state = market({ coins: [7, 20], owned: [[[pisang]]], dice: [[1, 3]] });
+    expect(marketOf(ok(apply(state, 0, roll))).coins).toEqual([7, 20]);
+  });
+
+  test('of a rival takes the rent by itself', () => {
+    const state = market({ coins: [20, 20], owned: [[], [[pisang, 1], [tahu]]], dice: [[1, 3]] });
+    expect(eventsOf(state, 0, roll)).toContainEqual(paid(0, 1, 8, 'rent'));
+    expect(marketOf(ok(apply(state, 0, roll))).coins).toEqual([12, 28]);
+  });
+
+  test('of a player held up by the rain still earns rent', () => {
+    const state = market({
+      coins: [20, 20],
+      owned: [[], [[pisang]]],
+      dice: [[1, 3]],
+      market: { soaked: [0, 2] },
+    });
+    expect(marketOf(ok(apply(state, 0, roll))).coins).toEqual([18, 22]);
+  });
+});
+
+describe('"Siji!"', () => {
+  const landed = () =>
+    ok(
+      apply(
+        market({
+          coins: [20, 20],
+          owned: [[], [[pisang, 1], [tahu]]],
+          dice: [[1, 3]],
+          market: { shouts: [true, true] },
+        }),
+        0,
+        roll,
+      ),
+    );
+
+  test('pays one coin of rent, once', () => {
+    expect(landed()).toMatchObject({ phase: 'rent', turn: 0 });
+    expect(eventsOf(landed(), 0, payRent(true))).toEqual([
+      { type: 'haggled', seat: 0, rent: 8 },
+      paid(0, 1, 1, 'rent'),
+    ]);
+    const next = ok(apply(landed(), 0, payRent(true)));
+    expect(marketOf(next)).toMatchObject({ coins: [19, 21], shouts: [false, true] });
+  });
+
+  test('can be kept by paying in full', () => {
+    const next = ok(apply(landed(), 0, payRent(false)));
+    expect(marketOf(next)).toMatchObject({ coins: [12, 28], shouts: [true, true] });
+  });
+
+  test('comes back at the coffee stall, one at most', () => {
+    const state = market({ coins: [20, 20], cells: [10, 0], dice: [[1, 3]] });
+    expect(eventsOf(state, 0, roll)).toContainEqual({ type: 'regained', seat: 0 });
+    expect(marketOf(ok(apply(state, 0, roll))).shouts).toEqual([true, false]);
+    const kept = market({
+      coins: [20, 20],
+      cells: [10, 0],
+      dice: [[1, 3]],
+      market: { shouts: [true, false] },
+    });
+    expect(eventsOf(kept, 0, roll)).not.toContainEqual({ type: 'regained', seat: 0 });
+  });
+});
+
+describe('the other cells', () => {
+  test('security costs 5 coins', () => {
+    const state = market({ coins: [20, 20], dice: [[1, 4]] });
+    expect(eventsOf(state, 0, roll)).toContainEqual(paid(0, null, 5, 'security'));
+  });
+
+  test('visiting the shelter does nothing', () => {
+    const next = ok(apply(market({ coins: [20, 20], dice: [[3, 4]] }), 0, roll));
+    expect(marketOf(next)).toMatchObject({ coins: [20, 20], cells: [7, 0], soaked: [0, 0] });
+  });
+
+  test('the guard sends you to the rain without passing the gate, also after a double', () => {
+    const state = market({ coins: [20, 20], cells: [17, 0], dice: [[2, 2]] });
+    const next = ok(apply(state, 0, roll));
+    expect(next.turn).toBe(1);
+    expect(marketOf(next)).toMatchObject({ coins: [20, 20], cells: [7, 0], soaked: [2, 0] });
+  });
+
+  describe('a ride', () => {
+    const riding = () =>
+      ok(
+        apply(
+          market({
+            coins: [20, 20],
+            cells: [9, 0],
+            owned: [[[esTeh]], [[7], [9]]],
+            dice: [[1, 2]],
+          }),
+          0,
+          roll,
+        ),
+      );
+
+    test('goes up to 6 cells ahead, never to the stall of a rival', () => {
+      expect(riding().phase).toBe('ride');
+      // Stalls 7 and 9 are on the cells 13 and 16.
+      expect(marketMoves(marketOf(riding()), 'ride', 0)).toEqual([
+        ride(2),
+        ride(3),
+        ride(5),
+        ride(6),
+        pass,
+      ]);
+      for (const steps of [0, 1, 4, 7, 1.5]) {
+        expect(apply(riding(), 0, ride(steps))).toMatchObject(illegalAction);
+      }
+    });
+
+    test('ends like a walk', () => {
+      const next = ok(apply(riding(), 0, ride(6)));
+      expect(next).toMatchObject({ phase: 'buy', turn: 0 });
+      expect(marketOf(next).cells[0]).toBe(18);
+    });
+
+    test('can be passed up', () => {
+      expect(marketOf(ok(apply(riding(), 0, pass))).cells[0]).toBe(12);
+    });
+  });
+
+  describe('a surprise', () => {
+    const draw = (card: Surprise, setup: Partial<Setup> = {}) =>
+      market({ coins: [20, 20, 2], dice: [[1, 2]], card, ...setup });
+    const after = (state: GameState) => marketOf(ok(apply(state, 0, roll)));
+
+    test.each([
+      ['sales', [28, 20, 2]],
+      ['change', [25, 20, 2]],
+      ['cart', [14, 20, 2]],
+      ['roof', [20, 20, 2]],
+      ['gate', [30, 20, 2]],
+      ['pool', [25, 17, 0]], // who has less pays what they have
+    ] as const)('%s', (card, coins) => {
+      expect(eventsOf(draw(card), 0, roll)).toContainEqual({ type: 'surprised', seat: 0, card });
+      expect(after(draw(card)).coins).toEqual(coins);
+    });
+
+    test('a leaking roof costs 2 coins for every level', () => {
+      const state = draw('roof', {
+        owned: [
+          [
+            [tahu, 3],
+            [bakwan, 1],
+          ],
+        ],
+      });
+      expect(eventsOf(state, 0, roll)).toContainEqual(paid(0, null, 8, 'card'));
+    });
+
+    test('back to the gate', () => {
+      expect(after(draw('gate')).cells[0]).toBe(0);
+    });
+
+    test('along with the group: 3 more cells, which count', () => {
+      const state = draw('group', { owned: [[], [[risoles]]] });
+      expect(eventsOf(state, 0, roll)).toContainEqual(paid(0, 1, 2, 'rent'));
+    });
+
+    test('a downpour', () => {
+      expect(after(draw('rain'))).toMatchObject({ cells: [7, 0, 0], soaked: [2, 0, 0] });
+    });
+
+    test('the pool skips a player who left', () => {
+      const state = draw('pool', { out: [false, true, false] });
+      expect(after(state).coins).toEqual([22, 20, 0]);
+    });
+  });
+});
+
+describe('held up by the rain', () => {
+  const soaked = (left: number, dice: [number, number], setup: Partial<Setup> = {}) =>
+    market({
+      coins: [20, 20],
+      cells: [7, 0],
+      dice: [dice],
+      market: { soaked: [left, 0] },
+      ...setup,
+    });
+
+  test('a double gets you out, without another roll', () => {
+    const next = ok(apply(soaked(2, [2, 2]), 0, roll));
+    expect(next.phase).toBe('buy');
+    expect(marketOf(next)).toMatchObject({ cells: [11, 0], soaked: [0, 0] });
+    expect(ok(apply(next, 0, pass)).turn).toBe(1);
+  });
+
+  test('without one the turn is over, and can still end with a building', () => {
+    const next = ok(apply(soaked(2, [1, 2]), 0, roll));
+    expect(next.turn).toBe(1);
+    expect(marketOf(next)).toMatchObject({ cells: [7, 0], soaked: [1, 0] });
+    const owner = soaked(2, [1, 2], { owned: [[[tahu], [bakwan]]] });
+    expect(ok(apply(owner, 0, roll))).toMatchObject({ phase: 'closing', turn: 0 });
+  });
+
+  test('after two failed turns, 4 coins get you out with that roll', () => {
+    const state = soaked(1, [1, 2]);
+    expect(eventsOf(state, 0, roll)).toEqual([
+      { type: 'rolledDice', seat: 0, dice: [1, 2] },
+      paid(0, null, 4, 'rain'),
+      { type: 'walked', seat: 0, from: 7, to: 10 },
+    ]);
+    expect(ok(apply(state, 0, roll)).phase).toBe('buy');
+  });
+
+  test('a player without the 4 coins sells a stall, and then walks', () => {
+    const state = soaked(1, [1, 2], { coins: [3, 20], owned: [[[tahu]]] });
+    const short = ok(apply(state, 0, roll));
+    expect(short.phase).toBe('debt');
+    const next = ok(apply(short, 0, sell(tahu)));
+    expect(marketOf(next)).toMatchObject({ coins: [2, 20], cells: [10, 0], soaked: [0, 0] });
+  });
+});
+
+describe('a player short of coins', () => {
+  const owing = (coins = 1) =>
+    ok(
+      apply(
+        market({
+          coins: [coins, 20],
+          owned: [
+            [[tahu, 1], [cubit]],
+            [[pisang, 3], [risoles]],
+          ],
+          dice: [[1, 3]],
+        }),
+        0,
+        roll,
+      ),
+    );
+
+  test('sells stalls for half of their value until it is enough', () => {
+    const state = owing(8); // the rent is 16
+    expect(state.phase).toBe('debt');
+    expect(marketOf(state).debt).toEqual({ amount: 16, to: 1, reason: 'rent' });
+    const once = ok(apply(state, 0, sell(tahu)));
+    expect(once.phase).toBe('debt');
+    expect(marketOf(once)).toMatchObject({ coins: [12, 20] });
+    expect(eventsOf(once, 0, sell(cubit))).toEqual([
+      { type: 'sold', seat: 0, stall: cubit },
+      paid(null, 0, 5, 'sale'),
+      paid(0, 1, 16, 'rent'),
+    ]);
+    const done = ok(apply(once, 0, sell(cubit)));
+    expect(done.turn).toBe(1);
+    expect(marketOf(done)).toMatchObject({ coins: [1, 36], debt: null });
+    expect(marketOf(done).stalls[tahu]).toEqual({ owner: null, level: 0 });
+  });
+
+  test('with nothing left pays what there is, and plays on with 0 coins', () => {
+    const state = owing();
+    const sold = play(state, [[0, sell(tahu)]]);
+    expect(eventsOf(sold, 0, sell(cubit))).toContainEqual({
+      type: 'forgiven',
+      seat: 0,
+      amount: 6,
+    });
+    const done = ok(apply(sold, 0, sell(cubit)));
+    expect(marketOf(done).coins).toEqual([0, 30]);
+    expect(done.out).toEqual([false, false]);
+  });
+
+  test('cannot sell what they do not have', () => {
+    for (const stall of [pisang, bakwan, -1, 16]) {
+      expect(apply(owing(), 0, sell(stall))).toMatchObject(illegalAction);
+    }
+  });
+});
+
+describe('the end of a turn', () => {
+  const closing = (setup: Partial<Setup> = {}) =>
+    market({ coins: [20, 20], phase: 'closing', ...setup });
+
+  test('builds one level on a stall with another in its color', () => {
+    const state = closing({ owned: [[[tahu], [bakwan], [pukis]]] });
+    expect(eventsOf(state, 0, build(bakwan))).toEqual([
+      { type: 'built', seat: 0, stall: bakwan, level: 1 },
+      paid(0, null, 4, 'building'),
+    ]);
+    expect(ok(apply(state, 0, build(bakwan)))).toMatchObject({ phase: 'turn', turn: 1 });
+    expect(apply(state, 0, build(pukis))).toMatchObject(illegalAction);
+  });
+
+  test('does not build above level 3, or without the coins', () => {
+    const top = closing({ owned: [[[tahu, 3], [bakwan]]] });
+    expect(apply(top, 0, build(tahu))).toMatchObject(illegalAction);
+    const poor = closing({ coins: [3, 20], owned: [[[tahu], [bakwan]]] });
+    expect(apply(poor, 0, build(bakwan))).toMatchObject(illegalAction);
+    expect(ok(apply(poor, 0, build(tahu))).turn).toBe(1);
+  });
+
+  test('can do nothing', () => {
+    expect(ok(apply(closing(), 0, endTurn))).toMatchObject({ phase: 'turn', turn: 1 });
+  });
+
+  test('is skipped when there is nothing to choose', () => {
+    const state = market({ coins: [20, 20], owned: [[[tahu]]], dice: [[3, 4]] });
+    expect(ok(apply(state, 0, roll))).toMatchObject({ phase: 'turn', turn: 1 });
+  });
+});
+
+describe('a swap', () => {
+  const offering = (setup: Partial<Setup> = {}) =>
+    market({
+      coins: [20, 20, 20],
+      phase: 'closing',
+      owned: [[[tahu], [pukis]], [[bakwan]], [[cubit]]],
+      ...setup,
+    });
+
+  test('is one stall for one stall, and the difference in price is paid in coins', () => {
+    const state = offering();
+    expect(eventsOf(state, 0, offerSwap(pukis, bakwan))).toEqual([
+      { type: 'offered', from: 0, give: pukis, take: bakwan, due: -3 },
+    ]);
+    const asked = ok(apply(state, 0, offerSwap(pukis, bakwan)));
+    expect(asked).toMatchObject({ phase: 'offer', turn: 1 });
+    expect(marketOf(asked).offersLeft).toEqual([2, 3, 3]);
+    expect(eventsOf(asked, 1, answerSwap(true))).toEqual([
+      { type: 'answered', seat: 1, accept: true },
+      paid(1, 0, 3, 'swap'),
+    ]);
+    const done = ok(apply(asked, 1, answerSwap(true)));
+    expect([ownerOf(done, pukis), ownerOf(done, bakwan)]).toEqual([1, 0]);
+    expect(marketOf(done)).toMatchObject({ coins: [23, 17, 20], offer: null });
+    for (const seat of [0, 1, 2] as const) {
+      expect(worthOf(marketOf(done), seat)).toBe(worthOf(marketOf(state), seat));
+    }
+  });
+
+  test('the player who offers pays for a dearer stall', () => {
+    const done = play(offering(), [
+      [0, offerSwap(tahu, cubit)],
+      [2, answerSwap(true)],
+    ]);
+    expect(marketOf(done).coins).toEqual([15, 20, 25]);
+  });
+
+  test('ends the turn, whatever the answer and whoever gave it', () => {
+    for (const accept of [true, false]) {
+      const done = play(offering(), [
+        [0, offerSwap(tahu, cubit)],
+        [2, answerSwap(accept)],
+      ]);
+      expect(done).toMatchObject({ phase: 'turn', turn: 1 });
+    }
+  });
+
+  test('a refusal changes nothing but the offers left', () => {
+    const done = play(offering(), [
+      [0, offerSwap(tahu, cubit)],
+      [2, answerSwap(false)],
+    ]);
+    expect(marketOf(done)).toEqual({ ...marketOf(offering()), offersLeft: [2, 3, 3] });
+  });
+
+  test.each<[string, Partial<Setup>, number, number]>([
+    ['a stall with buildings', { owned: [[[tahu, 1], [pukis]], [[bakwan]]] }, tahu, bakwan],
+    ['for a stall with buildings', { owned: [[[tahu]], [[bakwan, 1]]] }, tahu, bakwan],
+    ['a fourth offer', { market: { offersLeft: [0, 3, 3] } }, tahu, bakwan],
+    ['a stall of someone else', {}, bakwan, cubit],
+    ['for a stall of your own', {}, tahu, pukis],
+    ['for a stall of nobody', {}, tahu, padang],
+    ['what you cannot pay', { coins: [4, 20, 20] }, tahu, cubit],
+    ['what they cannot pay', { coins: [20, 2, 20] }, pukis, bakwan],
+  ])('does not allow %s', (_, setup, give, take) => {
+    expect(apply(offering(setup), 0, offerSwap(give, take))).toMatchObject(illegalAction);
+  });
+
+  test('only the owner answers', () => {
+    const asked = ok(apply(offering(), 0, offerSwap(tahu, cubit)));
+    for (const seat of [0, 1] as const) {
+      expect(apply(asked, seat, answerSwap(true))).toMatchObject({ ok: false });
+    }
+  });
+});
+
+describe('the end of the match', () => {
+  const last = (setup: Partial<Setup>) =>
+    market({ coins: [20, 20], phase: 'closing', turn: 1, lap: 15, ...setup });
+
+  test('a lap is over when everyone had a turn', () => {
+    expect(marketOf(ok(apply(last({ lap: 3 }), 1, endTurn))).lap).toBe(4);
+    expect(marketOf(ok(apply(last({ lap: 3, turn: 0 }), 0, endTurn))).lap).toBe(3);
+  });
+
+  test('comes after the last turn of the last lap', () => {
+    expect(ok(apply(last({ turn: 0 }), 0, endTurn)).phase).toBe('turn');
+    expect(ok(apply(last({}), 1, endTurn)).phase).toBe('matchOver');
+    const short = last({ lap: 10, rules: { laps: 10 } });
+    expect(ok(apply(short, 1, endTurn)).phase).toBe('matchOver');
+  });
+
+  test('coins and the value of stalls count', () => {
+    // 20 coins against 10 and a stall of 6 with two levels of 3.
+    const over = ok(apply(last({ coins: [20, 10], owned: [[], [[tahu, 2]]] }), 1, endTurn));
+    expect(over.winner).toBe(1);
+    expect(rankingOf(over)).toEqual([
+      { seat: 1, place: 1, pointsLeft: -22 },
+      { seat: 0, place: 2, pointsLeft: -20 },
+    ]);
+  });
+
+  test('a tie goes to more coins, and then to who went later', () => {
+    const coins = last({ coins: [20, 14], owned: [[], [[tahu]]] });
+    expect(ok(apply(coins, 1, endTurn)).winner).toBe(0);
+    expect(ok(apply(last({}), 1, endTurn)).winner).toBe(1);
+    const started = last({ turn: 0, market: { seats: [1, 0] } });
+    expect(ok(apply(started, 0, endTurn)).winner).toBe(0);
+  });
+});
+
+describe('out of time', () => {
+  test('the whole turn is played: roll, buy nothing, pass the turn', () => {
+    const state = market({ coins: [20, 20], dice: [[1, 3]] });
+    const next = ok(apply(state, 0, timeout));
+    expect(next).toMatchObject({ phase: 'turn', turn: 1, timeouts: [1, 0] });
+    expect(marketOf(next)).toMatchObject({ coins: [20, 20], cells: [4, 0] });
+  });
+
+  test('rent is paid in full, from the stalls with the lowest rent', () => {
+    const state = market({
+      coins: [1, 20],
+      owned: [
+        [[tahu], [padang]],
+        [[pisang, 1], [risoles]],
+      ],
+      dice: [[1, 3]],
+      market: { shouts: [true, true] },
+    });
+    const next = ok(apply(state, 0, timeout));
+    // 1 coin and 3 for the cheap stall are not enough for 8, so the other goes too.
+    expect(marketOf(next)).toMatchObject({ coins: [8, 28], shouts: [true, true] });
+    expect(ownerOf(next, padang)).toBeNull();
+  });
+
+  test.each(['buy', 'rent', 'ride', 'closing'] as const)('in %s', (phase) => {
+    const cell = phase === 'ride' ? 12 : 4;
+    const state = market({
+      coins: [20, 20],
+      cells: [cell, 0],
+      owned: phase === 'rent' ? [[], [[pisang]]] : [],
+      phase,
+    });
+    expect(ok(apply(state, 0, timeout))).toMatchObject({ phase: 'turn', turn: 1 });
+  });
+
+  test('an offer without an answer is refused, and not held against anyone', () => {
+    const asked = play(
+      market({ coins: [20, 20], phase: 'closing', owned: [[[tahu]], [[bakwan]]] }),
+      [[0, offerSwap(tahu, bakwan)]],
+    );
+    const next = ok(apply(asked, 1, timeout));
+    expect(next).toMatchObject({ phase: 'turn', turn: 1, timeouts: [0, 0] });
+    expect(ownerOf(next, tahu)).toBe(0);
+  });
+});
+
+describe('a player who leaves', () => {
+  const three = (setup: Partial<Setup> = {}) => market({ coins: [20, 20, 20], ...setup });
+
+  test('gives the stalls back to the market, without buildings', () => {
+    const state = three({ owned: [[], [[tahu, 2], [bakwan]]] });
+    const next = ok(apply(state, 1, forfeit));
+    expect(next).toMatchObject({ phase: 'turn', turn: 0, out: [false, true, false] });
+    expect(marketOf(next).stalls[tahu]).toEqual({ owner: null, level: 0 });
+    expect(marketOf(next).coins[0]).toBe(20);
+  });
+
+  test('leaves the match to the last one', () => {
+    const state = market({ coins: [5, 90], owned: [[], [[padang]]] });
+    expect(ok(apply(state, 1, forfeit))).toMatchObject({ phase: 'matchOver', winner: 0 });
+  });
+
+  test.each(['turn', 'buy', 'ride', 'closing'] as const)('on their turn, in %s', (phase) => {
+    const next = ok(apply(three({ phase, cells: [12, 0, 0] }), 0, forfeit));
+    expect(next).toMatchObject({ phase: 'turn', turn: 1 });
+  });
+
+  test('last in the last lap ends the match', () => {
+    const next = ok(apply(three({ turn: 2, lap: 15 }), 2, forfeit));
+    expect(next).toMatchObject({ phase: 'matchOver', pausedFrom: null });
+  });
+
+  const renting = (phase: 'rent' | 'debt', coins: number) =>
+    three({
+      phase,
+      coins: [coins, 20, 20],
+      cells: [4, 0, 0],
+      owned: [
+        [[tahu], [padang]],
+        [[pisang, 3], [risoles]],
+      ],
+      market: {
+        shouts: [true, true, true],
+        ...(phase === 'debt' && { debt: { amount: 16, to: 1, reason: 'rent' } }),
+      },
+    });
+
+  test.each(['rent', 'debt'] as const)('pays the rent first, in %s', (phase) => {
+    const state = renting(phase, 8);
+    // 8 coins, 3 for one stall and 12 for the other, which has the highest rent and goes last.
+    const events = eventsOf(state, 0, forfeit);
+    expect(events).toContainEqual(paid(0, 1, 16, 'rent'));
+    expect(events.at(-1)).toEqual({ type: 'removed', seat: 0 });
+    const next = ok(apply(state, 0, forfeit));
+    expect(next).toMatchObject({ phase: 'turn', turn: 1 });
+    expect(marketOf(next)).toMatchObject({ debt: null });
+    expect(marketOf(next).coins[1]).toBe(36);
+  });
+
+  test.each(['rent', 'debt'] as const)('is no longer owed the rent, in %s', (phase) => {
+    const next = ok(apply(renting(phase, 20), 1, forfeit));
+    expect(marketOf(next)).toMatchObject({ debt: null });
+    expect(marketOf(next).coins[0]).toBe(20);
+    // Before the choice the stall is for sale again; after it the turn is over.
+    const after = { rent: { turn: 0, phase: 'buy' }, debt: { turn: 2, phase: 'turn' } }[phase];
+    expect(next).toMatchObject(after);
+  });
+
+  test('takes an offer along, from both sides', () => {
+    const asked = play(three({ phase: 'closing', owned: [[[tahu]], [], [[bakwan]]] }), [
+      [0, offerSwap(tahu, bakwan)],
+    ]);
+    for (const seat of [0, 2] as const) {
+      const next = ok(apply(asked, seat, forfeit));
+      expect(next).toMatchObject({ phase: 'turn', turn: 1 });
+      expect(marketOf(next).offer).toBeNull();
+    }
+    expect(ok(apply(asked, 1, forfeit))).toMatchObject({ phase: 'offer', turn: 2 });
+  });
+
+  test.each(['rent', 'debt'] as const)('during a pause in %s: play goes on after it', (phase) => {
+    const paused = ok(apply(renting(phase, 8), 0, { type: 'pause' }));
+    for (const seat of [0, 1] as const) {
+      const left = ok(apply(paused, seat, forfeit));
+      expect(left.phase).toBe('paused');
+      const resumed = ok(apply(left, 0, { type: 'resume' }));
+      const moves = marketMoves(marketOf(resumed), resumed.phase, resumed.turn);
+      expect(moves.length).toBeGreaterThan(0);
+      expect(resumed.out[resumed.turn]).toBe(false);
+    }
+  });
+});
+
+describe('every phase with every action', () => {
+  const owned: Setup['owned'] = [
+    [[tahu], [bakwan], [bakso]],
+    [[pisang], [soto]],
+  ];
+  const at = (phase: Phase, cell: number, extra: Partial<Market> = {}) =>
+    market({
+      coins: [30, 30, 30],
+      phase,
+      owned,
+      cells: [cell, 0, 0],
+      turn: phase === 'offer' ? 1 : 0,
+      market: { shouts: [true, true, true], ...extra },
+    });
+  const states: [Phase, GameState, Action['type'][]][] = [
+    ['turn', at('turn', 0), ['roll']],
+    ['buy', at('buy', 8), ['buy', 'pass']],
+    ['rent', at('rent', 4), ['payRent']],
+    ['ride', at('ride', 12), ['ride', 'pass']],
+    ['debt', at('debt', 4, { debt: { amount: 99, to: 1, reason: 'rent' } }), ['sell']],
+    ['closing', at('closing', 0), ['build', 'offerSwap', 'endTurn']],
+    [
+      'offer',
+      at('offer', 0, { offer: { from: 0, give: tahu, take: pisang, due: 2 } }),
+      ['answerSwap'],
+    ],
+    ['paused', { ...at('paused', 0), pausedFrom: 'turn' }, []],
+    ['matchOver', at('matchOver', 0), []],
+  ];
+  const actions: Action[] = [
+    roll,
+    buy,
+    pass,
+    payRent(true),
+    ride(2),
+    sell(tahu),
+    build(tahu),
+    offerSwap(tahu, pisang),
+    answerSwap(true),
+    endTurn,
+    { type: 'draw' },
+    { type: 'move', pawn: 0 },
+    { type: 'makeOne' },
+    { type: 'catch' },
+  ];
+
+  test.each(states)('%s', (_, state, legal) => {
+    const before = JSON.stringify(state);
+    for (const action of actions) {
+      const result = apply(state, state.turn, action);
+      if (legal.includes(action.type)) expect(result.ok, action.type).toBe(true);
+      else expect(result, action.type).toMatchObject(illegalAction);
+      // Nobody else can act in this turn, and an old rev is refused.
+      expect(apply(state, 2, action).ok, `${action.type} out of turn`).toBe(false);
+      expect(apply(state, state.turn, { ...action, rev: 0 } as Action).ok).toBe(
+        action.type === 'catch' && legal.includes('catch'),
+      );
+    }
+    expect(JSON.stringify(state)).toBe(before);
+  });
+});
+
+test('the market is open to everyone, the random numbers to nobody', () => {
+  const state = market({ coins: [20, 20], owned: [[[tahu]], [[sate]]] });
+  for (const view of [viewFor(state, 0), viewFor(state, 1), spectatorView(state)]) {
+    expect(view.market).toEqual(state.market);
+    expect(view).not.toHaveProperty('rngState');
+  }
+});
+
+const sumFor = (events: GameEvent[], seat: Seat) =>
+  events.reduce((sum, event) => {
+    if (event.type !== 'paid') return sum;
+    return sum + (event.to === seat ? event.amount : 0) - (event.from === seat ? event.amount : 0);
+  }, 0);
+
+test('10,000 random matches: coins add up, nobody can give anything away, and the last lap is the end', async () => {
+  await fc.assert(
+    fc.property(
+      rulesArbitrary,
+      rngArbitrary,
+      fc.nat(),
+      fc.integer({ min: 2, max: 4 }),
+      (rules, rngState, seed, players) => {
+        const play = { ...rules, game: 'juragan', match: 'one', duration: 0 } as const;
+        runMatch(
+          play,
+          rngState,
+          seed,
+          ({ before, state, events, seat, action }) => {
+            const now = marketOf(state);
+            if (!before.market) return;
+            const was = before.market;
+            checkTable(state, now);
+            const rode = events.find((event) => event.type === 'walked');
+            if (action.type === 'ride' && rode) {
+              const owner = was.stalls[stallAt(rode.to)]?.owner ?? null;
+              check(owner === null || owner === seat, 'a ride to the stall of a rival');
+            }
+            // Rent is owed, and a card after a ride is luck. Nothing else may help a rival.
+            const byLuck = ['roll', 'timeout', 'payRent'].includes(action.type);
+            const drew = events.some(({ type }) => type === 'surprised');
+            now.seats.forEach((other) => {
+              const change = (now.coins[other] ?? 0) - (was.coins[other] ?? 0);
+              check(change === sumFor(events, other), 'coins without an event');
+              if (other === seat || byLuck || drew) return;
+              // Selling pays what is owed, and so does leaving.
+              const pays = action.type === 'sell' || action.type === 'forfeit';
+              const rent = pays ? sumFor(events, other) : 0;
+              const gain = worthOf(now, other) - worthOf(was, other);
+              check(gain <= rent, `${action.type} makes a rival ${gain} richer`);
+            });
+            // The third timeout in a row also counts as leaving.
+            const left =
+              action.type === 'forfeit' ||
+              (action.type === 'timeout' && before.timeouts[seat] === 2);
+            if (state.phase === 'matchOver' && !left) {
+              check(now.lap === play.laps, `over in lap ${now.lap}`);
+            }
+          },
+          players,
+        );
+      },
+    ),
+    { numRuns: 10_000 },
+  );
+}, 120_000);
+
+function checkTable({ phase, pausedFrom, out }: GameState, now: Market): void {
+  check(
+    now.coins.every((coins) => Number.isInteger(coins) && coins >= 0),
+    'less than no coins',
+  );
+  check(
+    now.cells.every((cell) => cell >= 0 && cell < 28),
+    'off the board',
+  );
+  check(
+    now.stalls.every(({ owner }) => owner === null || !out[owner]),
+    'a stall of nobody',
+  );
+  check(
+    now.stalls.every(({ level }) => level >= 0 && level <= 3),
+    'a wrong level',
+  );
+  check(
+    now.offersLeft.every((left) => left >= 0),
+    'too many offers',
+  );
+  const waiting = pausedFrom ?? phase;
+  check((now.debt !== null) === (waiting === 'debt'), `debt in phase ${waiting}`);
+  check((now.offer !== null) === (waiting === 'offer'), `offer in phase ${waiting}`);
+}

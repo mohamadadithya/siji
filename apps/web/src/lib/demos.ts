@@ -203,7 +203,10 @@ const nolak: DemoScene[] = [
   },
 ];
 
-export const demos: Record<Exclude<Rules['game'], 'sijido'>, DemoScene[]> = {
+// shortcut: Siji Juragan has no guide yet; it comes with the drawings of its board.
+export type GuideGame = Exclude<Rules['game'], 'juragan'>;
+
+export const demos: Record<Exclude<GuideGame, 'sijido'>, DemoScene[]> = {
   siji,
   ngitung,
   nolak,

@@ -436,3 +436,17 @@ Ditutup 1 Januari 2027, sebelum Siji Juragan dikerjakan.
 - **Jatah yang habis tidak langsung mengeluarkan pemain.** Pemain lain yang memutuskan lewat tombol yang sama seperti sebelumnya.
 - **Acak baru dicampur, bukan mengganti,** jadi generatornya tidak pernah lebih lemah daripada sebelumnya.
 - **Keluar saat match dijeda tidak lagi menghapus hitung mundurnya.** Dulu, kalau satu pemain terputus lalu pemain lain keluar, sisanya tidak pernah bisa lanjut tanpa yang terputus.
+
+## Siji Juragan
+
+Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan". Yang di bawah ini hal kecil yang tidak disebut di sana.
+
+- **Keluar dari Kehujanan dengan membayar memakai lemparan yang gagal itu.** Di giliran kedua yang gagal, pemain membayar 4 koin lalu langsung jalan sebanyak dadunya, seperti di simulasi.
+- **Setengah nilai lapak dibulatkan ke bawah,** dan biaya bangunan dibulatkan ke atas.
+- **Pemain yang tertahan tetap mendapat penutup giliran,** jadi masih bisa membangun atau menawar.
+- **Kalau pemilik lapak keluar sebelum sewanya dibayar, sewa itu batal.** Yang belum memilih boleh membeli lapaknya. Lapak yang sudah telanjur dijual tidak kembali.
+- **Yang keluar sebelum memilih "Siji!" membayar sewa penuh.**
+- **Kalau penawar atau yang ditawari keluar, giliran itu selesai.** Tawarannya tetap terhitung.
+- **Waktu habis saat ditawari** tidak menambah hitungan lalai.
+- **Kartu setelah naik Angkot bisa berujung di lapak lawan.** Itu kebetulan, bukan pilihan, jadi sewanya tetap berlaku.
+- **`laps` sudah ada di skema aturan, `juragan` belum.** Dengan begitu game yang belum punya layar tidak bisa dimulai lewat pesan buatan sendiri.

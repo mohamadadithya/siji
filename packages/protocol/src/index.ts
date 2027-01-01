@@ -43,6 +43,7 @@ export const chatLimit = 200;
 const rev = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
+  // Siji Juragan has an engine only, so nobody can start it yet.
   game: v.picklist(['siji', 'ngitung', 'nolak', 'sijido']),
   match: v.picklist(['one', 'bestOf3', 'points']),
   pointsTarget: v.picklist([200, 500, 1000]),
@@ -56,6 +57,7 @@ export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
   dare: v.picklist(['off', 'together', 'remote']),
   juryTime: v.picklist([30, 60, 120, 180]),
   board: v.picklist(['near', 'middle', 'far']),
+  laps: v.picklist([10, 15]),
   adult: v.boolean(),
   callPenalty: v.picklist([2, 4]),
   sevenZero: v.boolean(),

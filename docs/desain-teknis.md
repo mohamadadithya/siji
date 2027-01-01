@@ -241,6 +241,17 @@ Game papan semacam ludo untuk dua sampai empat orang. Bisa dimainkan online, di 
 - **Contoh match di Cara main** (`DemoRace.svelte`, `raceDemo` di `demos.ts`) memakai papan dan dadu asli di ukuran Dekat. Langkah pemainnya dihitung engine, jadi contohnya tidak bisa melanggar aturan.
 - **Ketukan ganda aman:** satu giliran hanya satu lemparan dan satu langkah, jadi ketukan kedua tidak menjadi langkah pemain berikutnya.
 
+## Siji Juragan
+
+Game papan jual-beli lapak untuk dua sampai empat orang. Baru engine-nya yang ada: skema pesan masih menolak `game: 'juragan'`, jadi belum bisa dipilih. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Juragan".
+
+- **Intinya:** lempar dua dadu mengelilingi 28 petak, beli lapak, dan terima sewa. Setelah `laps` putaran (10 atau 15), yang kekayaannya terbesar menang. Tidak ada yang tersingkir.
+- **State:** `market`, semuanya terbuka. Di game lain nilainya `null`. Lapak disebut dengan nomor 0 sampai 15 urut petak; namanya milik aplikasi.
+- **Fase:** `turn` (lempar), `buy`, `rent`, `ride`, `debt`, `closing`, dan `offer`. Fase yang tidak ada pilihannya dilewati. Di `offer`, `turn` berpindah ke pemilik lapak yang diminta, lalu giliran lanjut ke pemain setelah penawar.
+- **Aksi:** `roll`, `buy`, `pass`, `payRent` (`siji`), `ride` (`steps`), `sell` dan `build` (`stall`), `offerSwap` (`give`, `take`), `answerSwap` (`accept`), dan `endTurn`. Tidak ada aksi yang berisi jumlah koin.
+- **Langkah yang sah** dihitung `marketMoves(market, phase, seat)`. Engine menolak apa pun di luar daftar itu. Bot dan layar nanti memakai fungsi yang sama.
+- **Uang** hanya berpindah lewat satu fungsi, `pay`, yang selalu mengirim event `paid` berisi asal, tujuan, jumlah, dan alasannya.
+
 ## Lawan bot
 
 Satu orang melawan satu sampai sembilan bot di ketiga game, tanpa internet. Rancangannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Lawan bot".

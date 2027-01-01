@@ -39,6 +39,7 @@ function tableView(state: GameState): TableView {
     shouted: state.shouted ?? state.hands.map(() => false),
     forced: state.forced ?? false,
     race: state.race ?? null,
+    market: state.market ?? null,
     catchable: state.catchable,
     called: state.called,
     timeouts: state.timeouts,

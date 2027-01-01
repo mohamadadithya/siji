@@ -60,5 +60,23 @@ export {
 } from './racing';
 export { rankingOf, type Rank } from './ranking';
 export { dishPoints, effectOf, fullness, isRefusing, plateCount } from './refusing';
+export {
+  buildingCost,
+  cellCount,
+  cellKind,
+  idleMove,
+  isTrading,
+  marketMoves,
+  maxTraders,
+  rentOf,
+  salePrice,
+  stallAt,
+  stalls,
+  stallsOf,
+  surprises,
+  valueOf,
+  worthOf,
+  type Stall,
+} from './trading';
 export { canTeamUp, sameTeam, teamsFor } from './teams';
 export { spectatorView, viewFor } from './view';

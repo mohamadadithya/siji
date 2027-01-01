@@ -65,6 +65,11 @@ const logos: Record<Rules['game'], (night: boolean) => Part[]> = {
       { d: oval(0, 0, 6, 6), f: koral, s: 'none', sw: 0, t: die },
     ];
   },
+  // shortcut: a stand-in until the stalls of the market are drawn.
+  juragan: (night) => [
+    ...plate(lookOf('plum', night).bg),
+    ...snackParts('plum', 'happy', { x: 50, y: 52, size: 30 }, night),
+  ],
   // A counting frame with a face, and what you do with it.
   ngitung: (night) => [
     ...plate(lookOf('laut', night).bg),

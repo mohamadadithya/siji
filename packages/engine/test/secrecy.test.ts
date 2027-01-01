@@ -21,7 +21,7 @@ function expectNoSecrets(state: GameState, seat: Seat) {
   for (const card of [...others.flat(), ...state.drawPile, ...state.aside]) {
     check(!visible.has(card.id), `Card ${card.id} leaked to seat ${seat}`);
   }
-  check(!visible.has('bluff'), 'bluff leaked');
+  check(!visible.has('bluff') && !visible.has('rngState'), 'bluff or rngState leaked');
   check(!visible.has('votes') && !visible.has('daresSeen'), 'votes leaked');
   const expected = JSON.stringify(finished ? others : null);
   check(JSON.stringify(revealed) === expected, 'wrong revealed');
@@ -36,6 +36,7 @@ function expectNoSecretsForSpectator(state: GameState) {
     check(!visible.has(card.id), `Card ${card.id} leaked to a spectator`);
   }
   check(!visible.has('bluff'), 'bluff leaked to a spectator');
+  check(!visible.has('rngState'), 'rngState leaked to a spectator');
   check(!visible.has('votes') && !visible.has('daresSeen'), 'votes leaked to a spectator');
   check(
     JSON.stringify(revealed) === JSON.stringify(finished ? state.hands : null),

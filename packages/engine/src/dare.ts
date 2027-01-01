@@ -2,6 +2,7 @@ import { isCounting } from './counting';
 import { isRacing } from './racing';
 import { isRefusing } from './refusing';
 import { randomInt } from './rng';
+import { isTrading } from './trading';
 import type { GameState, Rules, Seat } from './types';
 
 // How many challenges there are. The app holds their text, in this order: the first ones can be
@@ -26,7 +27,8 @@ export const hasDares = (rules: Rules) =>
   !rules.teams &&
   !isCounting(rules) &&
   !isRefusing(rules) &&
-  !isRacing(rules);
+  !isRacing(rules) &&
+  !isTrading(rules);
 
 const range = (first: number, length: number) =>
   Array.from({ length }, (_, index) => first + index);
