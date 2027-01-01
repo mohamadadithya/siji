@@ -1473,7 +1473,7 @@ export const strings = {
     intro:
       'Nggak ada internet? Tetap bisa main! Satu HP Android jadi tuan rumah dan nyalakan hotspot, HP lain tinggal buka browser. Cuma HP tuan rumah yang perlu pasang aplikasi ini, dan iPhone juga boleh ikut.',
     button: 'Unduh APK',
-    size: 'Android 8 ke atas · sekitar 2,8 MB',
+    size: 'Android 8 ke atas · sekitar 5 MB',
     install: {
       title: 'Cara memasang',
       steps: [
