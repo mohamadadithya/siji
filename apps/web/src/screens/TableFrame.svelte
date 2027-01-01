@@ -1,8 +1,10 @@
 <script lang="ts">
   import { sameTeam, type PlayerView, type Seat } from '@siji/engine';
   import type { Snippet } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import { flash } from '../lib/flash.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
-  import { motion } from '../lib/motion';
+  import { motion, popIn } from '../lib/motion';
   import { holdsLast, opponentsOf, wide } from '../lib/table';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
@@ -56,6 +58,28 @@
   const opponent = $derived(others[0] ?? view.seat);
   const opponentName = $derived(client.nameOf(opponent));
   const calledBy = $derived(client.events.find((event) => event.type === 'called')?.seat);
+  // Another player's "Siji!" is a speech bubble right under their avatar.
+  const bubble = flash(
+    () => view.rev,
+    () => (calledBy === undefined || calledBy === view.seat ? null : calledBy),
+    motion.notice,
+  );
+  // It may not run off the table, but its tail keeps pointing at the avatar.
+  const tailGap = 11;
+  function hangFromAvatar(node: HTMLElement) {
+    const player = node.parentElement;
+    const avatar = player?.querySelector<HTMLElement>('.avatar');
+    if (!player || !avatar || !element) return;
+    const middle = avatar.offsetLeft + avatar.offsetWidth / 2;
+    const start = element.getBoundingClientRect().left - player.getBoundingClientRect().left;
+    const left = Math.min(
+      Math.max(middle - node.offsetWidth / 2, start + 4),
+      start + element.clientWidth - node.offsetWidth - 4,
+    );
+    node.style.left = `${left}px`;
+    node.style.top = `${avatar.offsetTop + avatar.offsetHeight + tailGap}px`;
+    node.style.setProperty('--tail', `${middle - left}px`);
+  }
   const countLabel = (seat: Seat) =>
     view.out[seat]
       ? strings.table.out
@@ -64,6 +88,22 @@
     view.out[seat] ? '–' : (detail?.(seat).short ?? view.handCounts[seat]);
   const isMate = (seat: Seat) => seat !== view.seat && sameTeam(view, seat, view.seat);
 </script>
+
+{#snippet speech(seat: Seat)}
+  {#if bubble.current?.value === seat}
+    {#key bubble.current.rev}
+      <span
+        class="speech"
+        aria-hidden="true"
+        {@attach hangFromAvatar}
+        in:popIn
+        out:fade={{ duration: 150 }}
+      >
+        {strings.table.call}
+      </span>
+    {/key}
+  {/if}
+{/snippet}
 
 <!-- This player still has the "Siji!" of a game where it is used up. -->
 {#snippet shout(seat: Seat)}
@@ -116,12 +156,14 @@
               <span class="extra">{detail(seat).extra}</span>
               {@render shout(seat)}
             {/if}
+            {@render speech(seat)}
           </li>
         {/each}
       </ul>
     {:else}
       <div class="seat" data-seat={opponent}>
         <Avatar name={opponentName} seat={opponent} size={wide.current ? 56 : 48} />
+        {@render speech(opponent)}
       </div>
       <div class="opponent">
         <div class={['name', { pulse: calledBy === opponent, last: holdsLast(view, opponent) }]}>
@@ -378,7 +420,18 @@
     height: 16px;
   }
 
+  .speech {
+    white-space: nowrap;
+  }
+
+  .speech::after {
+    top: -9px;
+    left: calc(var(--tail) - 10px);
+    border-width: 3px 0 0 3px;
+  }
+
   .seat {
+    position: relative;
     display: flex;
   }
 

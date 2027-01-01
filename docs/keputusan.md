@@ -129,7 +129,7 @@ Dipilih sendiri:
 - **Karakter kartu berkedip.** `cards.ts` hanya menandai mata yang terbuka (`eye`); bentuk kartu tidak berubah. `Card` membuat mata itu berkedip kalau diberi `blink` (jeda awal dalam detik). Kartu di tangan, kartu lawan, dek, dan kartu teratas berkedip dengan jeda berbeda.
 - **Kartu bergerak sesuai giliran.** Di giliranmu, kartu yang bisa dimainkan naik turun pelan. Di giliran lawan, kartu lawan bergoyang seperti sedang dipilih.
 - **Cap aksi.** Lewati, Balik arah, +2, Liar, dan +4 memunculkan cap besar di tengah meja selama 1 detik, dengan bayangan warna aktif. Animasi masuknya 240 ms.
-- **Balon Siji!** Teriakan Siji! muncul sebagai balon kata di sisi pemanggil: kiri atas untuk lawan, kanan bawah untuk kamu.
+- **Balon Siji!** Teriakan Siji! muncul sebagai balon kata di sisi pemanggil: tepat di bawah avatar untuk pemain lain, kanan bawah di atas kartumu untuk kamu.
 - **Kartu terakhir.** Saat salah satu pemain tinggal satu kartu, papan berdenyut seperti detak jantung. Nama lawan diberi latar koral, atau kartumu yang terakhir bercahaya.
 - **Tepi tangan memudar.** Kalau kartu di tangan terlalu banyak sehingga harus digeser, sisi yang masih menyimpan kartu memudar.
 - **Mode kurangi gerakan.** Animasi berulang berhenti setelah satu putaran pendek (`animation-iteration-count: 1`), jadi tidak ada yang berkedip atau bergoyang terus.
