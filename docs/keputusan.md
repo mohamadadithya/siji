@@ -403,9 +403,12 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Lawan 
 
 Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game baru: Siji-do".
 
-- **Pion yang tergusur bersama-sama semuanya kembali ke gerobak,** kecuali yang sudah bertudung.
+- **Benteng hanya kebal, tidak menghalangi jalan.** Lawan boleh melewatinya dan berhenti di petaknya. Benteng yang menutup jalan akan menambah giliran yang tidak bisa jalan.
+- **Benteng tidak melindungi pion pemain lain di petak yang sama,** dan berakhir begitu pionnya tinggal satu.
+- **Tembok benteng tidak digambar di petak aman,** karena di sana semua pion sudah aman.
 - **"Siji!" tidak bisa dipakai pada dadu yang sudah 1,** supaya tidak terbuang. Tidak bisa juga kalau angka 1 membuat pemain itu tidak punya langkah.
-- **Jalan dengan angka 6 memberi satu lemparan lagi, tanpa batas berturut-turut.** Tidak berlaku kalau "Siji!" mengubahnya menjadi 1.
+- **Satu langkah memberi paling banyak satu lemparan tambahan,** walau angkanya 6 sekaligus menggusur. Angka 6 yang diubah "Siji!" menjadi 1 tidak memberi lemparan tambahan, kecuali langkahnya menggusur atau memulangkan pion.
+- **Angka 6 ketiga berturut-turut hangus, langkah dari dua angka 6 sebelumnya tetap berlaku.** Hitungannya kembali ke nol setelah angka lain atau saat giliran pindah.
 - **Pemain yang keluar membawa pergi pionnya,** tetapi petak startnya tetap aman.
 - **Kalau durasi match habis,** yang pion pulangnya terbanyak menang begitu giliran itu selesai, lalu yang sisa langkahnya paling sedikit. Pilihannya belum ditampilkan di layar.
 - **Nilai kemenangan ronde adalah jumlah sisa langkah semua lawan.** Hanya untuk layar Hasil, karena target poin tidak ditawarkan.
@@ -414,11 +417,13 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Petak start dan petak bintang aman di keempat lengan,** juga di lengan tanpa pemain, supaya papannya terbaca sama berapa pun pemainnya.
 - **Angka batas waktu mikir di tema malam** dulu berwarna terang di atas lingkaran putih, di semua game. Sekarang gelap.
 - **Jujur atau Berani ditawarkan,** seperti di Siji Nolak. Target poin, durasi, main tim, WANI!, dan 18+ tidak.
-- **Pionnya pedagang pasar yang berdiri,** sewarna pemainnya: blangkon (biru), caping (koral), topi koki (kuning), dan sanggul berbunga (plum). Penutup kepalanya berbeda, jadi pemain tidak hanya dibedakan lewat warna. Di gerobak mereka tidur, kaget kalau akan tergusur, dan memegang tudung saji sebagai tameng kalau sudah kebal. Tokoh jajanan dari kartu sempat dicoba, tetapi di petak kecil mukanya tidak terbaca.
+- **Pionnya pedagang pasar yang berdiri,** sewarna pemainnya: blangkon (biru), caping (koral), topi koki (kuning), dan sanggul berbunga (plum). Penutup kepalanya berbeda, jadi pemain tidak hanya dibedakan lewat warna. Di gerobak mereka tidur, dan kaget kalau akan tergusur. Tokoh jajanan dari kartu sempat dicoba, tetapi di petak kecil mukanya tidak terbaca.
 - **Pion diketuk langsung di papan, tanpa tombol terpisah,** seperti ludo pada umumnya. Pemilik proyek meminta tombol "Gusur", "Pulang", dan sejenisnya dihapus. Nomor pion hanya tampil di laptop, untuk tombol 1 sampai 4.
 - **Pion jalan sendiri kalau pilihannya cuma satu,** setelah jeda 0,7 detik. Ini tidak terjadi selama "Siji!" masih bisa dipakai.
 - **Beberapa pion di satu petak digambar berdampingan dan mengecil,** supaya masing-masing bisa diketuk dan berjalan sendiri.
 - **Bot Jago** memberi nilai tiap langkah dengan bobot hasil simulasi, yang disetel waktu dadunya masih dua. Peluang digusur dihitung per pion lawan seolah masing-masing punya lemparan sendiri; cukup teliti untuk membandingkan langkah.
 - **Logonya dadu bermata satu dan pedagang bercaping.** Mata satu berarti "siji", dan pedagangnya sama dengan pion di papan.
+- **Di lorong pulang, angka yang lebih kecil tetap menjalankan pion.** Yang harus pas hanya langkah masuk ke tengah, seperti ludo biasa.
+- **Kalau dadu di match tersimpan tidak bisa menjalankan pion mana pun,** waktu habis meneruskan giliran. Ini hanya terjadi pada match yang dimulai sebelum aturan pas berlaku.
 - **Getar saat ada yang tergusur dirasakan semua pemain,** bukan hanya korbannya, karena di satu HP tidak bisa dibedakan.
 - **Contoh match melompat tiga kali ke bagian berikutnya,** supaya gusur, "Siji!", dan pulang terlihat tanpa menonton satu putaran penuh. Contohnya sendiri tidak berbunyi.

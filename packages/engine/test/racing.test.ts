@@ -18,17 +18,18 @@ import { ok, play, table } from './helpers';
 const illegalAction = { ok: false, code: 'illegal_action' };
 
 type Setup = {
-  // Steps of every pawn per seat: -1 in the cart, 29 home. A * marks a covered pawn.
-  pawns: (number | `${number}*`)[][];
+  // Steps of every pawn per seat: -1 in the cart, 29 home.
+  pawns: number[][];
   die?: number;
   shouts?: boolean[];
+  sixes?: number;
   turn?: Seat;
   out?: boolean[];
   rules?: Partial<Rules>;
 };
 // The small board: 28 cells around, the lane from step 27, home at 29. With two players the first
 // seat starts on cell 0 and the second on 14.
-function race({ pawns, die, shouts, turn = 0, out, rules = {} }: Setup): GameState {
+function race({ pawns, die, sixes = 0, shouts, turn = 0, out, rules = {} }: Setup): GameState {
   const seats = pawns.map((_, seat) => seat as Seat);
   return {
     ...table({
@@ -42,10 +43,9 @@ function race({ pawns, die, shouts, turn = 0, out, rules = {} }: Setup): GameSta
     race: {
       arm: 3,
       seats,
-      pawns: pawns.map((row) =>
-        row.map((pawn) => ({ steps: parseInt(`${pawn}`), covered: `${pawn}`.endsWith('*') })),
-      ),
+      pawns: pawns.map((row) => row.map((steps) => ({ steps }))),
       die: die ?? null,
+      sixes,
       shouts: shouts ?? pawns.map(() => true),
     },
   };
@@ -54,7 +54,7 @@ const roll: Action = { type: 'roll' };
 const move = (pawn: number): Action => ({ type: 'move', pawn });
 const makeOne: Action = { type: 'makeOne' };
 const stepsOf = (state: GameState, seat: Seat) =>
-  state.race?.pawns[seat]?.map(({ steps, covered }) => (covered ? `${steps}*` : steps));
+  state.race?.pawns[seat]?.map(({ steps }) => steps);
 function eventsOf(state: GameState, seat: Seat, action: Action): GameEvent[] {
   const result = apply(state, seat, action);
   if (!result.ok) expect.fail(result.code);
@@ -160,6 +160,45 @@ describe('a turn', () => {
     expect(ok(apply(one, 0, move(0)))).toMatchObject({ turn: 1 });
   });
 
+  test('kicking someone out and bringing a pawn home each earn another roll', () => {
+    const kick = race({
+      pawns: [
+        [13, -1, -1, -1],
+        [3, -1, -1, -1],
+      ],
+      die: 4,
+    });
+    expect(ok(apply(kick, 0, move(0)))).toMatchObject({ turn: 0, race: { die: null } });
+    const home = race({ pawns: [[27, 3, -1, -1], atStart], die: 2 });
+    expect(ok(apply(home, 0, move(0)))).toMatchObject({ turn: 0, race: { die: null } });
+    // Also with the 1 of "Siji!".
+    const shouted = ok(apply(race({ pawns: [[28, 3, -1, -1], atStart], die: 4 }), 0, makeOne));
+    expect(ok(apply(shouted, 0, move(0)))).toMatchObject({ turn: 0, race: { die: null } });
+  });
+
+  test('the third 6 in a row is lost, and the next turn counts from zero', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed < 100; seed++) {
+      const state = {
+        ...race({ pawns: [[2, -1, -1, -1], atStart], sixes: 2 }),
+        rngState: [seed * 40_000_003, 2, 3, 4],
+      };
+      const after = ok(apply(state, 0, roll));
+      const [event] = eventsOf(state, 0, roll);
+      if (event?.type !== 'rolled') throw new Error('expected a roll');
+      seen.add(event.die);
+      if (event.die === 6) {
+        expect(event).toMatchObject({ stuck: true, third: true });
+        expect(after).toMatchObject({ turn: 1, race: { die: null, sixes: 0 } });
+        expect(stepsOf(after, 0)).toEqual([2, -1, -1, -1]);
+      } else {
+        expect(event).not.toHaveProperty('third');
+        expect(after).toMatchObject({ turn: 0, race: { die: event.die, sixes: 0 } });
+      }
+    }
+    expect(seen.has(6) && seen.size > 1).toBe(true);
+  });
+
   test('only a 6 takes a pawn out of the cart, onto the start', () => {
     const six = race({ pawns: [atStart, atStart], die: 6 });
     expect(eventsOf(six, 0, move(3))).toEqual([
@@ -189,9 +228,15 @@ describe('a turn', () => {
     expect(seen.size).toBe(2);
   });
 
-  test('steps past home do not matter, and a pawn at home stays there', () => {
+  test('getting home takes the exact number, and a pawn at home stays there', () => {
+    const exact = race({ pawns: [[27, 28, 3, 3], atStart], die: 2 });
+    expect(stepsOf(ok(apply(exact, 0, move(0))), 0)).toEqual([29, 28, 3, 3]);
+    expect(apply(exact, 0, move(1))).toMatchObject(illegalAction);
+    // In the lane a smaller number still moves a pawn up.
+    const short = race({ pawns: [[27, 28, 3, 3], atStart], die: 1 });
+    expect(stepsOf(ok(apply(short, 0, move(0))), 0)).toEqual([28, 28, 3, 3]);
     const state = race({ pawns: [[27, 29, 3, 3], atStart], die: 6 });
-    expect(stepsOf(ok(apply(state, 0, move(0))), 0)).toEqual([29, 29, 3, 3]);
+    expect(apply(state, 0, move(0))).toMatchObject(illegalAction);
     expect(apply(state, 0, move(1))).toMatchObject(illegalAction);
     expect(apply(state, 0, move(4))).toMatchObject(illegalAction);
   });
@@ -215,37 +260,23 @@ describe('a turn', () => {
 
 describe('kicking', () => {
   // Seat 1 starts on cell 14, so 3 steps there is cell 17. Its star is on cell 16.
-  test('sends every pawn on the cell back to its cart, covered, and gives "Siji!" back', () => {
+  test('sends the pawn on the cell back to its cart, and gives "Siji!" back', () => {
     const state = race({
       pawns: [
         [13, -1, -1, -1],
-        [3, 3, 5, -1],
+        [3, 5, -1, -1],
       ],
       die: 4,
       shouts: [true, false],
     });
     const after = ok(apply(state, 0, move(0)));
     expect(stepsOf(after, 0)).toEqual([17, -1, -1, -1]);
-    expect(stepsOf(after, 1)).toEqual(['-1*', '-1*', 5, -1]);
+    expect(stepsOf(after, 1)).toEqual([-1, 5, -1, -1]);
     expect(after.race?.shouts).toEqual([true, true]);
     expect(eventsOf(state, 0, move(0))).toEqual([
       { type: 'moved', seat: 0, pawn: 0, from: 13, to: 17, home: false },
       { type: 'kicked', seat: 1, pawn: 0, from: 0 },
-      { type: 'kicked', seat: 1, pawn: 1, from: 0 },
     ]);
-  });
-
-  test('a covered pawn stays where it is, for the rest of the round', () => {
-    const state = race({
-      pawns: [
-        [13, -1, -1, -1],
-        ['3*', 3, -1, -1],
-      ],
-      die: 4,
-    });
-    expect(stepsOf(ok(apply(state, 0, move(0))), 1)).toEqual(['3*', '-1*', -1, -1]);
-    const out = race({ pawns: [atStart, ['-1*', 0, 0, 0]], die: 6, turn: 1 });
-    expect(stepsOf(ok(apply(out, 1, move(0))), 1)).toEqual(['0*', 0, 0, 0]);
   });
 
   test.each([
@@ -261,6 +292,42 @@ describe('kicking', () => {
       die: 4,
     });
     expect(stepsOf(ok(apply(state, 0, move(0))), 1)).toEqual([rival, -1, -1, -1]);
+  });
+
+  test('two pawns of one player on a cell are a fort: others share the cell, and it ends with one pawn', () => {
+    const state = race({
+      pawns: [
+        [13, -1, -1, -1],
+        [3, 3, -1, -1],
+      ],
+      die: 4,
+    });
+    const shared = ok(apply(state, 0, move(0)));
+    expect(shared).toMatchObject({ turn: 1 });
+    expect(stepsOf(shared, 0)).toEqual([17, -1, -1, -1]);
+    expect(stepsOf(shared, 1)).toEqual([3, 3, -1, -1]);
+    const alone = race({
+      pawns: [
+        [13, -1, -1, -1],
+        [3, 4, -1, -1],
+      ],
+      die: 4,
+    });
+    expect(stepsOf(ok(apply(alone, 0, move(0))), 1)).toEqual([-1, 4, -1, -1]);
+  });
+
+  test('a fort does not protect someone else on its cell', () => {
+    const state = race({
+      pawns: [
+        [10, -1, -1, -1],
+        [5, 5, -1, -1],
+        [26, -1, -1, -1],
+      ],
+      die: 2,
+    });
+    // With three players seat 1 starts on cell 7 and seat 2 on cell 14: all meet on cell 12.
+    expect(stepsOf(ok(apply(state, 0, move(0))), 1)).toEqual([5, 5, -1, -1]);
+    expect(stepsOf(ok(apply(state, 0, move(0))), 2)).toEqual([-1, -1, -1, -1]);
   });
 
   test('nobody is kicked on the way past, or by their own pawns', () => {
@@ -402,14 +469,23 @@ describe('timeouts and players who leave', () => {
   });
 
   test('after the roll it moves the pawn in front that is not home', () => {
-    const state = race({ pawns: [[29, 28, 9, -1], atStart], die: 3 });
-    expect(stepsOf(ok(apply(state, 0, { type: 'timeout' })), 0)).toEqual([29, 29, 9, -1]);
+    const state = race({ pawns: [[29, 28, 9, -1], atStart], die: 1 });
+    const moved = eventsOf(state, 0, { type: 'timeout' }).find(({ type }) => type === 'moved');
+    expect(moved).toMatchObject({ pawn: 1, from: 28, to: 29, home: true });
   });
 
   test('without a pawn that can move, a timeout is only the roll', () => {
     const state = race({ pawns: [[29, -1, -1, -1], atStart] });
     const after = ok(apply(state, 0, { type: 'timeout' }));
     expect(after).toMatchObject({ turn: 1, race: { die: null } });
+  });
+
+  test('a timeout passes the turn when the die moves nothing, as in a match from older rules', () => {
+    const state = race({ pawns: [[29, 28, -1, -1], atStart], die: 3 });
+    expect(ok(apply(state, 0, { type: 'timeout' }))).toMatchObject({
+      turn: 1,
+      race: { die: null },
+    });
   });
 
   test('a timeout after a 6 plays the extra roll too', () => {
@@ -421,7 +497,7 @@ describe('timeouts and players who leave', () => {
   });
 
   test('a timeout can win the match', () => {
-    const state = race({ pawns: [[29, 29, 29, 28], atStart], die: 3 });
+    const state = race({ pawns: [[29, 29, 29, 28], atStart], die: 1 });
     expect(ok(apply(state, 0, { type: 'timeout' }))).toMatchObject({
       phase: 'matchOver',
       winner: 0,

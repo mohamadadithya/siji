@@ -1,12 +1,14 @@
 import type { Board, Race, Rules, Seat } from './types';
 
 // Siji-do: four pawns each go once around the board and up a lane of their own to the middle, one
-// roll of the die a turn. Landing on someone else's pawn sends it back to its cart, once per pawn.
+// roll of the die a turn. Landing on someone else's pawn sends it back to its cart.
 
 export const maxRacers = 4;
 export const inCart = -1;
-// The only number that takes a pawn out of its cart. Moving with it also earns another roll.
+// The only number that takes a pawn out of its cart.
 export const leavesWith = 6;
+// The third 6 in a row is lost, and the turn with it.
+export const mostSixes = 3;
 const pawnsEach = 4;
 // The board is a cross of four arms, three cells wide and this many cells long.
 export const armLengths: Record<Board, number> = { near: 3, middle: 4, far: 6 };
@@ -19,13 +21,13 @@ export function startRace(board: Board, order: Seat[], seats: Seat[]): Race {
   const pawnsOf = (seat: Seat) =>
     Array.from({ length: order.includes(seat) ? pawnsEach : 0 }, () => ({
       steps: inCart,
-      covered: false,
     }));
   return {
     arm: armLengths[board],
     seats: order,
     pawns: seats.map(pawnsOf),
     die: null,
+    sixes: 0,
     shouts: seats.map(() => true),
   };
 }
@@ -50,6 +52,14 @@ export const isStart = (race: Track, cell: number) => cell % startGap(race) === 
 export const isStar = (race: Track, cell: number) => cell % startGap(race) === 2 * race.arm - 4;
 export const isSafe = (race: Track, cell: number) => isStart(race, cell) || isStar(race, cell);
 
+const pawnsOn = (race: Race, seat: Seat, cell: number) =>
+  (race.pawns[seat] ?? []).flatMap(({ steps }, pawn) =>
+    isOnRing(race, steps) && cellOf(race, seat, steps) === cell ? [pawn] : [],
+  );
+// Two pawns of one player on a cell are a fort: others may pass it and stop there, but kick nobody.
+export const isFort = (race: Race, seat: Seat, cell: number) =>
+  pawnsOn(race, seat, cell).length > 1;
+
 export type PawnRef = { seat: Seat; pawn: number };
 export type RaceMove = { pawn: number; to: number; kicks: PawnRef[] };
 
@@ -58,26 +68,26 @@ function kicksAt(race: Race, seat: Seat, to: number): PawnRef[] {
   const cell = cellOf(race, seat, to);
   if (isSafe(race, cell)) return [];
   return race.seats
-    .filter((other) => other !== seat)
-    .flatMap((other) =>
-      (race.pawns[other] ?? []).flatMap(({ steps, covered }, pawn) => {
-        const hit = !covered && isOnRing(race, steps) && cellOf(race, other, steps) === cell;
-        return hit ? [{ seat: other, pawn }] : [];
-      }),
-    );
+    .filter((other) => other !== seat && !isFort(race, other, cell))
+    .flatMap((other) => pawnsOn(race, other, cell).map((pawn) => ({ seat: other, pawn })));
 }
 
-// What every pawn can do with the die. When nothing can move, the roll ends the turn at once.
+// What every pawn can do with the die. Getting home takes the exact number. When nothing can move, the roll ends the turn at once.
 export function raceMoves(race: Race, seat: Seat): RaceMove[] {
   const home = homeSteps(race);
   const { die } = race;
   if (die === null) return [];
   return (race.pawns[seat] ?? []).flatMap(({ steps }, pawn) => {
     if (steps >= home || (steps === inCart && die !== leavesWith)) return [];
-    const to = steps === inCart ? 0 : Math.min(steps + die, home);
+    const to = steps === inCart ? 0 : steps + die;
+    if (to > home) return [];
     return [{ pawn, to, kicks: kicksAt(race, seat, to) }];
   });
 }
+
+// Moving with a 6, kicking someone out and bringing a pawn home each earn another roll.
+export const earnsRoll = (race: Race, { to, kicks }: RaceMove) =>
+  race.die === leavesWith || kicks.length > 0 || to === homeSteps(race);
 
 // "Siji!" turns the die into a 1, unless that would leave the player without a move.
 export const canMakeOne = (race: Race, seat: Seat) =>
@@ -91,8 +101,14 @@ export const copyRace = (race: Race): Race => ({
   seats: [...race.seats],
   pawns: race.pawns.map((pawns) => pawns.map((pawn) => ({ ...pawn }))),
   die: race.die,
+  sixes: race.sixes ?? 0, // absent from a match saved before the rule existed
   shouts: [...race.shouts],
 });
+
+export function clearRoll(race: Race): void {
+  race.die = null;
+  race.sixes = 0;
+}
 
 // Changes the race it gets: the pawn moves, the die is used, and pawns it lands on go back.
 export function moveInRace(race: Race, seat: Seat, { pawn, to, kicks }: RaceMove): void {
@@ -100,7 +116,7 @@ export function moveInRace(race: Race, seat: Seat, { pawn, to, kicks }: RaceMove
   if (moving) moving.steps = to;
   race.die = null;
   for (const kicked of kicks) {
-    race.pawns[kicked.seat]?.splice(kicked.pawn, 1, { steps: inCart, covered: true });
+    race.pawns[kicked.seat]?.splice(kicked.pawn, 1, { steps: inCart });
     race.shouts[kicked.seat] = true;
   }
 }

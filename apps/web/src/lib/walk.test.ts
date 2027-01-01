@@ -2,12 +2,13 @@ import type { Race } from '@siji/engine';
 import { expect, test } from 'vitest';
 import { cueOf, framesOf, kickTime, stepTime, walkTime } from './walk';
 
-const pawn = (steps: number, covered = false) => ({ steps, covered });
+const pawn = (steps: number) => ({ steps });
 const race = (...pawns: Race['pawns']): Race => ({
   arm: 3,
   seats: [0, 1],
   pawns,
   die: null,
+  sixes: 0,
   shouts: [true, true],
 });
 const stepsIn = (frames: ReturnType<typeof framesOf>) =>
@@ -16,7 +17,7 @@ const stepsIn = (frames: ReturnType<typeof framesOf>) =>
 test('a pawn walks a cell at a time, and the one it kicks out leaves last', () => {
   const frames = framesOf(
     race([pawn(3), pawn(-1)], [pawn(8)]),
-    race([pawn(6), pawn(-1)], [pawn(-1, true)]),
+    race([pawn(6), pawn(-1)], [pawn(-1)]),
   );
   expect(stepsIn(frames)).toEqual([
     [[4, -1], [8]],
@@ -29,7 +30,7 @@ test('a pawn walks a cell at a time, and the one it kicks out leaves last', () =
 });
 
 test('steps, a kick and coming home each sound different', () => {
-  const kick = framesOf(race([pawn(3)], [pawn(8)]), race([pawn(5)], [pawn(-1, true)]));
+  const kick = framesOf(race([pawn(3)], [pawn(8)]), race([pawn(5)], [pawn(-1)]));
   expect(kick.map(cueOf)).toEqual(['step', 'step', 'kick']);
   const home = framesOf(race([pawn(27)], []), race([pawn(29)], []));
   expect(home.map(cueOf)).toEqual(['step', 'home', null]);
@@ -48,6 +49,8 @@ test('a new round, or a player who left, does not walk', () => {
   const before = race([pawn(29), pawn(4)], [pawn(2)]);
   expect(framesOf(before, race([pawn(0), pawn(-1)], [pawn(3)]))).toHaveLength(1);
   expect(framesOf(before, race([pawn(29), pawn(4)], []))).toHaveLength(1);
+  const carts = race([pawn(-1), pawn(-1)], [pawn(-1)]);
+  expect(framesOf(before, carts)).toEqual([{ race: carts, time: 0, mover: null }]);
 });
 
 test('the walking time of the events is that of the frames', () => {

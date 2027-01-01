@@ -5,6 +5,7 @@
   import {
     boardSide,
     countPawns,
+    fortsOf,
     keyOf,
     placeOf,
     playerAt,
@@ -262,7 +263,6 @@
                   seat={one}
                   size={stand.size * pitch}
                   mood={moodOf(stand)}
-                  covered={shown.pawns[one]?.[stand.pawn]?.covered}
                   badge={mine && wide.current ? String(stand.pawn + 1) : ''}
                 />
               </span>
@@ -270,12 +270,28 @@
           {/each}
         </div>
       {/each}
+      {#each fortsOf(shown) as { seat: owner, place } (`${owner} ${keyOf(place)}`)}
+        <svg
+          class="fort"
+          viewBox="0 0 30 14"
+          aria-hidden="true"
+          style:color="var(--{['laut', 'koral', 'kunyit', 'plum'][owner]})"
+          style:left="{(place.column - 0.5) * pitch - gap / 2}px"
+          style:top="{place.row * pitch - gap}px"
+          style:z-index={place.row * 10 + 1}
+          in:popIn
+        >
+          <path d="M1.5 12.5V1.500h6v4h4.500v-4h6v4h4.500v-4h6v11z" />
+        </svg>
+      {/each}
     </div>
   </div>
 </div>
 
 <style>
+  /* The pawns overlap each other, but never what lies over the board. */
   .room {
+    isolation: isolate;
     display: grid;
     place-content: center;
     width: 100%;
@@ -484,6 +500,20 @@
   .pawn:enabled {
     cursor: pointer;
     pointer-events: auto;
+  }
+
+  /* A wall in front of two pawns that cannot be kicked. */
+  .fort {
+    position: absolute;
+    width: calc(var(--cell) * 1.2);
+    translate: -50% -88%;
+  }
+
+  .fort path {
+    fill: currentcolor;
+    stroke: var(--ink);
+    stroke-width: 2.5px;
+    stroke-linejoin: round;
   }
 
   .figure {

@@ -2,11 +2,16 @@ import { pawnsLeft } from '@siji/engine';
 import { expect, test } from 'vitest';
 import { strings } from '../strings';
 import { demos, raceDemo } from './demos';
+import { cueOf, framesOf } from './walk';
 
 test('the demo of Siji-do has a caption for every scene, and ends with all pawns at home', () => {
   expect(strings.howToPlay.demo.captions.sijido).toHaveLength(raceDemo.length);
   // Someone is kicked out along the way.
-  expect(raceDemo.some(({ race }) => race.pawns[1]?.some(({ covered }) => covered))).toBe(true);
+  const moves = raceDemo.slice(1).flatMap(({ race }, before) => {
+    const from = raceDemo[before];
+    return from ? framesOf(from.race, race) : [];
+  });
+  expect(moves.map(cueOf)).toContain('kick');
   const last = raceDemo.at(-1);
   expect(last?.won && pawnsLeft(last.race, 0)).toBe(0);
 });

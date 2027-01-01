@@ -5,7 +5,7 @@ import { capture, takeStep } from './player';
 import { matchWith, resume } from './saved-match';
 
 const text = strings.racing;
-const pawn = (steps: number, covered = false) => ({ steps, covered });
+const pawn = (steps: number) => ({ steps });
 
 // Three players on the small board, from cells 0, 7 and 14. Seat 0 can kick Rani with a 5, on
 // cell 10.
@@ -20,11 +20,12 @@ function racing(change: Partial<Race> = {}, board: Rules['board'] = 'near') {
       arm: armLengths[board],
       seats: [0, 1, 2],
       pawns: [
-        [pawn(5), pawn(25), pawn(-1), pawn(29)],
+        [pawn(5), pawn(24), pawn(-1), pawn(29)],
         [pawn(3), pawn(0), pawn(-1), pawn(-1)],
-        [pawn(12, true), pawn(-1), pawn(-1), pawn(-1)],
+        [pawn(12), pawn(-1), pawn(-1), pawn(-1)],
       ],
       die: 5,
+      sixes: 0,
       shouts: [true, false, true],
       ...change,
     },
@@ -83,7 +84,7 @@ test('a pawn tells what it does with the die, and a tap on the board moves it', 
   await expect(turn(page, 'Adit')).toBeVisible();
   // The kick, the way home, and only a 6 gets out of the cart.
   await expect(pawnButton(page, 1)).toHaveAccessibleName('Pion 1, Sisa 24, Gusur Rani!');
-  await expect(pawnButton(page, 2)).toHaveAccessibleName('Pion 2, Sisa 4, Pulang!');
+  await expect(pawnButton(page, 2)).toHaveAccessibleName('Pion 2, Sisa 5, Pulang!');
   await expect(pawnButton(page, 3)).toHaveAccessibleName('Pion 3, Gerobak');
   await expect(pawnButton(page, 3)).toBeDisabled();
   await expect(pawnButton(page, 4)).toBeDisabled();
@@ -91,7 +92,9 @@ test('a pawn tells what it does with the die, and a tap on the board moves it', 
 
   // A tap where a pawn would land moves it there.
   await page.locator('.cell.kicks').click();
-  await expect(turn(page, 'Rani')).toBeVisible();
+  // A kick earns another roll.
+  await expect(page.getByText(text.rollAgain)).toBeVisible();
+  await expect(turn(page, 'Adit')).toBeVisible();
   // Kicked, so this "Siji!" is back; it works once the die is rolled.
   await expect(page.getByRole('img', { name: text.yard('Rani', 3, 0, true) })).toBeVisible();
   await capture(page, 'racing-kicked');
@@ -102,19 +105,18 @@ test('a pawn walks over every cell on its way', async ({ page }) => {
   await resume(page, racing());
   await expect(turn(page, 'Adit')).toBeVisible();
   await page.waitForTimeout(500);
-  const walked = pawnButton(page, 1).evaluate(
-    (node) =>
-      new Promise<number>((resolve) => {
-        const places = new Set<string>();
-        const spot = () =>
-          places.add(node.style.getPropertyValue('--x') + node.style.getPropertyValue('--y'));
-        new MutationObserver(spot).observe(node, { attributeFilter: ['style'] });
-        setTimeout(() => resolve(places.size), 1_800);
-      }),
-  );
+  const places = await pawnButton(page, 1).evaluateHandle((node) => {
+    const seen = new Set<string>();
+    const spot = () =>
+      seen.add(node.style.getPropertyValue('--x') + node.style.getPropertyValue('--y'));
+    new MutationObserver(spot).observe(node, { attributeFilter: ['style'] });
+    return seen;
+  });
   await pawnButton(page, 1).click();
   // Five cells, and to the middle of the last one once the pawn it kicked is gone.
-  expect(await walked).toBe(6);
+  // The die waits for the walk, and the kick earned another roll.
+  await expect(button(page, text.roll)).toBeEnabled();
+  expect(await places.evaluate((seen) => seen.size)).toBe(6);
 });
 
 test('every cell a pawn walks sounds, and so does the pawn it kicks out', async ({ page }) => {
@@ -131,7 +133,7 @@ test('every cell a pawn walks sounds, and so does the pawn it kicks out', async 
   await resume(page, racing());
   await expect(turn(page, 'Adit')).toBeVisible();
   await pawnButton(page, 1).click();
-  await expect(turn(page, 'Rani')).toBeVisible();
+  await expect(page.getByText(text.rollAgain)).toBeVisible();
   const count = (tone: number) =>
     page.evaluate(
       (wanted) =>
@@ -171,7 +173,7 @@ test('a pawn goes by itself when there is nothing to choose', async ({ page }) =
   const pawns = [
     [pawn(12), pawn(29), pawn(29), pawn(29)],
     [pawn(3), pawn(0), pawn(-1), pawn(-1)],
-    [pawn(12, true), pawn(-1), pawn(-1), pawn(-1)],
+    [pawn(12), pawn(-1), pawn(-1), pawn(-1)],
   ];
   await resume(page, racing({ pawns, shouts: [false, true, true] }));
   await expect(page.getByText(text.movesAlone(5))).toBeVisible();
@@ -233,7 +235,7 @@ test('"Siji!" makes the die a 1', async ({ page }) => {
 });
 
 test('tapping a pawn twice does not move for the next player', async ({ page }) => {
-  await resume(page, racing());
+  await resume(page, racing({ die: 3 }));
   await expect(turn(page, 'Adit')).toBeVisible();
   await pawnButton(page, 1).dblclick();
   await expect(turn(page, 'Rani')).toBeVisible();

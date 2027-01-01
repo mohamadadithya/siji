@@ -1,16 +1,26 @@
 import { raceMoves, type Race } from '@siji/engine';
 import { expect, test } from 'vitest';
-import { boardSide, countPawns, onlyMove, placeOf, ringPlace, standsOf, tilesOf } from './race';
+import {
+  boardSide,
+  countPawns,
+  fortsOf,
+  onlyMove,
+  placeOf,
+  ringPlace,
+  standsOf,
+  tilesOf,
+} from './race';
 
-const pawn = (steps: number, covered = false) => ({ steps, covered });
+const pawn = (steps: number) => ({ steps });
 const race: Race = {
   arm: 3,
   seats: [0, 1],
   pawns: [
     [pawn(17), pawn(17), pawn(-1), pawn(29)],
-    [pawn(3, true), pawn(-1), pawn(-1), pawn(-1)],
+    [pawn(3), pawn(-1), pawn(-1), pawn(-1)],
   ],
   die: 5,
+  sixes: 0,
   shouts: [true, true],
 };
 
@@ -48,6 +58,12 @@ test('a pawn goes from its start around to its lane, and off the cells when it i
   expect(placeOf(race, 0, 29)).toBeNull();
   // The second of two players starts on the other side.
   expect(placeOf(race, 1, 0)).toEqual({ row: 6, column: 8 });
+});
+
+test('two pawns on an ordinary cell are a fort, on a safe cell there is nothing to show', () => {
+  expect(fortsOf(race)).toEqual([{ seat: 0, place: ringPlace(race, 17) }]);
+  const onStart = [pawn(0), pawn(0), pawn(5), pawn(-1)];
+  expect(fortsOf({ ...race, pawns: [onStart, race.pawns[1] ?? []] })).toEqual([]);
 });
 
 test('pawns on one cell share its room, and everyone else stands alone', () => {

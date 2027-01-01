@@ -226,8 +226,9 @@ const home = homeSteps({ arm: armLengths.near });
 const raceWith = (mine: number[], theirs: number[]): Race => ({
   arm: armLengths.near,
   seats: [me, rival],
-  pawns: [mine, theirs].map((pawns) => pawns.map((steps) => ({ steps, covered: false }))),
+  pawns: [mine, theirs].map((pawns) => pawns.map((steps) => ({ steps }))),
   die: null,
+  sixes: 0,
   shouts: [true, true],
 });
 // By the rules of the engine, so the example cannot show a move that is not allowed.
@@ -258,5 +259,5 @@ export const raceDemo: RaceScene[] = [
   { turn: 'me', part: 2, race: beforeStar, rolled: { die: 4, seat: me } },
   { turn: 'me', part: 2, race: atStar, rolled: { die: 1, seat: me }, shout: true },
   { turn: 'me', part: 3, race: lastPawn, rolled: null },
-  { turn: 'me', part: 3, race: moved(lastPawn, 5), rolled: { die: 5, seat: me }, won: true },
+  { turn: 'me', part: 3, race: moved(lastPawn, 2), rolled: { die: 2, seat: me }, won: true },
 ];

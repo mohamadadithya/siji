@@ -2,12 +2,13 @@ import {
   canMakeOne,
   cellOf,
   copyRace,
+  earnsRoll,
   homeSteps,
   inCart,
   isOnRing,
   isSafe,
+  isFort,
   laneStart,
-  leavesWith,
   moveInRace,
   raceMoves,
   ringLength,
@@ -70,25 +71,23 @@ export function hardRacingMove({ race, seat }: PlayerView): Action {
     changed.die = 1;
     changed.shouts[seat] = false;
     const first: Action = { type: 'makeOne' };
-    plans.push(...plansFor(changed, seat).map(({ end }) => ({ first, end })));
+    plans.push(...plansFor(changed, seat).map((plan) => ({ ...plan, first })));
   }
   const racers = race.seats.filter((one) => (race.pawns[one] ?? []).length > 0);
   const weights = racers.length === 2 ? againstOne : againstMore;
-  // "Siji!" on a 6 gives up the roll after it.
-  const again = race.die === leavesWith ? extraRoll : 0;
-  const value = ({ first, end }: Plan) =>
-    valueOf(end, racers, seat, weights) + (first.type === 'move' ? again : 0);
+  const value = ({ end, again }: Plan) =>
+    valueOf(end, racers, seat, weights) + (again ? extraRoll : 0);
   return best(plans, value)?.first ?? roll;
 }
 
-// `end`: the race after the move.
-type Plan = { first: Action; end: Race };
+// `end`: the race after the move. `again`: with another roll.
+type Plan = { first: Action; end: Race; again: boolean };
 
 const plansFor = (race: Race, seat: Seat): Plan[] =>
   raceMoves(race, seat).map((one) => {
     const end = copyRace(race);
     moveInRace(end, seat, one);
-    return { first: move(one), end };
+    return { first: move(one), end, again: earnsRoll(race, one) };
   });
 
 function valueOf(race: Race, racers: Seat[], me: Seat, weights: Weights): number {
@@ -118,10 +117,10 @@ function expectedLoss(race: Race, seat: Seat, hunters: Seat[]): number {
     start: cellOf(race, hunter, 0),
     canShout: race.shouts[hunter] ?? false,
   }));
-  return (race.pawns[seat] ?? []).reduce((sum, { steps, covered }) => {
-    if (covered || !isOnRing(race, steps)) return sum;
+  return (race.pawns[seat] ?? []).reduce((sum, { steps }) => {
+    if (!isOnRing(race, steps)) return sum;
     const cell = cellOf(race, seat, steps);
-    if (isSafe(race, cell)) return sum;
+    if (isSafe(race, cell) || isFort(race, seat, cell)) return sum;
     let escape = 1;
     for (const { pawns, start, canShout } of packs) {
       // How many steps this hunter has when it is on that cell.

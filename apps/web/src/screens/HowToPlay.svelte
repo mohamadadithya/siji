@@ -176,7 +176,7 @@
         <section>
           <h2>{racingText.kick.title}</h2>
           <div class="row top">
-            <Pawn seat={1} size={84} covered />
+            <Pawn seat={1} size={84} mood="surprised" />
             <p>{racingText.kick.text}</p>
           </div>
         </section>

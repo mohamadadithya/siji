@@ -843,14 +843,14 @@ Jajanan titipan berkeliling pasar, lalu berlomba pulang ke lapak masing-masing. 
 - **Giliranmu:** lempar satu dadu, lalu pilih satu pion.
   - Pion di jalur maju sebanyak angka dadunya.
   - Pion di gerobak hanya keluar dengan angka 6, ke petak startnya.
-  - Jalan dengan angka 6 memberi satu lemparan lagi, kecuali sudah diubah "Siji!".
+  - Jalan dengan angka 6, menggusur lawan, dan memulangkan pion masing-masing memberi satu lemparan lagi.
+  - Angka 6 ketiga berturut-turut tidak bisa dipakai, dan gilirannya hangus.
   - Kalau tidak ada pion yang bisa jalan, gilirannya langsung lewat.
-- **Gusur:** berhenti di petak yang ditempati pion lawan mengembalikannya ke gerobak. Melewatinya tidak apa-apa.
-- **Tudung saji:** pion yang pernah digusur memakai tudung saji dan tidak bisa digusur lagi sampai match selesai.
+- **Gusur:** berhenti di petak yang ditempati pion lawan mengembalikannya ke gerobak, berapa kali pun. Melewatinya tidak apa-apa. Dua pion sewarna di satu petak jadi benteng yang tidak bisa digusur; lawan tetap boleh lewat dan berhenti di situ.
 - **Petak aman:** petak start di keempat lengan dan satu petak bintang per lengan, untuk siapa pun.
 - **Lorong pulang:** setelah satu putaran, pion belok ke lorong warnanya sendiri. Pemain lain tidak bisa masuk, jadi di sana aman.
 - **"Siji!":** ubah dadumu menjadi angka 1 sebelum jalan. Tiap orang mulai dengan satu "Siji!", dan mendapatkannya lagi saat digusur. Paling banyak menyimpan satu.
-- **Pulang:** dari ujung lorong pion masuk ke titik kumpul di tengah papan. Kelebihan langkah tidak masalah.
+- **Pulang:** dari ujung lorong pion masuk ke titik kumpul di tengah papan, dan angkanya harus pas. Angka yang lebih kecil tetap memajukannya di lorong. Kalau kelebihan, pion itu tidak bisa jalan.
 - **Menang:** yang keempat pionnya pulang lebih dulu. Urutan lainnya dihitung dari jumlah pion yang pulang, lalu total petak yang ditempuh.
 - **Waktu habis:** server melempar dadu kalau belum, lalu menjalankan pion paling depan yang belum pulang.
 
@@ -859,32 +859,24 @@ Jajanan titipan berkeliling pasar, lalu berlomba pulang ke lapak masing-masing. 
 | Ludo biasa | Siji-do |
 | --- | --- |
 | Hasil dadu diterima saja | Bisa diubah jadi 1 dengan "Siji!" |
-| Bisa digusur berkali-kali | Tiap pion paling banyak digusur sekali |
-| Harus pas untuk pulang | Kelebihan langkah tidak masalah |
+| Yang digusur hanya rugi | Yang digusur mendapat "Siji!"-nya lagi |
 | Satu ukuran papan | Tiga ukuran: 28, 36, atau 52 petak keliling |
-
-### Kelemahan yang ditutup
-
-| Kelemahan | Penyebabnya | Perbaikannya |
-| --- | --- | --- |
-| Match molor dan pion digusur terus | Tidak ada batas gusuran | Tudung saji |
-| Yang digusur merasa rugi saja | Tidak ada gantinya | Pionnya jadi kebal, dan "Siji!"-nya kembali |
 
 ### Hasil di papan silang
 
-Diukur di engine dengan satu dadu, keluar hanya dengan 6, lempar lagi setelah 6, dan bot Biasa, 2.250 sampai 9.000 match per baris.
+Diukur di engine, 1 Januari 2027, dengan satu dadu, keluar hanya dengan 6, lempar lagi setelah 6, gusur, dan pulang, giliran hangus di angka 6 ketiga, pion yang bisa digusur berkali-kali, benteng, masuk ke tengah dengan angka pas, dan bot Biasa, 2.340 sampai 11.000 match per baris.
 
 | Jarak pulang | Berdua | Bertiga | Berempat | Digusur per orang, berempat | Lemparan tanpa langkah, berempat |
 | --- | --- | --- | --- | --- | --- |
-| Dekat | 96 lemparan | 147 | 200 | 2,0 | 23% |
-| Sedang | 119 | 185 | 253 | 2,4 | 17% |
-| Jauh | 171 | 264 | 357 | 3,1 | 11% |
+| Dekat | 105 lemparan | 166 | 236 | 3,1 | 27% |
+| Sedang | 129 | 208 | 299 | 4,2 | 22% |
+| Jauh | 183 | 312 | 470 | 7,0 | 16% |
 
-Angka lemparan adalah median. Yang terpanjang 468 lemparan, di papan Jauh berempat. Peluang tiap kursi 0,93 sampai 1,06 kali jatah adil tanpa start bertingkat.
+Angka lemparan adalah median. Yang terpanjang 1.004 lemparan, di papan Jauh berempat. Peluang tiap kursi 0,94 sampai 1,06 kali jatah adil. Dengan tudung saji dan tanpa angka pas, papan Jauh berempat dulu 357 lemparan.
 
 ### Hasil simulasi papan pertama
 
-Bagian ini mengukur papan 24 petak dengan dua dadu, yang sudah diganti. Perbandingan antarversi aturannya tetap berlaku, angka panjang match-nya tidak.
+Bagian ini mengukur papan 24 petak dengan dua dadu dan tudung saji (pion yang pernah digusur menjadi kebal), yang semuanya sudah diganti. Perbandingan antarversi aturannya tetap berlaku, angka panjang match-nya tidak.
 
 Berempat, tiga versi diukur dengan cara yang sama. "Santai" adalah pemain yang paham aturan tetapi sering salah menilai. "Asal gusur" berarti semua orang selalu menggusur kalau bisa. "Ludo biasa" memakai jalur 40 petak.
 
@@ -914,7 +906,6 @@ Satu giliran Siji-do berisi dua langkah pion. Jadi dibanding rencana sebelumnya 
 Yang dicoba lalu dibuang:
 
 - **Digusur hanya mundur ke petak aman terakhir:** tegangnya hilang, dan strateginya berkurang.
-- **Petak aman tambahan dan pion berdua yang kebal:** tidak perlu lagi setelah ada tudung saji.
 - **Lempar lagi karena angka 6 atau menggusur:** waktu itu hasilnya tidak lebih baik. Untuk angka 6 kemudian dipakai lagi atas keputusan pemilik proyek.
 - **Menyelesaikan ronde terakhir supaya giliran sama banyak:** 17 sampai 25% match berakhir seri dan perlu pemecah seri.
 
@@ -922,7 +913,7 @@ Simulasi mengukur strategi dan panjang match, bukan keseruan.
 
 ### Algoritma
 
-Posisi pion disimpan sebagai jumlah petak yang sudah ditempuh: `-1` di gerobak, `0` dan seterusnya di jalur, lalu lorong, sampai `homeSteps` yang berarti sudah pulang. Tiap pion juga punya penanda `covered` untuk tudung saji. Semua ukuran papan memakai rumus yang sama, dengan `arm` panjang lengannya (3, 4, atau 6).
+Posisi pion disimpan sebagai jumlah petak yang sudah ditempuh: `-1` di gerobak, `0` dan seterusnya di jalur, lalu lorong, sampai `homeSteps` yang berarti sudah pulang. Semua ukuran papan memakai rumus yang sama, dengan `arm` panjang lengannya (3, 4, atau 6).
 
 ```ts
 const startGap = 2 * arm + 1; // jarak antarpetak start
@@ -935,10 +926,10 @@ const isSafe = (cell) => cell % startGap === 0 || cell % startGap === 2 * arm - 
 
 1. **Lempar:** satu angka 1 sampai 6 dari `rngState`, disimpan di state.
 2. **"Siji!" (boleh dilewati):** dadunya menjadi 1, dan simpanannya habis. Tidak bisa kalau setelah itu tidak ada pion yang bisa jalan.
-3. **Langkah sah:** tiap pion yang belum pulang. Tujuannya `0` untuk pion di gerobak, yang hanya sah dengan angka 6, selain itu `min(steps + die, homeSteps)`. Kalau tidak ada langkah yang sah, lemparannya langsung mengakhiri giliran.
-4. **Jalankan:** pindahkan pion. Kalau tujuannya di jalur dan tidak aman, tiap pion lawan di `cellOf` yang sama dan belum bertudung kembali ke `-1`, menjadi `covered`, dan pemiliknya mendapat "Siji!" kalau belum punya.
+3. **Langkah sah:** tiap pion yang belum pulang. Tujuannya `0` untuk pion di gerobak, yang hanya sah dengan angka 6, selain itu `steps + die`, yang tidak boleh melewati `homeSteps`. Kalau tidak ada langkah yang sah, lemparannya langsung mengakhiri giliran.
+4. **Jalankan:** pindahkan pion. Kalau tujuannya di jalur dan tidak aman, tiap pion lawan di `cellOf` yang sama kembali ke `-1`, dan pemiliknya mendapat "Siji!" kalau belum punya.
 5. **Selesai?** Kalau keempat pion pemain itu sudah di `homeSteps`, match langsung berakhir.
-6. **Giliran:** pindah setelah satu pion jalan, kecuali dadunya 6.
+6. **Giliran:** pindah setelah satu pion jalan, kecuali dadunya 6, ada yang tergusur, atau pionnya pulang. Angka 6 ketiga berturut-turut langsung mengakhiri giliran.
 
 **Bot Jago** mencoba tiap pion, dengan dan tanpa "Siji!", lalu memberi nilai tiap hasil akhirnya: petak yang ditempuh, dikurangi kemajuan lawan, dikurangi risiko pion sendiri digusur, ditambah peluang menggusur dan nilai "Siji!" yang disimpan. Risikonya dihitung dari lemparan berikutnya tiap lawan. **Gampang** sering asal pilih, dan **Biasa** campuran keduanya, seperti di tiga game lain.
 
@@ -947,7 +938,7 @@ const isSafe = (cell) => cell % startGap === 0 || cell % startGap === 2 * arm - 
 | Bagian | Perubahan |
 | --- | --- |
 | `packages/engine` | `Rules.game` bertambah `'sijido'`, aturan baru di `racing.ts`, langkah baru `roll`, `makeOne` ("Siji!"), dan `move(pawn)`. Paling banyak empat kursi di game ini |
-| `packages/protocol` | Pesan `roll`, `makeOne`, dan `move`, serta tampilan berisi posisi pion, tudung saji, sisa "Siji!", dan hasil dadu |
+| `packages/protocol` | Pesan `roll`, `makeOne`, dan `move`, serta tampilan berisi posisi pion, sisa "Siji!", dan hasil dadu |
 | `apps/room`, `apps/lan` | Kursi dibatasi empat. Orang kelima masuk sebagai penonton |
 | `packages/bot` | Strategi Gampang dan Jago |
 | `apps/web` | Papan silang tiga ukuran, dadu, pilihan game, Hasil, penonton, dan Cara main. Meja kartu yang ada tidak bisa dipakai ulang |
@@ -962,7 +953,7 @@ const isSafe = (cell) => cell % startGap === 0 || cell % startGap === 2 * arm - 
 ### Risiko
 
 - **Berdua, yang unggul lebih sulit dikejar:** pemimpin di tengah match menang 69%, diukur di papan pertama.
-- **Papan Jauh berempat lama:** sekitar 357 lemparan. Untuk main cepat ada Dekat dan Sedang.
+- **Papan Jauh berempat lama:** sekitar 470 lemparan. Untuk main cepat ada Dekat dan Sedang.
 - **Pilihannya lebih sedikit daripada rancangan dua dadu,** jadi hokinya lebih terasa.
 - **Layarnya paling besar pekerjaannya,** karena ini game papan pertama di Siji.
 
@@ -981,10 +972,14 @@ Dijawab pemilik proyek, 31 Desember 2026.
 1. **Pakai dadu,** bukan kartu langkah.
 2. **Namanya Siji-do.**
 3. **Empat pion per orang,** untuk semua jumlah pemain.
-4. **Aturan di atas disetujui,** termasuk tudung saji dan "Siji!" yang mengubah dadu menjadi 1.
+4. **Aturan di atas disetujui,** termasuk "Siji!" yang mengubah dadu menjadi 1.
 5. **Papannya berstruktur seperti ludo biasa,** dengan lorong pulang dan titik kumpul di tengah, dan ukurannya bisa dipilih.
 6. **Satu dadu per giliran,** menggantikan dua dadu. Dadunya sendiri yang diketuk untuk melempar, tanpa tombol terpisah.
 7. **Pion diketuk langsung di papan** dan berjalan petak demi petak, tanpa tombol "Gusur", "Pulang", dan sejenisnya.
 8. **Semua pion mulai di gerobak dan hanya keluar dengan angka 6.** Start bertingkat dibuang.
 9. **Jalan dengan angka 6 memberi satu lemparan lagi,** seperti ludo biasa.
 10. **Ukuran bawaannya tetap Jauh,** walau match-nya lebih lama.
+11. **Pion bisa digusur berkali-kali,** 1 Januari 2027. Tudung saji dihapus setelah dicoba pemilik proyek, karena terbaca seperti bug.
+12. **Masuk ke tengah harus dengan angka pas,** 1 Januari 2027.
+13. **Menggusur dan memulangkan pion memberi lemparan lagi, dan angka 6 ketiga berturut-turut menghanguskan giliran,** 1 Januari 2027. Match tetap selesai begitu ada juara 1.
+14. **Dua pion sewarna di satu petak menjadi benteng yang tidak bisa digusur,** 1 Januari 2027.

@@ -377,5 +377,5 @@ test('Siji-do is played over the connection, and its rooms have four seats at mo
     (m) => m.type === 'state' && m.events.some((event) => event.type === 'moved'),
   );
   if (moved.type !== 'state') throw new Error('expected a state');
-  expect(moved.view.race?.pawns[turn]?.[1]).toEqual({ steps: 0, covered: false });
+  expect(moved.view.race?.pawns[turn]?.[1]).toEqual({ steps: 0 });
 });

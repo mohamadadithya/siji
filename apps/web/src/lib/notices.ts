@@ -86,6 +86,9 @@ function raceText(events: GameEvent[], seat: Seat, nameOf: (seat: Seat) => strin
   const [other] = kicked;
   if (other) return text.kicked(nameOf(other.from), nameOf(other.seat));
   for (const event of events.toReversed()) {
+    if (event.type === 'rolled' && event.third) {
+      return event.seat === seat ? text.thirdSixYou : text.thirdSix(nameOf(event.seat));
+    }
     if (event.type === 'rolled' && event.stuck) {
       return event.seat === seat
         ? text.stuckYou(event.die)

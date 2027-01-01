@@ -26,10 +26,9 @@ const incomingTime = 4_000;
 const decides = ({ phase, turn, seat }: PlayerView) =>
   turn === seat && inPlay(phase) && phase !== 'judging';
 
-// Keeps the latest view from the Transport and sends the player's intents.
-// `seat`: who rolled, unless the page was loaded after it.
-export type Roll = { die: number; seat?: Seat };
+export type Roll = { die: number; seat: Seat };
 
+// Keeps the latest view from the Transport and sends the player's intents.
 export class GameClient {
   view = $state<PlayerView | null>(null);
   // Set instead of `view` when watching a room without a seat.
@@ -121,7 +120,7 @@ export class GameClient {
       if (event.type === 'played') this.lastPlayed = event;
     }
     this.#rememberTurn(message.events, message.view.turn);
-    this.#rememberRoll(message.events, message.view.race?.die ?? null);
+    this.#rememberRoll(message.events, message.view);
     this.#waitForWalk(message.events);
   }
 
@@ -145,8 +144,8 @@ export class GameClient {
   }
 
   // After a reload there is only a die still to use.
-  #rememberRoll(events: GameEvent[], left: number | null) {
-    if (!this.rolled && left !== null) this.rolled = { die: left };
+  #rememberRoll(events: GameEvent[], { race, turn }: PlayerView | SpectatorView) {
+    if (!this.rolled && race && race.die !== null) this.rolled = { die: race.die, seat: turn };
     for (const event of events) {
       if (event.type === 'roundStarted') this.rolled = null;
       if (event.type === 'rolled') this.rolled = event;

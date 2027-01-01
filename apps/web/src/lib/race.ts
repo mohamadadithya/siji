@@ -3,7 +3,9 @@ import {
   cornerOf,
   homeSteps,
   inCart,
+  isFort,
   isOnRing,
+  isSafe,
   isStar,
   isStart,
   laneStart,
@@ -108,6 +110,17 @@ export function standsOf(race: Race): Stand[] {
   return stands;
 }
 
+// The cells where two pawns of one player cannot be kicked. On a safe cell nobody can be anyway.
+export const fortsOf = (race: Race) =>
+  race.seats.flatMap((seat) => {
+    const cells = (race.pawns[seat] ?? [])
+      .filter(({ steps }) => isOnRing(race, steps))
+      .map(({ steps }) => cellOf(race, seat, steps));
+    return [...new Set(cells)]
+      .filter((cell) => !isSafe(race, cell) && isFort(race, seat, cell))
+      .map((cell) => ({ seat, place: ringPlace(race, cell) }));
+  });
+
 // The spots of a yard, two by two. `yardSpot` is the size of one, for an arm of one cell.
 export const yardSpot = 0.32;
 function inYard({ arm }: Board, corner: number, pawn: number) {
@@ -164,8 +177,7 @@ export function onlyMove(race: Race, seat: Seat, moves: RaceMove[]): RaceMove | 
   const from = first && pawns[first.pawn];
   if (!from) return null;
   const alike = moves.every(({ pawn }) => {
-    const one = pawns[pawn];
-    return one?.steps === from.steps && one.covered === from.covered;
+    return pawns[pawn]?.steps === from.steps;
   });
   return alike ? first : null;
 }

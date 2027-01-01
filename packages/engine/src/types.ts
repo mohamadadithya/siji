@@ -78,14 +78,14 @@ export type ShelfCard = { card: Card; matched: Card[] };
 // An open card in a game of Siji Nolak, and the tea that refusals put on it.
 export type Plate = { card: Card; tea: number };
 
-// Siji-do. `steps`: -1 in the cart, then from 0 around the ring and up the lane. A pawn that was kicked
-// once is covered, and cannot be kicked again.
-export type Pawn = { steps: number; covered: boolean };
+// Siji-do. `steps`: -1 in the cart, then from 0 around the ring and up the lane.
+export type Pawn = { steps: number };
 export type Race = {
   arm: number; // the length of the arms of the board, in cells
   seats: Seat[]; // the players of this round in turn order, which also sets where their carts are
   pawns: Pawn[][]; // per seat; empty for a seat that is out
   die: number | null; // null before the roll
+  sixes: number; // rolled in a row in this turn
   shouts: boolean[]; // per seat: still has a "Siji!"
 };
 
@@ -175,7 +175,8 @@ export type GameEvent =
   | { type: 'refused'; seat: Seat; card: Card }
   | { type: 'forced'; seat: Seat; from: Seat }
   | { type: 'served'; card: Card } // a new card on an empty plate
-  | { type: 'rolled'; seat: Seat; die: number; stuck: boolean } // stuck: no pawn can move, so the turn is over
+  // stuck: no pawn can move, or it is the third 6 in a row (`third`), so the turn is over
+  | { type: 'rolled'; seat: Seat; die: number; stuck: boolean; third?: true }
   | { type: 'madeOne'; seat: Seat; die: number } // die: what it was
   | { type: 'moved'; seat: Seat; pawn: number; from: number; to: number; home: boolean } // in steps
   | { type: 'kicked'; seat: Seat; pawn: number; from: Seat }

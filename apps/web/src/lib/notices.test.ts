@@ -143,6 +143,15 @@ describe('notices on the board of Siji-do', () => {
   test('a roll that moves nothing is announced, also my own', () => {
     expect(notice([{ type: 'rolled', seat: 1, die: 3, stuck: true }])).toBe(text.stuck('Rani', 3));
     expect(notice([{ type: 'rolled', seat: 0, die: 3, stuck: true }])).toBe(text.stuckYou(3));
+    const third = (seat: 0 | 1): GameEvent => ({
+      type: 'rolled',
+      seat,
+      die: 6,
+      stuck: true,
+      third: true,
+    });
+    expect(notice([third(1)])).toBe(text.thirdSix('Rani'));
+    expect(notice([third(0)])).toBe(text.thirdSixYou);
   });
 
   test('my own roll and an ordinary step are not announced', () => {

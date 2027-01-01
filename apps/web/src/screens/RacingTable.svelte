@@ -3,7 +3,6 @@
     canMakeOne,
     homeSteps,
     inCart,
-    leavesWith,
     pawnsLeft,
     raceMoves,
     stepsLeft,
@@ -85,8 +84,8 @@
     if (rolling) return text.rolling;
     if (!myTurn) return strings.table.waitFor(client.nameOf(view.turn));
     if (die === null) {
-      const { rolled } = client;
-      const again = rolled?.seat === view.seat && rolled.die === leavesWith;
+      // After a 6, a kick or a pawn that got home.
+      const again = client.rolled?.seat === view.seat;
       return again ? text.rollAgain : text.rollFirst;
     }
     return lonely ? text.movesAlone(die) : text.pickPawn(die);

@@ -6,9 +6,12 @@ import { canTeamUp, sameTeam, teamsFor } from './teams';
 import { canPlay, canStack, nextSeat, type Table } from './legal';
 import {
   canMakeOne,
+  earnsRoll,
+  clearRoll,
   leavesWith,
-  inCart,
+  mostSixes,
   copyRace,
+  inCart,
   homeSteps,
   isRacing,
   maxRacers,
@@ -729,10 +732,12 @@ function roll(s: GameState, race: Race, seat: Seat, events: GameEvent[]): Outcom
   if (race.die !== null) return 'illegal_action';
   const die = 1 + randomInt(s.rngState, 6);
   race.die = die;
-  const stuck = raceMoves(race, seat).length === 0;
-  events.push({ type: 'rolled', seat, die, stuck });
+  race.sixes = die === leavesWith ? race.sixes + 1 : 0;
+  const third = race.sixes === mostSixes;
+  const stuck = third || raceMoves(race, seat).length === 0;
+  events.push({ type: 'rolled', seat, die, stuck, ...(third && { third }) });
   if (stuck) {
-    race.die = null;
+    clearRoll(race);
     s.turn = next(s, seat);
   }
   return null;
@@ -759,22 +764,30 @@ function movePawn(
   const pawn = race.pawns[seat]?.[index];
   if (!move || !pawn) return 'illegal_action';
   const home = move.to === homeSteps(race);
-  const again = race.die === leavesWith;
+  const again = earnsRoll(race, move);
   events.push({ type: 'moved', seat, pawn: index, from: pawn.steps, to: move.to, home });
   moveInRace(race, seat, move);
   for (const kicked of move.kicks) events.push({ type: 'kicked', ...kicked, from: seat });
   if (pawnsLeft(race, seat) === 0) endRound(s, seat, events);
-  else if (!again) s.turn = next(s, seat);
+  else if (!again) {
+    clearRoll(race);
+    s.turn = next(s, seat);
+  }
   return null;
 }
 
-// Rolls and moves the pawn in front until the turn is over, which can take a few sixes.
+// Rolls and moves the pawn in front until the turn is over, which can take a few extra rolls.
 function timeoutRacing(s: GameState, race: Race, seat: Seat, events: GameEvent[]): Outcome {
   const stepsOf = ({ pawn }: { pawn: number }) => race.pawns[seat]?.[pawn]?.steps ?? inCart;
   while (s.phase === 'turn' && s.turn === seat) {
     if (race.die === null) roll(s, race, seat, events);
     const [front] = raceMoves(race, seat).sort((one, other) => stepsOf(other) - stepsOf(one));
     if (front) movePawn(s, race, seat, front.pawn, events);
+    else if (race.die !== null) {
+      // A match saved under older rules can hold a die that no longer moves anything.
+      clearRoll(race);
+      s.turn = next(s, seat);
+    }
   }
   return null;
 }
@@ -904,7 +917,7 @@ function endRound(s: GameState, winner: Seat, events: GameEvent[]): void {
   s.owed = 0;
   s.drew = false;
   s.forced = false;
-  if (s.race) s.race.die = null;
+  if (s.race) clearRoll(s.race);
   s.phase = 'roundOver';
   events.push({ type: 'roundOver', winner, points });
   if ((s.scores[winner] ?? 0) >= matchTarget(s.rules)) endMatch(s, winner, events);
@@ -921,7 +934,7 @@ function endMatch(s: GameState, winner: Seat, events: GameEvent[]): Outcome {
   s.owed = 0;
   s.drew = false;
   s.forced = false;
-  if (s.race) s.race.die = null;
+  if (s.race) clearRoll(s.race);
   s.punishments = s.rules.punishment ? punishmentsFor(s, winner) : null;
   events.push({ type: 'matchOver', winner });
   return null;
@@ -1144,7 +1157,7 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
     s.owed = 0;
     s.drew = false;
   }
-  if (s.race) s.race.die = null;
+  if (s.race) clearRoll(s.race);
   s.turn = next(s, seat);
   backToTurn(s);
   return null;

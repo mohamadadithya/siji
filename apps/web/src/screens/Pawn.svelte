@@ -7,13 +7,11 @@
     seat,
     size,
     mood = 'happy',
-    covered = false,
     badge = '',
   }: {
     seat: Seat;
     size: number; // height
     mood?: 'happy' | 'sleepy' | 'surprised';
-    covered?: boolean; // holds a food cover as a shield, so it cannot be kicked out again
     badge?: string; // the numbers of the pawns, or how many there are
   } = $props();
 
@@ -75,12 +73,6 @@
       <path class="line" d="M22 40 Q22 10 52 10 Q80 12 79 40 Q50 28 22 40 Z" fill={look.trim} />
       <circle class="line" cx="84" cy="34" r="8" fill={look.trim} />
       <path d="M32 27 Q48 17 66 24" fill="none" stroke={look.apron} stroke-width="4" />
-    {/if}
-
-    {#if covered}
-      <path class="line" d="M8 108 Q8 74 31 74 Q54 74 54 108 Z" fill="var(--wood)" />
-      <path class="line thin" d="M31 75 Q18 86 18 107 M31 75 Q44 86 44 107" fill="none" />
-      <circle class="line" cx="31" cy="71" r="4" fill="var(--wood)" />
     {/if}
   </svg>
   {#if badge}<span class="badge">{badge}</span>{/if}

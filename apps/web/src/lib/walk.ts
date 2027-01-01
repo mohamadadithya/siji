@@ -19,17 +19,20 @@ const withSteps = (race: Race, seat: Seat, pawn: number, steps: number): Race =>
 export function framesOf(before: Race, after: Race): Frame[] {
   const jump: Frame[] = [{ race: after, time: 0, mover: null }];
   const frames: Frame[] = [];
+  // Nobody goes back to the cart unless another pawn lands on them; otherwise this is a new round.
+  const advanced = after.pawns.some((pawns, seat) =>
+    pawns.some(({ steps }, pawn) => steps > (before.pawns[seat]?.[pawn]?.steps ?? steps)),
+  );
   let race = before;
   let kicked = false;
   for (const [index, pawns] of after.pawns.entries()) {
     const seat = index as Seat;
     const old = before.pawns[seat] ?? [];
     if (old.length !== pawns.length) return jump;
-    for (const [pawn, { steps, covered }] of pawns.entries()) {
+    for (const [pawn, { steps }] of pawns.entries()) {
       const from = old[pawn]?.steps ?? inCart;
       if (steps < from) {
-        // Back without a kick: this is another round.
-        if (steps !== inCart || !covered) return jump;
+        if (steps !== inCart || !advanced) return jump;
         kicked = true;
       }
       for (let step = from + 1; step <= steps; step++) {
