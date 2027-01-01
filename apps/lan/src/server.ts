@@ -65,7 +65,7 @@ export async function startLanServer({
     if (at === null) return;
     const ring = () => {
       timers.delete(code);
-      run(host.alarm(code, Date.now()));
+      run(host.alarm(code, Date.now(), randomWords()));
     };
     timers.set(code, setTimeout(ring, Math.max(0, at - Date.now())));
   }
@@ -94,7 +94,7 @@ export async function startLanServer({
     }
     let code = randomCode();
     while (host.has(code)) code = randomCode();
-    const created = host.create(text, { code, seed: randomSeed(), now: Date.now() });
+    const created = host.create(text, { code, seed: randomWords(), now: Date.now() });
     if (!created.ok) return reply(response, 400, 'Bad request');
     run(created.commands);
     response.writeHead(201, { 'content-type': 'application/json' });
@@ -124,7 +124,8 @@ export async function startLanServer({
     const connection = ++lastConnection;
     sockets.set(connection, ws);
     ws.on('message', (raw) => {
-      run(host.receive(connection, String(raw), { now: Date.now(), token: randomToken() }));
+      const random = { token: randomToken(), fresh: randomWords() };
+      run(host.receive(connection, String(raw), { now: Date.now(), ...random }));
     });
     ws.on('close', () => {
       sockets.delete(connection);
@@ -153,7 +154,7 @@ function reply(response: ServerResponse, status: number, text: string) {
   response.end(text);
 }
 
-function randomSeed() {
+function randomWords() {
   return Array.from(crypto.getRandomValues(new Uint32Array(4)));
 }
 

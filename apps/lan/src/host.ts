@@ -19,6 +19,7 @@ import {
   say,
   spectatorStateFor,
   stateFor,
+  stir,
   wake,
   type Audience,
   type RoomRecord,
@@ -120,11 +121,11 @@ export function createRoomHost() {
   }
 
   // Mirrors the Worker's adapter: the same checks in the same order. `token` is a fresh random
-  // token, used only if this message seats a new player.
+  // token, used only if this message seats a new player, and `fresh` four random words.
   function receive(
     connection: ConnectionId,
     text: string,
-    { now, token }: { now: number; token: string },
+    { now, token, fresh }: { now: number; token: string; fresh: number[] },
   ): Command[] {
     const commands: Command[] = [];
     const code = connections.get(connection);
@@ -150,6 +151,8 @@ export function createRoomHost() {
       }
       return commands;
     }
+
+    stir(room.record, fresh);
 
     if (message.type === 'watch') {
       if (seating) {
@@ -246,7 +249,7 @@ export function createRoomHost() {
     return commands;
   }
 
-  function alarm(code: string, now: number): Command[] {
+  function alarm(code: string, now: number, fresh: number[]): Command[] {
     const commands: Command[] = [];
     const room = rooms.get(code);
     if (!room) return commands;
@@ -258,6 +261,7 @@ export function createRoomHost() {
       rooms.delete(code);
       return commands;
     }
+    stir(room.record, fresh);
     const events = wake(room.record, now);
     commit(commands, code, room);
     if (events.length > 0) publish(commands, room, events);

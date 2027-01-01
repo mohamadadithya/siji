@@ -19,6 +19,9 @@ export const nameMaxLength = 12;
 // Server timing rules, shared by the online room and the single-device adapter.
 export const catchDelay = 1_000;
 export const pauseLimit = 120_000;
+// All the pauses of one player in a match together, so dropping out again and again cannot hold
+// it up forever.
+export const pauseAllowance = 300_000;
 // How long the players get in this phase, in milliseconds, or null without a limit. The jury
 // always has one, so a dare cannot hold up a match without a turn timer.
 export function phaseTime({ timer, juryTime }: Rules, phase: Phase): number | null {

@@ -1,7 +1,9 @@
 import { defaultRules } from '@siji/engine';
 import type { ServerMessage } from '@siji/protocol';
-import { exports } from 'cloudflare:workers';
+import { runInDurableObject } from 'cloudflare:test';
+import { env, exports } from 'cloudflare:workers';
 import { expect, test } from 'vitest';
+import type { RoomServer } from './index';
 
 const rules = defaultRules;
 
@@ -378,4 +380,21 @@ test('Siji-do is played over the connection, and its rooms have four seats at mo
   );
   if (moved.type !== 'state') throw new Error('expected a state');
   expect(moved.view.race?.pawns[turn]?.[1]).toEqual({ steps: 0 });
+});
+
+test('every message stirs fresh randomness into the room', async () => {
+  const code = await createRoom();
+  const generator = () =>
+    runInDurableObject(
+      env.Room.get(env.Room.idFromName(code)),
+      (room: RoomServer) => room.room?.game.rngState,
+    );
+  const adit = await connect(code);
+  adit.send({ type: 'join', name: 'Adit' });
+  await adit.next(isState('lobby'));
+  const before = await generator();
+  expect(before).toHaveLength(4);
+  adit.send({ type: 'chat', text: 'Halo' });
+  await adit.next((m) => m.type === 'chat' && m.messages.length > 0);
+  expect(await generator()).not.toEqual(before);
 });
