@@ -185,4 +185,5 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji-do".
 - [x] Logo, bunyi, dan contoh match di Cara main
 - [x] E2E, deploy, dan rilis Siji Host 1.8
 - [x] Rilis logo, bunyi, dan contoh match: Siji Host 1.9
+- [x] Aturan disamakan dengan ludo biasa, dan rilis Siji Host 2.0
 - [ ] Ditinjau
