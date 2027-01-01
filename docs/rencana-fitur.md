@@ -989,7 +989,7 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 Dicatat 1 Januari 2027. Game papan jual-beli lapak seperti Monopoly, untuk satu sampai empat orang.
 
-**Status (1 Januari 2027):** rancangan kedua, disetujui pemilik proyek. Yang sudah dikerjakan: dua celah lama yang berlaku untuk semua game, engine, protokol, dan room-nya. Layarnya belum ada, jadi belum bisa dipilih. Rancangan pertama diuji ulang khusus untuk kecurangan, dan dua aturannya ternyata bisa diakali: match yang selesai begitu ada yang bangkrut, dan beli paksa. Keduanya diganti.
+**Status (1 Januari 2027):** rancangan kedua, disetujui pemilik proyek. Yang sudah dikerjakan: dua celah lama yang berlaku untuk semua game, engine, protokol, room, bot, dan papan polos. Menunggu dicoba pemilik proyek. Rancangan pertama diuji ulang khusus untuk kecurangan, dan dua aturannya ternyata bisa diakali: match yang selesai begitu ada yang bangkrut, dan beli paksa. Keduanya diganti.
 
 ### Temanya
 

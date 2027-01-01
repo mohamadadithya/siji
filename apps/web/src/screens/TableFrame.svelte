@@ -6,6 +6,7 @@
   import { holdsLast, opponentsOf, wide } from '../lib/table';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import Icon from './Icon.svelte';
   import Menu from './Menu.svelte';
 
   // The outside of a table: the other players, the menu, and what is below the middle.
@@ -16,6 +17,7 @@
     chat,
     onHelp,
     onExit,
+    onLedger,
     detail,
     everyone = false,
     beside = false,
@@ -29,8 +31,9 @@
     chat?: Snippet;
     onHelp: () => void;
     onExit: () => void;
+    onLedger?: () => void;
     // What to say about a player instead of how many cards they hold; `short` is for a crowd.
-    detail?: (seat: Seat) => { short: string; label: string; extra: string };
+    detail?: (seat: Seat) => { short: string; label: string; extra: string; shout?: boolean };
     // One device in the middle of the table: every player shows, always in the same place.
     everyone?: boolean;
     beside?: boolean; // on a laptop the middle takes the whole height, next to the rest
@@ -61,6 +64,15 @@
     view.out[seat] ? '–' : (detail?.(seat).short ?? view.handCounts[seat]);
   const isMate = (seat: Seat) => seat !== view.seat && sameTeam(view, seat, view.seat);
 </script>
+
+<!-- This player still has the "Siji!" of a game where it is used up. -->
+{#snippet shout(seat: Seat)}
+  {#if detail?.(seat).shout}
+    <span class="has-shout">
+      <Icon name="call" /><span class="visually-hidden">{strings.trading.canShout}</span>
+    </span>
+  {/if}
+{/snippet}
 
 <main
   class={['screen fit table', { shake: client.cues.includes('hit'), beside }]}
@@ -100,7 +112,10 @@
             {:else}
               <span class="player-count">{countLabel(seat)}</span>
             {/if}
-            {#if detail && !view.out[seat]}<span class="extra">{detail(seat).extra}</span>{/if}
+            {#if detail && !view.out[seat]}
+              <span class="extra">{detail(seat).extra}</span>
+              {@render shout(seat)}
+            {/if}
           </li>
         {/each}
       </ul>
@@ -113,12 +128,14 @@
           {opponentName}
         </div>
         <div>
-          {countLabel(opponent)}{detail ? ` · ${detail(opponent).extra}` : ''}
+          {countLabel(opponent)}{detail ? ` · ${detail(opponent).extra}` : ''}{@render shout(
+            opponent,
+          )}
         </div>
       </div>
     {/if}
     <div class={['tools', { stacked: crowd && others.length > 4 }]}>
-      <Menu {client} {onHelp} {onExit} />
+      <Menu {client} {onHelp} {onExit} {onLedger} />
       {@render chat?.()}
     </div>
   </header>
@@ -336,6 +353,29 @@
     .crowd .player-name {
       margin-top: 0;
     }
+  }
+
+  .extra {
+    white-space: nowrap;
+  }
+
+  .has-shout {
+    display: inline-block;
+    margin-left: 4px;
+    vertical-align: -3px;
+  }
+
+  /* In a row of players it sits beside the initial, so it takes no line of its own. */
+  .player .has-shout {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    margin: 0;
+  }
+
+  .has-shout :global(svg) {
+    width: 16px;
+    height: 16px;
   }
 
   .seat {

@@ -196,7 +196,7 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan".
 - [x] Dua celah lama, untuk semua game: acak baru sebelum tiap langkah, dan jatah jeda per orang
 - [x] Engine: tes skenario, `trading.ts`, tes rahasia, tes acak, neraca koin, dan simulasi sekongkol
 - [x] Protokol dan room, termasuk jam per giliran
-- [ ] Bot dan papan polos
+- [x] Bot dan papan polos
 - [ ] Dicoba pemilik proyek sebelum lanjut
 - [ ] Gambar, bunyi, animasi, dan Cara main
 - [ ] E2E, deploy, dan rilis Siji Host

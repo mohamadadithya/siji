@@ -32,6 +32,7 @@ test('Siji Ngitung goes without the rules about action and wild cards', () => {
 test.each([
   ['nolak', 'Siji Nolak'],
   ['sijido', 'Siji-do'],
+  ['juragan', 'Siji Juragan'],
 ] as const)('%s keeps only the punishment, the turn timer and rounds', (game, name) => {
   const chosen: Rules = {
     ...rules,
@@ -47,8 +48,16 @@ test.each([
   };
   const final = finalRules(chosen, 4);
   expect(final).toEqual({ ...defaultRules, game, punishment: true, timer: 20 });
-  expect(finalRules({ ...chosen, match: 'bestOf3' }, 4).match).toBe('bestOf3');
+  // Siji Juragan is as long as its laps.
+  const rounds = game === 'juragan' ? 'one' : 'bestOf3';
+  expect(finalRules({ ...chosen, match: 'bestOf3' }, 4).match).toBe(rounds);
   expect(rulesSummary(final).startsWith(`${name}, `)).toBe(true);
+});
+
+test('only the summary of Siji Juragan names the laps, in place of the rounds', () => {
+  const short = { ...defaultRules, laps: 10 } as const;
+  expect(rulesSummary({ ...short, game: 'juragan' })).toMatch(/^Siji Juragan, 10 putaran, /);
+  expect(rulesSummary(short)).not.toContain('putaran');
 });
 
 test('only the summary of Siji-do names the size of the board', () => {

@@ -148,6 +148,10 @@ export function rentOf(market: Market, stall: number): number {
   return (stalls[stall]?.rent ?? 0) * inColor * (1 + levelOf(market, stall));
 }
 
+// The rent of all stalls of a player together.
+export const incomeOf = (market: Market, seat: Seat) =>
+  stallsOf(market, seat).reduce((sum, stall) => sum + rentOf(market, stall), 0);
+
 // Compared from left to right, lower is better: worth, then coins, then going later.
 export const marketOrder = (market: Market, seat: Seat) => [
   -worthOf(market, seat),
@@ -162,8 +166,19 @@ const canBuild = (market: Market, seat: Seat, stall: number) =>
 
 // A swap is one stall for one stall, both without buildings. The difference in price is settled
 // in coins: below zero means that the player who offers gets it.
-const dueFor = (give: number, take: number) =>
+export const swapDue = (give: number, take: number) =>
   (stalls[take]?.price ?? 0) - (stalls[give]?.price ?? 0);
+
+// How much more rent both players would get from a swap.
+export function swapGains(market: Market, { give, take }: { give: number; take: number }) {
+  const [from, to] = [ownerOf(market, give), ownerOf(market, take)];
+  const after = copyMarket(market);
+  after.stalls[give] = { owner: to, level: 0 };
+  after.stalls[take] = { owner: from, level: 0 };
+  const gain = (seat: Seat | null) =>
+    seat === null ? 0 : incomeOf(after, seat) - incomeOf(market, seat);
+  return { from: gain(from), to: gain(to) };
+}
 
 function swapsFor(market: Market, seat: Seat): Action[] {
   if ((market.offersLeft[seat] ?? 0) === 0) return [];
@@ -173,7 +188,7 @@ function swapsFor(market: Market, seat: Seat): Action[] {
     if (owner === null || owner === seat || !isBare(take)) return [];
     return own
       .filter((give) => {
-        const due = dueFor(give, take);
+        const due = swapDue(give, take);
         return coinsOf(market, seat) >= due && coinsOf(market, owner) >= -due;
       })
       .map((give): Action => ({ type: 'offerSwap', give, take }));
@@ -504,7 +519,7 @@ function build(deal: Deal, stall: number): Next {
 
 function offerSwap(deal: Deal, { give, take }: { give: number; take: number }): Next {
   const { market, seat, events } = deal;
-  const offer = { from: seat, give, take, due: dueFor(give, take) };
+  const offer = { from: seat, give, take, due: swapDue(give, take) };
   market.offersLeft[seat] = (market.offersLeft[seat] ?? 0) - 1;
   market.offer = offer;
   events.push({ type: 'offered', ...offer });

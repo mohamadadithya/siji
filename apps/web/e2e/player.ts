@@ -52,6 +52,8 @@ export async function takeStep(page: Page): Promise<'finished' | 'acted' | 'wait
   if (await plates.isVisible()) return refusingStep(page, plates);
   const pawns = page.getByRole('group', { name: strings.racing.yourPawns });
   if (await pawns.isVisible()) return racingStep(page, pawns);
+  const market = page.getByRole('group', { name: strings.trading.board });
+  if (await market.isVisible()) return tradingStep(page);
   const hand = page.getByRole('group', { name: strings.table.yourHand });
   if (!(await hand.isVisible())) return 'waiting';
   await capture(page, 'table');
@@ -104,6 +106,28 @@ async function racingStep(page: Page, pawns: Locator): Promise<'acted' | 'waitin
     .and(page.locator(':enabled'));
   const pawn = pawns.locator('button:enabled');
   for (const target of [roll, pawn]) {
+    if ((await target.count()) === 0) continue;
+    await tap(target.first());
+    return 'acted';
+  }
+  return 'waiting';
+}
+
+// One tap of a player of Siji Juragan who buys, builds and agrees to everything.
+async function tradingStep(page: Page): Promise<'acted' | 'waiting'> {
+  await capture(page, 'trading-table');
+  const text = strings.trading;
+  const names = [
+    strings.racing.roll,
+    text.accept,
+    /^(Beli|Siji! Bayar|Bayar|Jual,|Bangun) /,
+    text.rideHere,
+    new RegExp(text.pickable),
+    text.noRide,
+    text.endTurn,
+  ];
+  for (const name of names) {
+    const target = page.getByRole('button', { name, exact: true });
     if ((await target.count()) === 0) continue;
     await tap(target.first());
     return 'acted';

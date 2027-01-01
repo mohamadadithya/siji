@@ -1,8 +1,16 @@
 <script lang="ts">
-  import { isCounting, isRefusing, sameTeam, type Seat, type SpectatorView } from '@siji/engine';
+  import {
+    isCounting,
+    isRefusing,
+    sameTeam,
+    type GameEvent,
+    type Seat,
+    type SpectatorView,
+  } from '@siji/engine';
   import Card from '../cards/Card.svelte';
   import { cardLabel, cardProps } from '../cards/fromEngine';
   import { fullnessOf } from '../lib/dishes';
+  import { wealthOf } from '../lib/market';
   import { countPawns } from '../lib/race';
   import { hasHands } from '../lib/rules';
   import { strings } from '../strings';
@@ -11,6 +19,8 @@
   import RollingDie from './RollingDie.svelte';
   import type { Roll } from '../lib/game-client.svelte';
   import Dishes from './Dishes.svelte';
+  import MarketBoard from './MarketBoard.svelte';
+  import MarketNews from './MarketNews.svelte';
   import MatchClock from './MatchClock.svelte';
   import Plates from './Plates.svelte';
   import Punishment from './Punishment.svelte';
@@ -24,6 +34,8 @@
     view,
     names,
     rolled,
+    dice,
+    recent,
     away,
     code,
     matchEnds,
@@ -32,6 +44,8 @@
     view: SpectatorView;
     names: string[];
     rolled: Roll | null; // Siji-do: the last roll
+    dice: [number, number] | null; // Siji Juragan, as is `recent`
+    recent: GameEvent[][];
     away: Seat[];
     code: string;
     matchEnds: number | undefined;
@@ -67,6 +81,10 @@
 
   function holding(seat: Seat) {
     if (view.race) return strings.racing.homeCount(countPawns(view.race, seat).home);
+    if (view.market) {
+      const { coins, worth } = wealthOf(view.market, seat);
+      return `${strings.trading.coins(coins)} · ${strings.trading.worth(worth)}`;
+    }
     if (!refusing) return strings.table.cardCount(view.handCounts[seat] ?? 0);
     const tea = strings.refusing.tea(view.tea[seat] ?? 0);
     return `${strings.refusing.full(fullnessOf(view, seat))} · ${tea.replace(' ', '\u00a0')}`;
@@ -147,6 +165,16 @@
   {#if view.race && !lobby}
     <div class="board racing"><RaceBoard race={view.race} {nameOf} /></div>
     <div class="die"><RollingDie {rolled} used={view.race.die === null} /></div>
+  {:else if view.market && !lobby}
+    {const { lap } = $derived(view.market)}
+    <div class="board racing">
+      <MarketBoard market={view.market} out={view.out} who={nameOf}>
+        <div class="market-news">
+          <p>{strings.trading.lap(lap, view.rules.laps)}</p>
+          <MarketNews {recent} who={nameOf} {dice} lines={3} />
+        </div>
+      </MarketBoard>
+    </div>
   {:else if !lobby}
     <div class={['board', { counting: isCounting(view.rules) || refusing }]}>
       <div class="deck">
@@ -328,6 +356,15 @@
     height: min(100vw + 32px, 560px);
     max-height: none;
     padding: 14px 8px;
+  }
+
+  .market-news {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    height: 100%;
+    text-align: center;
   }
 
   .deck span {

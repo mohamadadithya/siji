@@ -71,6 +71,9 @@ export const botTimes = {
   catch: [2_000, 4_000],
   forgotten: [3_000, 3_500],
 } as const satisfies Record<string, readonly [number, number]>;
+// shortcut: the pawns of Siji Juragan do not walk yet, so this is the time to read what a roll
+// did. It goes once `walkTime` knows their walk.
+const rollReading = 1_200;
 const between = ([least, most]: readonly [number, number]) =>
   least + Math.random() * (most - least);
 
@@ -217,7 +220,8 @@ export function createLocalTransport(setup: LocalSetup): Transport {
   // How long the cards of this change are still on their way.
   function landing(events: GameEvent[]) {
     if (events.some((event) => event.type === 'roundStarted')) return dealTime;
-    return (mostDrawn(events) - 1) * extraCardDelay + walkTime(events);
+    const reading = events.some((event) => event.type === 'rolledDice') ? rollReading : 0;
+    return (mostDrawn(events) - 1) * extraCardDelay + walkTime(events) + reading;
   }
 
   // The players around the phone judge a dare together, so one answer is the whole jury's vote.

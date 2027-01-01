@@ -1,5 +1,13 @@
 <script lang="ts">
-  import { isRefusing, rankingOf, type Card, type Race, type Rules, type Seat } from '@siji/engine';
+  import {
+    isRefusing,
+    rankingOf,
+    type Card,
+    type Market,
+    type Race,
+    type Rules,
+    type Seat,
+  } from '@siji/engine';
   import { popIn } from '../lib/motion';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
@@ -17,6 +25,7 @@
       taken: Card[][];
       tea: number[];
       race: Race | null;
+      market: Market | null;
       scores: number[];
       out: boolean[];
       winner: Seat | null;
@@ -37,6 +46,7 @@
 
   function result(seat: Seat, pointsLeft: number) {
     if (table.out[seat]) return strings.table.out;
+    if (table.market) return text.worth(-pointsLeft);
     if (scored) {
       const score = table.scores[seat] ?? 0;
       // The same score as someone else below the winner: the points left decided the place.

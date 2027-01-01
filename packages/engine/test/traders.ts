@@ -7,7 +7,7 @@ import {
   rentOf,
   stallAt,
   stalls,
-  stallsOf,
+  swapGains,
   worthOf,
 } from '../src/index';
 import type { Action, GameEvent, GameState, Market, Rules, Seat } from '../src/index';
@@ -29,29 +29,12 @@ export const casual: Habits = { reserve: 0, buys: 0.8, builds: 0.7, haggles: 3, 
 
 type Player = { market: Market; seat: Seat; habits: Habits[]; random: () => number };
 
-function incomeOf(market: Market, seat: Seat): number {
-  return stallsOf(market, seat).reduce((sum, stall) => sum + rentOf(market, stall), 0);
-}
-
-// How much more rent both players would get.
-function swapGains(market: Market, { give, take }: { give: number; take: number }) {
-  const from = market.stalls[give]?.owner ?? 0;
-  const to = market.stalls[take]?.owner ?? 0;
-  const swapped = {
-    ...market,
-    stalls: market.stalls.map((stall, index) => {
-      if (index === give) return { ...stall, owner: to };
-      return index === take ? { ...stall, owner: from } : stall;
-    }),
-  };
-  const gain = (seat: Seat) => incomeOf(swapped, seat) - incomeOf(market, seat);
-  return { from, to, mine: gain(from), theirs: gain(to) };
-}
-
 // How good a swap is for the player who offers it, or for the one of a pair who has to win. null:
 // one of the two would not want it.
 function swapScore({ market, habits }: Player, swap: { give: number; take: number }) {
-  const { from, to, mine, theirs } = swapGains(market, swap);
+  const from = market.stalls[swap.give]?.owner ?? 0;
+  const to = market.stalls[swap.take]?.owner ?? 0;
+  const { from: mine, to: theirs } = swapGains(market, swap);
   if (!habits[from]?.swaps || !habits[to]?.swaps) return null;
   if (habits[from]?.friend === to) return theirs > 0 ? theirs : null;
   if (habits[to]?.friend === from) return mine > 0 ? mine : null;

@@ -453,3 +453,11 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Batas 20 detik untuk menjawab tawaran berlaku juga tanpa batas waktu mikir,** seperti juri WANI!, supaya tawaran tidak bisa menahan match.
 - **Pemain lain yang keluar tidak memulai ulang jam** pemain yang sedang jalan.
 - **Kalau pemain giliran keluar saat match dijeda, pemain berikutnya mendapat waktu penuh.** Dulu ia hanya mendapat sisa waktu pemain yang keluar. Ini berlaku di semua game.
+- **Bot yang mau bertukar hanya menawar di setengah gilirannya,** supaya tawaran yang terus ditolak tidak menghalanginya membangun.
+- **Bot Jago boleh menghabiskan cadangannya untuk lapak kedua dan seterusnya di satu warna.** Cadangan 6 koin dan "Siji!" mulai sewa 6 dibandingkan dengan nilai lain di simulasi, dan hasilnya termasuk yang terbaik.
+- **Kekuatan bot Jago melawan Gampang:** 1,31 kali jatah adil berdua, 1,82 bertiga, 2,42 berempat. Berdua, dadu paling menentukan, jadi batas di tes khusus untuk itu 1,2, bukan 1,3.
+- **Ketukan dalam 0,4 detik setelah keadaan berubah diabaikan,** karena tombol keputusan berikutnya sering muncul di tempat yang sama.
+- **Di kepala meja, kekayaan ditulis "total".** Ikon toa berarti "Siji!" pemain itu belum terpakai.
+- **Pemilik lapak ditandai huruf depan, warna, dan bentuk tanda,** karena dua nama bisa berhuruf depan sama.
+- **Di satu HP kabar selalu menyebut nama,** bukan "Kamu", karena "kamu" berganti tiap giliran.
+- **Papan polos memakai emoji sebagai pengganti gambar.** Tombol Cara main di meja masih membuka aturan Siji sampai panduannya dibuat.

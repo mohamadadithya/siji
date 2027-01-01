@@ -9,7 +9,7 @@
     people = 1,
     onPick,
   }: { game: Rules['game']; people?: number; onPick: (game: Rules['game']) => void } = $props();
-  const games: Rules['game'][] = ['siji', 'ngitung', 'nolak', 'sijido'];
+  const games: Rules['game'][] = ['siji', 'ngitung', 'nolak', 'sijido', 'juragan'];
   const limitOf = (one: Rules['game']) => seatLimit({ ...defaultRules, game: one });
   const tooSmall = $derived(games.filter((one) => people > limitOf(one)));
 </script>

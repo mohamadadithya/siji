@@ -8,8 +8,17 @@
   import Toggle from './Toggle.svelte';
 
   // The match menu and the button that opens it.
-  let { client, onHelp, onExit }: { client: GameClient; onHelp: () => void; onExit: () => void } =
-    $props();
+  let {
+    client,
+    onHelp,
+    onExit,
+    onLedger,
+  }: {
+    client: GameClient;
+    onHelp: () => void;
+    onExit: () => void;
+    onLedger?: () => void; // Siji Juragan
+  } = $props();
 
   let menu: HTMLDialogElement;
 
@@ -56,6 +65,18 @@
         <Icon name="help" />
         {strings.menu.howToPlay}
       </button>
+      {#if onLedger}
+        <button
+          class="button"
+          onclick={() => {
+            menu.close();
+            onLedger();
+          }}
+        >
+          <Icon name="eye" />
+          {strings.trading.ledger.title}
+        </button>
+      {/if}
       <button
         class="button sound"
         role="switch"
