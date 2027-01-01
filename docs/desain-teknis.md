@@ -243,14 +243,17 @@ Game papan semacam ludo untuk dua sampai empat orang. Bisa dimainkan online, di 
 
 ## Siji Juragan
 
-Game papan jual-beli lapak untuk dua sampai empat orang. Baru engine-nya yang ada: skema pesan masih menolak `game: 'juragan'`, jadi belum bisa dipilih. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Juragan".
+Game papan jual-beli lapak untuk dua sampai empat orang. Engine, pesan, dan room-nya sudah ada, termasuk di LAN dan satu HP. Layarnya belum, jadi game ini belum muncul di pilihan game. Aturan lengkap dan alasannya ada di [`rencana-fitur.md`](rencana-fitur.md), bagian "Game baru: Siji Juragan".
 
 - **Intinya:** lempar dua dadu mengelilingi 28 petak, beli lapak, dan terima sewa. Setelah `laps` putaran (10 atau 15), yang kekayaannya terbesar menang. Tidak ada yang tersingkir.
 - **State:** `market`, semuanya terbuka. Di game lain nilainya `null`. Lapak disebut dengan nomor 0 sampai 15 urut petak; namanya milik aplikasi.
 - **Fase:** `turn` (lempar), `buy`, `rent`, `ride`, `debt`, `closing`, dan `offer`. Fase yang tidak ada pilihannya dilewati. Di `offer`, `turn` berpindah ke pemilik lapak yang diminta, lalu giliran lanjut ke pemain setelah penawar.
 - **Aksi:** `roll`, `buy`, `pass`, `payRent` (`siji`), `ride` (`steps`), `sell` dan `build` (`stall`), `offerSwap` (`give`, `take`), `answerSwap` (`accept`), dan `endTurn`. Tidak ada aksi yang berisi jumlah koin.
 - **Langkah yang sah** dihitung `marketMoves(market, phase, seat)`. Engine menolak apa pun di luar daftar itu. Bot dan layar nanti memakai fungsi yang sama.
-- **Uang** hanya berpindah lewat satu fungsi, `pay`, yang selalu mengirim event `paid` berisi asal, tujuan, jumlah, dan alasannya.
+- **Uang** hanya berpindah lewat satu fungsi, `pay`, yang selalu mengirim event `paid` berisi asal, tujuan, jumlah, dan alasannya. Catatan yang sama masuk ke `market.ledger`, jadi pemain yang tersambung lagi dan penonton melihat riwayat lengkap ronde itu.
+- **Jam** (`restartsClock` di `packages/protocol`, dipakai room dan satu HP): mulai saat giliran mulai, di setiap lemparan, dan saat ada tawaran. Keputusan lain memakai sisa waktu yang ada. Dengan batas 30 detik, satu giliran paling lama 2 menit 20 detik.
+- **Menjawab tawaran** selalu dibatasi 20 detik (`offerTime`), juga kalau batas waktu mikir dimatikan.
+- **Paling banyak empat pemain,** sama seperti Siji-do. Di satu HP tidak ada layar oper HP.
 
 ## Lawan bot
 
@@ -399,6 +402,12 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `roll` | `rev` | Siji-do: melempar dadu |
 | Klien ke server | `makeOne` | `rev` | "Siji!" di Siji-do: dadunya menjadi 1 |
 | Klien ke server | `move` | `pawn`, `rev` | Siji-do: memajukan pion `pawn` (0 sampai 3) sebanyak angka dadu |
+| Klien ke server | `buy`, `pass` | `rev` | Siji Juragan: membeli lapak, atau melewatkan lapak maupun Angkot. `roll` dan `endTurn` juga dipakai |
+| Klien ke server | `payRent` | `siji`, `rev` | Siji Juragan: membayar sewa penuh, atau 1 koin dengan "Siji!" |
+| Klien ke server | `ride` | `steps` (1 sampai 6), `rev` | Siji Juragan: naik Angkot |
+| Klien ke server | `sell`, `build` | `stall` (0 sampai 15), `rev` | Siji Juragan: menjual lapak saat uang kurang, atau membangun |
+| Klien ke server | `offerSwap` | `give`, `take`, `rev` | Siji Juragan: menawarkan lapak `give` untuk lapak `take` |
+| Klien ke server | `answerSwap` | `accept`, `rev` | Siji Juragan: menjawab tawaran |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
 | Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |

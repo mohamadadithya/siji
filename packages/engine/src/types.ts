@@ -101,6 +101,8 @@ export type Race = {
 export type Surprise = 'sales' | 'change' | 'cart' | 'roof' | 'gate' | 'group' | 'rain' | 'pool';
 export type PaymentReason =
   'gate' | 'card' | 'security' | 'rain' | 'rent' | 'purchase' | 'building' | 'sale' | 'swap';
+// From and to a player or the market (null).
+export type Payment = { from: Seat | null; to: Seat | null; amount: number; reason: PaymentReason };
 export type Debt = { amount: number; to: Seat | null; reason: PaymentReason }; // null: the market
 // Stalls are numbers from 0 to 15, in the order of the board. `due`: what `from` pays on top,
 // below zero what they get.
@@ -114,6 +116,9 @@ export type Market = {
   shouts: boolean[]; // per seat: still has a "Siji!"
   soaked: number[]; // per seat: tries left to get out of the rain, 0 when free
   offersLeft: number[]; // per seat
+  // Every payment of this round, for anyone who wants to check the sums. It is part of the state,
+  // so a player who comes back sees what they missed.
+  ledger: (Payment & { lap: number })[];
   // All of these are about the turn in progress.
   dice: [number, number] | null; // null before the first roll
   doubles: number; // rolled in a row
@@ -231,8 +236,7 @@ export type GameEvent =
   | { type: 'regained'; seat: Seat } // the "Siji!"
   | ({ type: 'offered' } & Offer)
   | { type: 'answered'; seat: Seat; accept: boolean }
-  // Every coin that moves, from and to a player or the market (null).
-  | { type: 'paid'; from: Seat | null; to: Seat | null; amount: number; reason: PaymentReason }
+  | ({ type: 'paid' } & Payment) // every coin that moves
   | { type: 'forgiven'; seat: Seat; amount: number } // could not be paid
   | { type: 'removed'; seat: Seat }
   | { type: 'challenged'; seat: Seat; bluff: boolean }

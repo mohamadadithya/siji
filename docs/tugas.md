@@ -195,7 +195,7 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan".
 - [x] Rancangan disetujui pemilik proyek
 - [x] Dua celah lama, untuk semua game: acak baru sebelum tiap langkah, dan jatah jeda per orang
 - [x] Engine: tes skenario, `trading.ts`, tes rahasia, tes acak, neraca koin, dan simulasi sekongkol
-- [ ] Protokol dan room, termasuk jam per giliran
+- [x] Protokol dan room, termasuk jam per giliran
 - [ ] Bot dan papan polos
 - [ ] Dicoba pemilik proyek sebelum lanjut
 - [ ] Gambar, bunyi, animasi, dan Cara main

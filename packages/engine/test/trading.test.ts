@@ -99,6 +99,7 @@ function market(setup: Setup): GameState {
       shouts: coins.map(() => false),
       soaked: coins.map(() => 0),
       offersLeft: coins.map(() => 3),
+      ledger: [],
       dice: null,
       doubles: 0,
       card: null,
@@ -304,7 +305,10 @@ describe('a stall', () => {
     ]);
     const bought = ok(apply(landed, 0, buy));
     expect(bought).toMatchObject({ phase: 'turn', turn: 1 });
-    expect(marketOf(bought).coins).toEqual([12, 20]);
+    expect(marketOf(bought)).toMatchObject({
+      coins: [12, 20],
+      ledger: [{ lap: 1, from: 0, to: null, amount: 8, reason: 'purchase' }],
+    });
     const passed = ok(apply(landed, 0, pass));
     expect(ownerOf(passed, pisang)).toBeNull();
     expect(passed.turn).toBe(1);
@@ -958,6 +962,8 @@ test('10,000 random matches: coins add up, nobody can give anything away, and th
             if (!before.market) return;
             const was = before.market;
             checkTable(state, now);
+            const payments = events.filter(({ type }) => type === 'paid').length;
+            check(now.ledger.length === was.ledger.length + payments, 'a payment off the books');
             const rode = events.find((event) => event.type === 'walked');
             if (action.type === 'ride' && rode) {
               const owner = was.stalls[stallAt(rode.to)]?.owner ?? null;

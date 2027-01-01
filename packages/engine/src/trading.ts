@@ -98,6 +98,7 @@ export function startMarket(laps: Rules['laps'], order: Seat[], seats: Seat[]): 
     shouts: seats.map(() => true),
     soaked: seats.map(() => 0),
     offersLeft: seats.map(() => startingOffers),
+    ledger: [],
     dice: null,
     doubles: 0,
     card: null,
@@ -114,6 +115,7 @@ export const copyMarket = (market: Market): Market => ({
   shouts: [...market.shouts],
   soaked: [...market.soaked],
   offersLeft: [...market.offersLeft],
+  ledger: [...market.ledger],
 });
 
 const coinsOf = (market: Market, seat: Seat) => market.coins[seat] ?? 0;
@@ -292,7 +294,8 @@ function isSame(move: Action, action: Action): boolean {
   return Object.entries(move).every(([key, value]) => given.get(key) === value);
 }
 
-// The only way coins move, so the events add up to what everyone has. null is the market.
+// The only way coins move, so the ledger and the events add up to what everyone has. null is the
+// market.
 function pay(
   { market, events }: Deal,
   from: Seat | null,
@@ -303,6 +306,7 @@ function pay(
   if (amount === 0) return;
   if (from !== null) market.coins[from] = coinsOf(market, from) - amount;
   if (to !== null) market.coins[to] = coinsOf(market, to) + amount;
+  market.ledger.push({ lap: market.lap, from, to, amount, reason });
   events.push({ type: 'paid', from, to, amount, reason });
 }
 

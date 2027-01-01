@@ -7,6 +7,7 @@ import {
   pauseAllowance,
   pauseLimit,
   phaseTime,
+  restartsClock,
   roomCodeAlphabet,
   roomCodeLength,
   spectatorLimit,
@@ -97,7 +98,6 @@ export function tokenFrom(bytes: ArrayLike<number>) {
 
 const newToken = () => tokenFrom(crypto.getRandomValues(new Uint8Array(16)));
 
-// The turn timer counts each decision.
 function restartTimer(room: RoomRecord, now: number) {
   const time = phaseTime(room.game.rules, room.game.phase);
   room.deadline = time === null ? null : now + time;
@@ -106,18 +106,16 @@ function restartTimer(room: RoomRecord, now: number) {
 function run(room: RoomRecord, seat: Seat, action: Action, now: number): Change {
   const result = apply(room.game, seat, action);
   if (!result.ok) return result;
-  const { catchable: wasCatchable, phase, pausedFrom } = room.game;
+  const before = room.game;
+  const { catchable: wasCatchable, pausedFrom, turn } = before;
   room.game = result.state;
   if (room.game.catchable !== null && room.game.catchable !== wasCatchable) {
     room.catchableSince = now;
   }
-  // None of these is a decision, so the turn keeps the time it had.
-  const decided = !['call', 'catch', 'timeUp'].includes(action.type);
-  // The jury shares one time limit, so a vote or a juror leaving does not start it again.
-  const stillJudging = phase === 'judging' && room.game.phase === 'judging';
-  if (decided && !stillJudging) restartTimer(room, now);
-  // Someone leaving during a pause can end a dare; what comes after it gets its own time.
-  if (room.game.pausedFrom && room.game.pausedFrom !== pausedFrom) {
+  if (restartsClock(before, room.game, action.type)) restartTimer(room, now);
+  // Someone leaving during a pause can end a dare or a turn; what comes after gets its own time.
+  const movedOn = room.game.pausedFrom !== pausedFrom || room.game.turn !== turn;
+  if (room.game.pausedFrom && movedOn) {
     room.remaining = phaseTime(room.game.rules, room.game.pausedFrom);
   }
   if (result.events.some((event) => event.type === 'roundStarted')) {

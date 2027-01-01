@@ -449,4 +449,7 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Kalau penawar atau yang ditawari keluar, giliran itu selesai.** Tawarannya tetap terhitung.
 - **Waktu habis saat ditawari** tidak menambah hitungan lalai.
 - **Kartu setelah naik Angkot bisa berujung di lapak lawan.** Itu kebetulan, bukan pilihan, jadi sewanya tetap berlaku.
-- **`laps` sudah ada di skema aturan, `juragan` belum.** Dengan begitu game yang belum punya layar tidak bisa dimulai lewat pesan buatan sendiri.
+- **Riwayat uang disimpan di state,** bukan dikumpulkan klien dari event. Dengan begitu catatannya tetap lengkap setelah putus-sambung, dan semua orang melihat catatan server yang sama. Ukurannya ikut di setiap pesan `state`, sekitar 5 sampai 6 KB di akhir match berempat.
+- **Batas 20 detik untuk menjawab tawaran berlaku juga tanpa batas waktu mikir,** seperti juri WANI!, supaya tawaran tidak bisa menahan match.
+- **Pemain lain yang keluar tidak memulai ulang jam** pemain yang sedang jalan.
+- **Kalau pemain giliran keluar saat match dijeda, pemain berikutnya mendapat waktu penuh.** Dulu ia hanya mendapat sisa waktu pemain yang keluar. Ini berlaku di semua game.

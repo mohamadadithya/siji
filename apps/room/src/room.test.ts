@@ -2,11 +2,14 @@ import {
   defaultRules,
   matchesFor,
   canMakeOne,
+  marketMoves,
   raceMoves,
+  type GameState,
+  type Market,
   type Rules,
   type Seat,
 } from '@siji/engine';
-import { catchDelay, chatLimit, pauseAllowance, pauseLimit } from '@siji/protocol';
+import { catchDelay, chatLimit, offerTime, pauseAllowance, pauseLimit } from '@siji/protocol';
 import { describe, expect, test } from 'vitest';
 import {
   chatFor,
@@ -865,5 +868,154 @@ describe('a room of Siji-do', () => {
     const { view } = spectatorStateFor(room, [], { online: [0, 1], spectators: 1 });
     expect(view.race).toEqual(room.game.race);
     expect(JSON.stringify(view)).not.toContain('rngState');
+  });
+});
+
+describe('a room of Siji Juragan', () => {
+  const trading = { game: 'juragan', timer: 30 } as const;
+  const seconds = 1_000;
+  const names = ['Adit', 'Rani', 'Budi'];
+  const everyone = names.map((_, seat) => seat as Seat);
+
+  function marketRoom(overrides: Partial<Rules> = {}) {
+    const room = createRoom({ ...rules, ...trading, ...overrides }, seed, start, names.length);
+    for (const name of names) join(room, { name }, start);
+    presence(room, everyone, start);
+    expect(handle(room, 0, { type: 'start' }, start, everyone).ok).toBe(true);
+    return room;
+  }
+  function change(room: RoomRecord, game: Partial<GameState>, market: Partial<Market> = {}) {
+    if (!room.game.market) throw new Error('expected a market');
+    room.game = { ...room.game, ...game, market: { ...room.game.market, ...market } };
+  }
+  const act = (room: RoomRecord, message: Parameters<typeof handle>[2], now = start) => {
+    const done = handle(room, room.game.turn, message, now, everyone);
+    if (!done.ok) throw new Error(`${message.type} refused: ${done.code}`);
+  };
+  const anyMove = (room: RoomRecord, step: number) => {
+    const { market, phase, turn, rev } = room.game;
+    const moves = market ? marketMoves(market, phase, turn) : [];
+    const move = moves[(step * 7) % moves.length];
+    if (!move) throw new Error(`No move in ${phase}`);
+    return { ...move, rev } as Parameters<typeof handle>[2];
+  };
+  // Seat 0 has the first stall and seat 1 the second, and seat 0 may close its turn.
+  const closing = (room: RoomRecord) => {
+    const stalls = (room.game.market?.stalls ?? []).map((stall, index) =>
+      index < 2 ? { owner: index as Seat, level: 0 } : stall,
+    );
+    change(room, { phase: 'closing', turn: 0 }, { seats: [0, 1, 2], stalls });
+  };
+  const offer = (room: RoomRecord, now: number) =>
+    act(room, { type: 'offerSwap', give: 0, take: 1, rev: room.game.rev }, now);
+
+  test('a match can be played to its end with the messages of the players', () => {
+    const room = marketRoom();
+    for (let step = 0; step < 3_000 && room.game.phase !== 'matchOver'; step++) {
+      act(room, anyMove(room, step));
+    }
+    expect(room.game.phase).toBe('matchOver');
+    expect(room.deadline).toBeNull();
+  });
+
+  test('a decision keeps the time of the roll before it', () => {
+    const room = marketRoom();
+    change(room, { phase: 'buy' }, { cells: [1, 1, 1], doubles: 1 });
+    room.deadline = start + 30 * seconds;
+    act(room, { type: 'buy', rev: room.game.rev }, start + 20 * seconds);
+    expect(room.game.phase).toBe('turn');
+    expect(room.deadline).toBe(start + 30 * seconds);
+    act(room, { type: 'roll', rev: room.game.rev }, start + 29 * seconds);
+    expect(room.deadline).toBe(start + 59 * seconds);
+  });
+
+  test('thinking as long as possible, a turn takes at most 2 minutes and 20 seconds', () => {
+    const room = marketRoom();
+    let now = start;
+    let began = start;
+    let longest = 0;
+    const player = () => room.game.market?.offer?.from ?? room.game.turn;
+    for (let step = 0; step < 3_000 && room.game.phase !== 'matchOver'; step++) {
+      const before = player();
+      now = (room.deadline ?? now) - 1;
+      act(room, anyMove(room, step), now);
+      if (player() === before) continue;
+      longest = Math.max(longest, now - began);
+      began = now;
+    }
+    expect(room.game.phase).toBe('matchOver');
+    expect(longest).toBeGreaterThan(60 * seconds);
+    expect(longest).toBeLessThanOrEqual(140 * seconds);
+  });
+
+  test('a swap has to be answered in 20 seconds, also without a turn timer', () => {
+    const room = marketRoom({ timer: 0 });
+    closing(room);
+    expect(room.deadline).toBeNull();
+    offer(room, start);
+    expect(room.game).toMatchObject({ phase: 'offer', turn: 1 });
+    expect(room.deadline).toBe(start + offerTime);
+    wake(room, start + offerTime);
+    expect(room.game).toMatchObject({ phase: 'turn', turn: 1, timeouts: [0, 0, 0] });
+    expect(room.deadline).toBeNull();
+  });
+
+  test('whoever answers a swap and then has their own turn gets the full time for it', () => {
+    const room = marketRoom();
+    closing(room);
+    offer(room, start);
+    const answer = { type: 'answerSwap', accept: false, rev: room.game.rev } as const;
+    act(room, answer, start + 15 * seconds);
+    expect(room.game).toMatchObject({ phase: 'turn', turn: 1 });
+    expect(room.deadline).toBe(start + 45 * seconds);
+  });
+
+  test('a player leaving does not give the one on turn more time', () => {
+    const room = marketRoom();
+    change(room, { turn: 0 });
+    handle(room, 2, { type: 'leave' }, start + 10 * seconds, everyone);
+    expect(room.game).toMatchObject({ phase: 'turn', turn: 0 });
+    expect(room.deadline).toBe(start + 30 * seconds);
+  });
+
+  test('running out of time plays the whole turn', () => {
+    const room = marketRoom();
+    const { turn } = room.game;
+    wake(room, start + 30 * seconds);
+    expect(room.game.phase).toBe('turn');
+    expect(room.game.turn).not.toBe(turn);
+    expect(room.deadline).toBe(start + 60 * seconds);
+  });
+
+  test('a pause keeps an offer and the time to answer it', () => {
+    const room = marketRoom();
+    closing(room);
+    offer(room, start);
+    presence(room, [0, 2], start + 5 * seconds);
+    expect(room.game.phase).toBe('paused');
+    presence(room, everyone, start + 60 * seconds);
+    expect(room.game).toMatchObject({ phase: 'offer', turn: 1 });
+    expect(room.deadline).toBe(start + 75 * seconds);
+  });
+
+  test('when the one on turn leaves during a pause, the next player gets the full time', () => {
+    const room = marketRoom();
+    change(room, { turn: 0 });
+    presence(room, [0, 1], start + 25 * seconds);
+    handle(room, 0, { type: 'leave' }, start + 30 * seconds, [0, 1]);
+    presence(room, everyone, start + 40 * seconds);
+    expect(room.game).toMatchObject({ phase: 'turn', turn: 1 });
+    expect(room.deadline).toBe(start + 70 * seconds);
+  });
+
+  test('a player who comes back sees every payment so far, and so do spectators', () => {
+    const room = marketRoom();
+    for (let step = 0; step < 60; step++) act(room, anyMove(room, step));
+    const ledger = room.game.market?.ledger ?? [];
+    expect(ledger.length).toBeGreaterThan(10);
+    expect(stateFor(room, 1, []).view.market?.ledger).toEqual(ledger);
+    const watching = spectatorStateFor(room, [], { online: everyone, spectators: 1 });
+    expect(watching.view.market?.ledger).toEqual(ledger);
+    expect(JSON.stringify(watching)).not.toContain('rngState');
   });
 });

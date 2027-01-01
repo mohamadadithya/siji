@@ -1,7 +1,17 @@
-import { colors, defaultRules, inPlay, seatLimit } from '@siji/engine';
+import {
+  colors,
+  defaultRules,
+  inPlay,
+  isTrading,
+  longestRide,
+  seatLimit,
+  stalls,
+} from '@siji/engine';
 import type {
+  Action,
   ErrorCode as EngineErrorCode,
   GameEvent,
+  GameState,
   Phase,
   PlayerView,
   Rules,
@@ -22,12 +32,27 @@ export const pauseLimit = 120_000;
 // All the pauses of one player in a match together, so dropping out again and again cannot hold
 // it up forever.
 export const pauseAllowance = 300_000;
-// How long the players get in this phase, in milliseconds, or null without a limit. The jury
-// always has one, so a dare cannot hold up a match without a turn timer.
+// Siji Juragan: to answer a swap.
+export const offerTime = 20_000;
+// How long the players get in this phase, in milliseconds, or null without a limit. The jury and
+// the answer to a swap always have one, so neither can hold up a match without a turn timer.
 export function phaseTime({ timer, juryTime }: Rules, phase: Phase): number | null {
   // A room made before the rule existed lacks it.
   if (phase === 'judging') return (juryTime ?? defaultRules.juryTime) * 1_000;
+  if (phase === 'offer') return offerTime;
   return timer && inPlay(phase) ? timer * 1_000 : null;
+}
+// Whether the clock starts again after this action, or keeps the time it had. It counts each
+// decision, but in Siji Juragan a turn has many of those, so there it only starts with the turn,
+// with every roll and with an offer: nobody can hold up the others by thinking over every step.
+type Moment = Pick<GameState, 'rules' | 'phase' | 'turn'>;
+export function restartsClock(before: Moment, after: Moment, action: Action['type']): boolean {
+  if (['call', 'catch', 'timeUp'].includes(action)) return false;
+  // The jury shares one time limit, so a vote or a juror leaving does not start it again.
+  if (before.phase === 'judging' && after.phase === 'judging') return false;
+  if (!isTrading(after.rules) || !inPlay(before.phase) || !inPlay(after.phase)) return true;
+  const offering = [before.phase, after.phase].includes('offer') && before.phase !== after.phase;
+  return action === 'roll' || offering || before.turn !== after.turn;
 }
 // How long a match may take, in milliseconds, or null without a limit. The rule is absent from a
 // room or match saved before it existed.
@@ -43,8 +68,7 @@ export const chatLimit = 200;
 const rev = v.pipe(v.number(), v.integer(), v.minValue(0));
 
 export const rulesSchema: v.GenericSchema<Rules> = v.strictObject({
-  // Siji Juragan has an engine only, so nobody can start it yet.
-  game: v.picklist(['siji', 'ngitung', 'nolak', 'sijido']),
+  game: v.picklist(['siji', 'ngitung', 'nolak', 'sijido', 'juragan']),
   match: v.picklist(['one', 'bestOf3', 'points']),
   pointsTarget: v.picklist([200, 500, 1000]),
   handSize: v.picklist([5, 7, 10]),
@@ -89,12 +113,14 @@ export type RoomSummary = {
   spectators: number;
 };
 
+const wholeBetween = (least: number, most: number) =>
+  v.pipe(v.number(), v.integer(), v.minValue(least), v.maxValue(most));
+
+// Siji Juragan: the number of a stall.
+const stall = wholeBetween(0, stalls.length - 1);
 const cardId = v.pipe(v.string(), v.maxLength(16));
 // Which punishment or challenge; the engine rejects one that is not there.
 const index = v.pipe(v.number(), v.integer(), v.minValue(0));
-
-const wholeBetween = (least: number, most: number) =>
-  v.pipe(v.number(), v.integer(), v.minValue(least), v.maxValue(most));
 
 // Sent by someone who confirmed they are 18 or older; a room for adults takes nobody without it.
 const adult = v.optional(v.literal(true));
@@ -130,6 +156,13 @@ export const clientMessageSchema = v.variant('type', [
   v.strictObject({ type: v.literal('roll'), rev }),
   v.strictObject({ type: v.literal('makeOne'), rev }),
   v.strictObject({ type: v.literal('move'), pawn: wholeBetween(0, 3), rev }),
+  // Siji Juragan, with `roll` and `endTurn`. None of these names an amount of coins.
+  v.strictObject({ type: v.picklist(['buy', 'pass']), rev }),
+  v.strictObject({ type: v.literal('payRent'), siji: v.boolean(), rev }),
+  v.strictObject({ type: v.literal('ride'), steps: wholeBetween(1, longestRide), rev }),
+  v.strictObject({ type: v.picklist(['sell', 'build']), stall, rev }),
+  v.strictObject({ type: v.literal('offerSwap'), give: stall, take: stall, rev }),
+  v.strictObject({ type: v.literal('answerSwap'), accept: v.boolean(), rev }),
   v.strictObject({ type: v.picklist(['call', 'catch']) }),
   v.strictObject({ type: v.literal('answerDare'), brave: v.boolean(), rev }),
   // No rev: another juror's vote may arrive just before this one. The challenge stands in for it.

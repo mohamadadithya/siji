@@ -66,6 +66,7 @@ export {
   cellKind,
   idleMove,
   isTrading,
+  longestRide,
   marketMoves,
   maxTraders,
   rentOf,

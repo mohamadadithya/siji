@@ -989,7 +989,7 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 Dicatat 1 Januari 2027. Game papan jual-beli lapak seperti Monopoly, untuk satu sampai empat orang.
 
-**Status (1 Januari 2027):** rancangan kedua, disetujui pemilik proyek. Yang sudah dikerjakan: dua celah lama yang berlaku untuk semua game, dan engine-nya. Belum bisa dimainkan. Rancangan pertama diuji ulang khusus untuk kecurangan, dan dua aturannya ternyata bisa diakali: match yang selesai begitu ada yang bangkrut, dan beli paksa. Keduanya diganti.
+**Status (1 Januari 2027):** rancangan kedua, disetujui pemilik proyek. Yang sudah dikerjakan: dua celah lama yang berlaku untuk semua game, engine, protokol, dan room-nya. Layarnya belum ada, jadi belum bisa dipilih. Rancangan pertama diuji ulang khusus untuk kecurangan, dan dua aturannya ternyata bisa diakali: match yang selesai begitu ada yang bangkrut, dan beli paksa. Keduanya diganti.
 
 ### Temanya
 
@@ -1185,6 +1185,7 @@ type Market = {
   shouts: boolean[]; // masih punya "Siji!"
   soaked: number[]; // sisa giliran tertahan, 0 = bebas
   offersLeft: number[];
+  ledger: (Payment & { lap: number })[]; // riwayat uang ronde ini
   dice: [number, number] | null;
   doubles: number; // kembar berturut-turut di giliran ini
   card: Surprise | null; // kartu kejutan terakhir
