@@ -187,3 +187,17 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji-do".
 - [x] Rilis logo, bunyi, dan contoh match: Siji Host 1.9
 - [x] Aturan disamakan dengan ludo biasa, dan rilis Siji Host 2.0
 - [ ] Ditinjau
+
+## 17. Siji Juragan
+
+Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan".
+
+- [x] Rancangan disetujui pemilik proyek
+- [x] Dua celah lama, untuk semua game: acak baru sebelum tiap langkah, dan jatah jeda per orang
+- [ ] Engine: tes skenario, `trading.ts`, tes rahasia, tes acak, neraca koin, dan simulasi sekongkol
+- [ ] Protokol dan room, termasuk jam per giliran
+- [ ] Bot dan papan polos
+- [ ] Dicoba pemilik proyek sebelum lanjut
+- [ ] Gambar, bunyi, animasi, dan Cara main
+- [ ] E2E, deploy, dan rilis Siji Host
+- [ ] Ditinjau

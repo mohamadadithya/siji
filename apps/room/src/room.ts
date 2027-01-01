@@ -4,6 +4,7 @@ import {
   catchDelay,
   chatLimit,
   matchTime,
+  pauseAllowance,
   pauseLimit,
   phaseTime,
   roomCodeAlphabet,
@@ -24,6 +25,10 @@ export type RoomRecord = {
   matchEnds?: number | null;
   matchLeft?: number | null;
   pauseEnds: number | null; // from then on the player still here may end the match
+  // Who the pause is waiting for, and since when. Missing in a room saved before the allowance
+  // existed, like the time each seat has used of it in this match.
+  away?: { seats: Seat[]; since: number } | null;
+  pauseUsed?: number[];
   catchableSince: number;
   emptySince: number | null; // nobody connected since then
   chat?: ChatLine[]; // missing until the first message
@@ -62,6 +67,14 @@ export function createRoom(rules: Rules, rngState: number[], now: number, seats 
     catchableSince: 0,
     emptySince: now,
   };
+}
+
+// Mixes fresh random words into the generator. Every host does this before each message and alarm:
+// the dice are open and the generator is not cryptographic, so its next numbers must not follow
+// from the ones before.
+export function stir(room: RoomRecord, fresh: number[]) {
+  const rngState = room.game.rngState.map((word, index) => (word ^ (fresh[index] ?? 0)) >>> 0);
+  room.game = { ...room.game, rngState };
 }
 
 const randomByte = () => crypto.getRandomValues(new Uint8Array(1))[0] ?? 255;
@@ -114,7 +127,10 @@ function run(room: RoomRecord, seat: Seat, action: Action, now: number): Change 
   if (room.game.phase === 'matchOver') {
     room.matchEnds = null;
     room.matchLeft = null;
+    room.pauseEnds = null;
+    room.away = null;
   }
+  if (action.type === 'start') room.pauseUsed = seatsOf(room).map(() => 0);
   return { ok: true, events: result.events };
 }
 
@@ -219,7 +235,6 @@ function leave(room: RoomRecord, seat: Seat, now: number): Change {
     freeSeat(room, seat);
     return { ok: true, events: [] };
   }
-  room.pauseEnds = null;
   return removeFromMatch(room, seat, now);
 }
 
@@ -269,10 +284,27 @@ export function chatFor(room: RoomRecord, seat: Seat, after = 0): ChatMessage[] 
     .map(({ id, seat, name, text, to }) => ({ id, seat, name, text, team: to !== null }));
 }
 
+const pauseLeft = (room: RoomRecord, seat: Seat) =>
+  Math.max(0, pauseAllowance - (room.pauseUsed?.[seat] ?? 0));
+
+// The pause so far comes off the allowance of everyone it waited for. Time after its end does
+// not: by then the others could have gone on, and chose to wait.
+function chargePause(room: RoomRecord, now: number) {
+  const { away } = room;
+  if (!away) return;
+  const time = Math.max(0, Math.min(now, room.pauseEnds ?? now) - away.since);
+  room.pauseUsed = seatsOf(room).map(
+    (seat) => (room.pauseUsed?.[seat] ?? 0) + (away.seats.includes(seat) ? time : 0),
+  );
+  room.away = null;
+}
+
 // Called after a connection opens or closes: a seated player who is away pauses the game.
 export function presence(room: RoomRecord, online: Seat[], now: number): GameEvent[] {
   room.emptySince = online.length === 0 ? (room.emptySince ?? now) : null;
-  const away = playing(room).some((seat) => !online.includes(seat));
+  const missing = playing(room).filter((seat) => !online.includes(seat));
+  const away = missing.length > 0;
+  chargePause(room, now);
 
   if (away && room.game.phase !== 'paused') {
     const result = apply(room.game, 0, { type: 'pause' });
@@ -282,9 +314,11 @@ export function presence(room: RoomRecord, online: Seat[], now: number): GameEve
     room.deadline = null;
     room.matchLeft = room.matchEnds ? room.matchEnds - now : null;
     room.matchEnds = null;
-    room.pauseEnds = now + pauseLimit;
+    room.pauseEnds = now + Math.min(pauseLimit, ...missing.map((seat) => pauseLeft(room, seat)));
+    room.away = { seats: missing, since: now };
     return result.events;
   }
+  if (away) room.away = { seats: missing, since: now };
 
   if (!away && room.game.phase === 'paused') {
     const result = apply(room.game, 0, { type: 'resume' });

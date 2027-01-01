@@ -64,7 +64,7 @@ test('two players start a match through the bundle alone', () => {
       type: 'receive',
       connection,
       text: JSON.stringify({ type: 'join', name }),
-      random: bytes(16, start),
+      random: bytes(32, start),
       now: 10,
     }) as Command[];
 
@@ -94,7 +94,7 @@ test('a dare is answered and judged through the bundle alone', () => {
       type: 'receive',
       connection,
       text: JSON.stringify(message),
-      random: bytes(16, connection),
+      random: bytes(32, connection),
       now: 10,
     }) as Command[];
   for (const connection of [11, 12, 13]) {
@@ -139,7 +139,7 @@ test('a turn of Siji Ngitung is played through the bundle alone', () => {
       type: 'receive',
       connection,
       text: JSON.stringify(message),
-      random: bytes(16, connection),
+      random: bytes(32, connection),
       now: 10,
     }) as Command[];
     const state = messagesTo(commands, connection).findLast(({ type }) => type === 'state');
@@ -173,7 +173,7 @@ test('a turn of Siji Nolak is played through the bundle alone', () => {
       type: 'receive',
       connection,
       text: JSON.stringify(message),
-      random: bytes(16, connection),
+      random: bytes(32, connection),
       now: 10,
     }) as Command[];
     const state = messagesTo(commands, connection).findLast(({ type }) => type === 'state');
@@ -202,7 +202,7 @@ test('a turn of Siji-do is played through the bundle alone', () => {
       type: 'receive',
       connection,
       text: JSON.stringify(message),
-      random: bytes(16, connection),
+      random: bytes(32, connection),
       now: 10,
     }) as Command[];
     const state = messagesTo(commands, connection).findLast(({ type }) => type === 'state');

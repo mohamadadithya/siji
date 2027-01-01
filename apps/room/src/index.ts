@@ -20,6 +20,7 @@ import {
   say,
   spectatorStateFor,
   stateFor,
+  stir,
   wake,
   type Audience,
   type RoomRecord,
@@ -50,8 +51,7 @@ export class RoomServer extends Server<Env> {
     if (this.room) return false;
     // A room that closed took the table with it, and its code may come up again.
     this.prepareTable();
-    const rngState = Array.from(crypto.getRandomValues(new Uint32Array(4)));
-    this.room = createRoom(rules, rngState, Date.now(), seats);
+    this.room = createRoom(rules, randomWords(), Date.now(), seats);
     await this.save();
     return true;
   }
@@ -90,6 +90,8 @@ export class RoomServer extends Server<Env> {
       if (message.type === 'leave') return connection.close(1000, 'left');
       return send(connection, { type: 'error', code: 'illegal_action' });
     }
+
+    stir(room, randomWords());
 
     if (message.type === 'watch') {
       if (seating) return send(connection, { type: 'error', code: 'illegal_action' });
@@ -145,6 +147,7 @@ export class RoomServer extends Server<Env> {
     if (expired(this.room, now)) {
       return this.forget();
     }
+    stir(this.room, randomWords());
     const events = wake(this.room, now);
     await this.save();
     if (events.length > 0) this.publish(events);
@@ -208,6 +211,8 @@ export class RoomServer extends Server<Env> {
     connection.close(1008, code);
   }
 }
+
+const randomWords = () => Array.from(crypto.getRandomValues(new Uint32Array(4)));
 
 function send(connection: Connection, message: ServerMessage) {
   connection.send(JSON.stringify(message));

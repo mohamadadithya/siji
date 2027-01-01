@@ -230,7 +230,7 @@ final class HostServer extends NanoWSD {
     Runnable ring =
         () -> {
           alarms.remove(room);
-          dispatch(event("alarm", "room", room));
+          dispatch(event("alarm", "room", room, "random", randomBytes(16)));
         };
     alarms.put(room, ring);
     main.postDelayed(ring, Math.max(0, at - System.currentTimeMillis()));
@@ -284,7 +284,7 @@ final class HostServer extends NanoWSD {
     @Override
     protected void onMessage(WebSocketFrame frame) {
       String text = frame.getTextPayload();
-      dispatch(event("receive", "connection", id, "text", text, "random", randomBytes(16)));
+      dispatch(event("receive", "connection", id, "text", text, "random", randomBytes(32)));
     }
 
     @Override

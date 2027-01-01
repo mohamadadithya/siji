@@ -4,6 +4,7 @@ import { expect, test } from 'vitest';
 import { createRoomHost } from './host';
 
 const seed = [1, 2, 3, 4];
+const fresh = [5, 6, 7, 8];
 const body = JSON.stringify({ rules: defaultRules, seats: 2 });
 
 test('random values come from the caller, and the result is a list of commands', () => {
@@ -22,6 +23,7 @@ test('random values come from the caller, and the result is a list of commands',
   const joined = host.receive(1, JSON.stringify({ type: 'join', name: 'Adit' }), {
     now: 10,
     token: '0123456789abcdef0123456789abcdef',
+    fresh,
   });
   expect(joined).toContainEqual({
     type: 'send',
@@ -40,7 +42,7 @@ test('an unknown room is refused, and an expired room closes its connections', (
 
   host.create(body, { code: 'ABCDE', seed, now: 0 });
   host.open(2, 'ABCDE');
-  expect(host.alarm('ABCDE', cleanupDelay)).toEqual([
+  expect(host.alarm('ABCDE', cleanupDelay, fresh)).toEqual([
     { type: 'save', room: 'ABCDE', record: null },
     { type: 'close', connection: 2, code: 1001, reason: 'room closed' },
   ]);
@@ -52,10 +54,10 @@ test('the room list names the seated players and who of them is online', () => {
   expect(host.rooms()).toEqual([]);
   host.create(body, { code: 'ABCDE', seed, now: 0 });
   host.open(1, 'ABCDE');
-  host.receive(1, JSON.stringify({ type: 'join', name: 'Adit' }), { now: 10, token: 'a' });
+  host.receive(1, JSON.stringify({ type: 'join', name: 'Adit' }), { now: 10, token: 'a', fresh });
   expect(host.rooms()[0]?.status).toBe('waiting');
   host.open(2, 'ABCDE');
-  host.receive(2, JSON.stringify({ type: 'join', name: 'Rani' }), { now: 20, token: 'r' });
+  host.receive(2, JSON.stringify({ type: 'join', name: 'Rani' }), { now: 20, token: 'r', fresh });
   host.close(2, 30);
   expect(host.rooms()).toEqual([
     {
@@ -78,6 +80,7 @@ test('every change is saved before anything is sent, and a saved room can be bro
   const joined = host.receive(1, JSON.stringify({ type: 'join', name: 'Adit' }), {
     now: 10,
     token: '0123456789abcdef0123456789abcdef',
+    fresh,
   });
   const saved = joined.findIndex((command) => command.type === 'save');
   expect(saved).toBeGreaterThanOrEqual(0);
@@ -97,6 +100,7 @@ test('every change is saved before anything is sent, and a saved room can be bro
     {
       now: 20,
       token: 'unused',
+      fresh,
     },
   );
   expect(back).toContainEqual({
@@ -114,6 +118,7 @@ test('a team message reaches the team only, and a spectator can neither read nor
     host.receive(connection, JSON.stringify(message), {
       now: 10,
       token: String(connection).repeat(32),
+      fresh,
     });
   for (const connection of [1, 2, 3, 4]) {
     host.open(connection, 'ABCDE');
@@ -145,6 +150,7 @@ test('the host closes the room: it is forgotten first, then everyone is told and
     host.receive(connection, JSON.stringify(message), {
       now: 10,
       token: String(connection).repeat(32),
+      fresh,
     });
   for (const connection of [1, 2, 3]) host.open(connection, 'ABCDE');
   receive(1, { type: 'join', name: 'Adit' });
@@ -173,7 +179,11 @@ test('a room for adults refuses players and spectators who did not confirm their
   host.create(adults, { code: 'ABCDE', seed, now: 0 });
   const receive = (connection: number, message: object) => {
     host.open(connection, 'ABCDE');
-    return host.receive(connection, JSON.stringify(message), { now: 10, token: 'a'.repeat(32) });
+    return host.receive(connection, JSON.stringify(message), {
+      now: 10,
+      token: 'a'.repeat(32),
+      fresh,
+    });
   };
   const refusal = { type: 'error', code: 'adult_room' };
   for (const [connection, message] of [
@@ -188,5 +198,24 @@ test('a room for adults refuses players and spectators who did not confirm their
     expect(JSON.stringify(receive(connection + 2, { ...message, adult: true }))).not.toContain(
       'adult_room',
     );
+  }
+});
+
+test('the fresh words of every message and alarm end up in the generator of the room', () => {
+  const generatorAfter = (words: number[], event: 'message' | 'alarm') => {
+    const host = createRoomHost();
+    host.create(body, { code: 'ABCDE', seed, now: 0 });
+    host.open(1, 'ABCDE');
+    const join = JSON.stringify({ type: 'join', name: 'Adit' });
+    const commands =
+      event === 'message'
+        ? host.receive(1, join, { now: 10, token: 'a', fresh: words })
+        : host.alarm('ABCDE', 10, words);
+    const saved = commands.find((command) => command.type === 'save');
+    return saved?.type === 'save' ? saved.record?.game.rngState : undefined;
+  };
+  for (const event of ['message', 'alarm'] as const) {
+    expect(generatorAfter([1, 0, 0, 0], event)).toHaveLength(4);
+    expect(generatorAfter([1, 0, 0, 0], event)).not.toEqual(generatorAfter([2, 0, 0, 0], event));
   }
 });

@@ -289,7 +289,7 @@ stateDiagram-v2
   roundOver --> matchOver: target tercapai
 ```
 
-Koneksi putus memindahkan fase mana pun ke `paused`, lalu kembali ke `pausedFrom`. Setelah 2 menit lawan boleh mengakhiri match.
+Koneksi putus memindahkan fase mana pun ke `paused`, lalu kembali ke `pausedFrom`. Setelah 2 menit, atau begitu jatah jedanya habis, lawan boleh mengakhiri match.
 
 Pilihan warna dikirim bersama kartu liar, jadi tidak perlu state terpisah untuk itu.
 
@@ -412,11 +412,11 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 Layar HP yang terkunci akan memutus WebSocket, jadi sambung ulang adalah alur normal, bukan kasus langka.
 
 - **Identitas:** server memberi `token` acak saat pertama masuk, disimpan di `localStorage`. Token yang sama mengembalikan pemain ke kursinya.
-- **Jeda:** saat satu pemain putus, giliran dibekukan dan lawan melihat hitung mundur 2 menit. Lewat dari itu, lawan boleh mengakhiri match.
+- **Jeda:** saat satu pemain putus, giliran dibekukan dan lawan melihat hitung mundur 2 menit. Lewat dari itu, lawan boleh mengakhiri match. Tiap pemain punya jatah jeda 5 menit per match, jadi putus-sambung berulang tidak bisa membekukan match terus. Kalau sisa jatahnya kurang dari 2 menit, hitung mundurnya mulai dari sisa itu.
 - **Tahan tidur:** Durable Object bisa dikeluarkan dari memori saat sepi. Simpan state ke SQLite sebelum membalas setiap langkah, dan aktifkan opsi `hibernate`.
 - **Bersih-bersih:** room tanpa pemain dihapus setelah 30 menit lewat alarm.
 - **Kartu rahasia:** kartu lawan dan isi dek tidak pernah dikirim ke klien, karena apa pun yang terkirim bisa dibaca dari DevTools.
-- **Kocokan:** server mengisi `rngState` dari `crypto.getRandomValues`, bukan `Math.random`.
+- **Kocokan:** server mengisi `rngState` dari `crypto.getRandomValues`, bukan `Math.random`, dan mencampur acak baru ke dalamnya sebelum memproses tiap pesan dan alarm (`stir` di `room.ts`). Dadu terlihat semua orang dan generatornya bukan kriptografis, jadi angka berikutnya tidak boleh bisa dihitung dari angka sebelumnya. Mode satu HP tidak melakukannya, supaya memuat ulang halaman tidak menjadi cara melempar ulang.
 - **Kode room:** 5 karakter dari 31 huruf dan angka yang tidak mirip satu sama lain memberi sekitar 28,6 juta kombinasi. Batasi juga percobaan masuk per IP.
 
 ## Layar
@@ -433,7 +433,7 @@ Gaya visualnya cerah dan playful: warna solid, bentuk tebal, dan gerak memantul.
 | Pilih warna | Empat warna, sisa kartu terlihat | Batal sebelum memilih |
 | Kena +2 atau +4 | Tantang, tumpuk, atau ambil | Tombol yang tidak berlaku disembunyikan |
 | Tantangan WANI! | Bunyi tantangan, lalu pilihan sesuai peran: wani atau nyerah, berhasil atau gagal, kartu hadiah | Menunggu, sudah menilai, penonton, dan hasil di satu HP |
-| Teman terputus | Hitung mundur 2 menit | Berubah jadi “Akhiri match” saat habis |
+| Teman terputus | Hitung mundur paling lama 2 menit | Berubah jadi “Akhiri match” saat habis |
 | Hasil | Pemenang, skor, sisa kartu lawan | Akhir match: “Main lagi” |
 | Oper HP | Nama pemain berikutnya, langkah terakhir | Hanya di mode satu perangkat |
 

@@ -6,7 +6,7 @@ import {
   type Rules,
   type Seat,
 } from '@siji/engine';
-import { catchDelay, chatLimit, pauseLimit } from '@siji/protocol';
+import { catchDelay, chatLimit, pauseAllowance, pauseLimit } from '@siji/protocol';
 import { describe, expect, test } from 'vitest';
 import {
   chatFor,
@@ -20,6 +20,7 @@ import {
   say,
   spectatorStateFor,
   stateFor,
+  stir,
   wake,
   type RoomRecord,
 } from './room';
@@ -119,6 +120,35 @@ describe('moves', () => {
   });
 });
 
+describe('fresh randomness', () => {
+  // The first roll of a race in a room with this seed, after stirring in `fresh`.
+  const firstRoll = (fresh: number[]) => {
+    const room = fullRoom({ game: 'sijido' });
+    stir(room, fresh);
+    const roll = { type: 'roll', rev: room.game.rev } as const;
+    const change = handle(room, room.game.turn, roll, start, [0, 1]);
+    return change.ok && change.events.find((event) => event.type === 'rolled')?.die;
+  };
+
+  // Distinct numbers over the whole range of a word, as random ones are.
+  const spread = (word: number) => Math.imul(word, 0x9e3779b1) >>> 0;
+
+  test('knowing the whole state of a room does not tell the next roll', () => {
+    const rolls = Array.from({ length: 60 }, (_, word) => firstRoll([spread(word), 0, 0, 0]));
+    expect(new Set(rolls)).toEqual(new Set([1, 2, 3, 4, 5, 6]));
+  });
+
+  test('it is mixed in, so what was there still counts', () => {
+    const room = fullRoom();
+    const before = room.game.rngState;
+    stir(room, [0, 0, 0, 0]);
+    expect(room.game.rngState).toEqual(before);
+    stir(room, [0xffffffff, 1, 0, 0]);
+    expect(room.game.rngState).not.toEqual(before);
+    expect(room.game.rngState.every((word) => word >= 0 && word <= 0xffffffff)).toBe(true);
+  });
+});
+
 describe('turn timer', () => {
   test('the server plays a timeout once the deadline passes', () => {
     const room = fullRoom({ timer: 20 });
@@ -209,6 +239,54 @@ describe('disconnecting', () => {
     expect(room.game.winner).toBe(0);
   });
 
+  describe('the pause allowance', () => {
+    // Seat 1 is away for `time` and comes back; returns when.
+    function away(room: RoomRecord, from: number, time: number) {
+      presence(room, [0], from);
+      presence(room, [0, 1], from + time);
+      return from + time;
+    }
+    const mayGoOn = (room: RoomRecord, now: number) =>
+      handle(room, 0, { type: 'end' }, now, [0]).ok;
+
+    test('dropping out again and again uses it up, and then the others need not wait', () => {
+      const room = fullRoom();
+      let now = start;
+      for (let time = 0; time < pauseAllowance; time += 100_000) now = away(room, now, 100_000);
+      presence(room, [0], now);
+      expect(stateFor(room, 0, []).deadline).toBe(now);
+      expect(mayGoOn(room, now)).toBe(true);
+    });
+
+    test('a pause lasts no longer than what is left of it', () => {
+      const room = fullRoom();
+      let now = start;
+      for (const time of [100_000, 100_000, 70_000]) now = away(room, now, time);
+      presence(room, [0], now);
+      expect(stateFor(room, 0, []).deadline).toBe(now + 30_000);
+      expect(mayGoOn(room, now + 29_999)).toBe(false);
+      expect(mayGoOn(room, now + 30_000)).toBe(true);
+    });
+
+    test('it is counted per player, and only until the others could have gone on', () => {
+      const room = fullRoom();
+      // The others chose to wait for an hour; that costs one full pause.
+      const now = away(room, start, 60 * 60_000);
+      expect(room.pauseUsed).toEqual([0, pauseLimit]);
+      presence(room, [1], now);
+      expect(stateFor(room, 1, []).deadline).toBe(now + pauseLimit);
+    });
+
+    test('a new match starts with a full one', () => {
+      const room = fullRoom();
+      const now = away(room, start, 100_000);
+      handle(room, 0, { type: 'leave' }, now, [0, 1]);
+      handle(room, 1, { type: 'next' }, now, [0, 1]);
+      away(room, now, 1_000);
+      expect(room.pauseUsed).toEqual([0, 1_000]);
+    });
+  });
+
   test('an empty room expires after 30 minutes', () => {
     const room = fullRoom();
     presence(room, [], start);
@@ -281,6 +359,17 @@ describe('rooms of three and four seats', () => {
     const result = handle(room, 0, { type: 'end' }, later, [0, 1]);
     expect(result.ok && result.events).toContainEqual({ type: 'removed', seat: 2 });
     expect(result.ok && result.events).toContainEqual({ type: 'resumed' });
+    expect(room.game.phase).toBe('turn');
+  });
+
+  test('someone leaving during a pause does not stop the others from going on', () => {
+    const room = bigRoom(4, ['Adit', 'Rani', 'Budi', 'Sari']);
+    handle(room, 0, { type: 'start' }, start, [0, 1, 2, 3]);
+    presence(room, [0, 1, 2], start);
+    handle(room, 2, { type: 'leave' }, start + 1_000, [0, 1, 2]);
+    presence(room, [0, 1], start + 1_000);
+    expect(stateFor(room, 0, []).deadline).toBe(start + pauseLimit);
+    expect(handle(room, 0, { type: 'end' }, start + pauseLimit, [0, 1]).ok).toBe(true);
     expect(room.game.phase).toBe('turn');
   });
 
