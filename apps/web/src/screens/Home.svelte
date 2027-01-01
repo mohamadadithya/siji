@@ -176,8 +176,9 @@
   .home {
     --screen-bg: var(--warung);
     --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-    gap: 18px;
-    padding: 64px 24px 24px;
+    gap: 16px;
+    /* On top, room for the music button above the ropes of the banner. */
+    padding: 88px 24px 12px;
   }
 
   .music {
@@ -460,7 +461,6 @@
   }
 
   .error {
-    min-height: 20px;
     scroll-margin-bottom: 24px;
     margin-top: -6px;
     font-weight: 600;
@@ -468,17 +468,9 @@
     line-height: 20px;
   }
 
-  .links .link {
-    flex-direction: column;
-    gap: 2px;
-    padding-inline: 2px;
-    font-size: 14px;
-    white-space: nowrap;
-  }
-
   .links {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
