@@ -49,6 +49,7 @@ export class GameClient {
   matchEnds = $state<number | undefined>(undefined);
   covered = $state(false);
   online = $state(true);
+  slow = $state(false); // connected, but answers take long
   error = $state<ErrorCode | null>(null);
   lastPlayed = $state<Played | null>(null);
   // Siji Ngitung: what the player before this one matched.
@@ -86,9 +87,10 @@ export class GameClient {
   #receive(message: TransportMessage) {
     if (message.type === 'connection') {
       this.online = message.online;
+      this.slow = message.slow ?? false;
       return;
     }
-    if (message.type === 'welcome') return;
+    if (message.type === 'welcome' || message.type === 'pong') return;
     if (message.type === 'error') {
       this.error = message.code;
       return;

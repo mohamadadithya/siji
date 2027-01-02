@@ -200,7 +200,7 @@ export const strings = {
       punishment:
         'Juara terakhir pilih jujur atau berani, lalu dapat kartu yang dibaca semua orang. Boleh ganti sekali. Kalau main tim, tim yang kalah ngerjain satu kartu bareng-bareng.',
       dare: (refused: number, failed: number) =>
-        `Kartu ini bisa main kapan aja dan kamu pilih warnanya. Pemain berikutnya dapat tantangan: wani atau nyerah? Nyerah ambil ${refused}. Wani tapi gagal ambil ${failed}. Wani dan berhasil boleh buang 1 kartu bebas! Yang menilai semua pemain lain, kecuali yang nantangin. Kalau cuma berdua, yang nantangin jadi jurinya. "Sekumpul" buat yang duduk bareng atau video call, "Jarak jauh" buat yang cuma bisa chat. Waktu juri bisa kamu atur.`,
+        `Kartu ini bisa main kapan aja dan kamu pilih warnanya. Pemain berikutnya dapat tantangan: wani atau nyerah? Nyerah ambil ${refused}. Wani tapi gagal ambil ${failed}. Wani dan berhasil boleh buang 1 kartu bebas! Yang menilai semua pemain lain, kecuali yang nantangin. Minimal 3 orang: kalau yang main cuma berdua, orang ketiga jadi jurinya. "Sekumpul" buat yang duduk bareng atau video call, "Jarak jauh" buat yang cuma bisa chat. Waktu juri bisa kamu atur.`,
       adult:
         'Pilihannya muncul kalau kartu WANI! nyala. Warungnya pindah ke pasar malam, dan isi kartu WANI! serta Jujur atau Berani jadi genit dan nakal. Semua yang masuk room harus bilang dulu kalau sudah 18 tahun ke atas. Nggak bisa diganti setelah room dibuat.',
       teams:
@@ -422,6 +422,9 @@ export const strings = {
     roundWinner: (name: string) => `${name} menang ronde ini!`,
     matchWinner: (name: string) => `${name} juaranya!`,
     scores: 'Skor',
+    // Someone who does not play, and judges the dares of two players.
+    judge: 'Kamu jurinya',
+    duty: 'Santai dulu. Begitu ada kartu WANI!, kamu yang menilai.',
     // Shown to players in the lobby and menu.
     count: (count: number) => `${count} orang lagi nonton`,
   },
@@ -439,6 +442,9 @@ export const strings = {
     rulesLabel: 'Aturan mainnya:',
     editRules: 'Ubah aturan',
     autoStart: 'Begitu temanmu masuk, langsung mulai!',
+    autoStartJudged: 'Begitu dua pemain dan jurinya lengkap, langsung mulai!',
+    judge: 'Juri',
+    judgeWanted: 'Buat juri kartu WANI!',
     start: 'Gas, main!',
     needTwo: 'Main sendirian sepi. Tunggu satu orang lagi, ya!',
     waitForHost: (name: string) => `Tinggal tunggu ${name} mulai`,
@@ -496,6 +502,8 @@ export const strings = {
   offline: {
     title: 'Eh, koneksinya putus',
     body: 'Lagi nyambung ulang… Tenang, kartumu aman.',
+    // Still connected, but the answers take long.
+    slow: 'Koneksimu lemah. Sabar, ya…',
   },
   matchLengths: {
     one: 'Satu ronde',
@@ -516,10 +524,12 @@ export const strings = {
     title: 'Kartu WANI!',
     choices: { off: 'Nggak dulu', together: 'Sekumpul', remote: 'Jarak jauh' },
     notes: {
-      off: 'Kartu jahil yang nantangin pemain berikutnya. Yang lain jadi juri. Main berdua? Penantangnya yang menilai.',
+      off: 'Kartu jahil yang nantangin pemain berikutnya. Yang lain jadi juri, makanya butuh minimal 3 orang.',
       together: 'Buat yang duduk bareng, atau sambil video call.',
       remote: 'Cuma tantangan yang bisa dikerjakan lewat chat.',
     },
+    twoPlayers: 'Main berdua? Ajak orang ketiga jadi juri. Dia nggak pegang kartu, cuma menilai.',
+    needThree: 'Kartu WANI! butuh minimal 3 orang. Tunggu satu orang lagi, ya!',
     juryTime: 'Waktu juri',
     juryChoice: (seconds: number) => (seconds < 60 ? `${seconds} detik` : `${seconds / 60} menit`),
     unavailable: 'Nggak bisa bareng Main tim, soalnya jurinya jadi berpihak.',
@@ -1246,7 +1256,7 @@ export const strings = {
     jurorsWatch: 'Kerjakan sekarang. Juri lagi menilai!',
     judge: 'Kamu jurinya. Berhasil nggak, nih?',
     agree: 'Tonton bareng, sepakat, terus tekan satu:',
-    challengerJudges: (from: string) => `${from} yang menilai. Jujur, ya!`,
+    handToJudge: 'Kasih HP-nya ke juri, biar dia yang menilai:',
     notJuror: 'Kamu yang nantangin, jadi nggak ikut menilai.',
     voteIn: 'Suaramu masuk! Tunggu juri lain, ya.',
     success: 'Berhasil!',
@@ -1310,7 +1320,7 @@ export const strings = {
       'Tertawalah seperti kakek, bayi, kuda, dan hantu. Gagal kalau kamu tertawa sungguhan.',
       'Suit melawan penantangmu, dua kali menang. Yang kalah tiap babak harus mengembik.',
 
-      // For two players: the one who dares is the jury. These work in the chat.
+      // For two players, against each other. These work in the chat.
       'Sambung kata dengan penantangmu: suku kata terakhir jadi awal kata berikutnya. Berhasil kalau ia buntu duluan.',
       'Bergantian sebut nama gorengan dengan penantangmu. Berhasil kalau ia mengulang atau diam lima detik.',
       'Penantangmu memikirkan satu hewan. Tebak hewannya dengan paling banyak tujuh pertanyaan ya atau tidak.',
@@ -1421,7 +1431,7 @@ export const strings = {
       'Bilang "aku bisa jelaskan" dengan empat perasaan: panik, genit, marah, dan mengantuk.',
       'Suit melawan penantangmu, dua kali menang. Yang kalah tiap babak harus menggombali pemenangnya.',
 
-      // For two players: the one who dares is the jury. These work in the chat.
+      // For two players, against each other. These work in the chat.
       'Balas-balasan gombalan dengan penantangmu. Berhasil kalau ia tertawa atau kehabisan gombalan duluan.',
       'Jawab lima pertanyaan penantangmu soal mantan tanpa kata "dia", "mantan", dan "sayang".',
       'Sebutkan dua kisah asmaramu yang nyata dan satu karangan. Berhasil kalau penantangmu salah tebak.',

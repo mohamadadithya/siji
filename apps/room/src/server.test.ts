@@ -1,5 +1,5 @@
 import { defaultRules } from '@siji/engine';
-import type { ServerMessage } from '@siji/protocol';
+import { pingText, pongText, type ServerMessage } from '@siji/protocol';
 import { runInDurableObject } from 'cloudflare:test';
 import { env, exports } from 'cloudflare:workers';
 import { expect, test } from 'vitest';
@@ -438,4 +438,16 @@ test('every message stirs fresh randomness into the room', async () => {
   adit.send({ type: 'chat', text: 'Halo' });
   await adit.next((m) => m.type === 'chat' && m.messages.length > 0);
   expect(await generator()).not.toEqual(before);
+});
+
+test('the room answers a heartbeat, also without waking up', async () => {
+  const code = await createRoom();
+  const adit = await connect(code);
+  adit.send(JSON.parse(pingText) as object);
+  expect(await adit.next(({ type }) => type === 'pong')).toEqual(JSON.parse(pongText));
+  const room = env.Room.get(env.Room.idFromName(code));
+  await runInDurableObject(room, (_: RoomServer, state) => {
+    expect(state.getWebSocketAutoResponse()?.request).toBe(pingText);
+  });
+  adit.close();
 });

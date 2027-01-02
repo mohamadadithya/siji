@@ -44,8 +44,8 @@
   const showsChallenge = $derived(phase === 'dared' || phase === 'judging');
   const targetName = $derived(client.nameOf(target));
   const jurors = $derived(jury(view));
-  // With two players the one who dares is the whole jury.
-  const challenger = $derived(jurors.find((seat) => seat === view.dare?.from));
+  // With two players someone who does not play judges; around one phone they have no seat.
+  const hasJudge = $derived(jurors.some((seat) => seat === view.judge?.seat));
   const voted = $derived(jurors.filter((seat) => view.dare?.voted[seat]).length);
   const inJury = $derived(jurors.includes(view.seat));
   const canVote = $derived(oneDevice || (inJury && !view.dare?.voted[view.seat]));
@@ -69,10 +69,7 @@
     if (phase === 'dared') return mine ? null : text.waitAnswer(targetName);
     if (phase === 'verdict') return judged?.success ? text.keptLast : text.drew(failedCards);
     if (phase === 'reward') return mine ? null : text.waitDrop(targetName);
-    if (challenger !== undefined && (oneDevice || challenger !== view.seat)) {
-      return text.challengerJudges(client.nameOf(challenger));
-    }
-    if (oneDevice) return text.agree;
+    if (oneDevice) return hasJudge ? text.handToJudge : text.agree;
     if (mine) return text.jurorsWatch;
     if (!inJury) return text.notJuror;
     return canVote ? text.judge : text.voteIn;
@@ -161,7 +158,7 @@
             </button>
           </div>
         {/if}
-        {#if !oneDevice && challenger === undefined}<p class="line">
+        {#if !oneDevice}<p class="line">
             {text.votes(voted, jurors.length)}
           </p>{/if}
       {:else if phase === 'reward' && mine}
@@ -197,7 +194,7 @@
       {#if timeNote}<p class="line">{timeNote}</p>{/if}
       {#if catchable === view.seat}
         <button class="button" onclick={call}><Icon name="call" /> {strings.table.call}</button>
-      {:else if catchable !== null && !oneDevice}
+      {:else if catchable !== null && !oneDevice && view.seat !== view.judge?.seat}
         <button
           class="button catch"
           aria-label={strings.table.catchPlayer(client.nameOf(catchable))}

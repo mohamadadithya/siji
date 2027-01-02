@@ -30,6 +30,7 @@ function tableView(state: GameState): TableView {
           voted: state.dare.votes.map((vote) => vote !== null),
         }
       : null,
+    judge: state.judge ?? null,
     shelf: state.shelf ?? [],
     owed: state.owed ?? 0,
     drew: state.drew ?? false,

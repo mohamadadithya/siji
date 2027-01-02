@@ -339,7 +339,9 @@ Dijawab pemilik proyek, 31 Desember 2026. Rancangan lengkapnya di `rencana-fitur
 - **Tantangannya aksi nyata, dinilai pemain lain** dengan suara terbanyak. Tantangan yang dinilai game ditolak karena kurang lucu.
 - **Dipicu 4 kartu liar WANI! baru di dek,** yang menantang pemain berikutnya.
 - **Menyerah ambil 2, gagal ambil 4, berhasil membuang 1 kartu pilihan,** supaya ada alasan untuk nekat maupun menyerah.
-- **Berdua juga bisa, dan penantang yang menilai.** Awalnya WANI! butuh minimal tiga pemain. Berdua mendapat 20 tantangan sendiri yang hasilnya jelas terlihat, karena jurinya berkepentingan. Kalau ia tidak menilai sampai waktunya habis, tantangan dianggap berhasil.
+- **Minimal tiga orang, dan kalau yang main cuma dua, orang ketiga jadi juri khusus (3 Januari 2027).** Diminta pemilik proyek. Sebelumnya berdua juga bisa dan penantangnya yang menilai. Tanpa juri, kartu WANI! menjadi kartu liar biasa. Kumpulan 20 tantangan satu lawan satu tetap dipakai untuk dua pemain.
+- **Tantangan yang kehilangan juri dibatalkan,** dan yang ditantang mendapat giliran biasa. Dengan begitu aturannya sama dengan kartu WANI! tanpa juri, dan tidak ada hadiah gratis.
+- **Juri yang terputus saat menilai tidak membatalkan tantangan.** Waktu juri tetap berjalan, dan kalau habis, tantangannya dianggap berhasil seperti biasa.
 - **Tantangan rombongan ditambahkan ke undian biasa,** bukan menggantikannya, karena makin banyak pemain makin sering kartu WANI! keluar. Batasnya enam pemain yang masih main.
 - **Ada pilihan jarak jauh,** yang hanya mengundi tantangan kata-kata untuk dikerjakan lewat chat. Suara dan video di dalam Siji ditolak: pekerjaannya besar, dan browser tidak memberi akses mikrofon dan kamera di alamat `http://` milik LAN dan Siji Host.
 - **Juri yang keluar bisa langsung memutuskan hasil,** karena jumlah juri dihitung ulang. Saat match dijeda, penghitungannya menunggu sampai match lanjut.
@@ -511,3 +513,16 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Bot tidak menggantikan pemain yang keluar di tengah match,** dan orang tidak bisa mengambil alih bot di tengah match. Keduanya baru berlaku di match berikutnya.
 - **Aturan yang butuh orang tidak dimatikan diam-diam.** Tombol botnya yang tidak bisa dinyalakan, dengan alasannya, supaya host sendiri yang memilih.
 - **Bot memakai `Math.random` di server,** bukan `rngState`, supaya pilihannya tidak menggeser kocokan dan dadu. Engine tetap murni.
+- **Match yang tinggal berisi bot tidak diteruskan untuk penonton.** Room kembali ke lobi, supaya penonton tidak melihat meja yang diam dan temannya bisa masuk lagi dengan kode yang sama.
+- **Di tes browser, tiap sambungan memakai alamat sendiri** (`preview.proxy` di `vite.config.ts`), supaya batas 30 kali masuk room per menit tidak menggagalkan tes. Batasnya sendiri tetap dites di `server.test.ts`, dan di situs publik alamatnya diisi Cloudflare.
+
+## Koneksi lemah
+
+Diminta pemilik proyek, 3 Januari 2027, setelah permainannya membeku di Wi-Fi yang lemah.
+
+- **Klien bertanya ke room tiap 5 detik dan setelah tiap langkah** (`transport/heartbeat.ts`). Socket di jaringan lemah bisa tetap tampak terbuka padahal tidak ada yang lewat, jadi hanya lamanya jawaban yang menunjukkannya.
+- **Jawaban lebih dari 2 detik** memunculkan "Koneksimu lemah" di terpal paling atas, yang tidak menutupi apa pun. Tulisannya hilang begitu ada jawaban cepat.
+- **Tidak ada kabar 12 detik** dianggap putus: layar "koneksinya putus" muncul dan klien menyambung ulang sendiri.
+- **Sambungan baru dianggap pulih setelah room menjawab,** bukan saat socketnya terbuka. Kalau tidak, papan muncul lagi tetapi tetap tidak bisa dimainkan.
+- **Batas menyambung naik dari 4 menjadi 10 detik,** karena di jaringan lemah 4 detik sering tidak cukup dan klien mengulang terus.
+- **Di Cloudflare, jawabannya otomatis** (`setWebSocketAutoResponse`), jadi room yang tidur tidak dibangunkan.

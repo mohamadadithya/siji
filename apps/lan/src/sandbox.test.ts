@@ -1,17 +1,20 @@
+import { chooseMove } from '@siji/bot';
 import { defaultRules, marketMoves } from '@siji/engine';
 import { roomCodePattern, type ServerMessage } from '@siji/protocol';
-import { createContext, runInContext } from 'node:vm';
+import { createContext, runInContext, type Context } from 'node:vm';
 import { beforeAll, expect, test } from 'vitest';
 import { bundleRoomHost } from './bundle';
 import type { Command } from './host';
 import type { HostEvent } from './sandbox';
 
 let dispatch: (event: HostEvent) => unknown;
+let context: Context;
 
 // A bare V8 context: no `crypto`, timers or Node APIs. The clock and Math.random throw, so the
-// bundle can only use what the events carry, whatever engine runs it.
+// bundle can only use what the events carry, whatever engine runs it. Only bots may use
+// Math.random, for which move they make and when; never for cards or dice.
 beforeAll(async () => {
-  const context = createContext({});
+  context = createContext({});
   runInContext(
     'Date.now = Math.random = () => { throw new Error("no clock or randomness in the host"); };',
     context,
@@ -249,3 +252,54 @@ test('turns of Siji Juragan are played through the bundle alone', () => {
   }
   expect(view.market?.ledger.length).toBeGreaterThan(5);
 });
+
+test.each(['siji', 'ngitung', 'nolak', 'sijido', 'juragan'])(
+  'one person plays %s to the end against bots through the bundle alone',
+  (game) => {
+    const throwing = runInContext('Math.random', context) as unknown;
+    context.allowed = Math.random;
+    runInContext('Math.random = allowed', context);
+    const body = JSON.stringify({ rules: { ...defaultRules, game }, seats: 3 });
+    let now = 0;
+    const { code } = dispatch({ type: 'create', body, random: bytes(64, 50), now }) as {
+      code: string;
+    };
+    dispatch({ type: 'open', connection: 31, code });
+    const say = (message: object) =>
+      dispatch({
+        type: 'receive',
+        connection: 31,
+        text: JSON.stringify(message),
+        random: Array.from({ length: 32 }, () => Math.floor(Math.random() * 256)),
+        now,
+      }) as Command[];
+    say({ type: 'join', name: 'Adit' });
+    say({ type: 'bots', level: 'normal' });
+    let commands = say({ type: 'start' });
+    let phase = '';
+    for (let step = 0; step < 20_000 && phase !== 'matchOver'; step++) {
+      const state = messagesTo(commands, 31).at(-1);
+      if (state?.type !== 'state') throw new Error(`Nothing sent: ${JSON.stringify(state)}`);
+      const { view, rev } = state;
+      phase = view.phase;
+      if (phase === 'matchOver') break;
+      if (view.turn === view.seat && !view.out[view.seat]) {
+        commands = say({ ...chooseMove(view, 'normal', Math.random), rev });
+        continue;
+      }
+      const alarm = commands.find((command) => command.type === 'alarm');
+      if (alarm?.type !== 'alarm' || alarm.at === null) throw new Error('A bot has no alarm');
+      now = alarm.at;
+      commands = dispatch({
+        type: 'alarm',
+        room: code,
+        random: Array.from({ length: 16 }, () => Math.floor(Math.random() * 256)),
+        now,
+      }) as Command[];
+    }
+    expect(phase).toBe('matchOver');
+    context.allowed = throwing;
+    runInContext('Math.random = allowed', context);
+  },
+  30_000,
+);

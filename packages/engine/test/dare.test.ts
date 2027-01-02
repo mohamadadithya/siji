@@ -16,15 +16,20 @@ import {
   spectatorView,
   viewFor,
 } from '../src/index';
-import type { Action, GameState, Rules, Seat } from '../src/index';
+import type { Action, GameState, Judge, Rules, Seat } from '../src/index';
 import { card, ids, ok, play, table } from './helpers';
 
 const illegal = { ok: false, code: 'illegal_action' };
 const drawPile = ['kunyit-1-a', 'kunyit-2-a', 'kunyit-3-a', 'kunyit-4-a', 'kunyit-5-a'];
 
 // Four players; seat 0 is about to dare seat 1, so 2 and 3 are the jury.
-const before = (hands: string[][] = [], rules: Partial<Rules> = {}, more = {}) =>
-  table({
+type More = { judge?: Judge | null; [other: string]: unknown };
+const before = (
+  hands: string[][] = [],
+  rules: Partial<Rules> = {},
+  { judge = null, ...more }: More = {},
+): GameState => ({
+  ...table({
     hands: [
       ['dare-a', 'koral-1-a', 'koral-2-a'],
       ['plum-1-a', 'plum-2-a', 'plum-3-a'],
@@ -35,7 +40,9 @@ const before = (hands: string[][] = [], rules: Partial<Rules> = {}, more = {}) =
     drawPile,
     rules: { dare: 'together', ...rules },
     ...more,
-  });
+  }),
+  judge,
+});
 const dare = (state = before()) =>
   ok(apply(state, state.turn, { type: 'play', cardId: 'dare-a', color: 'plum' }));
 const answer = (state: GameState, brave: boolean) =>
@@ -43,8 +50,9 @@ const answer = (state: GameState, brave: boolean) =>
 const judging = (state = before()) => answer(dare(state), true);
 const vote = (state: GameState, seat: Seat, success: boolean) =>
   apply(state, seat, { type: 'vote', success, challenge: state.dare?.challenge ?? -1 });
-// Seats 2 and 3 are out, which leaves the player who dares and the one who is dared.
-const two = { out: [false, false, true, true] };
+// Seats 2 and 3 are out, which leaves the player who dares and the one who is dared. Seat 2 went
+// to someone who only judges.
+const two = { out: [false, false, true, true], judge: { seat: 2 as Seat, away: false } };
 const succeeded = (state = before()) => ok(vote(judging(state), 2, true));
 
 describe('the WANI! cards', () => {
@@ -70,7 +78,6 @@ describe('the WANI! cards', () => {
     expect(count(started({ dare: 'together' }, [0, 1, 2]))).toBe(4);
     expect(count(started({ dare: 'remote' }, [0, 1, 2, 3]))).toBe(4);
     expect(count(started({ dare: 'off' }, [0, 1, 2]))).toBe(0);
-    expect(count(started({ dare: 'together' }, [0, 3]))).toBe(4);
     expect(count(started({ dare: 'together', teams: true }, [0, 1, 2, 3]))).toBe(0);
   });
 
@@ -123,15 +130,14 @@ describe('daring', () => {
     expect(state).toMatchObject({ phase: 'matchOver', winner: 0, dare: null });
   });
 
-  test('with two players the one who dares is the jury, and their one vote decides', () => {
+  test('with two players someone else judges, and their one vote decides', () => {
     const state = judging(before([], {}, two));
-    expect(vote(state, 1, true)).toEqual(illegal);
-    expect(vote(state, 2, true)).toEqual(illegal);
-    expect(ok(vote(state, 0, true))).toMatchObject({ phase: 'reward', turn: 1 });
-    const failed = ok(vote(state, 0, false));
+    for (const seat of [0, 1, 3] as const) expect(vote(state, seat, true)).toEqual(illegal);
+    expect(ok(vote(state, 2, true))).toMatchObject({ phase: 'reward', turn: 1 });
+    const failed = ok(vote(state, 2, false));
     expect(failed).toMatchObject({ phase: 'turn', turn: 0, dare: null });
     expect(failed.hands[1]).toHaveLength(7);
-    // Not judging in time favors the player who dared.
+    // Not judging in time favors the player who was dared.
     expect(ok(apply(state, 1, { type: 'timeout' })).phase).toBe('reward');
   });
 
@@ -281,20 +287,82 @@ describe('time and leaving', () => {
     expect(ok(apply(left, 0, { type: 'resume' }))).toMatchObject({ phase: 'turn', turn: 2 });
   });
 
-  test('once the whole jury has left, the player who dared judges', () => {
+  test('once the whole jury has left, the card was an ordinary wild card after all', () => {
     const steps: [Seat, Action][] = [
       [2, { type: 'forfeit' }],
       [3, { type: 'forfeit' }],
     ];
+    const ordinary = { phase: 'turn', turn: 1, activeColor: 'plum', dare: null };
     for (const state of [dare(), judging()]) {
       const next = play(state, steps);
-      expect(next).toMatchObject({ phase: state.phase, turn: 1 });
-      const judged = next.phase === 'dared' ? answer(next, true) : next;
-      expect(ok(vote(judged, 0, true)).phase).toBe('reward');
+      expect(next).toMatchObject(ordinary);
+      expect(next.hands[1]).toHaveLength(3);
     }
-    const paused = ok(apply(judging(), 0, { type: 'pause' }));
-    const resumed = play(paused, [...steps, [0, { type: 'resume' }]]);
-    expect(resumed).toMatchObject({ phase: 'judging', turn: 1 });
+    const paused = play(ok(apply(judging(), 0, { type: 'pause' })), steps);
+    expect(paused.phase).toBe('paused');
+    expect(ok(apply(paused, 0, { type: 'resume' }))).toMatchObject(ordinary);
+  });
+});
+
+describe('someone who only judges', () => {
+  const duel = (judge?: Judge) => {
+    const game = createGame({ ...defaultRules, dare: 'together' }, [1, 2, 3, 4], 2);
+    return apply(game, 0, { type: 'start', seats: [0, 1], ...(judge ? { judge } : {}) });
+  };
+  const judge = { seat: 2, away: false } as const;
+
+  test('two players cannot start without them', () => {
+    expect(duel()).toEqual(illegal);
+    expect(ok(duel(judge))).toMatchObject({ phase: 'turn', judge });
+    const game = createGame({ ...defaultRules, dare: 'together' }, [1, 2, 3, 4], 4);
+    expect(apply(game, 0, { type: 'start', seats: [0, 3] })).toEqual(illegal);
+    expect(ok(apply(game, 0, { type: 'start', seats: [0, 1, 3] })).judge).toBeNull();
+  });
+
+  test('may sit past the seats of the game, and can do nothing but judge', () => {
+    const hands = [
+      ['dare-a', 'koral-1-a', 'koral-2-a'],
+      ['plum-1-a', 'plum-2-a', 'plum-3-a'],
+    ];
+    const rules = { ...defaultRules, dare: 'together' as const };
+    const state = { ...table({ hands, top: 'laut-7-a', drawPile, rules }), judge };
+    const tries: Action[] = [
+      { type: 'draw' },
+      { type: 'call' },
+      { type: 'catch' },
+      { type: 'forfeit' },
+    ];
+    for (const action of tries) {
+      expect(apply({ ...state, catchable: 0 }, 2, action)).toEqual(illegal);
+    }
+    // They see what a spectator sees: no cards.
+    const { revealed, ...seen } = viewFor(state, 2);
+    expect(seen).toMatchObject({ seat: 2, hand: [], handCounts: [3, 3], judge });
+    expect(revealed).toBeNull();
+    const judged = ok(vote(judging(state), 2, false));
+    expect(judged).toMatchObject({ phase: 'turn', turn: 0 });
+    expect(judged.hands[1]).toHaveLength(7);
+  });
+
+  test('while they are away or gone, a WANI! card is an ordinary wild card', () => {
+    for (const nobody of [{ ...judge, away: true }, null]) {
+      const state = before([], {}, { ...two, judge: nobody });
+      const next = dare(state);
+      expect(next).toMatchObject({ phase: 'turn', turn: 1, activeColor: 'plum', dare: null });
+      const back = ok(apply(state, 0, { type: 'judge', judge }));
+      expect(dare(back).phase).toBe('dared');
+    }
+  });
+
+  test('leaving during a dare ends it, and the dared player has an ordinary turn', () => {
+    const state = before([], {}, two);
+    for (const current of [dare(state), judging(state)]) {
+      const next = ok(apply(current, 1, { type: 'judge', judge: null }));
+      expect(next).toMatchObject({ phase: 'turn', turn: 1, dare: null, judge: null });
+    }
+    // The reward is already theirs.
+    const won = ok(vote(judging(state), 2, true));
+    expect(ok(apply(won, 1, { type: 'judge', judge: null })).phase).toBe('reward');
   });
 });
 

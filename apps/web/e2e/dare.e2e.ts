@@ -72,7 +72,9 @@ test('a refused dare costs two cards, and the menu can be opened meanwhile', asy
   ).toBeVisible();
 });
 
-test('two players get a challenge of their own, judged by the one who dares', async ({ page }) => {
+test('two players get a challenge of their own, judged by someone next to them', async ({
+  page,
+}) => {
   const { hands } = matchWith(2, {}).state;
   const wani: Card = { id: 'dare-a', color: null, face: { kind: 'dare' } };
   hands[0] = [wani, ...(hands[0] ?? [])];
@@ -86,7 +88,7 @@ test('two players get a challenge of their own, judged by the one who dares', as
   const paper = await page.locator('.paper p').innerText();
   expect(text.challenges.slice(dareChallenges, dareChallenges + duelChallenges)).toContain(paper);
   await button(page, text.accept).click();
-  await expect(page.getByText(text.challengerJudges('Adit'))).toBeVisible();
+  await expect(page.getByText(text.handToJudge)).toBeVisible();
   await capture(page, 'dare-two');
   await vote(page, text.fail, text.failed('Rani'));
   await expect(

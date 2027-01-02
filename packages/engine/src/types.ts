@@ -21,7 +21,8 @@ export type Rules = {
   teams: boolean; // two teams; needs an even number of players, four or more
   punishment: boolean; // the last place takes a card, honest or brave, after the match
   // Four more wild cards that dare the next player: 'together' for players in one place, 'remote'
-  // for only the challenges that work in the chat. Needs three players or more, and no teams.
+  // for only the challenges that work in the chat. Needs three people, of whom one may only judge,
+  // and no teams.
   dare: 'off' | 'together' | 'remote';
   juryTime: 30 | 60 | 120 | 180; // seconds the jury of a dare gets, with or without a turn timer
   // The cards of the dares and punishments for adults. Everyone confirms their age on the way in,
@@ -71,6 +72,10 @@ export type Pending = {
   canChallenge: boolean;
   bluff: boolean; // secret, not part of PlayerView
 };
+
+// Someone who does not play, and judges the dares of the last two players. They may sit past the
+// seats of the game. `away`: not connected, so the next WANI! card is an ordinary wild card.
+export type Judge = { seat: Seat; away: boolean };
 
 export type Dare = {
   challenge: number; // the app holds the text
@@ -186,6 +191,7 @@ export type GameState = {
   drawnCardId: string | null;
   pending: Pending | null;
   dare: Dare | null;
+  judge: Judge | null;
   daresSeen: number[]; // challenges this room has had, the latest last
   // Siji Ngitung; empty, 0 and false in a game of Siji.
   shelf: ShelfCard[];
@@ -239,7 +245,8 @@ export type Action =
   | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
   | { type: 'swapCard'; index: number }
   | { type: 'timeout' | 'timeUp' | 'pause' | 'resume' | 'forfeit' } // server only
-  | { type: 'start'; seats: Seat[] } // server only: a new match with only these seats
+  | { type: 'start'; seats: Seat[]; judge?: Judge } // server only: a new match with only these seats
+  | { type: 'judge'; judge: Judge | null } // server only: someone came to judge, or left
   | { type: 'setRules'; rules: Rules }; // server only: the rules of the next match
 
 export type ErrorCode = 'not_your_turn' | 'illegal_card' | 'illegal_action' | 'stale_rev';
@@ -313,6 +320,7 @@ export type TableView = {
   topCard: Card | null;
   pending: Omit<Pending, 'bluff'> | null;
   dare: (Omit<Dare, 'votes'> & { voted: boolean[] }) | null;
+  judge: Judge | null;
   shelf: ShelfCard[];
   owed: number;
   drew: boolean;

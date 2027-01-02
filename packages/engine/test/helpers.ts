@@ -47,6 +47,7 @@ export function table(setup: Setup): GameState {
     pending: null,
     dare: null,
     daresSeen: [],
+    judge: null,
     shelf: [],
     owed: 0,
     drew: false,

@@ -2,7 +2,9 @@
   import {
     canTeamUp,
     cardPoints,
+    darePeople,
     dishPoints,
+    hasDares,
     isRefusing,
     rankingOf,
     sameTeam,
@@ -71,11 +73,13 @@
   const winner = $derived(view.winner ?? view.seat);
   const won = $derived(sameTeam(view, winner, view.seat));
   const nameOf = (seat: Seat) => names[seat] ?? '';
-  // This player first, then the others in seat order; a player who left the room is not listed.
+  // This player first, then the others in seat order. A player who left the room is not listed,
+  // nor is the judge.
   const seats = $derived(
     view.handCounts
       .map((_, offset) => ((view.seat + offset) % view.handCounts.length) as Seat)
-      .filter((seat) => seat === view.seat || nameOf(seat) !== ''),
+      .filter((seat) => seat === view.seat || nameOf(seat) !== '')
+      .filter((seat) => seat !== view.judge?.seat),
   );
   // Who a score belongs to: every player, or the first listed player of each team.
   const sides = $derived(
@@ -90,12 +94,14 @@
     if (won) return view.teams ? strings.teams.youWon : strings.results.youWon;
     return strings.results.winner(view.teams ? teamName(winner) : nameOf(winner));
   });
-  // Players left, and the next match needs another number of them for its teams.
-  const unevenTeams = $derived(
-    view.phase === 'matchOver' &&
-      view.rules.teams &&
-      !canTeamUp(names.filter((name) => name !== '').length),
-  );
+  // What the next match lacks: another number of players for its teams, or someone to judge.
+  const missing = $derived.by(() => {
+    if (view.phase !== 'matchOver') return null;
+    const people = names.filter((name) => name !== '').length;
+    if (view.rules.teams && !canTeamUp(people)) return strings.teams.needEven;
+    const unjudged = !oneDevice && hasDares(view.rules) && people < darePeople;
+    return unjudged ? strings.dareRule.needThree : null;
+  });
   // Siji Nolak has no hands: everyone shows the cards they took.
   const refusing = $derived(isRefusing(view.rules));
   const hands = $derived(
@@ -298,8 +304,8 @@
         <RoomBots level={botLevel} rules={nextRules} onChange={onBots} />
       {/if}
     {/if}
-    {#if unevenTeams}<p class="next-rules">{strings.teams.needEven}</p>{/if}
-    <button class="button-primary" disabled={unevenTeams} onclick={onNext}>
+    {#if missing}<p class="next-rules">{missing}</p>{/if}
+    <button class="button-primary" disabled={missing !== null} onclick={onNext}>
       <Icon name={view.phase === 'matchOver' ? 'again' : 'next'} />
       {view.phase === 'matchOver' ? strings.results.playAgain : strings.results.nextRound}
     </button>
