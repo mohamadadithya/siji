@@ -98,24 +98,61 @@ export type Race = {
 
 // Siji Juragan. The app holds the text of these cards.
 export type Chance =
-  'sales' | 'lottery' | 'fine' | 'repairs' | 'gate' | 'group' | 'capital' | 'arrest';
+  | 'sales'
+  | 'viral'
+  | 'harvest'
+  | 'fine'
+  | 'patrol'
+  | 'flood'
+  | 'repairs'
+  | 'gate'
+  | 'group'
+  | 'capital'
+  | 'ferry'
+  | 'arrest';
 export type Fund =
-  'bonus' | 'refund' | 'contest' | 'savings' | 'hospital' | 'school' | 'pool' | 'shout';
+  | 'bonus'
+  | 'refund'
+  | 'contest'
+  | 'savings'
+  | 'bazaar'
+  | 'wedding'
+  | 'hospital'
+  | 'school'
+  | 'donation'
+  | 'pool'
+  | 'helpers'
+  | 'shout';
 export type Surprise = Chance | Fund;
 export type PaymentReason =
-  'gate' | 'card' | 'tax' | 'bail' | 'rent' | 'purchase' | 'building' | 'sale' | 'swap';
-// From and to a player or the market (null).
+  | 'gate'
+  | 'card'
+  | 'tax'
+  | 'bail'
+  | 'rent'
+  | 'purchase'
+  | 'building'
+  | 'swap'
+  | 'loan'
+  | 'repayment'
+  | 'interest'
+  | 'pawn'
+  | 'redemption';
+// From and to a player or the bank (null).
 export type Payment = { from: Seat | null; to: Seat | null; amount: number; reason: PaymentReason };
-export type Debt = { amount: number; to: Seat | null; reason: PaymentReason }; // null: the market
-// Properties are numbers from 0 to 19, see `properties`. `due`: what `from` pays on top,
+export type Debt = { amount: number; to: Seat | null; reason: PaymentReason }; // null: the bank
+// Properties are numbers from 0 to 21, see `properties`. `due`: what `from` pays on top,
 // below zero what they get.
 export type Offer = { from: Seat; give: number; take: number; due: number };
+// pawned: the bank lent half of its value, and it earns no rent until that is paid back.
+export type Holding = { owner: Seat | null; level: number; pawned: boolean };
 export type Market = {
   seats: Seat[]; // the players of this round in turn order
   lap: number; // from 1
-  cells: number[]; // per seat, 0 to 27
+  cells: number[]; // per seat, 0 to 31
   coins: number[]; // per seat
-  properties: { owner: Seat | null; level: number }[];
+  loans: number[]; // per seat: what they still owe the bank
+  properties: Holding[];
   shouts: boolean[]; // per seat: still has a "Siji!"
   jailed: number[]; // per seat: tries left to get out of jail, 0 when free
   offersLeft: number[]; // per seat
@@ -126,6 +163,7 @@ export type Market = {
   dice: [number, number] | null; // null before the first roll
   doubles: number; // rolled in a row
   card: Surprise | null; // the last one
+  borrowed: boolean; // took a loan, which cannot be paid off in the same turn
   debt: Debt | null;
   offer: Offer | null;
 };
@@ -191,7 +229,9 @@ export type Action =
   // Siji Juragan, with `roll` and `endTurn`. No action names an amount of coins.
   | { type: 'buy' | 'pass'; rev?: number }
   | { type: 'payRent'; siji: boolean; rev?: number } // siji: "Siji!", one coin is enough
-  | { type: 'sell' | 'build'; property: number; rev?: number }
+  | { type: 'build'; property: number; rev?: number }
+  | { type: 'pawn' | 'redeem'; property: number; rev?: number }
+  | { type: 'borrow' | 'repay'; rev?: number } // a fixed amount, and the whole loan
   | { type: 'offerSwap'; give: number; take: number; rev?: number }
   | { type: 'answerSwap'; accept: boolean; rev?: number }
   | { type: 'punish'; index: number; kind: PunishmentKind } // index: in `punishments`
@@ -232,14 +272,15 @@ export type GameEvent =
   | { type: 'walked'; seat: Seat; from: number; to: number } // in cells
   | { type: 'jailed'; seat: Seat } // straight to jail
   | { type: 'surprised'; seat: Seat; card: Surprise }
-  | { type: 'bought' | 'sold'; seat: Seat; property: number }
+  | { type: 'bought' | 'pawned' | 'redeemed'; seat: Seat; property: number }
   | { type: 'built'; seat: Seat; property: number; level: number }
   | { type: 'haggled'; seat: Seat; rent: number } // "Siji!" instead of this rent
   | { type: 'regained'; seat: Seat } // the "Siji!"
   | ({ type: 'offered' } & Offer)
   | { type: 'answered'; seat: Seat; accept: boolean }
   | ({ type: 'paid' } & Payment) // every coin that moves
-  | { type: 'forgiven'; seat: Seat; amount: number } // could not be paid
+  // This much could not be paid: the bank takes what was pawned and drops the loan.
+  | { type: 'bankrupt'; seat: Seat; amount: number }
   | { type: 'removed'; seat: Seat }
   | { type: 'challenged'; seat: Seat; bluff: boolean }
   | { type: 'roundStarted'; round: number; turn: Seat }

@@ -19,7 +19,7 @@ const who = (seat: Seat) => names[seat] ?? '';
 test('the cells are a closed ring along the edge of the board', () => {
   const places = Array.from({ length: cellCount }, (_, cell) => cellPlace(cell));
   // The start at the bottom right, then the jail, the parking lot and the police.
-  expect([0, 7, 14, 21].map((cell) => places[cell])).toEqual([
+  expect([0, 8, 16, 24].map((cell) => places[cell])).toEqual([
     { row: marketSide, column: marketSide },
     { row: marketSide, column: 1 },
     { row: 1, column: 1 },
@@ -42,13 +42,13 @@ test('every property has a name, and every city a landmark', () => {
 test('the news tells a whole roll in one sentence', () => {
   const events: GameEvent[] = [
     { type: 'rolledDice', seat: 1, dice: [6, 3] },
-    { type: 'walked', seat: 1, from: 21, to: 2 },
-    { type: 'paid', from: null, to: 1, amount: 10, reason: 'gate' },
+    { type: 'walked', seat: 1, from: 25, to: 2 },
+    { type: 'paid', from: null, to: 1, amount: 15, reason: 'gate' },
     { type: 'haggled', seat: 1, rent: 24 },
     { type: 'paid', from: 1, to: 0, amount: 1, reason: 'rent' },
   ];
   expect(newsOf(events, who)).toBe(
-    'Rani dapat 6 + 3, mampir di Bukittinggi, lewat Mulai dapat Rp1\u00a0M, teriak Siji! buat sewa Rp2,4\u00a0M, bayar sewa Rp100\u00a0jt ke Kamu',
+    'Rani dapat 6 + 3, mampir di Bukittinggi, gajian Rp1,5\u00a0M, teriak Siji! buat sewa Rp2,4\u00a0M, bayar sewa Rp100\u00a0jt ke Kamu',
   );
   expect(newsOf([{ type: 'roundStarted', round: 1, turn: 0 }], who)).toBeNull();
 });

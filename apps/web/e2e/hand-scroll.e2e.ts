@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import type { Card } from '@siji/engine';
 import { matchWith, number, resume } from './saved-match';
 

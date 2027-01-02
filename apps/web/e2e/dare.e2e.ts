@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { dareChallenges, defaultRules, duelChallenges, type Card, type Seat } from '@siji/engine';
 import { strings } from '../src/strings';
 import { capture } from './player';

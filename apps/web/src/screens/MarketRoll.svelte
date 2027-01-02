@@ -1,7 +1,9 @@
 <script lang="ts">
   import { funds } from '@siji/engine';
   import { fade } from 'svelte/transition';
+  import { chanceCell, fundCell } from '../lib/market';
   import type { MarketStage } from '../lib/market-stage.svelte';
+  import CellPicture from '../cards/CellPicture.svelte';
   import { popIn } from '../lib/motion';
   import { strings } from '../strings';
   import TumblingDice from './TumblingDice.svelte';
@@ -15,16 +17,32 @@
 
   const text = strings.trading;
   const isFund = $derived(funds.some((card) => card === stage.surprise));
+  const surprise = $derived(stage.surprise && text.surprises[stage.surprise]);
 </script>
 
 <div class="dice">
   <TumblingDice dice={dice ?? [1, 1]} {size} tumbling={stage.frame?.kind === 'roll'} />
 </div>
-<div class="surprise">
-  {#if stage.surprise}
-    <div in:popIn out:fade={{ duration: 100 }}>
-      <strong>{text.cells[isFund ? 'fund' : 'chance'].name}</strong>
-      <p>{text.surprises[stage.surprise]}</p>
+<!-- One after the other, in the same place: what the gate pays, and the card. -->
+<div class="news">
+  {#if surprise}
+    <div class={['card', isFund ? 'fund' : 'chance']} in:popIn out:fade={{ duration: 100 }}>
+      <CellPicture cell={isFund ? fundCell : chanceCell} size={44} />
+      <div>
+        <span class="deck">{text.cells[isFund ? 'fund' : 'chance'].name}</span>
+        <strong>{surprise.name}</strong>
+        <p>{surprise.text}</p>
+      </div>
+    </div>
+  {:else if stage.payday}
+    {const { amount, installment } = $derived(stage.payday)}
+    <div class="card" in:popIn out:fade={{ duration: 100 }}>
+      <CellPicture cell={0} size={44} />
+      <div>
+        <strong>{text.payday.title}</strong>
+        <p>{text.payday.text(amount)}</p>
+        {#if installment > 0}<p>{text.payday.installment(installment)}</p>{/if}
+      </div>
     </div>
   {/if}
 </div>
@@ -36,21 +54,50 @@
     padding: 15px 19px;
   }
 
-  .surprise {
-    min-height: 64px;
+  .news {
+    display: grid;
+    min-height: 110px;
   }
 
-  .surprise > div {
-    padding: 6px 8px;
+  .card {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    align-self: start;
+    justify-self: center;
+    gap: 8px;
+    width: min(100%, 300px);
+    padding: 8px 10px;
     border: var(--edge);
     border-radius: 14px;
-    background: var(--kunyit);
+    background: var(--white);
+    box-shadow: var(--lift);
     color: var(--ink);
     font-size: 15px;
     line-height: 19px;
+    text-align: left;
+  }
+
+  .card > :global(svg) {
+    flex: none;
+  }
+
+  .chance {
+    background: var(--koral-pale);
+  }
+
+  .fund {
+    background: var(--kunyit-light);
+  }
+
+  .deck {
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 16px;
   }
 
   strong {
+    display: block;
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 18px;

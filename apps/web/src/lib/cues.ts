@@ -36,11 +36,15 @@ export type Cue =
   | 'buy'
   | 'build';
 
-// Siji Juragan. A swap sounds like its answer, and the others depend on who gets the coins.
+// Siji Juragan. A swap sounds like its answer, the table itself sounds the gate once the pawn is
+// there, and the others depend on who gets the coins.
 const paymentCues: Partial<Record<PaymentReason, Cue | null>> = {
   purchase: 'buy',
   building: 'build',
   swap: null,
+  gate: null,
+  interest: null,
+  repayment: null,
 };
 function paymentCue({ to, reason }: Payment, seat: Seat): Cue | null {
   const own = paymentCues[reason];

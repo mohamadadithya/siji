@@ -5,7 +5,9 @@
     ownedInGroup,
     rentFor,
     rentOf,
-    salePrice,
+    loanStep,
+    pawnPrice,
+    redeemPrice,
     propertyAt,
     properties,
     type Action,
@@ -22,6 +24,7 @@
   import { playCues, shoutSiji } from '../lib/sound.svelte';
   import { shortcutKey } from '../lib/table';
   import { strings } from '../strings';
+  import Bank from './Bank.svelte';
   import Certificate from './Certificate.svelte';
   import CoinChange from './CoinChange.svelte';
   import Icon from './Icon.svelte';
@@ -60,6 +63,7 @@
 
   const text = strings.trading;
   let ledger: Ledger;
+  let bank: Bank;
   // Everything waits for the dice to land and the pawn to arrive.
   const stage = marketStage(
     () => ({ market, events: client.events }),
@@ -86,6 +90,7 @@
   function act(move: Action) {
     if (Date.now() - changedAt < restTime) return;
     if (isShout(move)) shoutSiji();
+    bought = move.type === 'buy' ? here : null;
     client.trade(move);
   }
 
@@ -96,10 +101,12 @@
   const landing = $derived(phase === 'buy' || phase === 'rent' ? market.cells[view.seat] : null);
   const opened = $derived(looked ?? (isClosed ? null : (landing ?? null)));
   const moment = $derived(deciding ? view.rev : -1);
+  let bought: number | null = null; // just now, so its certificate is handed over
   // It stays while others play, and makes way for a decision.
   $effect.pre(() => {
     void moment;
-    looked = null;
+    looked = phase === 'closing' ? bought : null;
+    bought = null;
     isClosed = false;
   });
   function close() {
@@ -118,13 +125,14 @@
       const takes = offers.filter(({ give }) => give === swap.give).map(({ take }) => take);
       return new Set(spots([...offers.map(({ give }) => give), ...takes]));
     }
-    return new Set(moves.flatMap((move) => cellOf(move) ?? []));
+    // The bank takes any property at any time; only a debt makes it the thing to do.
+    const urgent = moves.filter(({ type }) => type === (phase === 'debt' ? 'pawn' : 'build'));
+    return new Set(urgent.flatMap((move) => cellOf(move) ?? []));
   });
   const here = $derived(market.cells[view.seat] ?? 0);
   function cellOf(move: Action): number | null {
-    if (move.type === 'sell' || move.type === 'build')
-      return properties[move.property]?.cell ?? null;
-    return null;
+    if (!('property' in move)) return null;
+    return properties[move.property]?.cell ?? null;
   }
 
   function pick(cell: number) {
@@ -151,8 +159,14 @@
         return text.pass;
       case 'payRent':
         return move.siji ? text.payOne(rent) : text.pay(rent, coins - rent);
-      case 'sell':
-        return text.sell(salePrice(market, move.property));
+      case 'pawn':
+        return text.pawn(pawnPrice(market, move.property));
+      case 'redeem':
+        return text.redeem(redeemPrice(market, move.property));
+      case 'borrow':
+        return text.borrow(loanStep);
+      case 'repay':
+        return text.repay(market.loans[view.seat] ?? 0);
       case 'build': {
         const level = market.properties[move.property]?.level ?? 0;
         const owned = ownedInGroup(market, view.seat, move.property);
@@ -167,11 +181,20 @@
         return text.endTurn;
     }
   }
-  // The choices without a cell of their own; offers have their own button. "Siji!" goes first.
+  // A loan is only among the choices when it is needed; otherwise the bank has a button of its own.
+  const isShort = $derived(
+    phase === 'debt' || (phase === 'buy' && !moves.some(({ type }) => type === 'buy')),
+  );
+  const shortage = $derived((properties[propertyAt(here)]?.price ?? 0) - coins);
+  const isChoice = (move: Action) => {
+    if (move.type === 'borrow') return isShort;
+    return cellOf(move) === null && !['offerSwap', 'repay'].includes(move.type);
+  };
+  // The choices without a cell of their own; offers have their own button. "Siji!" goes first, and
+  // so does the loan.
+  const isFirst = (move: Action) => isShout(move) || move.type === 'borrow';
   const choices = $derived(
-    moves
-      .filter((move) => cellOf(move) === null && move.type !== 'offerSwap')
-      .toSorted((one, other) => Number(isShout(other)) - Number(isShout(one))),
+    moves.filter(isChoice).toSorted((one, other) => Number(isFirst(other)) - Number(isFirst(one))),
   );
   const choicesAt = $derived(
     opened === landing ? choices : moves.filter((move) => cellOf(move) === opened),
@@ -191,6 +214,7 @@
       case 'debt':
         return hints.debt((market.debt?.amount ?? 0) - coins);
       case 'buy':
+        return isShort ? hints.short(shortage) : hints.buy;
       case 'rent':
       case 'closing':
       case 'offer':
@@ -241,7 +265,7 @@
 {#snippet choice(move: Action, index: number)}
   {const label = $derived(labelOf(move))}
   <button
-    class={['button', { first: index === 0 && !['pass', 'endTurn'].includes(move.type) }]}
+    class={['button', { first: index === 0 && !['pass', 'endTurn', 'pawn'].includes(move.type) }]}
     onclick={() => act(move)}
   >
     {#if isShout(move)}<Icon name="call" />{/if}
@@ -252,7 +276,14 @@
   </button>
 {/snippet}
 
-<!-- In reach of the thumb, two at most. The row stays when it is empty, so the board never moves. -->
+{#snippet bankButton()}
+  <button class="button bank" onclick={() => bank.open()}>
+    <Icon name="bank" />
+    {text.bank.name}
+  </button>
+{/snippet}
+
+<!-- In reach of the thumb, two at most and the bank. The row stays when it is empty, so the board never moves. -->
 {#snippet actions()}
   {#if busy || opened !== null}
     <!-- Nothing to decide while the pawn walks, and the buttons of a cell are with the cell. -->
@@ -277,6 +308,7 @@
       {@render choice(move, index)}
     {/each}
   {/if}
+  {#if !swap && phase !== 'offer'}{@render bankButton()}{/if}
 {/snippet}
 
 <TableFrame
@@ -353,12 +385,22 @@
 </TableFrame>
 
 <Ledger bind:this={ledger} ledger={market.ledger} {who} />
+<Bank
+  bind:this={bank}
+  {market}
+  seat={view.seat}
+  {moves}
+  labels={labelOf}
+  onMove={act}
+  onLook={(cell) => (looked = cell)}
+/>
 <Certificate {market} {who} cell={opened} onClose={close}>
   <div class="actions inside">
     {#each choicesAt as move, index (index)}
       {@render choice(move, index)}
     {/each}
-    {#if opened === null || opened !== landing}{@render button(text.close, close)}{/if}
+    {#if opened === landing && isShort}{@render bankButton()}{/if}
+    {#if opened !== landing && choicesAt.length < 2}{@render button(text.close, close)}{/if}
   </div>
 </Certificate>
 
@@ -400,6 +442,7 @@
 
   .inside {
     flex: none;
+    gap: 8px;
     padding: 0;
   }
 
@@ -409,6 +452,19 @@
     padding: 2px 6px;
     font-size: 18px;
     line-height: 20px;
+  }
+
+  .inside .button {
+    font-size: 17px;
+  }
+
+  .actions .bank {
+    margin-left: auto;
+    flex: 0 0 60px;
+    flex-direction: column;
+    gap: 0;
+    font-size: 15px;
+    line-height: 17px;
   }
 
   .actions .first {

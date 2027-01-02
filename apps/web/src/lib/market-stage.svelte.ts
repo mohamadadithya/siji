@@ -7,6 +7,13 @@ import { marketFrames, type MarketFrame } from './walk';
 // A tab that was out of sight, or a slow phone, catches up at once.
 const mostFrames = 60;
 
+type Payday = Extract<MarketFrame, { kind: 'payday' }>;
+// The roll already sounds with the update itself.
+function cueOf({ kind }: MarketFrame): Cue | null {
+  if (kind === 'roll') return null;
+  return kind === 'payday' ? 'earn' : kind;
+}
+
 // Plays what happened at the market: the dice tumble, the pawn walks, a surprise is read. Whoever
 // draws the market waits for it with everything that follows from the roll.
 export function marketStage(
@@ -17,6 +24,7 @@ export function marketStage(
   let cells = $state.raw(start.market.cells); // where the pawns are drawn
   let frame = $state.raw<MarketFrame | null>(null);
   let surprise = $state.raw<Surprise | null>(null); // stays until everything has been shown
+  let payday = $state.raw<Payday | null>(null); // the same
   let queue: MarketFrame[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let last = start.events; // these were over before the table opened
@@ -27,13 +35,15 @@ export function marketStage(
     frame = next;
     if (!next) {
       surprise = null;
+      payday = null;
       cells = untrack(read).market.cells;
       return;
     }
     if (next.kind === 'surprise') surprise = next.card;
+    if (next.kind === 'payday') payday = next;
     if (next.kind === 'step' || next.kind === 'jail') cells = cells.with(next.seat, next.cell);
-    // The roll already sounds with the update itself.
-    if (next.kind !== 'roll') onCue?.(next.kind);
+    const cue = cueOf(next);
+    if (cue) onCue?.(cue);
     timer = setTimeout(advance, next.time);
   }
 
@@ -46,7 +56,8 @@ export function marketStage(
     untrack(() => {
       if (reduced.current || document.hidden || queue.length + frames.length > mostFrames) {
         const end = frames.at(-1);
-        if (end && end.kind !== 'roll') onCue?.(end.kind);
+        const cue = end && cueOf(end);
+        if (cue) onCue?.(cue);
         queue = [];
         advance();
         return;
@@ -63,6 +74,9 @@ export function marketStage(
     },
     get frame() {
       return frame;
+    },
+    get payday() {
+      return payday;
     },
     get surprise() {
       return surprise;

@@ -6,6 +6,7 @@ import type {
   Debt,
   Fund,
   GameEvent,
+  Holding,
   Market,
   PaymentReason,
   Phase,
@@ -21,13 +22,19 @@ import type {
 export const maxTraders = 4;
 export const isTrading = (rules: Rules) => rules.game === 'juragan';
 
-const startingCoins = 60;
+const startingCoins = 100;
 // What every later place in the turn order gets on top, to make up for going later.
-const lateBonus = { 10: 3, 15: 4 } as const;
-export const gateCoins = 10;
+const lateBonus = { 10: 4, 15: 7 } as const;
+export const gateCoins = 15;
 export const bail = 4;
 export const topLevel = 3;
 export const startingOffers = 3;
+// The bank lends this much at a time. Passing the gate pays back an installment with interest over
+// the whole loan, which the coins of the gate always cover.
+export const loanStep = 10;
+export const loanLimit = 20;
+const installment = 5;
+const interestOn = (amount: number) => Math.ceil(amount / 10);
 const jailTurns = 2;
 // The third double in a row is not walked.
 const mostDoubles = 3;
@@ -45,15 +52,17 @@ type CellKind =
 const specialCells: Record<number, CellKind> = {
   0: 'gate',
   3: 'incomeTax',
-  7: 'jail',
-  9: 'fund',
-  14: 'rest',
-  17: 'chance',
-  21: 'police',
-  26: 'propertyTax',
+  6: 'chance',
+  8: 'jail',
+  10: 'fund',
+  16: 'rest',
+  19: 'fund',
+  22: 'chance',
+  24: 'police',
+  30: 'propertyTax',
 };
-export const cellCount = 28;
-export const jailCell = 7;
+export const cellCount = 32;
+export const jailCell = 8;
 export const cellKind = (cell: number): CellKind => specialCells[cell] ?? 'property';
 
 // Cities go by color. The rent of a utility is its `rent` times the dice.
@@ -63,25 +72,30 @@ export type Property = { cell: number; group: PropertyGroup; price: number; rent
 export const properties: Property[] = [
   { cell: 1, group: 'koral', price: 6, rent: 2 },
   { cell: 2, group: 'koral', price: 7, rent: 2 },
-  { cell: 4, group: 'koral', price: 8, rent: 2 },
-  { cell: 6, group: 'koral', price: 9, rent: 2 },
-  { cell: 8, group: 'kunyit', price: 10, rent: 3 },
-  { cell: 10, group: 'kunyit', price: 11, rent: 3 },
-  { cell: 11, group: 'kunyit', price: 12, rent: 3 },
-  { cell: 13, group: 'kunyit', price: 13, rent: 3 },
-  { cell: 15, group: 'laut', price: 14, rent: 4 },
-  { cell: 16, group: 'laut', price: 15, rent: 4 },
-  { cell: 18, group: 'laut', price: 16, rent: 4 },
-  { cell: 20, group: 'laut', price: 17, rent: 4 },
-  { cell: 22, group: 'plum', price: 18, rent: 5 },
-  { cell: 24, group: 'plum', price: 20, rent: 5 },
-  { cell: 25, group: 'plum', price: 22, rent: 6 },
-  { cell: 27, group: 'plum', price: 24, rent: 6 },
-  { cell: 5, group: 'transport', price: 14, rent: 6 },
-  { cell: 19, group: 'transport', price: 14, rent: 6 },
-  { cell: 12, group: 'utility', price: 12, rent: 1 },
-  { cell: 23, group: 'utility', price: 12, rent: 1 },
+  { cell: 5, group: 'koral', price: 8, rent: 2 },
+  { cell: 7, group: 'koral', price: 9, rent: 2 },
+  { cell: 9, group: 'kunyit', price: 10, rent: 3 },
+  { cell: 11, group: 'kunyit', price: 11, rent: 3 },
+  { cell: 14, group: 'kunyit', price: 12, rent: 3 },
+  { cell: 15, group: 'kunyit', price: 13, rent: 3 },
+  { cell: 17, group: 'laut', price: 14, rent: 4 },
+  { cell: 18, group: 'laut', price: 15, rent: 4 },
+  { cell: 21, group: 'laut', price: 16, rent: 4 },
+  { cell: 23, group: 'laut', price: 17, rent: 4 },
+  { cell: 25, group: 'plum', price: 18, rent: 5 },
+  { cell: 27, group: 'plum', price: 20, rent: 5 },
+  { cell: 29, group: 'plum', price: 22, rent: 6 },
+  { cell: 31, group: 'plum', price: 24, rent: 6 },
+  { cell: 28, group: 'transport', price: 14, rent: 6 },
+  { cell: 12, group: 'transport', price: 14, rent: 6 },
+  { cell: 20, group: 'transport', price: 14, rent: 6 },
+  { cell: 4, group: 'transport', price: 14, rent: 6 },
+  { cell: 13, group: 'utility', price: 12, rent: 1 },
+  { cell: 26, group: 'utility', price: 12, rent: 1 },
 ];
+// Where two of the cards send you.
+const harbor = 17;
+const capital = 15;
 export const groupOf = (property: number) => properties[property]?.group;
 // Only a city has buildings: a house, a hotel, and then its landmark.
 export const isCity = (property: number) =>
@@ -93,12 +107,16 @@ export const propertyAt = (cell: number) =>
 // The cards of both decks. Every draw is from the whole deck.
 export const chances: Chance[] = [
   'sales',
-  'lottery',
+  'viral',
+  'harvest',
   'fine',
+  'patrol',
+  'flood',
   'repairs',
   'gate',
   'group',
   'capital',
+  'ferry',
   'arrest',
 ];
 export const funds: Fund[] = [
@@ -106,11 +124,18 @@ export const funds: Fund[] = [
   'refund',
   'contest',
   'savings',
+  'bazaar',
+  'wedding',
   'hospital',
   'school',
+  'donation',
   'pool',
+  'helpers',
   'shout',
 ];
+
+const forSale = (): Holding => ({ owner: null, level: 0, pawned: false });
+const heldBy = (owner: Seat | null, level = 0): Holding => ({ owner, level, pawned: false });
 
 // `order`: the players of this round, the first one to go in front. `seats`: the whole table.
 export function startMarket(laps: Rules['laps'], order: Seat[], seats: Seat[]): Market {
@@ -121,7 +146,8 @@ export function startMarket(laps: Rules['laps'], order: Seat[], seats: Seat[]): 
     lap: 1,
     cells: seats.map(() => 0),
     coins: seats.map(coinsOf),
-    properties: properties.map(() => ({ owner: null, level: 0 })),
+    loans: seats.map(() => 0),
+    properties: properties.map(forSale),
     shouts: seats.map(() => true),
     jailed: seats.map(() => 0),
     offersLeft: seats.map(() => startingOffers),
@@ -129,15 +155,22 @@ export function startMarket(laps: Rules['laps'], order: Seat[], seats: Seat[]): 
     dice: null,
     doubles: 0,
     card: null,
+    borrowed: false,
     debt: null,
     offer: null,
   };
 }
 
+// Saved by a version with another board. Its cells and properties mean something else now, so it
+// cannot go on.
+export const isOutdated = (market: Market | null) =>
+  market !== null && market.properties.length !== properties.length;
+
 export const copyMarket = (market: Market): Market => ({
   ...market,
   cells: [...market.cells],
   coins: [...market.coins],
+  loans: [...market.loans],
   properties: market.properties.map((property) => ({ ...property })),
   shouts: [...market.shouts],
   jailed: [...market.jailed],
@@ -147,6 +180,8 @@ export const copyMarket = (market: Market): Market => ({
 
 const coinsOf = (market: Market, seat: Seat) => market.coins[seat] ?? 0;
 const levelOf = (market: Market, property: number) => market.properties[property]?.level ?? 0;
+const loanOf = (market: Market, seat: Seat) => market.loans[seat] ?? 0;
+const isPawned = (market: Market, property: number) => market.properties[property]?.pawned ?? false;
 const ownerOf = (market: Market, property: number) => market.properties[property]?.owner ?? null;
 
 // What the next stage of a city costs, compared with its land: a house, a hotel, and a landmark.
@@ -160,18 +195,39 @@ export function valueOf(market: Market, property: number): number {
     price,
   );
 }
-// What the market gives for a property when its owner is short of coins.
-export const salePrice = (market: Market, property: number) =>
+// What the bank lends on a property, and what it wants back for it.
+export const pawnPrice = (market: Market, property: number) =>
   Math.floor(valueOf(market, property) / 2);
+export const redeemPrice = (market: Market, property: number) =>
+  pawnPrice(market, property) + interestOn(pawnPrice(market, property));
 
 export const propertiesOf = (market: Market, seat: Seat) =>
   market.properties.flatMap(({ owner }, property) => (owner === seat ? [property] : []));
 
+// What is owed to the bank counts against it, so a player in debt may be worth less than nothing.
 export const worthOf = (market: Market, seat: Seat) =>
   propertiesOf(market, seat).reduce(
-    (sum, property) => sum + valueOf(market, property),
-    coinsOf(market, seat),
+    (sum, property) =>
+      sum +
+      valueOf(market, property) -
+      (isPawned(market, property) ? redeemPrice(market, property) : 0),
+    coinsOf(market, seat) - loanOf(market, seat),
   );
+
+// What passing the gate takes off the loan, and the interest on top.
+export function installmentOf(market: Market, seat: Seat) {
+  const loan = loanOf(market, seat);
+  return { repayment: Math.min(installment, loan), interest: interestOn(loan) };
+}
+
+// Everything a player could still get from the bank.
+const creditOf = (market: Market, seat: Seat) =>
+  propertiesOf(market, seat)
+    .filter((property) => !isPawned(market, property))
+    .reduce(
+      (sum, property) => sum + pawnPrice(market, property),
+      Math.floor((loanLimit - loanOf(market, seat)) / loanStep) * loanStep,
+    );
 
 export const ownedInGroup = (market: Market, seat: Seat, property: number) =>
   propertiesOf(market, seat).filter((own) => groupOf(own) === groupOf(property)).length;
@@ -187,10 +243,10 @@ export function rentFor(property: number, owned: number, level = 0, roll = usual
   return rent * owned * (group === 'utility' ? roll : (levelRents[level] ?? 1));
 }
 
-// 0 for a property without an owner. A utility counts the dice on the table, or a usual roll.
+// 0 for a property without an owner, or a pawned one. A utility counts the dice on the table, or a usual roll.
 export function rentOf(market: Market, property: number): number {
   const owner = ownerOf(market, property);
-  if (owner === null) return 0;
+  if (owner === null || isPawned(market, property)) return 0;
   const roll = market.dice ? market.dice[0] + market.dice[1] : usualRoll;
   return rentFor(property, ownedInGroup(market, owner, property), levelOf(market, property), roll);
 }
@@ -211,16 +267,17 @@ const levelsOf = (market: Market, seat: Seat) =>
 
 // A tenth of everything a player has, or one coin for every property and every stage built on it.
 export function taxAt(market: Market, cell: number, seat: Seat): number {
-  if (cellKind(cell) === 'incomeTax') return Math.ceil(worthOf(market, seat) / 10);
+  if (cellKind(cell) === 'incomeTax') return Math.ceil(Math.max(0, worthOf(market, seat)) / 10);
   return propertiesOf(market, seat).length + levelsOf(market, seat);
 }
 
 const canBuild = (market: Market, seat: Seat, property: number) =>
   isCity(property) &&
+  !isPawned(market, property) &&
   levelOf(market, property) < topLevel &&
   coinsOf(market, seat) >= buildingCost(property, levelOf(market, property) + 1);
 
-// A swap is one property for one property, both without buildings. The difference in price is settled
+// A swap is one property for one property, both without buildings and not pawned. The difference in price is settled
 // in coins: below zero means that the player who offers gets it.
 export const swapDue = (give: number, take: number) =>
   (properties[take]?.price ?? 0) - (properties[give]?.price ?? 0);
@@ -229,8 +286,8 @@ export const swapDue = (give: number, take: number) =>
 export function swapGains(market: Market, { give, take }: { give: number; take: number }) {
   const [from, to] = [ownerOf(market, give), ownerOf(market, take)];
   const after = copyMarket(market);
-  after.properties[give] = { owner: to, level: 0 };
-  after.properties[take] = { owner: from, level: 0 };
+  after.properties[give] = heldBy(to);
+  after.properties[take] = heldBy(from);
   const gain = (seat: Seat | null) =>
     seat === null ? 0 : incomeOf(after, seat) - incomeOf(market, seat);
   return { from: gain(from), to: gain(to) };
@@ -238,7 +295,8 @@ export function swapGains(market: Market, { give, take }: { give: number; take: 
 
 function swapsFor(market: Market, seat: Seat): Action[] {
   if ((market.offersLeft[seat] ?? 0) === 0) return [];
-  const isBare = (property: number) => levelOf(market, property) === 0;
+  const isBare = (property: number) =>
+    levelOf(market, property) === 0 && !isPawned(market, property);
   const own = propertiesOf(market, seat).filter(isBare);
   return market.properties.flatMap(({ owner }, take) => {
     if (owner === null || owner === seat || !isBare(take)) return [];
@@ -251,27 +309,59 @@ function swapsFor(market: Market, seat: Seat): Action[] {
   });
 }
 
+// Getting coins from the bank.
+function creditMoves(market: Market, seat: Seat): Action[] {
+  const pawns = propertiesOf(market, seat)
+    .filter((property) => !isPawned(market, property))
+    .map((property): Action => ({ type: 'pawn', property }));
+  const canBorrow = loanOf(market, seat) + loanStep <= loanLimit;
+  return canBorrow ? [{ type: 'borrow' }, ...pawns] : pawns;
+}
+
+// Everything the bank does for this player now.
+function bankMoves(market: Market, seat: Seat): Action[] {
+  const loan = loanOf(market, seat);
+  const redeems = propertiesOf(market, seat)
+    .filter(
+      (property) =>
+        isPawned(market, property) && coinsOf(market, seat) >= redeemPrice(market, property),
+    )
+    .map((property): Action => ({ type: 'redeem', property }));
+  const canRepay = loan > 0 && !market.borrowed && coinsOf(market, seat) >= loan;
+  return [
+    ...creditMoves(market, seat),
+    ...redeems,
+    ...(canRepay ? [{ type: 'repay' } as const] : []),
+  ];
+}
+
+function closingMoves(market: Market, seat: Seat): Action[] {
+  const builds = propertiesOf(market, seat)
+    .filter((property) => canBuild(market, seat, property))
+    .map((property): Action => ({ type: 'build', property }));
+  return [...builds, ...swapsFor(market, seat)];
+}
+
 // Everything the player who has to decide may do in this phase. The engine, the bots and the
 // screens all use it.
 export function marketMoves(market: Market, phase: Phase, seat: Seat): Action[] {
   switch (phase) {
     case 'turn':
-      return [{ type: 'roll' }];
-    case 'buy':
-      return [{ type: 'buy' }, { type: 'pass' }];
+      return [{ type: 'roll' }, ...bankMoves(market, seat)];
+    case 'buy': {
+      const { price = 0 } = properties[propertyAt(market.cells[seat] ?? 0)] ?? {};
+      const buys: Action[] = coinsOf(market, seat) >= price ? [{ type: 'buy' }] : [];
+      return [...buys, { type: 'pass' }, ...bankMoves(market, seat)];
+    }
     case 'rent':
       return [
         { type: 'payRent', siji: false },
         { type: 'payRent', siji: true },
       ];
     case 'debt':
-      return propertiesOf(market, seat).map((property) => ({ type: 'sell', property }));
-    case 'closing': {
-      const builds = propertiesOf(market, seat)
-        .filter((property) => canBuild(market, seat, property))
-        .map((property): Action => ({ type: 'build', property }));
-      return [...builds, ...swapsFor(market, seat), { type: 'endTurn' }];
-    }
+      return creditMoves(market, seat);
+    case 'closing':
+      return [...closingMoves(market, seat), { type: 'endTurn' }, ...bankMoves(market, seat)];
     case 'offer':
       return [
         { type: 'answerSwap', accept: true },
@@ -282,11 +372,11 @@ export function marketMoves(market: Market, phase: Phase, seat: Seat): Action[] 
   }
 }
 
-function cheapestProperty(market: Market, seat: Seat): number | undefined {
-  const [cheapest] = propertiesOf(market, seat).sort(
-    (one, other) => rentOf(market, one) - rentOf(market, other),
-  );
-  return cheapest;
+// How to pay a debt when nobody chooses: a loan first, then the property whose rent is missed the
+// least. Nothing once the bank lends no more.
+function wayToPay(market: Market, seat: Seat): Action | undefined {
+  const rentOfPawn = (move: Action) => (move.type === 'pawn' ? rentOf(market, move.property) : -1);
+  return creditMoves(market, seat).sort((one, other) => rentOfPawn(one) - rentOfPawn(other))[0];
 }
 
 // What the server does for a player who is out of time.
@@ -297,7 +387,7 @@ export function idleMove(market: Market, phase: Phase, seat: Seat): Action {
     case 'rent':
       return { type: 'payRent', siji: false };
     case 'debt':
-      return { type: 'sell', property: cheapestProperty(market, seat) ?? -1 };
+      return wayToPay(market, seat) ?? { type: 'borrow' };
     case 'closing':
       return { type: 'endTurn' };
     case 'offer':
@@ -330,8 +420,11 @@ export function trade(deal: Deal, phase: Phase, action: Action): Next | 'illegal
       return landed(deal);
     case 'payRent':
       return payRent(deal, action.siji);
-    case 'sell':
-      return sell(deal, action.property);
+    case 'borrow':
+    case 'repay':
+    case 'pawn':
+    case 'redeem':
+      return visitBank(deal, phase, action);
     case 'build':
       return build(deal, action.property);
     case 'offerSwap':
@@ -350,7 +443,7 @@ function isSame(move: Action, action: Action): boolean {
 }
 
 // The only way coins move, so the ledger and the events add up to what everyone has. null is the
-// market.
+// bank.
 function pay(
   { market, events }: Deal,
   from: Seat | null,
@@ -392,8 +485,19 @@ function walk(deal: Deal, steps: number): Next {
   const to = (from + steps) % cellCount;
   market.cells[seat] = to;
   events.push({ type: 'walked', seat, from, to });
-  if (from + steps >= cellCount) pay(deal, null, seat, gateCoins, 'gate');
+  if (from + steps >= cellCount) {
+    const { repayment, interest } = installmentOf(market, seat);
+    pay(deal, null, seat, gateCoins, 'gate');
+    pay(deal, seat, null, interest, 'interest');
+    payOff(deal, repayment);
+  }
   return land(deal);
+}
+
+// Forward to this cell.
+function travel(deal: Deal, to: number): Next {
+  const here = deal.market.cells[deal.seat] ?? 0;
+  return walk(deal, (to - here + cellCount) % cellCount);
 }
 
 // Straight to jail, without passing the gate.
@@ -437,9 +541,10 @@ function regain(deal: Deal): Next {
 function visit(deal: Deal, property: number): Next {
   const { market, seat } = deal;
   const owner = ownerOf(market, property);
-  if (owner === seat) return landed(deal);
+  if (owner === seat || isPawned(market, property)) return landed(deal);
   if (owner === null) {
-    return coinsOf(market, seat) >= (properties[property]?.price ?? 0) ? 'buy' : landed(deal);
+    const most = coinsOf(market, seat) + creditOf(market, seat);
+    return most >= (properties[property]?.price ?? 0) ? 'buy' : landed(deal);
   }
   return market.shouts[seat] ? 'rent' : payRent(deal, false);
 }
@@ -451,8 +556,9 @@ function landed(deal: Deal): Next {
   return close(deal);
 }
 
+// The bank is open in every turn before the roll, so it alone is no reason to ask.
 const close = ({ market, seat }: Deal): Next =>
-  marketMoves(market, 'closing', seat).length > 1 ? 'closing' : null;
+  closingMoves(market, seat).length > 0 ? 'closing' : null;
 
 const currentProperty = ({ market, seat }: Deal) => propertyAt(market.cells[seat] ?? 0);
 
@@ -474,11 +580,10 @@ function payRent(deal: Deal, siji: boolean): Next {
   return charge(deal, { ...debt, amount: 1 });
 }
 
-// A player without enough coins sells properties first. With nothing left to sell, the rest of the
-// debt is forgiven.
+// A player without enough coins goes to the bank first. Once it lends no more, they are bankrupt.
 function charge(deal: Deal, debt: Debt): Next {
   const { market, seat } = deal;
-  if (coinsOf(market, seat) < debt.amount && propertiesOf(market, seat).length > 0) {
+  if (coinsOf(market, seat) < debt.amount && creditMoves(market, seat).length > 0) {
     market.debt = debt;
     return 'debt';
   }
@@ -496,41 +601,97 @@ function settle(deal: Deal, { amount, to, reason }: Debt): void {
   const paid = Math.min(amount, coinsOf(market, seat));
   market.debt = null;
   pay(deal, seat, to, paid, reason);
-  if (paid < amount) events.push({ type: 'forgiven', seat, amount: amount - paid });
+  if (paid < amount) {
+    releaseAll(market, seat);
+    events.push({ type: 'bankrupt', seat, amount: amount - paid });
+  }
 }
 
-function sellProperty(deal: Deal, property: number): void {
+// Nobody is out of the match for it: they go on with nothing, and owe nothing.
+function releaseAll(market: Market, seat: Seat): void {
+  for (const property of propertiesOf(market, seat)) market.properties[property] = forSale();
+  market.loans[seat] = 0;
+}
+
+function payOff(deal: Deal, amount: number): void {
+  const { market, seat } = deal;
+  market.loans[seat] = loanOf(market, seat) - amount;
+  pay(deal, seat, null, amount, 'repayment');
+}
+
+function setPawned({ market }: Deal, property: number, pawned: boolean): void {
+  const { owner, level } = market.properties[property] ?? forSale();
+  market.properties[property] = { owner, level, pawned };
+}
+
+type BankMove = Extract<Action, { type: 'borrow' | 'repay' | 'pawn' | 'redeem' }>;
+const isBankMove = (move: Action | undefined): move is BankMove =>
+  move !== undefined && ['borrow', 'repay', 'pawn', 'redeem'].includes(move.type);
+
+function useBank(deal: Deal, move: BankMove): void {
   const { market, seat, events } = deal;
-  const price = salePrice(market, property);
-  market.properties[property] = { owner: null, level: 0 };
-  events.push({ type: 'sold', seat, property });
-  pay(deal, null, seat, price, 'sale');
+  switch (move.type) {
+    case 'borrow':
+      market.loans[seat] = loanOf(market, seat) + loanStep;
+      market.borrowed = true;
+      return pay(deal, null, seat, loanStep, 'loan');
+    case 'repay':
+      return payOff(deal, loanOf(market, seat));
+    case 'pawn':
+      setPawned(deal, move.property, true);
+      events.push({ type: 'pawned', seat, property: move.property });
+      return pay(deal, null, seat, pawnPrice(market, move.property), 'pawn');
+    case 'redeem':
+      setPawned(deal, move.property, false);
+      events.push({ type: 'redeemed', seat, property: move.property });
+      return pay(deal, seat, null, redeemPrice(market, move.property), 'redemption');
+  }
 }
 
-function sell(deal: Deal, property: number): Next {
-  sellProperty(deal, property);
+// Afterwards the same decision is still there, or the debt is paid.
+function visitBank(deal: Deal, phase: Phase, move: BankMove): Next {
+  useBank(deal, move);
   const { debt } = deal.market;
-  return debt ? charge(deal, debt) : landed(deal);
+  return debt ? charge(deal, debt) : phase;
 }
 
 // What these cards bring, or cost.
 const cardGains: Partial<Record<Surprise, number>> = {
   sales: 8,
-  lottery: 5,
+  viral: 6,
+  harvest: 5,
   bonus: 10,
+  bazaar: 6,
   savings: 4,
   refund: 3,
   contest: 2,
 };
-const cardCosts: Partial<Record<Surprise, number>> = { fine: 6, hospital: 5, school: 3 };
+const cardCosts: Partial<Record<Surprise, number>> = {
+  fine: 6,
+  patrol: 3,
+  hospital: 5,
+  donation: 4,
+  school: 3,
+  wedding: 2,
+};
 const repairCost = 2; // for every stage
 const poolShare = 3;
-const capital = 27;
+
+// The neighbors build the next stage of a city for nothing, where that is the cheapest.
+function buildTogether({ market, seat, events }: Deal): void {
+  const costOf = (property: number) => buildingCost(property, levelOf(market, property) + 1);
+  const [city] = propertiesOf(market, seat)
+    .filter((own) => isCity(own) && !isPawned(market, own) && levelOf(market, own) < topLevel)
+    .sort((one, other) => costOf(one) - costOf(other));
+  if (city === undefined) return;
+  const level = levelOf(market, city) + 1;
+  market.properties[city] = heldBy(seat, level);
+  events.push({ type: 'built', seat, property: city, level });
+}
 
 function takeCard(deal: Deal, deck: Surprise[]): Next {
   const { market, seat, rivals, rngState, events } = deal;
   const card = deck[randomInt(rngState, deck.length)] ?? 'sales';
-  const here = market.cells[seat] ?? 0;
   market.card = card;
   events.push({ type: 'surprised', seat, card });
   switch (card) {
@@ -540,18 +701,29 @@ function takeCard(deal: Deal, deck: Surprise[]): Next {
         to: null,
         reason: 'card',
       });
+    case 'flood':
+      return charge(deal, {
+        amount: propertiesOf(market, seat).length,
+        to: null,
+        reason: 'card',
+      });
     case 'gate':
-      return walk(deal, cellCount - here);
+      return travel(deal, 0);
     case 'group':
       return walk(deal, 3);
     case 'capital':
-      return walk(deal, capital - here);
+      return travel(deal, properties[capital]?.cell ?? 0);
+    case 'ferry':
+      return travel(deal, properties[harbor]?.cell ?? 0);
     case 'arrest':
       return goToJail(deal);
     case 'pool':
       for (const rival of rivals) {
         pay(deal, rival, seat, Math.min(poolShare, coinsOf(market, rival)), 'card');
       }
+      return landed(deal);
+    case 'helpers':
+      buildTogether(deal);
       return landed(deal);
     case 'shout':
       return regain(deal);
@@ -565,7 +737,7 @@ function takeCard(deal: Deal, deck: Surprise[]): Next {
 function buy(deal: Deal): Next {
   const { market, seat, events } = deal;
   const property = currentProperty(deal);
-  market.properties[property] = { owner: seat, level: 0 };
+  market.properties[property] = heldBy(seat);
   events.push({ type: 'bought', seat, property });
   pay(deal, seat, null, properties[property]?.price ?? 0, 'purchase');
   return landed(deal);
@@ -574,7 +746,7 @@ function buy(deal: Deal): Next {
 function build(deal: Deal, property: number): Next {
   const { market, seat, events } = deal;
   const level = levelOf(market, property) + 1;
-  market.properties[property] = { owner: seat, level };
+  market.properties[property] = heldBy(seat, level);
   events.push({ type: 'built', seat, property, level });
   pay(deal, seat, null, buildingCost(property, level), 'building');
   return null;
@@ -597,30 +769,29 @@ function answerSwap(deal: Deal, accept: boolean): Next {
   const { from, give, take, due } = offer;
   events.push({ type: 'answered', seat, accept });
   if (!accept) return null;
-  market.properties[give] = { owner: seat, level: 0 };
-  market.properties[take] = { owner: from, level: 0 };
+  market.properties[give] = heldBy(seat);
+  market.properties[take] = heldBy(from);
   if (due > 0) pay(deal, from, seat, due, 'swap');
   else pay(deal, seat, from, -due, 'swap');
   return null;
 }
 
-// Nobody leaves to get out of paying: what this player owes is paid first, from the sale of their
-// properties if need be. The properties they still have go back to the market, never to another player.
+// Nobody leaves to get out of paying: what this player owes is paid first, with the help of the bank
+// if need be. Their properties go back to the bank, never to another player.
 // `phase`: what the market waits for from this player, or null when it waits for someone else.
 export function leaveMarket(deal: Deal, phase: Phase | null): void {
   const { market, seat } = deal;
   const debt = phase === 'debt' ? market.debt : null;
   const owes = phase === 'rent' ? rentDebt(deal) : debt;
   if (owes) {
-    let property = cheapestProperty(market, seat);
-    while (property !== undefined && coinsOf(market, seat) < owes.amount) {
-      sellProperty(deal, property);
-      property = cheapestProperty(market, seat);
+    while (coinsOf(market, seat) < owes.amount) {
+      const move = wayToPay(market, seat);
+      if (!isBankMove(move)) break;
+      useBank(deal, move);
     }
     settle(deal, owes);
   }
-  for (const property of propertiesOf(market, seat))
-    market.properties[property] = { owner: null, level: 0 };
+  releaseAll(market, seat);
 }
 
 // Does the player on turn still have to pay `seat`?
@@ -640,6 +811,7 @@ export function clearTurn(market: Market): void {
   market.dice = null;
   market.doubles = 0;
   market.card = null;
+  market.borrowed = false;
   market.debt = null;
   market.offer = null;
 }

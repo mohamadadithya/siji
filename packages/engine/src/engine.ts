@@ -877,7 +877,8 @@ function passMarket(s: GameState, market: Market, player: Seat, events: GameEven
   if (lapOver) market.lap += 1;
 }
 
-// The server takes the whole turn: it rolls, buys and builds nothing, and pays in full.
+// The server takes the whole turn: it rolls, buys and builds nothing, and pays in full, with help
+// of the bank if need be.
 function timeoutTrading(s: GameState, market: Market, seat: Seat, events: GameEvent[]): Outcome {
   while (inPlay(s.phase) && s.turn === seat) {
     const outcome = decideTrading(s, seat, idleMove(market, s.phase, seat), events);

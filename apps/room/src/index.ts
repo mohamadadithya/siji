@@ -17,6 +17,7 @@ import {
   nextAlarm,
   presence,
   randomCode,
+  restore,
   say,
   spectatorStateFor,
   stateFor,
@@ -37,7 +38,7 @@ export class RoomServer extends Server<Env> {
     this.prepareTable();
     const sql = this.ctx.storage.sql;
     const [row] = sql.exec<{ record: string }>('SELECT record FROM room WHERE id = 1').toArray();
-    this.room = row ? (JSON.parse(row.record) as RoomRecord) : null;
+    this.room = row ? restore(row.record) : null;
   }
 
   prepareTable() {

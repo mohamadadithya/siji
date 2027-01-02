@@ -61,20 +61,34 @@ export function cueOf({ race, time, mover }: Frame): 'step' | 'home' | 'kick' | 
 }
 
 // Siji Juragan: what the market shows after a roll, one thing after another.
-export const surpriseTime = 1_200; // to read the card
-const longestWalk = 2_000; // a walk all around the market goes faster
+export const surpriseTime = 2_200; // to read the card
+export const paydayTime = 1_200;
+export const marketStepTime = 280; // slow enough to count the cells along
+export const longestWalk = 12 * marketStepTime; // any roll at full pace; a card that sends you further goes faster
 export type MarketFrame = { seat: Seat; time: number } & (
-  { kind: 'roll' } | { kind: 'step' | 'jail'; cell: number } | { kind: 'surprise'; card: Surprise }
+  | { kind: 'roll' }
+  | { kind: 'step' | 'jail'; cell: number }
+  | { kind: 'surprise'; card: Surprise }
+  | { kind: 'payday'; amount: number; installment: number }
 );
 
+// What the bank keeps of the coins of the gate; that follows right behind them.
+function installmentAfter(events: GameEvent[], index: number): number {
+  const payments = events.slice(index + 1, index + 3);
+  return payments.reduce((sum, event) => {
+    const isPart = event.type === 'paid' && ['interest', 'repayment'].includes(event.reason);
+    return isPart ? sum + event.amount : sum;
+  }, 0);
+}
+
 export function marketFrames(events: GameEvent[]): MarketFrame[] {
-  return events.flatMap((event): MarketFrame[] => {
+  return events.flatMap((event, index): MarketFrame[] => {
     switch (event.type) {
       case 'rolledDice':
         return [{ kind: 'roll', seat: event.seat, time: tumbleTime }];
       case 'walked': {
         const steps = (event.to - event.from + cellCount) % cellCount;
-        const time = Math.min(stepTime, longestWalk / steps);
+        const time = Math.min(marketStepTime, longestWalk / steps);
         return Array.from({ length: steps }, (_, step) => ({
           kind: 'step',
           seat: event.seat,
@@ -84,6 +98,12 @@ export function marketFrames(events: GameEvent[]): MarketFrame[] {
       }
       case 'surprised':
         return [{ kind: 'surprise', seat: event.seat, time: surpriseTime, card: event.card }];
+      case 'paid': {
+        const { to, amount, reason } = event;
+        if (reason !== 'gate' || to === null) return [];
+        const installment = installmentAfter(events, index);
+        return [{ kind: 'payday', seat: to, time: paydayTime, amount, installment }];
+      }
       case 'jailed':
         return [{ kind: 'jail', seat: event.seat, time: kickTime, cell: jailCell }];
       default:
