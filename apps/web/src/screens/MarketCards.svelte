@@ -6,23 +6,15 @@
   import CellPicture from '../cards/CellPicture.svelte';
   import { popIn } from '../lib/motion';
   import { strings } from '../strings';
-  import TumblingDice from './TumblingDice.svelte';
 
-  // In the middle of the board while the dice tumble and the pawn walks.
-  let {
-    stage,
-    dice,
-    size = 52,
-  }: { stage: MarketStage; dice: [number, number] | null; size?: number } = $props();
+  // While the pawn walks.
+  let { stage }: { stage: MarketStage } = $props();
 
   const text = strings.trading;
   const isFund = $derived(funds.some((card) => card === stage.surprise));
   const surprise = $derived(stage.surprise && text.surprises[stage.surprise]);
 </script>
 
-<div class="dice">
-  <TumblingDice dice={dice ?? [1, 1]} {size} tumbling={stage.frame?.kind === 'roll'} />
-</div>
 <!-- One after the other, in the same place: what the gate pays, and the card. -->
 <div class="news">
   {#if surprise}
@@ -48,22 +40,16 @@
 </div>
 
 <style>
-  /* As large as the button to roll, so the dice stay in place. */
-  .dice {
-    flex: none;
-    padding: 15px 19px;
-  }
-
   .news {
     display: grid;
-    min-height: 110px;
+    grid-area: 1 / 1 / -1 / -1;
+    align-items: center;
   }
 
   .card {
     grid-area: 1 / 1;
     display: flex;
     align-items: center;
-    align-self: start;
     justify-self: center;
     gap: 8px;
     width: min(100%, 300px);

@@ -21,7 +21,6 @@
       events={scene.events}
       recent={[scene.events]}
       dice={roll?.dice ?? null}
-      lines={1}
     />
   </div>
 </div>

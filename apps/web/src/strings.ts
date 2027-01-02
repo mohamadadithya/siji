@@ -934,7 +934,6 @@ export const strings = {
       bankrupt: 'Kamu bangkrut. Nonton dulu, yuk!',
     },
     debtText: 'Pinjam ke bank, atau ketuk petak bertanda buat digadaikan.',
-    buildText: 'Ketuk kota bertanda buat dibangun.',
     bankrupt: 'Bangkrut',
     buildButton: 'Bangun',
     buildTitle: 'Bangun di mana?',

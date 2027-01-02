@@ -48,6 +48,28 @@ function trading(phase: GameState['phase'], change: Partial<Market> = {}, turn: 
   return { names, state, shownSeat: turn };
 }
 
+// The middle of the board: how far the text or a card sticks out, and whether the lap, the dice and
+// the text follow each other, with the dice in the middle.
+const middleOf = (page: Page) =>
+  page.evaluate(() => {
+    const below = document.querySelector('.middle .below');
+    if (!below) return { spill: 0, isInOrder: true }; // a swap
+    const center = below.parentElement;
+    const parts = [...(center?.querySelectorAll(':scope > :is(.lap, .dice, .below)') ?? [])];
+    const boxes = parts.map((part) => part.getBoundingClientRect());
+    const isInOrder = boxes.every(({ top }, index) => {
+      const gap = top - (boxes[index - 1]?.bottom ?? top);
+      return gap >= 0 && gap < 12;
+    });
+    const card = center?.querySelector<HTMLElement>('.card')?.offsetHeight ?? 0;
+    const spill = Math.max(
+      below.scrollHeight - below.clientHeight,
+      card - (center?.clientHeight ?? 0),
+      0,
+    );
+    return { spill, isInOrder };
+  });
+
 test('a match of Siji Juragan on one device, without handing the phone over', async ({ page }) => {
   await page.clock.install();
   await page.goto('/satu-hp');
@@ -272,8 +294,13 @@ test('a card can be read before it does anything', async ({ page }) => {
   await page.waitForTimeout(500);
   await button(page, strings.racing.roll).click();
   await expect(page.getByText(text.surprises.helpers.text)).toBeVisible();
-  await page.waitForTimeout(300);
-  await capture(page, 'trading-card');
+  // The longest card, on phones from small to usual.
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 780 });
+    await page.waitForTimeout(300);
+    await capture(page, `trading-card-${width}`);
+    expect.soft(await middleOf(page), `at ${width}`).toEqual({ spill: 0, isInOrder: true });
+  }
 });
 
 test('the guide and the example match of Siji Juragan', async ({ page }) => {
@@ -310,21 +337,38 @@ for (const [width, height] of [
     await expect(page.getByRole('group', { name: text.board })).toBeVisible();
     await page.evaluate((label) => {
       const places: Record<string, string> = {};
-      Object.assign(window, { places });
+      const dicePlaces: Record<string, string> = {};
+      const spills: Record<string, string> = {};
+      Object.assign(window, { places, dicePlaces, spills });
       setInterval(() => {
         const board = document.querySelector(`[aria-label="${label}"]`)?.getBoundingClientRect();
         const row = document.querySelector('.bottom .actions')?.getBoundingClientRect();
         if (!board || !row) return;
         const place = [board.top, board.width, row.top].map(Math.round).join(' ');
         places[place] ??= document.querySelector('.bottom')?.textContent ?? '';
+        const below = document.querySelector('.middle .below');
+        if (below && below.scrollHeight > below.clientHeight) {
+          spills[below.textContent ?? ''] = `${below.scrollHeight} in ${below.clientHeight}`;
+        }
+        // A swap takes the place of the dice.
+        const dice = document.querySelector('.middle .dice');
+        if (!dice) return;
+        const { left, top, width } = dice.getBoundingClientRect();
+        const dicePlace = [left, top, width].map(Math.round).join(' ');
+        dicePlaces[dicePlace] ??= dice.parentElement?.textContent ?? '';
       }, 50);
     }, text.board);
     for (let step = 0; step < 150; step++) {
       if ((await takeStep(page)) === 'finished') break;
       await page.clock.runFor(600);
     }
-    const places = await page.evaluate(() => Reflect.get(window, 'places') as object);
-    expect(Object.keys(places), JSON.stringify(places, null, 2)).toHaveLength(1);
+    // On the smallest phone the longest news has to scroll.
+    const spills = await page.evaluate(() => Reflect.get(window, 'spills') as object);
+    if (width > 320) expect(spills).toEqual({});
+    for (const what of ['places', 'dicePlaces']) {
+      const places = await page.evaluate((key) => Reflect.get(window, key) as object, what);
+      expect(Object.keys(places), JSON.stringify(places, null, 2)).toHaveLength(1);
+    }
   });
 }
 
@@ -370,6 +414,9 @@ for (const [width, height] of [
       expect
         .soft(spill, `${name} at ${width}`)
         .toEqual({ popup: false, row: false, down: 0, aside: 0, page: 0 });
+      expect
+        .soft(await middleOf(page), `${name} at ${width}`)
+        .toEqual({ spill: 0, isInOrder: true });
       await page.close();
     }
   });

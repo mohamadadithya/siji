@@ -31,13 +31,11 @@
   import Icon from './Icon.svelte';
   import Ledger from './Ledger.svelte';
   import MarketBoard from './MarketBoard.svelte';
-  import MarketNews from './MarketNews.svelte';
-  import MarketRoll from './MarketRoll.svelte';
+  import MarketCenter from './MarketCenter.svelte';
   import SwapTerms from './SwapTerms.svelte';
   import TableCenter from './TableCenter.svelte';
   import TableFrame from './TableFrame.svelte';
   import TableNews from './TableNews.svelte';
-  import TumblingDice from './TumblingDice.svelte';
   import TurnStatus from './TurnStatus.svelte';
 
   // The table of Siji Juragan. The middle of the board tells what there is to decide, and the
@@ -343,10 +341,7 @@
         onPick={pick}
       >
         <div class="middle">
-          {#if busy}
-            <p class="lap">{text.lap(market.lap)}</p>
-            <MarketRoll {stage} dice={client.dice} />
-          {:else if swap}
+          {#if !busy && swap}
             {#if swap.give === null}
               <p>{text.pickGive}</p>
             {:else if swap.take === null}
@@ -354,19 +349,17 @@
             {:else}
               <SwapTerms {market} from={view.seat} give={swap.give} take={swap.take} {who} />
             {/if}
-          {:else if market.offer}
+          {:else if !busy && market.offer}
             <SwapTerms {market} {...market.offer} {who} />
-          {:else if phase === 'turn'}
-            <p class="lap">{text.lap(market.lap)}</p>
-            <div class="dice"><TumblingDice dice={client.dice ?? [1, 1]} size={52} /></div>
-            <MarketNews recent={client.recent} {who} />
-          {:else if phase === null}
-            <p class="lap">{text.lap(market.lap)}</p>
-            <MarketNews recent={client.recent} {who} dice={client.dice} lines={3} />
           {:else}
-            <MarketNews recent={client.recent} {who} dice={market.dice} />
-            {#if phase === 'debt'}<p>{text.debtText}</p>{/if}
-            {#if phase === 'closing' && marked.size > 0}<p>{text.buildText}</p>{/if}
+            <MarketCenter
+              lap={market.lap}
+              {stage}
+              dice={client.dice ?? market.dice}
+              recent={client.recent}
+              {who}
+              advice={phase === 'debt' ? text.debtText : null}
+            />
           {/if}
         </div>
       </MarketBoard>
@@ -441,16 +434,6 @@
     text-align: center;
     font-size: 15px;
     line-height: 19px;
-  }
-
-  .lap {
-    font-weight: 700;
-  }
-
-  .dice {
-    flex: none;
-    align-self: center;
-    padding: 6px;
   }
 
   .actions {
