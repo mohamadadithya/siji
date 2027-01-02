@@ -504,7 +504,7 @@ Koral berbentuk segitiga, Kunyit lingkaran, Laut kotak, dan Plum wajik. Angka at
 | Mencocokkan (Siji Ngitung) | Kartu tangan terbang ke atas kartu etalase, 280 ms | Tepuk kartu dan dua ketukan biji sempoa, getar 10 ms; dua nada naik kalau sewarna |
 | Kena ambil 1 karena dua kartu sewarna | Layar bergeser sedikit, kartunya terbang dari dek, 220 ms | Nada turun, getar 30 ms |
 | Etalase berganti | Kartu yang sudah dicocokkan memudar di tempatnya, 280 ms; kartu taruhan terbang dari tangan dan kartu baru dari dek | Tepuk kartu dan gesekan |
-| Dadu dan pion (Siji Juragan) | Dua dadu berguling 700 ms, pion melompat petak demi petak 170 ms (keliling penuh paling lama 2 detik), kartu kejutan tampil 2,2 detik, kartu gajian 1,2 detik | Dadu, langkah, tiga nada naik untuk kejutan, pintu besi dan getar 30 ms kalau masuk penjara |
+| Dadu dan pion (Siji Juragan) | Dua dadu berguling 700 ms, pion melompat petak demi petak 280 ms (keliling penuh paling lama 3,4 detik), kartu kejutan tampil 2,2 detik, kartu gajian 1,2 detik | Dadu, langkah, tiga nada naik untuk kejutan, pintu besi dan getar 30 ms kalau masuk penjara |
 | Koin berpindah (Siji Juragan) | Jumlahnya muncul di dekat avatar, 1,8 detik | Denting naik untuk koin masuk, turun untuk koin keluar, mesin kasir saat membeli, tiga ketukan palu saat membangun |
 | Menang | Keempat tokoh melompat dari tepi layar, 1,2 detik | Melodi singkat |
 | Pesan chat datang | Tombol chat bergoyang, lalu balon keluar dari ekornya, 340 ms; di panel tiap pesan muncul dari sisi pengirimnya, dan pesan emoji saja tampil besar dan menari | |

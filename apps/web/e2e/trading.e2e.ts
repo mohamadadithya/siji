@@ -353,17 +353,21 @@ test('two browsers finish Siji Juragan online while someone watches', async ({ b
   await button(rani, strings.joinRoom.start).click();
 
   await expect(budi.getByRole('group', { name: text.board })).toBeVisible();
+  const own = adit.locator('.owner.seat-0').first();
+  let ownInitial: string | null = null;
   for (let round = 0; round < 1_500; round++) {
     const results = await Promise.all([takeStep(adit), takeStep(rani)]);
     if (round === 60) {
       await capture(budi, 'trading-watch');
       await capture(adit, 'trading-online');
     }
-    // An owner shows by the initial of their name, also to themselves.
-    if (round === 60) await expect(adit.locator('.owner.seat-0').first()).toHaveText('A');
+    // The dice decide when Adit gets a first property.
+    if (ownInitial === null && (await own.isVisible())) ownInitial = await own.innerText();
     if (results.includes('finished')) break;
     await adit.waitForTimeout(100);
   }
+  // An owner shows by the initial of their name, also to themselves.
+  expect(ownInitial).toBe('A');
   for (const page of [adit, rani]) {
     await expect(button(page, strings.results.playAgain)).toBeVisible();
   }

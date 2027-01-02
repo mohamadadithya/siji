@@ -4,7 +4,9 @@ import {
   cueOf,
   framesOf,
   kickTime,
+  longestWalk,
   marketFrames,
+  marketStepTime,
   paydayTime,
   stepTime,
   surpriseTime,
@@ -98,12 +100,14 @@ test('at the market the dice land, the pawn walks past the gate, and a surprise 
     jailCell,
   ]);
   expect(frames).toContainEqual(expect.objectContaining({ amount: 15, installment: 7 }));
-  expect(walkTime(events)).toBe(tumbleTime + 5 * stepTime + paydayTime + surpriseTime + kickTime);
+  expect(walkTime(events)).toBe(
+    tumbleTime + 5 * marketStepTime + paydayTime + surpriseTime + kickTime,
+  );
 });
 
 test('a walk around the whole market goes faster, and nothing else makes the board wait', () => {
   const around: GameEvent = { type: 'walked', seat: 0, from: 3, to: 0 };
   expect(marketFrames([around])).toHaveLength(cellCount - 3);
-  expect(walkTime([around])).toBeCloseTo(2_000);
+  expect(walkTime([around])).toBeCloseTo(longestWalk);
   expect(walkTime([{ type: 'bought', seat: 0, property: 1 }])).toBe(0);
 });

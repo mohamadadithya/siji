@@ -63,7 +63,8 @@ export function cueOf({ race, time, mover }: Frame): 'step' | 'home' | 'kick' | 
 // Siji Juragan: what the market shows after a roll, one thing after another.
 export const surpriseTime = 2_200; // to read the card
 export const paydayTime = 1_200;
-const longestWalk = 2_000; // a walk all around the market goes faster
+export const marketStepTime = 280; // slow enough to count the cells along
+export const longestWalk = 12 * marketStepTime; // any roll at full pace; a card that sends you further goes faster
 export type MarketFrame = { seat: Seat; time: number } & (
   | { kind: 'roll' }
   | { kind: 'step' | 'jail'; cell: number }
@@ -87,7 +88,7 @@ export function marketFrames(events: GameEvent[]): MarketFrame[] {
         return [{ kind: 'roll', seat: event.seat, time: tumbleTime }];
       case 'walked': {
         const steps = (event.to - event.from + cellCount) % cellCount;
-        const time = Math.min(stepTime, longestWalk / steps);
+        const time = Math.min(marketStepTime, longestWalk / steps);
         return Array.from({ length: steps }, (_, step) => ({
           kind: 'step',
           seat: event.seat,
