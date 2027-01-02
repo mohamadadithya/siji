@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Level } from '@siji/bot';
-  import type { Rules } from '@siji/engine';
+  import { isOutdated, type Rules } from '@siji/engine';
   import { isRules, type CreateRoomResponse } from '@siji/protocol';
   import { GameClient } from './lib/game-client.svelte';
   import { setTrack } from './lib/music.svelte';
@@ -135,8 +135,9 @@
   function readLocalMatch(): LocalMatch | null {
     try {
       const saved = JSON.parse(localStorage.getItem(localMatchKey) ?? 'null') as LocalMatch | null;
-      // A match saved by an older version can lack rules added since.
-      return saved && isRules(saved.state?.rules) ? saved : null;
+      // A match saved by an older version can lack rules added since, or have another board.
+      const fits = saved && isRules(saved.state?.rules) && !isOutdated(saved.state.market ?? null);
+      return fits ? saved : null;
     } catch {
       return null;
     }

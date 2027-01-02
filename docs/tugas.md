@@ -202,4 +202,6 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan".
 - [x] Petak menjadi kota: landmark bertahap, sertifikat, KRL, Pelabuhan, Pembangkit listrik, dan Perusahaan air
 - [x] Harga dalam rupiah yang realistis, dua pajak, Penjara, Parkir gratis, Kejutan, dan Kas warga. Mulai di kanan bawah
 - [x] E2E, deploy, dan rilis Siji Host 2.1
+- [x] Masukan pemain: papan 32 petak, 24 kartu dengan kearifan lokal, modal dan gaji lebih besar, Bank (pinjam, gadai, tebus), sertifikat setelah membeli, dan gambar rumah serta hotel di petak
+- [ ] Deploy dan rilis Siji Host untuk masukan itu
 - [ ] Ditinjau

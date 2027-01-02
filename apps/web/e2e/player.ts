@@ -117,13 +117,21 @@ async function racingStep(page: Page, pawns: Locator): Promise<'acted' | 'waitin
 async function tradingStep(page: Page): Promise<'acted' | 'waiting'> {
   await capture(page, 'trading-table');
   const text = strings.trading;
-  const names = [
+  const choices = /^(Beli|Siji!|Bayar|Pinjam|Rumah|Hotel|Landmark) /;
+  const pass = text.pass[0] ?? '';
+  const inDebt = await page.getByText(text.debtText).isVisible();
+  // A certificate covers everything else.
+  const inside = [choices, ...(inDebt ? [/^Gadai /] : [pass]), text.close];
+  const outside = [
     strings.racing.roll,
     text.accept,
-    /^(Beli|Siji!|Bayar|Jual|Rumah|Hotel|Landmark) /,
+    choices,
+    pass,
     new RegExp(text.pickable),
     text.endTurn[0] ?? '',
   ];
+  const isCovered = await page.locator('dialog[open]').isVisible();
+  const names = isCovered ? inside : outside;
   for (const name of names) {
     const target = page.getByRole('button', { name, exact: true });
     if ((await target.count()) === 0) continue;

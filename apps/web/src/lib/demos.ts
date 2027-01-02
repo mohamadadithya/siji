@@ -287,7 +287,7 @@ const marketWith = (
 ): Market => {
   const market = startMarket(10, [me, rival], [me, rival]);
   for (const [property, owner, level = 0] of holdings)
-    market.properties[property] = { owner, level };
+    market.properties[property] = { owner, level, pawned: false };
   return { ...market, lap, cells, coins };
 };
 // Everything the engine does for a roll of these dice.
@@ -317,24 +317,24 @@ const built: Holding[] = [
 const late: Holding[] = [...built, [magelang, rival, 2], [bandung, rival]];
 
 export const marketDemo: MarketScene[] = [
-  { turn: 'me', part: 0, market: marketWith(1, [0, 0], [60, 63]), events: [] },
+  { turn: 'me', part: 0, market: marketWith(1, [0, 0], [100, 104]), events: [] },
   {
     turn: 'me',
     part: 0,
-    market: marketWith(1, [4, 0], [60, 63]),
-    events: rollTo(me, [3, 1], 0),
+    market: marketWith(1, [5, 0], [100, 104]),
+    events: rollTo(me, [3, 2], 0),
   },
   {
     turn: 'me',
     part: 0,
-    market: marketWith(1, [4, 0], [52, 63], [[palembang, me]]),
+    market: marketWith(1, [5, 0], [92, 104], [[palembang, me]]),
     events: [{ type: 'bought', seat: me, property: palembang }, pay(me, null, 8, 'purchase')],
   },
-  { turn: 'me', part: 1, market: marketWith(3, [1, 26], [40, 45], pair), events: [] },
+  { turn: 'me', part: 1, market: marketWith(3, [1, 31], [40, 45], pair), events: [] },
   {
     turn: 'me',
     part: 1,
-    market: marketWith(3, [1, 26], [36, 45], built),
+    market: marketWith(3, [1, 31], [36, 45], built),
     events: [
       { type: 'built', seat: me, property: palembang, level: 1 },
       pay(me, null, 4, 'building'),
@@ -343,22 +343,22 @@ export const marketDemo: MarketScene[] = [
   {
     turn: 'rival',
     part: 1,
-    market: marketWith(3, [1, 4], [44, 47], built),
-    events: [...rollTo(rival, [4, 2], 26), pay(null, rival, 10, 'gate'), pay(rival, me, 8, 'rent')],
+    market: marketWith(3, [1, 5], [44, 52], built),
+    events: [...rollTo(rival, [4, 2], 31), pay(null, rival, 15, 'gate'), pay(rival, me, 8, 'rent')],
   },
-  { turn: 'me', part: 2, market: marketWith(6, [14, 9], [38, 20], late), events: [] },
+  { turn: 'me', part: 2, market: marketWith(6, [17, 9], [38, 20], late), events: [] },
   {
     turn: 'me',
     part: 2,
-    market: marketWith(6, [22, 9], [38, 20], late),
-    events: rollTo(me, [5, 3], 14),
+    market: marketWith(6, [25, 9], [38, 20], late),
+    events: rollTo(me, [5, 3], 17),
   },
   {
     turn: 'me',
     part: 2,
-    market: marketWith(6, [22, 9], [37, 21], late),
+    market: marketWith(6, [25, 9], [37, 21], late),
     events: [{ type: 'haggled', seat: me, rent: 40 }, pay(me, rival, 1, 'rent')],
     shout: true,
   },
-  { turn: 'me', part: 3, market: marketWith(10, [22, 9], [62, 5], late), events: [], won: true },
+  { turn: 'me', part: 3, market: marketWith(10, [25, 9], [62, 5], late), events: [], won: true },
 ];

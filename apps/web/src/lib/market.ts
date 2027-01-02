@@ -35,6 +35,12 @@ export function cellPlace(cell: number): { row: number; column: number } {
   }
 }
 
+// Where the pictures of the two decks are.
+const cellOfKind = (kind: ReturnType<typeof cellKind>) =>
+  Array.from({ length: cellCount }, (_, cell) => cell).findIndex((cell) => cellKind(cell) === kind);
+export const chanceCell = cellOfKind('chance');
+export const fundCell = cellOfKind('fund');
+
 export const propertyName = (property: number) => text.properties[property] ?? '';
 
 // A house, a hotel, or the landmark by its own name.
@@ -53,11 +59,12 @@ export function cellNote(market: Market, cell: number, who: (seat: Seat) => stri
   const kind = cellKind(cell);
   if (kind !== 'property') return text.cells[kind].note;
   const property = propertyAt(cell);
-  const { owner = null, level = 0 } = market.properties[property] ?? {};
+  const { owner = null, level = 0, pawned = false } = market.properties[property] ?? {};
   const { price = 0, rent = 0 } = properties[property] ?? {};
   if (owner === null) {
     return groupOf(property) === 'utility' ? text.freeUtility(price) : text.free(price, rent);
   }
+  if (pawned) return text.pawned(who(owner));
   const building = level > 0 ? buildingName(property, level) : null;
   return text.owned(who(owner), building, rentOf(market, property));
 }
@@ -98,15 +105,17 @@ function partOf(event: GameEvent, who: Who): Part | null {
     case 'jailed':
       return say(event.seat, news.jailed);
     case 'surprised':
-      return say(event.seat, news.surprised(text.surprises[event.card]));
+      return say(event.seat, news.surprised(text.surprises[event.card].name));
     case 'haggled':
       return say(event.seat, news.haggled(event.rent));
     case 'regained':
       return say(event.seat, news.regained);
     case 'bought':
       return say(event.seat, news.bought(propertyName(event.property)));
-    case 'sold':
-      return say(event.seat, news.sold(propertyName(event.property)));
+    case 'pawned':
+      return say(event.seat, news.pawned(propertyName(event.property)));
+    case 'redeemed':
+      return say(event.seat, news.redeemed(propertyName(event.property)));
     case 'built':
       return say(
         event.seat,
@@ -116,8 +125,8 @@ function partOf(event: GameEvent, who: Who): Part | null {
       return say(event.from, news.offered(propertyName(event.give), propertyName(event.take)));
     case 'answered':
       return say(event.seat, event.accept ? news.accepted : news.declined);
-    case 'forgiven':
-      return say(event.seat, news.forgiven(event.amount));
+    case 'bankrupt':
+      return say(event.seat, news.bankrupt);
     case 'paid':
       return paidPart(event, who);
     default:
@@ -129,11 +138,13 @@ function partOf(event: GameEvent, who: Who): Part | null {
 function paidPart({ from, to, amount, reason }: Payment, who: Who): Part | null {
   const { news } = text;
   if (reason === 'gate' && to !== null) return { seat: to, text: news.gate(amount) };
+  if (reason === 'loan' && to !== null) return { seat: to, text: news.borrowed(amount) };
   if (from === null) return null;
   if (reason === 'rent') {
     return { seat: from, text: news.rent(amount, to === null ? '' : who(to)) };
   }
   if (reason === 'tax') return { seat: from, text: news.tax(amount) };
+  if (reason === 'repayment') return { seat: from, text: news.repaid(amount) };
   return reason === 'bail' ? { seat: from, text: news.bail(amount) } : null;
 }
 

@@ -7,7 +7,8 @@
     properties,
     propertyAt,
     rentFor,
-    salePrice,
+    pawnPrice,
+    redeemPrice,
     valueOf,
     type Market,
     type Seat,
@@ -15,7 +16,9 @@
   import type { Snippet } from 'svelte';
   import CellPicture from '../cards/CellPicture.svelte';
   import { cellName, cellNote } from '../lib/market';
+  import { popIn } from '../lib/motion';
   import { strings } from '../strings';
+  import Building from './Building.svelte';
   import Icon from './Icon.svelte';
   import ScrollFade from './ScrollFade.svelte';
 
@@ -54,23 +57,28 @@
   const landmark = $derived(text.landmarks[shown]);
   const owner = $derived(market.properties[shown]?.owner ?? null);
   const level = $derived(market.properties[shown]?.level ?? 0);
+  const pawned = $derived(market.properties[shown]?.pawned ?? false);
   const owned = $derived(owner === null ? 0 : ownedInGroup(market, owner, shown));
 
-  type Row = { name: string; cost?: number; rent: string; current: boolean };
+  type Row = { name: string; stage?: number; cost?: number; rent: string; current: boolean };
   const rows = $derived.by((): Row[] => {
     if (isCity(shown)) {
       return text.stages.map((name, stage) => ({
         name,
+        stage,
         cost: stage === 0 ? (property?.price ?? 0) : buildingCost(shown, stage),
         rent: text.coins(rentFor(shown, Math.max(1, owned), stage)),
         current: owner !== null && stage === level,
       }));
     }
-    return [1, 2].map((count) => ({
-      name: words.places(count),
-      rent: group === 'utility' ? words.diceRent(count) : text.coins(rentFor(shown, count)),
-      current: owned === count,
-    }));
+    const places = properties.filter((other) => other.group === group);
+    return places
+      .map((_, index) => index + 1)
+      .map((count) => ({
+        name: words.places(count),
+        rent: group === 'utility' ? words.diceRent(count) : text.coins(rentFor(shown, count)),
+        current: owned === count,
+      }));
   });
 </script>
 
@@ -80,7 +88,7 @@
   oncancel={onClose}
 >
   <header class={shown === -1 ? null : `group-${group}`}>
-    {#if shown !== -1}<p>{text.groups[group]}</p>{/if}
+    {#if shown !== -1}<p>{words.kind(text.groups[group])}</p>{/if}
     <h2>{cellName(place)}</h2>
   </header>
   <button class="close" aria-label={text.close} onclick={onClose}><Icon name="close" /></button>
@@ -91,6 +99,13 @@
         <p><strong>{landmark.name}</strong>{landmark.fact}</p>
       {/if}
     </div>
+    {#if owner !== null}
+      {#key `${shown} ${owner} ${pawned}`}
+        <span class={['stamp', { pawned }]} in:popIn>
+          {pawned ? words.pawned : words.stamp(who(owner))}
+        </span>
+      {/key}
+    {/if}
     {#if shown === -1}
       <p class="effect">{cellNote(market, place, who)}</p>
     {:else}
@@ -103,9 +118,14 @@
           </tr>
         </thead>
         <tbody>
-          {#each rows as { name, cost, rent, current } (name)}
+          {#each rows as { name, stage = 0, cost, rent, current } (name)}
             <tr class={{ current }} aria-current={current ? 'true' : undefined}>
-              <th scope="row">{name}</th>
+              <th scope="row">
+                <span class="stage">
+                  {name}
+                  {#if stage > 0}<Building level={stage} seat={owner} size={26} />{/if}
+                </span>
+              </th>
               {#if cost !== undefined}<td>{text.coins(cost)}</td>{/if}
               <td>{rent}</td>
             </tr>
@@ -129,8 +149,8 @@
         {:else}
           <dt>{words.value}</dt>
           <dd>{text.coins(valueOf(market, shown))}</dd>
-          <dt>{words.sale}</dt>
-          <dd>{text.coins(salePrice(market, shown))}</dd>
+          <dt>{pawned ? words.redeem : words.pawn}</dt>
+          <dd>{text.coins(pawned ? redeemPrice(market, shown) : pawnPrice(market, shown))}</dd>
         {/if}
       </dl>
     {/if}
@@ -213,6 +233,33 @@
 
   .landmark > :global(svg) {
     flex: none;
+  }
+
+  /* Pressed on the paper by the bank. */
+  .stamp {
+    display: block;
+    width: fit-content;
+    margin: 4px 8px 4px auto;
+    padding: 0 8px;
+    border: 3px double currentcolor;
+    border-radius: 8px;
+    background: var(--cloth);
+    color: var(--laut);
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 16px;
+    line-height: 22px;
+    rotate: -4deg;
+  }
+
+  .stamp.pawned {
+    color: var(--terpal);
+  }
+
+  .stage {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   strong {

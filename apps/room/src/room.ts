@@ -1,4 +1,12 @@
-import { apply, createGame, sameTeam, seatLimit, spectatorView, viewFor } from '@siji/engine';
+import {
+  apply,
+  createGame,
+  isOutdated,
+  sameTeam,
+  seatLimit,
+  spectatorView,
+  viewFor,
+} from '@siji/engine';
 import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
 import {
   catchDelay,
@@ -67,6 +75,22 @@ export function createRoom(rules: Rules, rngState: number[], now: number, seats 
     pauseEnds: null,
     catchableSince: 0,
     emptySince: now,
+  };
+}
+
+// A room as it was saved. A match on an older board of Siji Juragan cannot go on, so its players
+// are back in the lobby.
+export function restore(saved: string): RoomRecord {
+  const room = JSON.parse(saved) as RoomRecord;
+  const { rules, rngState, hands, market } = room.game;
+  if (!isOutdated(market)) return room;
+  return {
+    ...room,
+    game: createGame(rules, rngState, hands.length),
+    deadline: null,
+    remaining: null,
+    pauseEnds: null,
+    away: null,
   };
 }
 

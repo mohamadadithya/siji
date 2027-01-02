@@ -7,6 +7,7 @@ import {
   marketMoves,
   rentOf,
   propertyAt,
+  redeemPrice,
   properties,
   swapGains,
   worthOf,
@@ -72,6 +73,17 @@ function closingMove(player: Player, mine: Habits): Action {
   return build && random() < mine.builds ? build : { type: 'endTurn' };
 }
 
+// Gets everything back from the bank as soon as it can.
+function payBack(market: Market, seat: Seat, { reserve }: Habits): Action {
+  const coins = market.coins[seat] ?? 0;
+  const costOf = (move: Action) => {
+    if (move.type === 'redeem') return redeemPrice(market, move.property);
+    return move.type === 'repay' ? (market.loans[seat] ?? 0) : Infinity;
+  };
+  const affords = marketMoves(market, 'turn', seat).find((move) => costOf(move) + reserve <= coins);
+  return affords ?? { type: 'roll' };
+}
+
 function moveOf(state: GameState, player: Player): Action {
   const { market, seat, habits, random } = player;
   const mine = habits[seat] ?? casual;
@@ -79,6 +91,8 @@ function moveOf(state: GameState, player: Player): Action {
   const affords = (property: number) =>
     (market.coins[seat] ?? 0) >= (properties[property]?.price ?? Infinity) + mine.reserve;
   switch (state.phase) {
+    case 'turn':
+      return payBack(market, seat, mine);
     case 'buy':
       return { type: affords(propertyAt(cell)) && random() < mine.buys ? 'buy' : 'pass' };
     case 'rent': {

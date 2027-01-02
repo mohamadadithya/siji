@@ -442,9 +442,9 @@ Ditutup 1 Januari 2027, sebelum Siji Juragan dikerjakan.
 Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan". Yang di bawah ini hal kecil yang tidak disebut di sana.
 
 - **Keluar dari Penjara dengan membayar memakai lemparan yang gagal itu.** Di giliran kedua yang gagal, pemain membayar 4 koin lalu langsung jalan sebanyak dadunya, seperti di simulasi.
-- **Setengah nilai properti dibulatkan ke bawah,** dan biaya bangunan dibulatkan ke atas.
+- **Uang gadai dibulatkan ke bawah.** Bunga, tambahan tebusan, dan biaya bangunan dibulatkan ke atas.
 - **Pemain yang tertahan tetap mendapat penutup giliran,** jadi masih bisa membangun atau menawar.
-- **Kalau pemilik properti keluar sebelum sewanya dibayar, sewa itu batal.** Yang belum memilih boleh membeli propertinya. Properti yang sudah telanjur dijual tidak kembali.
+- **Kalau pemilik properti keluar sebelum sewanya dibayar, sewa itu batal.** Yang belum memilih boleh membeli propertinya. Pinjaman dan gadai yang sudah telanjur diambil tetap berlaku.
 - **Yang keluar sebelum memilih "Siji!" membayar sewa penuh.**
 - **Kalau penawar atau yang ditawari keluar, giliran itu selesai.** Tawarannya tetap terhitung.
 - **Waktu habis saat ditawari** tidak menambah hitungan lalai.
@@ -460,13 +460,15 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Pemilik properti ditandai huruf depan, warna, dan bentuk tanda,** karena dua nama bisa berhuruf depan sama.
 - **Di satu HP kabar selalu menyebut nama,** bukan "Kamu", karena "kamu" berganti tiap giliran.
 - **Di HP petak hanya menampilkan gambar, pemilik, dan tingkatnya.** Harga atau sewanya terbaca setelah petak diketuk. Di laptop nama dan angkanya selalu tampil.
-- **Properti yang punya pemilik memakai terpal** berwarna pemiliknya, selain tanda huruf depan. Rumah, hotel, dan landmark punya tanda masing-masing, dan gambar landmark yang sudah jadi berlatar emas.
+- **Properti yang punya pemilik memakai terpal** berwarna pemiliknya, selain tanda huruf depan. Gambar landmark yang sudah jadi berlatar emas.
 - **Gambar properti berlatar bulat putih,** supaya terbaca di keempat warna petak.
+- **Rumah dan hotel digambar utuh di petaknya,** beratap warna pemilik, dan menggantikan gambar kotanya. Gambarnya berkesan 3D: dilihat dari sudut atas, dengan sisi terang dan sisi gelap. Di HP huruf pemiliknya mengecil dan pindah ke sudut supaya tidak menutupinya.
+- **Tidak ada yang menutupi nama petak di laptop,** atas permintaan pemilik proyek. Huruf pemilik dan sewa pindah ke terpal di atas nama, dan gambar atau bangunan hanya memakai ruang di bawahnya. Tes E2E memeriksanya di tiga ukuran layar.
 - **Jumlah koin di kepala meja baru berubah setelah pion sampai,** supaya hasil lemparan tidak bocor duluan.
 - **Di mode satu HP semua orang mendengar bunyi yang sama,** dan bunyi sewa mengikuti pemain yang sedang tampil.
-- **Kota, KRL, pembangkit listrik, pelabuhan, dan perusahaan air menggantikan lapak jajanan** atas permintaan pemilik proyek. Dua petak Uang keamanan dan dua Angkot memberi tempat untuk empat properti baru.
-- **Petak lainnya mengikuti papan jual-beli tanah pada umumnya,** atas permintaan pemilik proyek: Mulai di kanan bawah, lalu searah jarum jam Penjara, Parkir gratis, dan Masuk penjara di tiap sudut. Ada dua pajak (Pajak penghasilan dan PBB) dan dua macam kartu (Kejutan dan Kas warga). Kehujanan, Ngopi dulu, Badai, dan Bandara dihapus. Gambar, nama, dan teks kartunya tetap buatan sendiri.
-- **Tombol keputusan ada di bar bawah, bukan di tengah papan,** atas keluhan pemilik proyek. Paling banyak dua tombol bersebelahan, di jangkauan jempol. Barisnya tetap ada walau kosong, supaya papan tidak bergeser. Di laptop barisnya ada di panel kanan.
+- **Kota, KRL, pembangkit listrik, pelabuhan, dan perusahaan air menggantikan lapak jajanan** atas permintaan pemilik proyek. 
+- **Petak lainnya mengikuti papan jual-beli tanah pada umumnya,** atas permintaan pemilik proyek: Mulai di kanan bawah, lalu searah jarum jam Penjara, Parkir gratis, dan Masuk penjara di tiap sudut. Ada dua pajak (Pajak penghasilan dan PBB) dan dua macam kartu (Kejutan dan Kas warga). Kehujanan, Ngopi dulu, dan Badai dihapus. Gambar, nama, dan teks kartunya tetap buatan sendiri.
+- **Tombol keputusan ada di bar bawah, bukan di tengah papan,** atas keluhan pemilik proyek. Paling banyak dua tombol bersebelahan ditambah tombol Bank yang kecil, di jangkauan jempol. Barisnya tetap ada walau kosong, supaya papan tidak bergeser. Di laptop barisnya ada di panel kanan.
 - **Tengah papan hanya berisi dadu dan kabar.** Keterangan petak dan sertifikat tampil sebagai popup. Popup itu terbuka sendiri saat ada properti yang harus diputuskan, lengkap dengan tombolnya. Kalau ditutup, tombol yang sama ada di bar bawah.
 - **Dadu di tengah papan tidak lagi berupa tombol.** Melemparnya lewat tombol "Lempar dadu" atau tombol D.
 - **Pajaknya dihitung dari kekayaan,** bukan jumlah tetap. Yang unggul membayar lebih banyak, jadi yang tertinggal masih bisa mengejar.
@@ -478,3 +480,13 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Pulau Komodo, Borobudur, dan Bunaken ada di dekat kotanya, bukan di dalamnya.** Yang dipilih landmark yang paling dikenal.
 - **Uang ditampilkan dalam rupiah, 1 satuan di engine = Rp100 juta,** atas permintaan pemilik proyek, yang ingin harganya realistis. Tanah berharga Rp600 juta sampai Rp2,4 miliar, dan rumah Rp300 juta sampai Rp1,2 miliar. "Siji!" berarti membayar Rp100 juta. Di meja ditulis "jt" dan "M" supaya muat di HP. Engine dan protokol tetap memakai bilangan bulat kecil.
 - **Harga KRL, Pelabuhan, dan layanan umum disebut harga sebagian sahamnya** di sertifikat, karena harga utuhnya jauh di atas itu.
+- **Gajinya 15 koin dan cicilannya 5,** supaya gaji selalu cukup untuk cicilan dan bunga, dan gajian tidak pernah berubah menjadi utang baru.
+- **Pinjaman tidak bisa dilunasi di giliran yang sama,** supaya pinjam lalu lunasi tidak bisa diulang tanpa akhir dalam satu giliran.
+- **Melunasi selalu sekaligus.** Mencicil sudah berjalan sendiri setiap gajian.
+- **Bangkrut menghapus pinjaman,** karena tanpa itu pemain yang mulai lagi dari 0 tidak punya cara untuk mengejar.
+- **Yang uangnya kurang wajib memakai Bank dulu** sebelum dinyatakan bangkrut, supaya sewa tidak bisa dihindari.
+- **Properti yang digadaikan tetap dihitung untuk warnanya.** Yang hilang hanya sewanya sendiri.
+- **Menjual properti ke bank dihapus.** Gadai menggantikannya dengan uang yang sama, dan propertinya masih bisa kembali.
+- **Tahap keduanya tetap hotel, bukan apartemen,** supaya rumah, hotel, dan landmark mudah dibedakan di petak yang kecil.
+- **Sertifikat bisa dilihat kapan saja,** juga di luar giliran. Yang hanya bisa di giliran sendiri adalah pinjam, gadai, dan tebus.
+- **Match Siji Juragan yang tersimpan dari papan 28 petak tidak dilanjutkan,** karena nomor petak dan propertinya sudah berarti lain.

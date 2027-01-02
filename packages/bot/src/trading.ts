@@ -1,6 +1,8 @@
 import {
   buildingCost,
   idleMove,
+  loanStep,
+  redeemPrice,
   incomeOf,
   marketMoves,
   rentFor,
@@ -16,14 +18,26 @@ import {
 import { best, pickOne, type Random } from './random';
 
 const roll: Action = { type: 'roll' };
+const bankMoves = new Set<Action['type']>(['borrow', 'repay', 'pawn', 'redeem']);
 
 // Any move, but offers are rare: there are so many that they would be all it does.
 export function easyTradingMove({ market, phase, seat }: PlayerView, random: Random): Action {
   if (!market) return roll;
   const moves = marketMoves(market, phase, seat);
-  if (phase !== 'closing') return pickOne(moves, random) ?? roll;
-  const offers = moves.filter(({ type }) => type === 'offerSwap');
-  const others = moves.filter(({ type }) => type !== 'offerSwap');
+  // It only goes to the bank when it has to, or to get a property back.
+  if (phase === 'debt') return pickOne(moves, random) ?? roll;
+  if (phase === 'turn') {
+    return (
+      pickOne(
+        moves.filter(({ type }) => type === 'redeem'),
+        random,
+      ) ?? roll
+    );
+  }
+  const own = moves.filter(({ type }) => !bankMoves.has(type));
+  if (phase !== 'closing') return pickOne(own, random) ?? roll;
+  const offers = own.filter(({ type }) => type === 'offerSwap');
+  const others = own.filter(({ type }) => type !== 'offerSwap');
   const chosen = offers.length > 0 && random() < 0.1 ? offers : others;
   return pickOne(chosen, random) ?? { type: 'endTurn' };
 }
@@ -36,12 +50,14 @@ export function hardTradingMove({ market, phase, seat }: PlayerView, random: Ran
   if (!market) return roll;
   const here = propertyAt(market.cells[seat] ?? 0);
   switch (phase) {
+    case 'turn':
+      return payBack(market, seat) ?? roll;
     case 'buy':
-      return { type: wants(market, seat, here) ? 'buy' : 'pass' };
+      return buyingMove(market, seat, here);
     case 'rent':
       return { type: 'payRent', siji: rentOf(market, here) >= dearRent };
     case 'debt':
-      return cheapestSale(market, seat);
+      return cheapestCredit(market, seat);
     case 'closing':
       return closingMove(market, seat, random);
     case 'offer': {
@@ -66,7 +82,7 @@ function incomeWith(
   level: number,
 ) {
   const changed = market.properties.map((one, index) =>
-    index === property ? { owner, level } : one,
+    index === property ? { owner, level, pawned: false } : one,
   );
   return incomeOf({ ...market, properties: changed }, seat);
 }
@@ -75,18 +91,35 @@ function incomeWith(
 const rentGain = (market: Market, seat: Seat, property: number) =>
   incomeWith(market, seat, property, seat, 0) - incomeOf(market, seat);
 
-// A second property in a group is worth the last coins.
-function wants(market: Market, seat: Seat, property: number): boolean {
+// A second property in a group is worth the last coins, and a loan.
+function buyingMove(market: Market, seat: Seat, property: number): Action {
   const { price = Infinity } = properties[property] ?? {};
   const left = coinsOf(market, seat) - price;
-  return left >= (rentGain(market, seat, property) > rentFor(property, 1) ? 0 : reserve);
+  const isPair = rentGain(market, seat, property) > rentFor(property, 1);
+  if (left >= (isPair ? 0 : reserve)) return { type: 'buy' };
+  const canBorrow = marketMoves(market, 'buy', seat).some(({ type }) => type === 'borrow');
+  return { type: isPair && canBorrow && left + loanStep >= 0 ? 'borrow' : 'pass' };
 }
 
-// The property whose rent is missed the least.
-const cheapestSale = (market: Market, seat: Seat): Action =>
+// A loan costs less than the rent of a property, so that comes first.
+const cheapestCredit = (market: Market, seat: Seat): Action =>
   best(marketMoves(market, 'debt', seat), (move) =>
-    move.type === 'sell' ? incomeWith(market, seat, move.property, null, 0) : 0,
+    move.type === 'pawn' ? incomeWith(market, seat, move.property, null, 0) : Infinity,
   ) ?? idleMove(market, 'debt', seat);
+
+// Before the roll, with coins to spare: the pawned property with the most rent, then the loan.
+function payBack(market: Market, seat: Seat): Action | undefined {
+  const moves = marketMoves(market, 'turn', seat);
+  const redeems = moves
+    .flatMap((move) => (move.type === 'redeem' ? [move] : []))
+    .filter(({ property }) => coinsOf(market, seat) - redeemPrice(market, property) >= reserve);
+  const levelOf = (property: number) => market.properties[property]?.level ?? 0;
+  const dearest = best(redeems, ({ property }) =>
+    incomeWith(market, seat, property, seat, levelOf(property)),
+  );
+  const spare = coinsOf(market, seat) - (market.loans[seat] ?? 0) - 2 * reserve;
+  return dearest ?? moves.find(({ type }) => type === 'repay' && spare >= 0);
+}
 
 // A fair swap half of the time, so one that is refused again and again does not keep it from
 // building. Otherwise the building that brings the most rent for its coins.

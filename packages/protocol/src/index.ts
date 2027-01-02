@@ -151,7 +151,8 @@ export const clientMessageSchema = v.variant('type', [
   // Siji Juragan, with `roll` and `endTurn`. None of these names an amount of coins.
   v.strictObject({ type: v.picklist(['buy', 'pass']), rev }),
   v.strictObject({ type: v.literal('payRent'), siji: v.boolean(), rev }),
-  v.strictObject({ type: v.picklist(['sell', 'build']), property, rev }),
+  v.strictObject({ type: v.picklist(['build', 'pawn', 'redeem']), property, rev }),
+  v.strictObject({ type: v.picklist(['borrow', 'repay']), rev }),
   v.strictObject({ type: v.literal('offerSwap'), give: property, take: property, rev }),
   v.strictObject({ type: v.literal('answerSwap'), accept: v.boolean(), rev }),
   v.strictObject({ type: v.picklist(['call', 'catch']) }),

@@ -20,6 +20,7 @@ import {
   join,
   nextAlarm,
   presence,
+  restore,
   say,
   spectatorStateFor,
   stateFor,
@@ -902,7 +903,7 @@ describe('a room of Siji Juragan', () => {
   // Seat 0 has the first property and seat 1 the second, and seat 0 may close its turn.
   const closing = (room: RoomRecord) => {
     const properties = (room.game.market?.properties ?? []).map((property, index) =>
-      index < 2 ? { owner: index as Seat, level: 0 } : property,
+      index < 2 ? { owner: index as Seat, level: 0, pawned: false } : property,
     );
     change(room, { phase: 'closing', turn: 0 }, { seats: [0, 1, 2], properties });
   };
@@ -1006,6 +1007,18 @@ describe('a room of Siji Juragan', () => {
     presence(room, everyone, start + 40 * seconds);
     expect(room.game).toMatchObject({ phase: 'turn', turn: 1 });
     expect(room.deadline).toBe(start + 70 * seconds);
+  });
+
+  test('a match on an older board is over, and its players can start another', () => {
+    const room = marketRoom();
+    expect(restore(JSON.stringify(room))).toEqual(room);
+    const properties = (room.game.market?.properties ?? []).slice(0, 20);
+    change(room, {}, { properties });
+    const restored = restore(JSON.stringify(room));
+    expect(restored.game.market).toBeNull();
+    expect(restored.names).toEqual(names);
+    expect(handle(restored, 0, { type: 'start' }, start, everyone).ok).toBe(true);
+    expect(restored.game).toMatchObject({ phase: 'turn', market: { lap: 1 } });
   });
 
   test('a player who comes back sees every payment so far, and so do spectators', () => {

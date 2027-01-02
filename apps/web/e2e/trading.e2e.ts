@@ -31,16 +31,16 @@ function trading(phase: GameState['phase'], change: Partial<Market> = {}, turn: 
     15: [2, 1],
     9: [0, 0],
     16: [0, 0],
-    18: [1, 0],
+    20: [1, 0],
   };
   const market: Market = {
     ...dealt.state.market,
     lap: 7,
-    cells: [22, 16, 22],
+    cells: [25, 18, 25],
     coins: [95, 31, 12],
     properties: dealt.state.market.properties.map((property, index) => {
       const [owner, level] = owners[index] ?? [null, 0];
-      return owner === null ? property : { owner, level };
+      return owner === null ? property : { owner, level, pawned: false };
     }),
     ...change,
   };
@@ -118,20 +118,60 @@ test('a certificate shows what every stage of a city costs and brings in', async
   // Closed, the decision is still there.
   await expect(button(page, /^Bayar /)).toBeVisible();
   for (const [name, rent] of [
-    ['Stasiun KRL', text.coins(12)],
+    ['Stasiun KRL', text.coins(24)],
     ['Pembangkit listrik', words.diceRent(2)],
   ] as const) {
     await button(page, new RegExp(`^${name}, `)).click();
     const dialog = page.getByRole('dialog', { name: words.title(name) });
     await expect(dialog.getByRole('row').last()).toContainText(rent);
-    await capture(page, `trading-certificate-${rent === text.coins(12) ? 'station' : 'power'}`);
+    await capture(page, `trading-certificate-${rent === text.coins(24) ? 'station' : 'power'}`);
     await dialog.getByRole('button', { name: text.close }).last().click();
   }
 });
 
+test('the bank lends on a certificate, and gives it back', async ({ page }) => {
+  const { bank, certificate } = text;
+  await resume(page, trading('turn'));
+  await page.waitForTimeout(500);
+  await button(page, bank.name).click();
+  const dialog = page.getByRole('dialog', { name: bank.title });
+  await expect(dialog.getByText(bank.certificates(5))).toBeVisible();
+  await capture(page, 'trading-bank');
+  const tap = async (label: string | undefined) => {
+    await page.waitForTimeout(500);
+    await dialog.getByRole('button', { name: label }).first().click();
+  };
+  await tap(text.borrow(10)[0]);
+  await expect(dialog.getByText(bank.installment)).toBeVisible();
+  // Banda Aceh with a house: 6 and 3.
+  await tap(text.pawn(4)[0]);
+  await expect(dialog.getByText(certificate.pawned)).toBeVisible();
+  await capture(page, 'trading-bank-pawned');
+  await tap(bank.look('Banda Aceh'));
+  await expect(page.getByRole('dialog', { name: certificate.title('Banda Aceh') })).toBeVisible();
+  await capture(page, 'trading-certificate-pawned');
+  await button(page, text.close).last().click();
+  await expect(button(page, /^Banda Aceh, .*lagi digadaikan/)).toBeVisible();
+  await button(page, bank.name).click();
+  await tap(text.redeem(5)[0]);
+  await expect(dialog.getByText(certificate.pawned)).toHaveCount(0);
+  await dialog.getByRole('button', { name: text.close }).click();
+  await expect(button(page, strings.racing.roll)).toBeVisible();
+});
+
+test('whoever buys a city is handed its certificate', async ({ page }) => {
+  await resume(page, trading('buy', { cells: [27, 18, 25] }));
+  await page.waitForTimeout(500);
+  await button(page, /^Beli /).click();
+  const bought = page.getByRole('dialog', { name: text.certificate.title('Bandung') });
+  await expect(bought.getByText(text.certificate.stamp('Adit'))).toBeVisible();
+  await expect(bought.getByRole('button', { name: /^Rumah / })).toBeVisible();
+  await capture(page, 'trading-bought');
+});
+
 // The second tap of a double tap would otherwise answer the next question.
 test('a double tap on the dice decides nothing', async ({ page }) => {
-  await resume(page, trading('turn', { cells: [20, 16, 22] }));
+  await resume(page, trading('turn', { cells: [23, 18, 25] }));
   const roll = button(page, strings.racing.roll);
   await page.waitForTimeout(500);
   const box = await roll.boundingBox();
@@ -150,7 +190,7 @@ test('the pawn walks before there is anything to decide, and the coins wait for 
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   // Every roll from here passes the gate.
-  await resume(page, trading('turn', { cells: [27, 16, 22] }));
+  await resume(page, trading('turn', { cells: [31, 18, 25] }));
   const coins = page.locator('[data-seat="0"] .player-count');
   await expect(coins).toHaveText(text.head(95));
   await page.waitForTimeout(500);
@@ -159,10 +199,36 @@ test('the pawn walks before there is anything to decide, and the coins wait for 
   await expect(coins).toHaveText(text.head(95));
   await expect(page.locator('.pawn.walking')).toHaveCount(1);
   await capture(page, 'trading-walking');
+  await expect(page.getByText(text.payday.text(15))).toBeVisible();
+  await expect(coins).toHaveText(text.head(95));
+  await page.waitForTimeout(300);
+  await capture(page, 'trading-payday');
   await expect(page.locator('.pawn.walking')).toHaveCount(0);
   await expect(coins).not.toHaveText(text.head(95));
   await expect(page.locator('[data-seat="0"] .gain')).toBeVisible();
   await capture(page, 'trading-arrived');
+});
+
+test('a card can be read before it does anything', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // The first random numbers that bring the neighbors together.
+  const match = trading('turn', { cells: [7, 18, 25] });
+  const draws = (rngState: number[]) => {
+    const rolled = apply({ ...match.state, rngState }, 0, { type: 'roll' });
+    if (!rolled.ok) throw new Error(rolled.code);
+    return rolled.events.some((event) => event.type === 'surprised' && event.card === 'helpers');
+  };
+  const seeds = Array.from({ length: 5_000 }, (_, seed) =>
+    [1, 2, 3, 4].map((salt) => Math.imul(seed + 1, 2654435761 * salt) >>> 0),
+  );
+  const rngState = seeds.find(draws);
+  if (!rngState) throw new Error('no seed draws the card');
+  await resume(page, { ...match, state: { ...match.state, rngState } });
+  await page.waitForTimeout(500);
+  await button(page, strings.racing.roll).click();
+  await expect(page.getByText(text.surprises.helpers.text)).toBeVisible();
+  await page.waitForTimeout(300);
+  await capture(page, 'trading-card');
 });
 
 test('the guide and the example match of Siji Juragan', async ({ page }) => {
@@ -184,9 +250,10 @@ test('the guide and the example match of Siji Juragan', async ({ page }) => {
 
 const offer = { from: 0 as Seat, give: 4, take: 8, due: 4 };
 const states = {
-  turn: () => trading('turn', { jailed: [2, 0, 0], cells: [7, 7, 7] }),
-  buy: () => trading('buy', { cells: [24, 16, 22] }),
-  rent: () => trading('rent', { cells: [22, 16, 22] }),
+  turn: () => trading('turn', { jailed: [2, 0, 0], cells: [8, 8, 8] }),
+  buy: () => trading('buy', { cells: [27, 18, 25] }),
+  short: () => trading('buy', { cells: [27, 18, 25], coins: [3, 31, 12] }),
+  rent: () => trading('rent'),
   debt: () => trading('debt', { coins: [3, 31, 12], debt: { amount: 60, to: 2, reason: 'rent' } }),
   closing: () => trading('closing'),
   offer: () => trading('offer', { offer }, 1),
@@ -208,17 +275,65 @@ for (const [width, height] of [
         const middle = document.querySelector('.middle .middle');
         if (!middle) return null;
         const { scrollWidth, clientWidth } = document.documentElement;
+        const popup = document.querySelector('dialog[open]');
+        const edge = popup?.getBoundingClientRect().right ?? 0;
+        const buttons = [...(popup?.querySelectorAll('.actions button') ?? [])];
         return {
+          popup: buttons.some((one) => one.getBoundingClientRect().right > edge),
           down: middle.scrollHeight - middle.clientHeight,
           aside: scrollWidth - clientWidth,
           page: document.documentElement.scrollHeight - innerHeight,
         };
       });
-      expect.soft(spill, `${name} at ${width}`).toEqual({ down: 0, aside: 0, page: 0 });
+      expect
+        .soft(spill, `${name} at ${width}`)
+        .toEqual({ popup: false, down: 0, aside: 0, page: 0 });
       await page.close();
     }
   });
 }
+
+test('nothing covers the names of the cells on a laptop', async ({ browser }) => {
+  for (const [width, height] of [
+    [1280, 800],
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    const match = trading('turn');
+    // Everything is owned, with each building in turn.
+    for (const [property, held] of (match.state.market?.properties ?? []).entries()) {
+      held.owner ??= ([0, 1, 2] as const)[property % 3] ?? 0;
+      if (property < 16) held.level = (property % 3) + 1;
+    }
+    for (const full of [false, true]) {
+      await resume(page, full ? match : trading('turn'));
+      await expect(page.getByRole('group', { name: text.board })).toBeVisible();
+      await capture(page, `trading-names-${width}${full ? '-full' : ''}`);
+      const covered = await page.evaluate(() =>
+        [...document.querySelectorAll('.cell')].flatMap((cell) => {
+          const name = cell.querySelector('.name');
+          if (!name) return ['a cell without a name'];
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          const words = range.getBoundingClientRect();
+          const box = cell.getBoundingClientRect();
+          const isOutside = words.left < box.left || words.right > box.right;
+          const others = cell.querySelectorAll('.number, .sale, .lock, .building, .picture');
+          const isCovered = [...others].some((other) => {
+            const { left, right, top, bottom } = other.getBoundingClientRect();
+            return (
+              left < words.right && right > words.left && top < words.bottom && bottom > words.top
+            );
+          });
+          return isOutside || isCovered ? [name.textContent] : [];
+        }),
+      );
+      expect.soft(covered, `at ${width}`).toEqual([]);
+    }
+    await page.close();
+  }
+});
 
 test('two browsers finish Siji Juragan online while someone watches', async ({ browser }) => {
   const open = async () =>

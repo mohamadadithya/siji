@@ -20,6 +20,7 @@
   import Die from './Die.svelte';
   import GamePicker from './GamePicker.svelte';
   import Icon from './Icon.svelte';
+  import Building from './Building.svelte';
   import Pawn from './Pawn.svelte';
   import Plates from './Plates.svelte';
 
@@ -56,7 +57,7 @@
   const racingText = text.racing;
   const tradingText = text.trading;
   // One of every kind of cell nobody can buy, and one of each other kind.
-  const places = [5, 12, 0, 17, 9, 3, 26, 14, 21, 7];
+  const places = [28, 13, 0, 22, 10, 3, 30, 16, 24, 8];
   function placeNote(cell: number) {
     const kind = cellKind(cell);
     if (kind !== 'property') return strings.trading.cells[kind].note;
@@ -207,13 +208,16 @@
         <section>
           <h2>{tradingText.buy.title}</h2>
           <div class="row top">
-            <CellPicture cell={4} size={64} />
+            <CellPicture cell={5} size={64} />
             <p>{tradingText.buy.text}</p>
           </div>
         </section>
         <section>
           <h2>{tradingText.rent.title}</h2>
           <p>{tradingText.rent.text}</p>
+          <div class="row">
+            {#each [1, 2, 3] as level (level)}<Building {level} seat={0} size={64} />{/each}
+          </div>
         </section>
         <section class="call">
           <h2>{tradingText.shout.title}</h2>
@@ -320,7 +324,12 @@
           {/each}
         </section>
         {@render rule(tradingText.swap)}
-        {@render rule(tradingText.debt)}
+        <section>
+          <h2>{tradingText.bank.title}</h2>
+          <p>{tradingText.bank.loan}</p>
+          <p>{tradingText.bank.pawn}</p>
+          <p>{tradingText.bank.broke}</p>
+        </section>
         {@render rule(tradingText.finish)}
       {:else if refusing}
         <section class="call">

@@ -65,7 +65,9 @@ describe('cues for player 0', () => {
       reason,
     });
     const cueOf = (event: GameEvent) => cuesFor([event], 0, 'laut');
-    expect(cueOf(paid(null, 1, 'gate'))).toEqual(['earn']);
+    expect(cueOf(paid(null, 1, 'card'))).toEqual(['earn']);
+    // The table sounds these once the pawn is at the gate.
+    expect(cueOf(paid(null, 1, 'gate'))).toEqual([]);
     expect(cueOf(paid(1, 0, 'rent'))).toEqual(['earn']);
     expect(cueOf(paid(0, 1, 'rent'))).toEqual(['pay']);
     expect(cueOf(paid(0, null, 'tax'))).toEqual(['pay']);
