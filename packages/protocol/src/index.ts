@@ -1,3 +1,4 @@
+import { levels, type Level } from '@siji/bot';
 import { colors, defaultRules, inPlay, isTrading, seatLimit, properties } from '@siji/engine';
 import type {
   Action,
@@ -11,6 +12,8 @@ import type {
   SpectatorView,
 } from '@siji/engine';
 import * as v from 'valibot';
+
+export * from './bots';
 
 // 31 letters and digits that do not look alike (no 0, O, 1, I, L): about 28.6 million codes.
 export const roomCodeAlphabet = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -168,6 +171,8 @@ export const clientMessageSchema = v.variant('type', [
   v.strictObject({ type: v.literal('close') }),
   // The host changes the rules of the next match, in the lobby or after a match.
   v.strictObject({ type: v.literal('rules'), rules: rulesSchema }),
+  // The host lets bots take the empty seats of the next match, this good; null for no bots.
+  v.strictObject({ type: v.literal('bots'), level: v.nullable(v.picklist(levels)) }),
   // After the match: the punished player, or their team, takes a card and may swap it once.
   v.strictObject({ type: v.literal('punish'), index, kind: v.picklist(['honest', 'brave']) }),
   v.strictObject({ type: v.literal('swapCard'), index }),
@@ -196,7 +201,9 @@ export type ErrorCode =
 type TableNews = {
   rev: number;
   events: GameEvent[];
-  names: string[]; // one per seat; an empty name is an empty seat
+  names: string[]; // one per seat; an empty name is an empty seat, or a bot that the client names
+  // The seats bots play in, and how good they are. Without a level the next match has no bots.
+  bots?: { seats: Seat[]; level?: Level };
   away?: Seat[]; // seated players in the match who are not connected
   deadline?: number; // epoch milliseconds: the turn timer, or the end of a pause
   matchEnds?: number; // epoch milliseconds: when the match time runs out, while it runs

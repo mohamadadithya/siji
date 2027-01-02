@@ -182,7 +182,8 @@
         <RulesEditor
           rules={view.rules}
           players={client.names.length}
-          people={client.names.filter(Boolean).length}
+          people={client.names.filter(Boolean).length - client.bots.length}
+          withBots={client.botLevel !== undefined}
           onSave={(rules) => {
             client.setRules(rules);
             editingRules = false;
@@ -210,12 +211,15 @@
         <Lobby
           {view}
           names={client.names}
+          bots={client.bots}
+          botLevel={client.botLevel}
           spectators={client.spectators}
           {code}
           host={client.host ?? view.seat}
           {chat}
           onStart={() => client.signal('start')}
           onEditRules={() => (editingRules = true)}
+          onBots={(level) => client.setBots(level)}
           onCloseRoom={() => client.closeRoom()}
           {onExit}
         />
@@ -242,6 +246,7 @@
           {onExit}
           nextRules={client.host !== undefined && view.phase === 'matchOver' ? view.rules : null}
           onEditRules={hosting && view.phase === 'matchOver' ? () => (editingRules = true) : null}
+          onBots={(level) => client.setBots(level)}
           onCloseRoom={() => client.closeRoom()}
         />
       {:else if screen === 'passDevice'}

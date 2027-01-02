@@ -155,7 +155,7 @@ Semua aturan di atas tetap berlaku. Yang berbeda saat ada tiga pemain atau lebih
 - **Skor ronde** adalah jumlah poin sisa kartu semua pemain lain.
 - **Ronde berikutnya** dimulai oleh pemain sesudah pemenang ronde, searah giliran. Ronde pertama dimulai pemain acak.
 - **Keluar atau tiga kali habis waktu.** Pemain itu dikeluarkan dari match, dan kartunya dikocok kembali ke dek. Match berlanjut selama masih ada minimal dua pemain. Kalau tinggal satu, dialah pemenang match.
-- **Room 3–10 kursi** dimulai saat pembuat room menekan Mulai, begitu minimal dua orang masuk. Kursi yang kosong tidak dipakai. Pemain baru hanya bisa masuk di lobi atau setelah match selesai.
+- **Room 3–10 kursi** dimulai saat pembuat room menekan Mulai, begitu minimal dua orang masuk. Kursi yang kosong tidak dipakai, kecuali host mengisinya dengan bot (lihat "Bot di room"). Pemain baru hanya bisa masuk di lobi atau setelah match selesai.
 - **`PlayerView`** berisi jumlah kartu tiap kursi (`handCounts`), kursi yang sudah keluar (`out`), dan arah giliran (`direction`). `revealed` berisi sisa kartu per kursi, hanya di `roundOver` dan `matchOver`.
 
 ## Main tim
@@ -274,6 +274,16 @@ Satu orang melawan bot di semua game: satu sampai sembilan, atau paling banyak t
 - **Tingkat:** `easy` (Gampang), `normal` (Biasa), dan `hard` (Jago). Biasa adalah Jago yang di 40% langkahnya bermain seperti Gampang.
 - **Mode satu HP yang menjalankannya:** kursi 0 selalu orangnya, dan `local.ts` menjadwalkan langkah bot, "Siji!", serta menangkap. Layar oper HP tidak pernah muncul. Match tersimpan mencatat tingkatnya di `bots`.
 - **Aturan yang tidak ditawarkan:** WANI!, versi 18+, "Jujur atau Berani", dan main tim.
+
+### Bot di room
+
+Di room online dan LAN, host bisa mengisi kursi kosong dengan bot, di lobi atau setelah match.
+
+- **Pesannya `bots`** dengan `level`, atau `null` untuk tanpa bot. Server menolaknya dari selain host, di tengah match, atau kalau aturannya butuh orang (`needsPeople`: tim, WANI!, "Jujur atau Berani"). Sebaliknya, aturan itu ditolak selama bot menyala.
+- **Orang selalu didahulukan:** yang masuk di antara match mengambil kursi satu bot. Jumlah pemain tidak pernah melebihi `seatLimit(rules)`. Room dua kursi dengan bot dimulai lewat tombol Mulai; kalau temannya masuk lebih dulu, match langsung mulai seperti biasa.
+- **Server yang menjalankannya.** `planBot` di `packages/protocol/src/bots.ts` memilih langkah berikutnya dan jedanya, dan dipakai juga oleh mode satu HP. Room menyimpannya di `bots.next` dan memainkannya lewat alarm yang sama dengan batas waktu giliran. Animasi yang harus ditunggu dihitung di `packages/protocol/src/walk.ts`.
+- **Kursi bot tidak punya token,** jadi bot tidak pernah menjadi host, tidak pernah dianggap terputus, dan tidak menjeda game. Kalau ada orang yang terputus, bot ikut menunggu. Kalau tidak ada orang yang tersambung, bot berhenti.
+- **Nama bot diisi klien** dari `strings.bots.cast` sesuai nomor kursinya. Server hanya mengirim nomor kursi dan tingkatnya di `bots`.
 
 ## Versi 18+
 
@@ -400,6 +410,7 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `leave` |  | Keluar dari room |
 | Klien ke server | `close` |  | Host menutup room untuk semua orang; yang lain menerima `error` `room_closed` |
 | Klien ke server | `rules` | `rules` | Host mengubah aturan match berikutnya, di lobi atau setelah match |
+| Klien ke server | `bots` | `level` atau `null` | Host mengisi kursi kosong dengan bot untuk match berikutnya, atau membatalkannya |
 | Klien ke server | `punish` | `index`, `kind` | Yang kalah memilih jujur atau berani, setelah match |
 | Klien ke server | `swapCard` | `index` | Mengganti kartu hukuman, sekali |
 | Klien ke server | `answerDare` | `brave`, `rev` | Yang kena kartu WANI! memilih wani atau menyerah |
@@ -421,7 +432,7 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `answerSwap` | `accept`, `rev` | Siji Juragan: menjawab tawaran |
 | Klien ke server | `chat` | `text`, 1–120 karakter | Kirim pesan. Hanya pemain di room |
 | Server ke klien | `welcome` | `token`, `seat` | Setelah `join` diterima |
-| Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |
+| Server ke klien | `state` | `rev`, `view`, `events[]`, `names`, `bots?`, `away?`, `deadline?`, `matchEnds?`, `spectators?`, `host?` | Setiap perubahan |
 | Server ke klien | `spectate` | sama dengan `state`, dengan `view` milik penonton | Setiap perubahan, ke penonton |
 | Server ke klien | `error` | `code` | Langkah ditolak, room penuh, atau room tidak ada |
 | Server ke klien | `chat` | `messages` | Semua pesan yang boleh dibaca pemain, tepat setelah `join`; sesudah itu hanya pesan baru |

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { defaultRules, type Rules } from '@siji/engine';
-  import { finalRules } from '../lib/rules';
+  import { botRules, finalRules } from '../lib/rules';
   import { strings } from '../strings';
   import Icon from './Icon.svelte';
   import RulesForm from './RulesForm.svelte';
@@ -10,12 +10,14 @@
     rules: current,
     players,
     people,
+    withBots,
     onSave,
     onBack,
   }: {
     rules: Rules;
     players: number;
     people: number; // the ones who are in
+    withBots: boolean;
     onSave: (rules: Rules) => void;
     onBack: () => void;
   } = $props();
@@ -26,7 +28,9 @@
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    onSave(finalRules(rules, players));
+    if (!withBots) return onSave(finalRules(rules, players));
+    // A room stays for adults, or not, for as long as it lives.
+    onSave({ ...botRules(rules, players), adult: rules.adult });
   }
 </script>
 
@@ -49,7 +53,7 @@
     </div>
     <p class="note">{strings.rulesEditor.note}</p>
 
-    <RulesForm bind:rules {players} {people} />
+    <RulesForm bind:rules {players} {people} {withBots} />
 
     <button type="submit" class="button-primary save">
       <Icon name="check" />

@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { strings } from '../strings';
 import { demos, marketDemo, raceDemo } from './demos';
 import { coinChanges } from './market';
-import { cueOf, framesOf } from './walk';
+import { cueOf, framesOf } from '@siji/protocol/walk';
 
 test('the demo of Siji-do has a caption for every scene, and ends with all pawns at home', () => {
   expect(strings.howToPlay.demo.captions.sijido).toHaveLength(raceDemo.length);

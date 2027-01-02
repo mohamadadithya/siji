@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Level } from '@siji/bot';
   import { canTeamUp, teamsFor, type PlayerView, type Seat } from '@siji/engine';
   import type { Snippet } from 'svelte';
   import { popIn } from '../lib/motion';
@@ -8,33 +9,40 @@
   import { strings } from '../strings';
   import CloseRoom from './CloseRoom.svelte';
   import Icon from './Icon.svelte';
+  import RoomBots from './RoomBots.svelte';
 
   let {
     view,
     names,
+    bots,
+    botLevel,
     spectators,
     code,
     host,
     chat,
     onStart,
     onEditRules,
+    onBots,
     onCloseRoom,
     onExit,
   }: {
     view: PlayerView;
     names: string[];
+    bots: Seat[];
+    botLevel: Level | undefined;
     spectators: number;
     code: string;
     host: Seat;
     chat?: Snippet;
     onStart: () => void;
     onEditRules: () => void;
+    onBots: (level: Level | null) => void;
     onCloseRoom: () => void;
     onExit: () => void;
   } = $props();
 
-  // A two-seat room starts by itself. A bigger one is started by the host, the first seated
-  // player, once at least two are in. The host also sets the rules.
+  // A two-seat room starts by itself once a friend is in. With a bot, or in a bigger room, it is
+  // started by the host, the first seated player, once at least two are in. The host also sets the rules.
   const seated = $derived(names.filter(Boolean));
   const hosting = $derived(host === view.seat);
   // The teams as they would be if the match started now.
@@ -105,7 +113,9 @@
           <div class="seat" in:popIn>
             <div class="name">{name}</div>
             <div>
-              {strings.lobby.ready}{teams ? ` · ${strings.teams.name(teams[seat] ?? 0)}` : ''}
+              {bots.includes(seat as Seat) ? strings.roomBots.seat : strings.lobby.ready}{teams
+                ? ` · ${strings.teams.name(teams[seat] ?? 0)}`
+                : ''}
             </div>
           </div>
         {:else}
@@ -126,11 +136,12 @@
         </button>
         <CloseRoom onClose={onCloseRoom} />
       </div>
+      <RoomBots level={botLevel} rules={view.rules} onChange={onBots} />
     {/if}
     {#if spectators > 0}
       <p class="rules">{strings.watch.count(spectators)}</p>
     {/if}
-    {#if names.length === 2}
+    {#if names.length === 2 && !botLevel}
       <p class="auto-start">{strings.lobby.autoStart}</p>
     {:else if hosting}
       <div class="start">

@@ -607,7 +607,18 @@ export const strings = {
   bots: {
     title: 'Lawan bot',
     names: 'Nama panggilanmu',
-    cast: ['Tumpeng', 'Klepon', 'Lemper', 'Onde-onde', 'Cenil', 'Cilok', 'Putu', 'Serabi', 'Lupis'],
+    cast: [
+      'Tumpeng',
+      'Klepon',
+      'Lemper',
+      'Onde-onde',
+      'Cenil',
+      'Cilok',
+      'Putu',
+      'Serabi',
+      'Lupis',
+      'Nagasari',
+    ],
     you: 'Kamu',
     count: 'Berapa bot?',
     bots: (count: number) => `${count} bot`,
@@ -620,6 +631,13 @@ export const strings = {
     },
     against: (level: keyof typeof botLevels) => `Lawan bot: ${botLevels[level]}`,
     start: 'Gas, lawan!',
+  },
+  // Online rooms: bots in the seats nobody sits in.
+  roomBots: {
+    name: 'Isi kursi kosong pakai bot',
+    note: 'Temanmu tetap bisa masuk sebelum mulai, botnya yang minggir.',
+    unavailable: 'Nggak bisa bareng main tim, WANI!, atau Jujur atau Berani. Ubah aturannya dulu.',
+    seat: 'Bot',
   },
   // Siji Nolak.
   refusing: {

@@ -12,7 +12,7 @@ import {
   surpriseTime,
   tumbleTime,
   walkTime,
-} from './walk';
+} from '@siji/protocol/walk';
 
 const pawn = (steps: number) => ({ steps });
 const race = (...pawns: Race['pawns']): Race => ({

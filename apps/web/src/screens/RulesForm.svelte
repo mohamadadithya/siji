@@ -25,6 +25,7 @@
     seats,
     onSeats,
     oneDevice = false,
+    withBots = false,
     level = $bindable(),
     dareOptions,
   }: {
@@ -34,7 +35,8 @@
     seats?: number;
     onSeats?: (count: number) => void;
     oneDevice?: boolean; // no chat, so no dares from afar
-    level?: Level; // against bots, who leave out the rules that need people
+    withBots?: boolean; // a room with bots, who leave out the rules that need people
+    level?: Level; // one person against bots, who leave those out as well
     dareOptions?: Snippet; // shown while the WANI! cards are on
   } = $props();
 
@@ -51,7 +53,7 @@
     oneDevice ? ['off', 'together'] : ['off', 'together', 'remote'],
   );
   // Whether there could be dares at all; `rules` still holds the choice while there cannot.
-  const bots = $derived(level !== undefined);
+  const bots = $derived(withBots || level !== undefined);
   const teams = $derived(rules.teams && canTeamUp(players) && !bots);
   const canDare = $derived(!bots && hasDares({ ...rules, teams, dare: 'together' }));
   const dare = $derived(canDare ? rules.dare : 'off');
@@ -70,7 +72,7 @@
   // A room that has Siji Juragan starts out with a turn timer; the host may turn it off.
   function pickGame(game: Rules['game']) {
     rules.game = game;
-    const inRoom = !bots && !oneDevice;
+    const inRoom = level === undefined && !oneDevice;
     if (isTrading(rules) && inRoom && rules.timer === 0) rules.timer = 30;
   }
 

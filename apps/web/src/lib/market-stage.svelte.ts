@@ -2,7 +2,7 @@ import type { GameEvent, Market, Surprise } from '@siji/engine';
 import { onDestroy, untrack } from 'svelte';
 import type { Cue } from './cues';
 import { reduced } from './motion';
-import { marketFrames, type MarketFrame } from './walk';
+import { marketFrames, type MarketFrame } from '@siji/protocol/walk';
 
 // A tab that was out of sight, or a slow phone, catches up at once.
 const mostFrames = 60;

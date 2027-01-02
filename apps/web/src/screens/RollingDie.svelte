@@ -2,7 +2,7 @@
   import { onDestroy, untrack } from 'svelte';
   import type { Roll } from '../lib/game-client.svelte';
   import { reduced } from '../lib/motion';
-  import { tumbleTime } from '../lib/walk';
+  import { tumbleTime } from '@siji/protocol/walk';
   import { strings } from '../strings';
   import Die from './Die.svelte';
 

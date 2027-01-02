@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tumbleTime } from '../lib/walk';
+  import { tumbleTime } from '@siji/protocol/walk';
   import { strings } from '../strings';
   import Die from './Die.svelte';
 

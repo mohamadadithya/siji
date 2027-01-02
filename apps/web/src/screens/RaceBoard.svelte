@@ -15,7 +15,7 @@
     type Stand,
   } from '../lib/race';
   import { wide } from '../lib/table';
-  import { cueOf, framesOf, type Frame } from '../lib/walk';
+  import { cueOf, framesOf, type Frame } from '@siji/protocol/walk';
   import { strings } from '../strings';
   import Icon from './Icon.svelte';
   import Pawn from './Pawn.svelte';

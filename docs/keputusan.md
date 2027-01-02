@@ -504,3 +504,10 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Sertifikat bisa dilihat kapan saja,** juga di luar giliran. Yang hanya bisa di giliran sendiri adalah pinjam, gadai, dan tebus.
 - **Match Siji Juragan yang tersimpan dari papan 28 petak tidak dilanjutkan,** karena nomor petak dan propertinya sudah berarti lain.
 - **Pion Siji Juragan melangkah 280 ms per petak,** lebih pelan dari 170 ms di Siji-do, karena pemilik proyek merasa jalannya terlalu cepat. Semua lemparan dadu (paling jauh 12 petak) memakai kecepatan ini. Kartu yang mengirim pion lebih jauh tetap selesai dalam 3,4 detik.
+
+## Bot di room online
+
+- **Satu pilihan untuk semua kursi kosong,** dengan satu tingkat. Jumlah bot diatur lewat jumlah kursi room, jadi tidak perlu pengaturan per kursi.
+- **Bot tidak menggantikan pemain yang keluar di tengah match,** dan orang tidak bisa mengambil alih bot di tengah match. Keduanya baru berlaku di match berikutnya.
+- **Aturan yang butuh orang tidak dimatikan diam-diam.** Tombol botnya yang tidak bisa dinyalakan, dengan alasannya, supaya host sendiri yang memilih.
+- **Bot memakai `Math.random` di server,** bukan `rngState`, supaya pilihannya tidak menggeser kocokan dan dadu. Engine tetap murni.

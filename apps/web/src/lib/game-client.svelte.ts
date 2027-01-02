@@ -15,7 +15,8 @@ import type { ChatMessage, ClientMessage, ErrorCode } from '@siji/protocol';
 import type { Transport, TransportMessage } from '../transport/transport';
 import { cuesFor, type Cue } from './cues';
 import { reduced } from './motion';
-import { walkTime } from './walk';
+import { strings } from '../strings';
+import { walkTime } from '@siji/protocol/walk';
 
 type Played = Extract<GameEvent, { type: 'played' }>;
 type Matched = Extract<GameEvent, { type: 'matched' }>;
@@ -38,6 +39,9 @@ export class GameClient {
   spectators = $state(0);
   names = $state<string[]>([]);
   away = $state<Seat[]>([]);
+  // The seats bots play in, and how good they are, if any play or will in the next match.
+  bots = $state<Seat[]>([]);
+  botLevel = $state<Level | undefined>(undefined);
   // Rooms only: the seated player who starts matches and sets the rules.
   host = $state<Seat | undefined>(undefined);
   deadline = $state<number | undefined>(undefined);
@@ -74,11 +78,7 @@ export class GameClient {
   readonly #transport: Transport;
   readonly #unsubscribe: () => void;
 
-  // `botLevel`: the others are bots, this good.
-  constructor(
-    transport: Transport,
-    readonly botLevel?: Level,
-  ) {
+  constructor(transport: Transport) {
     this.#transport = transport;
     this.#unsubscribe = transport.subscribe((message) => this.#receive(message));
   }
@@ -110,7 +110,13 @@ export class GameClient {
       this.#holdCues(walkTime(message.events));
     }
     this.events = message.events;
-    this.names = message.names;
+    this.bots = message.bots?.seats ?? [];
+    this.botLevel = message.bots?.level;
+    // A room leaves the names of its bots to us.
+    this.names = message.names.map(
+      (name, seat) =>
+        name || (this.bots.includes(seat as Seat) ? (strings.bots.cast[seat] ?? '') : ''),
+    );
     this.away = message.away ?? [];
     this.deadline = message.deadline;
     this.matchEnds = message.matchEnds;
@@ -301,6 +307,11 @@ export class GameClient {
 
   setRules(rules: Rules) {
     this.#transport.send({ type: 'rules', rules });
+  }
+
+  // Rooms only, and only for the host: bots in the empty seats, or null for none.
+  setBots(level: Level | null) {
+    this.#transport.send({ type: 'bots', level });
   }
 
   // Rooms only, and only for the host: everyone is sent home.
