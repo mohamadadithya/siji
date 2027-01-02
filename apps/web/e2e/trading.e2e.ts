@@ -422,8 +422,11 @@ for (const [width, height] of [
   });
 }
 
-test('nothing covers the names and the pictures of the cells on a laptop', async ({ browser }) => {
+test('nothing covers the names and the pictures of the cells ', async ({ browser }) => {
   for (const [width, height] of [
+    [320, 568],
+    [360, 740],
+    [390, 844],
     [1280, 800],
     [1440, 900],
     [1920, 1080],
@@ -442,12 +445,12 @@ test('nothing covers the names and the pictures of the cells on a laptop', async
       const covered = await page.evaluate(() =>
         [...document.querySelectorAll('.cell')].flatMap((cell) => {
           const name = cell.querySelector('.name');
-          if (!name) return ['a cell without a name'];
           const range = document.createRange();
-          range.selectNodeContents(name);
+          if (name) range.selectNodeContents(name);
+          // Empty without a name: a phone has no room for it.
           const words = range.getBoundingClientRect();
           const box = cell.getBoundingClientRect();
-          const isOutside = words.left < box.left || words.right > box.right;
+          const isOutside = name !== null && (words.left < box.left || words.right > box.right);
           const isOver = (part: DOMRect) => (other: Element) => {
             const { left, right, top, bottom } = other.getBoundingClientRect();
             return left < part.right && right > part.left && top < part.bottom && bottom > part.top;
@@ -455,12 +458,13 @@ test('nothing covers the names and the pictures of the cells on a laptop', async
           const marks = [...cell.querySelectorAll('.number, .sale, .lock')];
           const pictures = [...cell.querySelectorAll('.building, .picture')];
           const isCovered =
-            [...marks, ...pictures].some(isOver(words)) ||
+            (name !== null && [...marks, ...pictures].some(isOver(words))) ||
             pictures.some((picture) => marks.some(isOver(picture.getBoundingClientRect())));
-          return isOutside || isCovered ? [name.textContent] : [];
+          return isOutside || isCovered ? [cell.ariaLabel] : [];
         }),
       );
       expect.soft(covered, `at ${width}`).toEqual([]);
+      await expect(page.locator('.cell .name')).toHaveCount(width < 1000 ? 0 : 32);
     }
     await page.close();
   }

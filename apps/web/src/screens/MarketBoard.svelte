@@ -45,7 +45,6 @@
 
   const text = strings.trading;
   // On a laptop, in pixels.
-  const awningHeight = 18;
   const nameLine = 15;
   const nameLineOfTwo = 13;
   const cells = Array.from({ length: cellCount }, (_, cell) => cell);
@@ -54,6 +53,7 @@
   const cellSize = $derived(Math.max(0, Math.floor(Math.min(width, height) / marketSide)));
   const roomy = $derived(cellSize >= 72);
   const tight = $derived(cellSize < 40);
+  const awningHeight = $derived(roomy ? 18 : 15);
 
   // The longest word has to fit in the cell, and so does the short name of a property on one line.
   const longest = (name: string) => Math.max(...name.split(' ').map((word) => word.length));
@@ -65,9 +65,12 @@
     const top = cellKind(cell) === 'property' ? awningHeight + 3 : 5;
     return cellSize - top - (isOneLine(cell) ? nameLine : 2 * nameLineOfTwo) - 6;
   }
-  const pictureSize = (cell: number) =>
-    roomy ? Math.min(cellSize * 0.4, roomUnderName(cell)) : cellSize * 0.8;
-  const buildingSize = (cell: number) => (roomy ? roomUnderName(cell) : cellSize * 0.8);
+  function pictureSize(cell: number, owned: boolean) {
+    if (roomy) return Math.min(cellSize * 0.4, roomUnderName(cell));
+    return owned ? cellSize - awningHeight - 3 : cellSize * 0.8;
+  }
+  const buildingSize = (cell: number) =>
+    roomy ? roomUnderName(cell) : cellSize - awningHeight - 3;
 
   const standing = (cells: number[], cell: number) =>
     market.seats.filter((seat) => !out[seat] && cells[seat] === cell);
@@ -128,7 +131,6 @@
             kind === 'property' && property.owner === null && 'vacant',
             cell % (marketSide - 1) === 0 && `corner-${cell / (marketSide - 1)}`,
             property.pawned && 'pawned',
-            property.level > 0 && 'built',
             { marked: marked.has(cell), chosen: chosen === cell },
           ]}
           style:grid-row={place.row}
@@ -168,7 +170,7 @@
             {/key}
           {:else}
             <span class="picture">
-              <CellPicture {cell} size={pictureSize(cell)} />
+              <CellPicture {cell} size={pictureSize(cell, property.owner !== null)} />
             </span>
           {/if}
           {#if kind === 'property'}
@@ -184,7 +186,7 @@
                 </span>
               </span>
               {#if property.pawned}
-                <span class="lock" in:popIn><Icon name="lock" size={14} /></span>
+                <span class="lock" in:popIn><Icon name="lock" size={roomy ? 14 : 11} /></span>
               {/if}
             {/if}
           {/if}
@@ -338,17 +340,18 @@
     margin: auto;
   }
 
-  /* A property with an owner has an awning in their color. */
+  /* A property with an owner has an awning in their color, which carries their initial, so nothing
+     covers the picture or the building. */
   .awning {
     position: absolute;
     inset: 0 0 auto;
-    height: 8px;
+    height: var(--awning);
     border-bottom: 2px solid var(--ink);
     background-image: repeating-linear-gradient(90deg, transparent 0 6px, var(--white) 6px 12px);
   }
 
   .owned .picture {
-    padding-top: 6px;
+    margin-bottom: 1px;
   }
 
   /* A price tag. */
@@ -368,12 +371,9 @@
 
   .sale {
     position: absolute;
-    bottom: 1px;
+    top: 0;
     left: 1px;
     display: flex;
-    align-items: center;
-    gap: 1px;
-    padding-right: 1px;
     border-radius: 9px;
     background: var(--white);
     color: var(--ink);
@@ -383,12 +383,12 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 19px;
-    height: 19px;
-    border: 2px solid var(--white);
+    width: calc(var(--awning) - 2px);
+    height: calc(var(--awning) - 2px);
+    border: 1px solid var(--white);
     border-radius: 50%;
     box-shadow: 0 0 0 1px var(--ink);
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1;
   }
 
@@ -406,23 +406,9 @@
   }
 
   .building {
-    position: absolute;
-    right: 2px;
-    bottom: 1px;
     display: flex;
+    margin: auto 0 1px;
     transform-origin: bottom;
-  }
-
-  /* On a phone the initial of the owner makes room for the building. */
-  .built .sale {
-    inset: -1px auto auto -1px;
-    padding: 0;
-  }
-
-  .built .owner {
-    width: 17px;
-    height: 17px;
-    border-width: 1px;
   }
 
   /* No rent until it is paid back. */
@@ -434,10 +420,9 @@
 
   .lock {
     position: absolute;
-    top: 1px;
+    top: 0;
     right: 1px;
     display: flex;
-    padding: 2px;
     border: 1px solid var(--ink);
     border-radius: 50%;
     background: var(--white);
@@ -448,12 +433,6 @@
     padding: 0;
   }
 
-  .tight .owner {
-    width: 17px;
-    height: 17px;
-    border-width: 1px;
-  }
-
   .roomy .cell {
     padding: 4px 4px 1px;
     font-size: 20px;
@@ -462,23 +441,12 @@
 
   /* On a laptop the price is above the name: the awning carries the owner and the rent, and a
      property that is for sale has a plain band with what it costs. */
-  .roomy .awning {
-    height: var(--awning);
-  }
-
   .roomy :is(.owned, .vacant) {
     padding-top: calc(var(--awning) + 2px);
   }
 
-  .roomy .sale {
-    inset: 0 auto auto 1px;
-    padding: 0;
-  }
-
   .roomy .owner {
-    width: 16px;
-    height: 16px;
-    border-width: 1px;
+    font-size: 14px;
   }
 
   .roomy .vacant .number {
@@ -489,18 +457,7 @@
     line-height: 16px;
   }
 
-  .roomy .lock {
-    top: 0;
-    padding: 0;
-  }
-
   .roomy .picture {
-    margin: auto 0 1px;
-    padding: 0;
-  }
-
-  .roomy .building {
-    position: static;
     margin: auto 0 1px;
   }
 
