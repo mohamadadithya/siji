@@ -4,3 +4,7 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+# miniflare pins a ws with four known ways to crash it (CVE-2026-162250 to 162253). Remove this
+# once miniflare asks for 8.23.4 or later itself.
+overrides:
+  miniflare>ws: 8.23.4
