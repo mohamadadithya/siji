@@ -218,4 +218,12 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan".
 - [x] Tes room dan E2E
 - [x] Deploy web (2 Januari 2027)
 - [ ] Ditinjau
-- [ ] Rilis Siji Host
+- [x] Rilis Siji Host 2.4 (3 Januari 2027)
+
+## 19. Juri WANI! dan koneksi lemah
+
+- [x] WANI! minimal tiga orang: kalau yang main dua, orang ketiga menjadi juri khusus
+- [x] Peringatan koneksi lemah dan sambung ulang sendiri
+- [x] Room kembali ke lobi kalau tinggal bot
+- [x] Deploy web dan rilis Siji Host 2.4 (3 Januari 2027)
+- [ ] Ditinjau
