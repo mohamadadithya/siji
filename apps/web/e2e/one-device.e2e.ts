@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test';
 import { strings } from '../src/strings';
 import { handOverDelay } from '../src/transport/local';
 import { capture, takeStep } from './player';

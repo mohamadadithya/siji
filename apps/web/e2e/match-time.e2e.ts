@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test';
 import { defaultRules } from '@siji/engine';
 import { strings } from '../src/strings';
 import { capture } from './player';

@@ -106,6 +106,7 @@ Dipilih sendiri:
 - **Tampilan laptop mulai di lebar 900 px dan tinggi 600 px.** Layar lain tetap selebar HP di tengah, karena desain laptop hanya ada untuk meja main.
 - **Pintasan keyboard:** panah kiri dan kanan memilih di antara kartu yang bisa dimainkan, Enter memainkan, D mengambil atau menyimpan kartu, S menekan Siji! atau Tangkap!. Pintasan berlaku juga di HP dengan keyboard, tetapi labelnya hanya tampil di tampilan laptop.
 - **"Sisa 18 detik" di gambar laptop** tetap ditampilkan sebagai lingkaran waktu, seperti di HP, supaya satu sumber angka waktu.
+- **Tes e2e memakai dua worker dan layar skala 1,** supaya laptop dengan RAM 8 GB tetap bisa dipakai. Skala 2 hanya dipakai saat `SCREENSHOT_DIR` diisi. Semua tes mengimpor `test` dari `apps/web/e2e/test.ts`, yang menutup jendela tambahan setelah tiap tes. Tanpa itu 22 halaman tetap hidup dan satu worker memakai 2,9 GB, sekarang 1,2 GB.
 - **Tes e2e berjalan dengan `reducedMotion: 'reduce'`** dan batas waktu 8 menit per tes. Dengan gerak penuh, tiap ketukan menunggu kartu berhenti bergerak, dan match 500 poin melewati batas lama 5 menit. Cara ini sekaligus menguji jalur gerak yang dikurangi.
 
 ## Polish tampilan sebelum rilis

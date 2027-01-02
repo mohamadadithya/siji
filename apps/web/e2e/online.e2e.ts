@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from './test';
 import { remoteDareChallenges } from '@siji/engine';
 import { strings } from '../src/strings';
 import { capture, takeStep } from './player';
