@@ -422,7 +422,7 @@ for (const [width, height] of [
   });
 }
 
-test('nothing covers the names of the cells on a laptop', async ({ browser }) => {
+test('nothing covers the names and the pictures of the cells on a laptop', async ({ browser }) => {
   for (const [width, height] of [
     [1280, 800],
     [1440, 900],
@@ -448,13 +448,15 @@ test('nothing covers the names of the cells on a laptop', async ({ browser }) =>
           const words = range.getBoundingClientRect();
           const box = cell.getBoundingClientRect();
           const isOutside = words.left < box.left || words.right > box.right;
-          const others = cell.querySelectorAll('.number, .sale, .lock, .building, .picture');
-          const isCovered = [...others].some((other) => {
+          const isOver = (part: DOMRect) => (other: Element) => {
             const { left, right, top, bottom } = other.getBoundingClientRect();
-            return (
-              left < words.right && right > words.left && top < words.bottom && bottom > words.top
-            );
-          });
+            return left < part.right && right > part.left && top < part.bottom && bottom > part.top;
+          };
+          const marks = [...cell.querySelectorAll('.number, .sale, .lock')];
+          const pictures = [...cell.querySelectorAll('.building, .picture')];
+          const isCovered =
+            [...marks, ...pictures].some(isOver(words)) ||
+            pictures.some((picture) => marks.some(isOver(picture.getBoundingClientRect())));
           return isOutside || isCovered ? [name.textContent] : [];
         }),
       );

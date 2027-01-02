@@ -462,6 +462,7 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Di satu HP kabar selalu menyebut nama,** bukan "Kamu", karena "kamu" berganti tiap giliran.
 - **Di HP petak hanya menampilkan gambar, pemilik, dan tingkatnya.** Harga atau sewanya terbaca setelah petak diketuk. Di laptop nama dan angkanya selalu tampil.
 - **Properti yang punya pemilik memakai terpal** berwarna pemiliknya, selain tanda huruf depan. Landmark yang sudah jadi berdiri 3D di atas alas berwarna pemiliknya; gambarnya dibuat dari gambar kota yang sama, jadi tidak ada 16 gambar baru.
+- **Di laptop, harga petak kosong ada di pita di atas namanya,** sama seperti sewa di petak yang sudah dibeli. Tadinya label harga di pojok bawah menutupi sebagian gambarnya.
 - **Warna wilayah berbeda dari warna pemain:** merah muda, hijau muda, biru muda, dan cokelat, dari warna avatar kursi keenam dan seterusnya yang tidak terpakai di Siji Juragan. Tadinya keduanya memakai empat warna kartu, jadi rumah merah di petak merah kurang terlihat.
 - **Gambar properti berlatar bulat putih,** supaya terbaca di keempat warna petak.
 - **Rumah dan hotel digambar utuh di petaknya,** beratap warna pemilik, dan menggantikan gambar kotanya. Gambarnya berkesan 3D: dilihat dari sudut atas, dengan sisi terang dan sisi gelap. Di HP huruf pemiliknya mengecil dan pindah ke sudut supaya tidak menutupinya.
