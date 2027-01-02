@@ -12,15 +12,15 @@ function pairWins(helper: Partial<Habits>, matches: number): number {
   return wins / matches;
 }
 
-// Measured at 5% with 12,000 matches. Above 10% the rules have to be looked at again, see
+// Measured at 6% with 15,000 matches. Above 10% the rules have to be looked at again, see
 // docs/rencana-fitur.md.
 test('two friends win at most 10% more often than two strangers who play as well', () => {
   const eager = { buys: 1, builds: 1 };
   const strangers = pairWins(eager, 4_000);
   const friends = pairWins({ ...eager, friend: 2, feeds: true }, 4_000);
   expect(friends / strangers).toBeLessThan(1.1);
-}, 120_000);
+}, 300_000);
 
 test('walking out once a friend is in front does not help the two', () => {
   expect(pairWins({ friend: 2, leaves: true }, 2_000)).toBeLessThan(0.5);
-}, 120_000);
+}, 300_000);

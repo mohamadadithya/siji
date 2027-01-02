@@ -5,7 +5,6 @@
     rentOf,
     propertyAt,
     properties,
-    topLevel,
     type Market,
     type Seat,
   } from '@siji/engine';
@@ -14,6 +13,7 @@
   import { cellName, cellNote, cellPlace, marketSide } from '../lib/market';
   import type { MarketStage } from '../lib/market-stage.svelte';
   import { popIn } from '../lib/motion';
+  import { initialOf } from '../lib/names';
   import { strings } from '../strings';
   import Building from './Building.svelte';
   import Icon from './Icon.svelte';
@@ -47,6 +47,7 @@
   // On a laptop, in pixels.
   const awningHeight = 18;
   const nameLine = 15;
+  const nameLineOfTwo = 13;
   const cells = Array.from({ length: cellCount }, (_, cell) => cell);
   let width = $state(0);
   let height = $state(0);
@@ -59,14 +60,14 @@
   const isOneLine = (cell: number) =>
     longest(cellName(cell)) === cellName(cell).length ||
     (cellKind(cell) === 'property' && cellName(cell).length <= 11);
-  // What the awning and the name leave, so nothing ever covers the name.
-  function roomUnderName(cell: number, owned: boolean) {
-    const top = owned ? awningHeight + 3 : 5;
-    return cellSize - top - (isOneLine(cell) ? 1 : 2) * nameLine - 9;
+  // What the price and the name leave, so neither covers the picture.
+  function roomUnderName(cell: number) {
+    const top = cellKind(cell) === 'property' ? awningHeight + 3 : 5;
+    return cellSize - top - (isOneLine(cell) ? nameLine : 2 * nameLineOfTwo) - 6;
   }
-  const pictureSize = (cell: number, owned: boolean) =>
-    roomy ? Math.min(cellSize * 0.4, roomUnderName(cell, owned)) : cellSize * 0.8;
-  const buildingSize = (cell: number) => (roomy ? roomUnderName(cell, true) : cellSize * 0.8);
+  const pictureSize = (cell: number) =>
+    roomy ? Math.min(cellSize * 0.4, roomUnderName(cell)) : cellSize * 0.8;
+  const buildingSize = (cell: number) => (roomy ? roomUnderName(cell) : cellSize * 0.8);
 
   const standing = (cells: number[], cell: number) =>
     market.seats.filter((seat) => !out[seat] && cells[seat] === cell);
@@ -111,6 +112,7 @@
     style:--cell="{cellSize}px"
     style:--awning="{awningHeight}px"
     style:--name-line="{nameLine}px"
+    style:--name-line-of-two="{nameLineOfTwo}px"
   >
     <div class="ring" role="group" aria-label={text.board}>
       {#each cells as cell (cell)}
@@ -126,7 +128,7 @@
             kind === 'property' && property.owner === null && 'vacant',
             cell % (marketSide - 1) === 0 && `corner-${cell / (marketSide - 1)}`,
             property.pawned && 'pawned',
-            property.level > 0 && property.level < topLevel && 'built',
+            property.level > 0 && 'built',
             { marked: marked.has(cell), chosen: chosen === cell },
           ]}
           style:grid-row={place.row}
@@ -152,20 +154,21 @@
               {cellName(cell)}
             </span>
           {/if}
-          <!-- A house or a hotel stands in the place of the city; the landmark is its picture. -->
-          {#if property.level > 0 && property.level < topLevel}
+          <!-- What is built stands in the place of the city. -->
+          {#if property.level > 0}
             {#key property.level}
               <span class="building" in:popIn>
-                <Building level={property.level} seat={property.owner} size={buildingSize(cell)} />
+                <Building
+                  property={propertyAt(cell)}
+                  level={property.level}
+                  seat={property.owner}
+                  size={buildingSize(cell)}
+                />
               </span>
             {/key}
           {:else}
             <span class="picture">
-              <CellPicture
-                {cell}
-                size={pictureSize(cell, property.owner !== null)}
-                built={property.level === topLevel}
-              />
+              <CellPicture {cell} size={pictureSize(cell)} />
             </span>
           {/if}
           {#if kind === 'property'}
@@ -177,7 +180,7 @@
             {#if property.owner !== null}
               <span class="sale" in:popIn>
                 <span class="owner seat-{property.owner}">
-                  {nameOf(property.owner).charAt(0).toUpperCase()}
+                  {initialOf(nameOf(property.owner))}
                 </span>
               </span>
               {#if property.pawned}
@@ -253,8 +256,8 @@
     padding: 2px;
     border: 1px solid var(--ink);
     border-radius: 0;
-    background: var(--white);
-    color: var(--ink);
+    background: var(--group, var(--white));
+    color: var(--on-group, var(--ink));
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 15px;
@@ -280,24 +283,6 @@
 
   .cell:disabled {
     opacity: 1;
-  }
-
-  .group-koral {
-    background: var(--koral);
-  }
-
-  .group-kunyit {
-    background: var(--kunyit);
-  }
-
-  .group-laut {
-    background: var(--laut);
-    color: var(--white);
-  }
-
-  .group-plum {
-    background: var(--plum);
-    color: var(--white);
   }
 
   .marked {
@@ -335,6 +320,10 @@
     line-height: var(--name-line);
   }
 
+  .name:not(.one-line) {
+    line-height: var(--name-line-of-two);
+  }
+
   .one-line {
     white-space: nowrap;
   }
@@ -365,15 +354,15 @@
   /* A price tag. */
   .number {
     position: absolute;
+    top: 0;
     right: 2px;
-    bottom: 2px;
     padding: 0 4px;
     border: 1px solid var(--ink);
     border-radius: 6px;
     background: var(--white);
     color: var(--ink);
     font-size: 14px;
-    line-height: 18px;
+    line-height: 14px;
     white-space: nowrap;
   }
 
@@ -466,17 +455,18 @@
   }
 
   .roomy .cell {
-    padding: 4px;
+    padding: 4px 4px 1px;
     font-size: 20px;
     line-height: 22px;
   }
 
-  /* On a laptop the awning carries the owner and the rent, so the name stays in sight. */
+  /* On a laptop the price is above the name: the awning carries the owner and the rent, and a
+     property that is for sale has a plain band with what it costs. */
   .roomy .awning {
     height: var(--awning);
   }
 
-  .roomy .owned {
+  .roomy :is(.owned, .vacant) {
     padding-top: calc(var(--awning) + 2px);
   }
 
@@ -491,10 +481,12 @@
     border-width: 1px;
   }
 
-  .roomy .owned .number {
-    top: 0;
-    bottom: auto;
-    line-height: 14px;
+  .roomy .vacant .number {
+    inset: 0 0 auto;
+    height: var(--awning);
+    border-width: 0 0 2px;
+    border-radius: 0;
+    line-height: 16px;
   }
 
   .roomy .lock {
@@ -502,14 +494,9 @@
     padding: 0;
   }
 
-  /* Next to the price tag, which is at the bottom until someone owns the cell. */
   .roomy .picture {
     margin: auto 0 1px;
     padding: 0;
-  }
-
-  .roomy .vacant .picture {
-    margin-right: auto;
   }
 
   .roomy .building {

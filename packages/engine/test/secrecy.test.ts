@@ -44,6 +44,14 @@ function expectNoSecretsForSpectator(state: GameState) {
   );
 }
 
+// The payments of earlier steps were checked when they were new. Reading all of them again after
+// every step of a long match takes minutes.
+function withNewPayments(state: GameState, count: number): GameState {
+  const { market } = state;
+  if (!market) return state;
+  return { ...state, market: { ...market, ledger: market.ledger.slice(-count - 1) } };
+}
+
 describe('PlayerView', () => {
   test('contains own hand, opponent card count, top card, active color, and turn', () => {
     const state = table({
@@ -118,7 +126,8 @@ describe('PlayerView', () => {
             rules,
             rngState,
             seed,
-            ({ state, events }) => {
+            ({ state: after, events }) => {
+              const state = withNewPayments(after, events.length);
               state.hands.forEach((_, seat) => expectNoSecrets(state, seat as Seat));
               expectNoSecretsForSpectator(state);
               const announced = quotedTokens(events);

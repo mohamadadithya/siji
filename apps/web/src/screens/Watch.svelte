@@ -13,6 +13,7 @@
   import { wealthOf } from '../lib/market';
   import { countPawns } from '../lib/race';
   import { hasHands } from '../lib/rules';
+  import { outLabel } from '../lib/table';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
   import DareCard from './DareCard.svelte';
@@ -145,7 +146,7 @@
               {#if lobby}
                 {strings.lobby.ready}
               {:else if view.out[seat]}
-                {strings.table.out}
+                {outLabel(view, seat)}
               {:else}
                 {holding(seat)}{view.teams ? ` · ${teamOf(seat)}` : ''}
               {/if}
@@ -168,15 +169,7 @@
     <div class="die"><RollingDie {rolled} used={view.race.die === null} /></div>
   {:else if view.market && !lobby}
     <div class="board racing">
-      <MarketWatch
-        market={view.market}
-        laps={view.rules.laps}
-        out={view.out}
-        who={nameOf}
-        {events}
-        {recent}
-        {dice}
-      />
+      <MarketWatch market={view.market} out={view.out} who={nameOf} {events} {recent} {dice} />
     </div>
   {:else if !lobby}
     <div class={['board', { counting: isCounting(view.rules) || refusing }]}>

@@ -14,7 +14,7 @@ import { strings } from '../strings';
 export const hasHands = (rules: Rules) =>
   !isRefusing(rules) && !isRacing(rules) && !isTrading(rules);
 
-// Siji Juragan is as long as its laps, and the other games without hands have no points.
+// Siji Juragan goes on until one player is left, and the other games without hands have no points.
 function matchOf(rules: Rules): Rules['match'] {
   if (isTrading(rules)) return 'one';
   return !hasHands(rules) && rules.match === 'points' ? 'one' : rules.match;
@@ -53,7 +53,7 @@ export const botRules = (rules: Rules, players: number): Rules =>
 
 function lengthOf(rules: Rules): string {
   const summary = strings.rulesSummary;
-  if (isTrading(rules)) return summary.laps(rules.laps);
+  if (isTrading(rules)) return summary.lastStanding;
   if (rules.match === 'points') return summary.points(rules.pointsTarget);
   return summary.match[rules.match];
 }

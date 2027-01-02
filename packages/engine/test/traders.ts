@@ -12,7 +12,7 @@ import {
   swapGains,
   worthOf,
 } from '../src/index';
-import type { Action, GameEvent, GameState, Market, Rules, Seat } from '../src/index';
+import type { Action, GameEvent, GameState, Market, Seat } from '../src/index';
 import { randomInt } from '../src/rng';
 
 // Simple players of Siji Juragan, to measure how much two of them gain by working together.
@@ -118,13 +118,12 @@ const leads = (market: Market, seat: Seat) =>
 export function playMarket(
   habits: Habits[],
   seed: number,
-  laps: Rules['laps'] = 15,
   onEvents?: (events: GameEvent[], market: Market) => void,
 ): GameState {
   const rngState = [1, 2, 3, 4].map((salt) => Math.imul(seed + 1, 2654435761 * salt) >>> 0);
   const own = rngState.map((value) => ~value >>> 0);
   const random = () => randomInt(own, 1_000_000) / 1_000_000;
-  const rules = { ...defaultRules, game: 'juragan', laps } as const;
+  const rules = { ...defaultRules, game: 'juragan' } as const;
   let state = createGame(rules, rngState, habits.length);
   const act = (seat: Seat, action: Action) => {
     const result = apply(state, seat, action);

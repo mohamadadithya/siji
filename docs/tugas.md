@@ -204,5 +204,9 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan".
 - [x] E2E, deploy, dan rilis Siji Host 2.1
 - [x] Masukan pemain: papan 32 petak, 24 kartu dengan kearifan lokal, modal dan gaji lebih besar, Bank (pinjam, gadai, tebus), sertifikat setelah membeli, dan gambar rumah serta hotel di petak
 - [x] Deploy web untuk masukan itu (2 Januari 2027)
-- [ ] Rilis Siji Host untuk masukan itu
+- [x] Rilis Siji Host untuk masukan itu (2.3)
+- [x] Match selesai saat tinggal satu yang belum bangkrut, asetnya ke penagih sewa, dan dua sertifikat awal
+- [x] Tombol Bangun, tanda pemain tanpa nama, dan bar bawah yang tidak menggeser papan
+- [x] Dadu tetap di tengah papan, landmark 3D, warna wilayah sendiri, dan harga di atas nama petak
+- [x] Deploy web dan rilis Siji Host 2.3 untuk aturan bangkrut (2 Januari 2027)
 - [ ] Ditinjau

@@ -61,10 +61,20 @@ test('nothing that changes the market goes untold', () => {
     const moves = state.market ? marketMoves(state.market, state.phase, state.turn) : [];
     const move = moves[(step * 7) % moves.length] ?? { type: 'roll' };
     result = apply(state, state.turn, move);
-    if (!result.ok || move.type === 'endTurn' || move.type === 'pass') continue;
+    // Owing rent without any coins changes nothing yet.
+    if (!result.ok || result.events.length === 0) continue;
+    if (move.type === 'endTurn' || move.type === 'pass') continue;
     expect(newsOf(result.events, who)).not.toBeNull();
   }
   expect(result.ok).toBe(true);
+});
+
+test('the news tells who takes over from a bankrupt player', () => {
+  const broke = { type: 'bankrupt', seat: 1, amount: 3 } as const;
+  expect(newsOf([{ ...broke, to: 0 }], who)).toBe('Rani bangkrut! Semua asetnya jatuh ke Kamu');
+  expect(newsOf([{ ...broke, to: null }], who)).toBe(
+    'Rani bangkrut! Asetnya dijual lagi sama bank',
+  );
 });
 
 test('the coin changes add up per player, and an even one is left out', () => {

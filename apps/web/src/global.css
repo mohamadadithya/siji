@@ -538,6 +538,24 @@ p {
   }
 }
 
+/* The regions of Siji Juragan, in colors that none of its players has. */
+.group-sumatra {
+  --group: var(--avatar-pink);
+}
+
+.group-borneo {
+  --group: var(--avatar-lime);
+}
+
+.group-east {
+  --group: var(--avatar-cyan);
+}
+
+.group-java {
+  --group: var(--avatar-brown);
+  --on-group: var(--white);
+}
+
 /* Every seat has one color on every screen: its initial, and its pawns and cart in Siji-do. */
 .seat-0 {
   background: var(--laut);

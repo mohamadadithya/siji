@@ -126,7 +126,7 @@ function partOf(event: GameEvent, who: Who): Part | null {
     case 'answered':
       return say(event.seat, event.accept ? news.accepted : news.declined);
     case 'bankrupt':
-      return say(event.seat, news.bankrupt);
+      return say(event.seat, event.to === null ? news.bankrupt : news.inherited(who(event.to)));
     case 'paid':
       return paidPart(event, who);
     default:

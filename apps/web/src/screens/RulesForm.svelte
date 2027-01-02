@@ -44,7 +44,6 @@
     callPenalty: [2, 4],
     juryTime: [30, 60, 120, 180],
     duration: [0, 5, 10, 15],
-    laps: [10, 15],
   } as const satisfies { [K in keyof Rules]?: readonly Rules[K][] };
   const timers: Rules['timer'][] = [0, 20, 30];
   const boards: Rules['board'][] = ['near', 'middle', 'far'];
@@ -124,9 +123,8 @@
   </fieldset>
 {/if}
 
-{#if isTrading(rules)}
-  {@render choices(strings.setup.matchLength, 'laps', strings.setup.laps)}
-{:else}
+<!-- Siji Juragan goes on until one player is left. -->
+{#if !isTrading(rules)}
   <fieldset>
     <legend>{strings.setup.matchLength}</legend>
     <div class="row">

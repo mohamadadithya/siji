@@ -216,7 +216,12 @@
           <h2>{tradingText.rent.title}</h2>
           <p>{tradingText.rent.text}</p>
           <div class="row">
-            {#each [1, 2, 3] as level (level)}<Building {level} seat={0} size={64} />{/each}
+            {#each [1, 2, 3] as level (level)}<Building
+                property={15}
+                {level}
+                seat={0}
+                size={64}
+              />{/each}
           </div>
         </section>
         <section class="call">

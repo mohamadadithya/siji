@@ -25,18 +25,17 @@
   import { shortcutKey } from '../lib/table';
   import { strings } from '../strings';
   import Bank from './Bank.svelte';
+  import BuildPicker from './BuildPicker.svelte';
   import Certificate from './Certificate.svelte';
   import CoinChange from './CoinChange.svelte';
   import Icon from './Icon.svelte';
   import Ledger from './Ledger.svelte';
   import MarketBoard from './MarketBoard.svelte';
-  import MarketNews from './MarketNews.svelte';
-  import MarketRoll from './MarketRoll.svelte';
+  import MarketCenter from './MarketCenter.svelte';
   import SwapTerms from './SwapTerms.svelte';
   import TableCenter from './TableCenter.svelte';
   import TableFrame from './TableFrame.svelte';
   import TableNews from './TableNews.svelte';
-  import TumblingDice from './TumblingDice.svelte';
   import TurnStatus from './TurnStatus.svelte';
 
   // The table of Siji Juragan. The middle of the board tells what there is to decide, and the
@@ -64,6 +63,7 @@
   const text = strings.trading;
   let ledger: Ledger;
   let bank: Bank;
+  let buildPicker: BuildPicker;
   // Everything waits for the dice to land and the pawn to arrive.
   const stage = marketStage(
     () => ({ market, events: client.events }),
@@ -119,6 +119,7 @@
   const swap = $derived(draft?.rev === view.rev ? draft : null);
 
   const offers = $derived(moves.filter((move) => move.type === 'offerSwap'));
+  const builds = $derived(moves.filter((move) => move.type === 'build'));
   const marked = $derived.by(() => {
     const spots = (list: number[]) => list.map((property) => properties[property]?.cell ?? 0);
     if (swap) {
@@ -203,6 +204,7 @@
   const hint = $derived.by(() => {
     const hints = text.hints;
     if (busy) return stage.frame?.kind === 'roll' ? strings.racing.rolling : hints.walking;
+    if (view.out[view.seat]) return hints.bankrupt;
     if (view.phase === 'offer' && market.offer?.from === view.seat) {
       return hints.waitOffer(client.nameOf(view.turn));
     }
@@ -283,7 +285,7 @@
   </button>
 {/snippet}
 
-<!-- In reach of the thumb, two at most and the bank. The row stays when it is empty, so the board never moves. -->
+<!-- In reach of the thumb, three at most and the bank. The row stays when it is empty, so the board never moves. -->
 {#snippet actions()}
   {#if busy || opened !== null}
     <!-- Nothing to decide while the pawn walks, and the buttons of a cell are with the cell. -->
@@ -301,6 +303,9 @@
       {strings.racing.roll}
     </button>
   {:else}
+    {#if builds.length > 0}
+      {@render button(text.buildButton, () => buildPicker.open(), true)}
+    {/if}
     {#if phase === 'closing' && offers.length > 0}
       {@render button(text.swap, () => (draft = { rev: view.rev, give: null, take: null }))}
     {/if}
@@ -308,7 +313,7 @@
       {@render choice(move, index)}
     {/each}
   {/if}
-  {#if !swap && phase !== 'offer'}{@render bankButton()}{/if}
+  {#if !swap && phase !== 'offer' && !view.out[view.seat]}{@render bankButton()}{/if}
 {/snippet}
 
 <TableFrame
@@ -336,10 +341,7 @@
         onPick={pick}
       >
         <div class="middle">
-          {#if busy}
-            <p class="lap">{text.lap(market.lap, view.rules.laps)}</p>
-            <MarketRoll {stage} dice={client.dice} />
-          {:else if swap}
+          {#if !busy && swap}
             {#if swap.give === null}
               <p>{text.pickGive}</p>
             {:else if swap.take === null}
@@ -347,19 +349,17 @@
             {:else}
               <SwapTerms {market} from={view.seat} give={swap.give} take={swap.take} {who} />
             {/if}
-          {:else if market.offer}
+          {:else if !busy && market.offer}
             <SwapTerms {market} {...market.offer} {who} />
-          {:else if phase === 'turn'}
-            <p class="lap">{text.lap(market.lap, view.rules.laps)}</p>
-            <div class="dice"><TumblingDice dice={client.dice ?? [1, 1]} size={52} /></div>
-            <MarketNews recent={client.recent} {who} />
-          {:else if phase === null}
-            <p class="lap">{text.lap(market.lap, view.rules.laps)}</p>
-            <MarketNews recent={client.recent} {who} dice={client.dice} lines={3} />
           {:else}
-            <MarketNews recent={client.recent} {who} dice={market.dice} />
-            {#if phase === 'debt'}<p>{text.debtText}</p>{/if}
-            {#if phase === 'closing' && marked.size > 0}<p>{text.buildText}</p>{/if}
+            <MarketCenter
+              lap={market.lap}
+              {stage}
+              dice={client.dice ?? market.dice}
+              recent={client.recent}
+              {who}
+              advice={phase === 'debt' ? text.debtText : null}
+            />
           {/if}
         </div>
       </MarketBoard>
@@ -372,9 +372,14 @@
     <div class="actions">{@render actions()}</div>
     {#if !oneDevice}
       <p class="mine" aria-label={text.mine}>
-        <strong>{mine.label}</strong><CoinChange amount={mine.change} /> · {mine.extra} · {text.offersLeft(
-          market.offersLeft[view.seat] ?? 0,
-        )}
+        <strong>{mine.label}</strong> · {mine.extra}
+        <!-- What came or went takes the place of the offers for a moment, so the line never grows. -->
+        <span class="swapped">
+          <span class={{ covered: mine.change }}>
+            · {text.offersLeft(market.offersLeft[view.seat] ?? 0)}
+          </span>
+          <CoinChange amount={mine.change} />
+        </span>
         {#if mine.shout}<Icon name="call" /><span class="visually-hidden">
             {text.canShout}
           </span>{/if}
@@ -393,6 +398,14 @@
   labels={labelOf}
   onMove={act}
   onLook={(cell) => (looked = cell)}
+/>
+<BuildPicker
+  bind:this={buildPicker}
+  {market}
+  seat={view.seat}
+  {builds}
+  labels={labelOf}
+  onMove={act}
 />
 <Certificate {market} {who} cell={opened} onClose={close}>
   <div class="actions inside">
@@ -423,16 +436,6 @@
     line-height: 19px;
   }
 
-  .lap {
-    font-weight: 700;
-  }
-
-  .dice {
-    flex: none;
-    align-self: center;
-    padding: 6px;
-  }
-
   .actions {
     display: flex;
     gap: 10px;
@@ -448,8 +451,10 @@
 
   .actions .button {
     flex: 1 1 0;
+    min-width: 0;
     min-height: 56px;
     padding: 2px 6px;
+    white-space: normal;
     font-size: 18px;
     line-height: 20px;
   }
@@ -487,6 +492,20 @@
     padding: 8px 20px 0; /* clear of the shadow of the buttons */
     font-size: 16px;
     line-height: 24px;
+    white-space: nowrap;
+  }
+
+  .swapped {
+    display: grid;
+    justify-items: start;
+  }
+
+  .swapped > :global(*) {
+    grid-area: 1 / 1;
+  }
+
+  .covered {
+    visibility: hidden;
   }
 
   .keyboard-hint {
@@ -496,6 +515,10 @@
   @media (max-width: 340px) {
     .actions .button {
       font-size: 16px;
+    }
+
+    .mine {
+      font-size: 14px;
     }
   }
 

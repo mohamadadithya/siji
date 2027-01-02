@@ -7,6 +7,7 @@
     properties,
     propertyAt,
     rentFor,
+    topLevel,
     pawnPrice,
     redeemPrice,
     valueOf,
@@ -53,7 +54,7 @@
   });
 
   const property = $derived(properties[shown]);
-  const group = $derived(groupOf(shown) ?? 'koral');
+  const group = $derived(groupOf(shown) ?? 'sumatra');
   const landmark = $derived(text.landmarks[shown]);
   const owner = $derived(market.properties[shown]?.owner ?? null);
   const level = $derived(market.properties[shown]?.level ?? 0);
@@ -94,7 +95,11 @@
   <button class="close" aria-label={text.close} onclick={onClose}><Icon name="close" /></button>
   <ScrollFade direction="vertical">
     <div class="landmark">
-      <CellPicture cell={place} size={84} built={isCity(shown) && level === 3} />
+      {#if level === topLevel}
+        <Building property={shown} {level} seat={owner} size={84} />
+      {:else}
+        <CellPicture cell={place} size={84} />
+      {/if}
       {#if landmark}
         <p><strong>{landmark.name}</strong>{landmark.fact}</p>
       {/if}
@@ -123,7 +128,12 @@
               <th scope="row">
                 <span class="stage">
                   {name}
-                  {#if stage > 0}<Building level={stage} seat={owner} size={26} />{/if}
+                  {#if stage > 0}<Building
+                      property={shown}
+                      level={stage}
+                      seat={owner}
+                      size={26}
+                    />{/if}
                 </span>
               </th>
               {#if cost !== undefined}<td>{text.coins(cost)}</td>{/if}
@@ -181,26 +191,9 @@
     padding: 8px 12px 10px;
     border: var(--edge);
     border-radius: 12px;
-    background: var(--white);
+    background: var(--group, var(--white));
+    color: var(--on-group, var(--ink));
     text-align: center;
-  }
-
-  .group-koral {
-    background: var(--koral);
-  }
-
-  .group-kunyit {
-    background: var(--kunyit);
-  }
-
-  .group-laut {
-    background: var(--laut);
-    color: var(--white);
-  }
-
-  .group-plum {
-    background: var(--plum);
-    color: var(--white);
   }
 
   h2,
