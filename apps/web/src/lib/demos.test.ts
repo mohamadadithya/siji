@@ -1,4 +1,4 @@
-import { pawnsLeft, rentOf, worthOf } from '@siji/engine';
+import { marketMoves, pawnsLeft, propertiesOf, rentOf } from '@siji/engine';
 import { expect, test } from 'vitest';
 import { strings } from '../strings';
 import { demos, marketDemo, raceDemo } from './demos';
@@ -50,10 +50,12 @@ test('the demo of Siji Juragan adds up', () => {
       before.market.coins.map((coins, seat) => coins + (changes.get(seat as 0 | 1) ?? 0)),
     );
   }
-  const last = marketDemo.at(-1)?.market;
-  if (!last) throw new Error('no scenes');
-  expect(captions.at(-1)).toContain(
-    `kamu Rp${worthOf(last, 0) / 10} miliar, lawan Rp${worthOf(last, 1) / 10} miliar`,
-  );
-  expect(rentOf(last, 2)).toBe(8);
+  const [start, broke, last] = [0, -2, -1].map((index) => marketDemo.at(index)?.market);
+  if (!start || !broke || !last) throw new Error('no scenes');
+  expect([0, 1].map((seat) => propertiesOf(start, seat as 0 | 1).length)).toEqual([2, 2]);
+  // The rival can neither pawn nor borrow any more, and owes the rent of Palembang.
+  expect(marketMoves(broke, 'debt', 1)).toEqual([]);
+  expect(rentOf(broke, 2)).toBe(8);
+  expect(captions.at(-1)).toContain('Rp800 juta');
+  expect(propertiesOf(last, 1)).toEqual([]);
 });

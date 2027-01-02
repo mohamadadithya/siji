@@ -16,7 +16,6 @@
   <div class="board">
     <MarketWatch
       market={scene.market}
-      laps={10}
       out={[false, false]}
       who={(seat) => (seat === 0 ? names.me : names.rival)}
       events={scene.events}

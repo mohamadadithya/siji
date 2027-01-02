@@ -26,7 +26,6 @@ export const rulesArbitrary: fc.Arbitrary<Rules> = fc.record({
   dare: fc.constantFrom('off', 'together', 'remote'),
   juryTime: fc.constant(60),
   board: fc.constantFrom('near', 'middle', 'far'),
-  laps: fc.constantFrom(10, 15),
   adult: fc.constant(false),
   callPenalty: fc.constantFrom(2, 4),
   sevenZero: fc.boolean(),

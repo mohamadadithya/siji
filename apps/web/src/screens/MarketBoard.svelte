@@ -14,6 +14,7 @@
   import { cellName, cellNote, cellPlace, marketSide } from '../lib/market';
   import type { MarketStage } from '../lib/market-stage.svelte';
   import { popIn } from '../lib/motion';
+  import { initialOf } from '../lib/names';
   import { strings } from '../strings';
   import Building from './Building.svelte';
   import Icon from './Icon.svelte';
@@ -177,7 +178,7 @@
             {#if property.owner !== null}
               <span class="sale" in:popIn>
                 <span class="owner seat-{property.owner}">
-                  {nameOf(property.owner).charAt(0).toUpperCase()}
+                  {initialOf(nameOf(property.owner))}
                 </span>
               </span>
               {#if property.pawned}

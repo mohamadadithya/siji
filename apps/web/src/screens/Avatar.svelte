@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { Seat } from '@siji/engine';
+  import { initialOf } from '../lib/names';
 
   // A player's initial in their seat's color, so each player keeps one color on every screen.
   let { name, seat, size = 48 }: { name: string; seat: Seat; size?: number } = $props();
 </script>
 
 <span class="avatar seat-{seat}" style:--size="{size}px" aria-hidden="true">
-  {name.charAt(0).toUpperCase()}
+  {initialOf(name)}
 </span>
 
 <style>

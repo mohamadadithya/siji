@@ -16,6 +16,7 @@ import {
   spectatorView,
   propertyAt,
   properties,
+  propertiesOf,
   chances,
   funds,
   valueOf,
@@ -115,6 +116,7 @@ function market(setup: Setup): GameState {
       shouts: coins.map(() => false),
       jailed: coins.map(() => 0),
       offersLeft: coins.map(() => 3),
+      fallen: [],
       ledger: [],
       dice: null,
       doubles: 0,
@@ -241,25 +243,40 @@ describe('the start of a round', () => {
       type: 'nextRound',
     });
 
-  test.each([
-    [15, [100, 107, 114, 121]],
-    [10, [100, 104, 108, 112]],
-  ] as const)('%i laps: going later brings more coins', (laps, coins) => {
+  test('everyone gets two certificates, and going later brings more coins', () => {
     for (const players of [2, 3, 4]) {
-      const state = ok(start(players, { laps }));
-      const { seats, ...rest } = marketOf(state);
+      const state = ok(start(players));
+      const opened = marketOf(state);
+      const { seats } = opened;
       expect(seats[0]).toBe(state.turn);
-      expect(seats.map((seat) => rest.coins[seat])).toEqual(coins.slice(0, players));
-      expect(rest).toMatchObject({
+      expect(opened).toMatchObject({
         lap: 1,
         cells: Array(players).fill(0),
         shouts: Array(players).fill(true),
         offersLeft: Array(players).fill(3),
         loans: Array(players).fill(0),
+        fallen: [],
+        ledger: [],
         dice: null,
       });
+      expect(seats.map((seat) => opened.coins[seat])).toEqual(
+        [100, 106, 112, 118].slice(0, players),
+      );
+      for (const seat of seats) expect(propertiesOf(opened, seat)).toHaveLength(2);
+      const held = opened.properties.filter(({ owner }) => owner !== null);
+      expect(held.every(({ level, pawned }) => level === 0 && !pawned)).toBe(true);
       expect(state).toMatchObject({ phase: 'turn', drawPile: [], discard: [] });
     }
+  });
+
+  test('the certificates are a matter of luck', () => {
+    const handed = Array.from({ length: 300 }, (_, seed) => {
+      const rngState = [1, 2, 3, 4].map((salt) => Math.imul(seed + 1, 2654435761 * salt) >>> 0);
+      const rules = { ...defaultRules, game: 'juragan' } as const;
+      const state = ok(apply(createGame(rules, rngState, 2), 0, { type: 'nextRound' }));
+      return propertiesOf(marketOf(state), 0);
+    });
+    expect(new Set(handed.flat()).size).toBe(properties.length);
   });
 
   test('five players do not fit', () => {
@@ -634,18 +651,65 @@ describe('a player short of coins', () => {
     expect(marketOf(done)).toMatchObject({ coins: [2, 36], loans: [10, 0] });
   });
 
-  test('is bankrupt once the bank lends no more, and plays on with nothing', () => {
-    const state = owing({ coins: [1, 20], ...full });
-    const pawned = play(state, [[0, pawn(tahu)]]);
-    expect(eventsOf(pawned, 0, pawn(cubit))).toContainEqual({
-      type: 'bankrupt',
-      seat: 0,
-      amount: 6,
+  // The last coins go to the owner, and with them everything else.
+  const broke = (setup: Partial<Setup> = {}) =>
+    play(owing({ coins: [1, 20], ...full, ...setup }), [[0, pawn(tahu)]]);
+
+  test('is bankrupt once the bank lends no more, and whoever is owed takes over everything', () => {
+    const state = broke({ coins: [1, 20, 20], market: { loans: [20, 0, 0] }, lap: 4 });
+    const events = eventsOf(state, 0, pawn(cubit));
+    expect(events).toContainEqual({ type: 'bankrupt', seat: 0, to: 1, amount: 6 });
+    const done = ok(apply(state, 0, pawn(cubit)));
+    expect(done).toMatchObject({ phase: 'turn', turn: 1, out: [true, false, false] });
+    const after = marketOf(done);
+    expect(after).toMatchObject({ coins: [0, 30, 20], loans: [0, 0, 0] });
+    expect(after.fallen).toEqual([{ seat: 0, left: false }]);
+    // With the house, and still pawned.
+    expect(after.properties[tahu]).toEqual({ owner: 1, level: 1, pawned: true });
+    expect(after.properties[cubit]).toEqual({ owner: 1, level: 0, pawned: true });
+  });
+
+  test('leaves the match to the last one', () => {
+    const done = ok(apply(broke(), 0, pawn(cubit)));
+    expect(done).toMatchObject({ phase: 'matchOver', winner: 1, out: [true, false] });
+    expect(rankingOf(done).map(({ seat, place }) => [seat, place])).toEqual([
+      [1, 1],
+      [0, 2],
+    ]);
+  });
+
+  test('owing the bank, everything is for sale again', () => {
+    const state = market({
+      coins: [1, 20, 20],
+      cells: [28, 0, 0],
+      owned: [[[tahu, 1, true]]],
+      dice: [[1, 1]],
+      market: { loans: [20, 0, 0] },
     });
-    const done = ok(apply(pawned, 0, pawn(cubit)));
-    expect(marketOf(done)).toMatchObject({ coins: [0, 30], loans: [0, 0] });
+    const done = ok(apply(state, 0, roll));
+    // The double does not bring another roll.
+    expect(done).toMatchObject({ phase: 'turn', turn: 1, out: [true, false, false] });
     expect(marketOf(done).properties[tahu]).toEqual(unowned);
-    expect(done.out).toEqual([false, false]);
+  });
+
+  test('bankrupt for the way out of jail, does not walk', () => {
+    const state = market({
+      coins: [3, 20, 20],
+      cells: [8, 0, 0],
+      dice: [[1, 2]],
+      market: { jailed: [1, 0, 0], loans: [20, 0, 0] },
+    });
+    const events = eventsOf(state, 0, roll);
+    expect(events.map(({ type }) => type)).toEqual(['rolledDice', 'paid', 'bankrupt']);
+    expect(ok(apply(state, 0, roll))).toMatchObject({ phase: 'turn', turn: 1 });
+  });
+
+  test('is in again in the next match', () => {
+    const over = ok(apply(broke(), 0, pawn(cubit)));
+    const next = ok(apply(over, 1, { type: 'nextRound' }));
+    expect(next.out).toEqual([false, false]);
+    expect(marketOf(next)).toMatchObject({ fallen: [], lap: 1 });
+    expect([...marketOf(next).coins].sort()).toEqual([100, 106]);
   });
 
   test('without any property has to borrow before anything is dropped', () => {
@@ -880,38 +944,44 @@ describe('a swap', () => {
   });
 });
 
-describe('the end of the match', () => {
-  const last = (setup: Partial<Setup>) =>
-    market({ coins: [20, 20], phase: 'closing', turn: 1, lap: 15, ...setup });
+describe('the laps', () => {
+  const closing = (setup: Partial<Setup>) =>
+    market({ coins: [20, 20], phase: 'closing', turn: 1, lap: 3, ...setup });
 
   test('a lap is over when everyone had a turn', () => {
-    expect(marketOf(ok(apply(last({ lap: 3 }), 1, endTurn))).lap).toBe(4);
-    expect(marketOf(ok(apply(last({ lap: 3, turn: 0 }), 0, endTurn))).lap).toBe(3);
+    expect(marketOf(ok(apply(closing({}), 1, endTurn))).lap).toBe(4);
+    expect(marketOf(ok(apply(closing({ turn: 0 }), 0, endTurn))).lap).toBe(3);
   });
 
-  test('comes after the last turn of the last lap', () => {
-    expect(ok(apply(last({ turn: 0 }), 0, endTurn)).phase).toBe('turn');
-    expect(ok(apply(last({}), 1, endTurn)).phase).toBe('matchOver');
-    const short = last({ lap: 10, rules: { laps: 10 } });
-    expect(ok(apply(short, 1, endTurn)).phase).toBe('matchOver');
+  test('never end the match', () => {
+    const late = ok(apply(closing({ lap: 100 }), 1, endTurn));
+    expect(late).toMatchObject({ phase: 'turn', turn: 0, market: { lap: 101 } });
   });
+});
 
-  test('coins and the value of properties count', () => {
-    // 20 coins against 10 and a city of 6 with a house for 3 and a hotel for 6.
-    const over = ok(apply(last({ coins: [20, 10], owned: [[], [[tahu, 2]]] }), 1, endTurn));
-    expect(over.winner).toBe(1);
-    expect(rankingOf(over)).toEqual([
-      { seat: 1, place: 1, pointsLeft: -25 },
-      { seat: 0, place: 2, pointsLeft: -20 },
+describe('the ranking', () => {
+  test('whoever lasted longer comes first, bankrupt or not', () => {
+    const over = {
+      ...market({
+        coins: [0, 40, 30, 0],
+        out: [true, true, false, true],
+        phase: 'matchOver',
+        market: {
+          fallen: [
+            { seat: 3, left: false },
+            { seat: 1, left: true },
+            { seat: 0, left: false },
+          ],
+        },
+      }),
+      winner: 2 as Seat,
+    };
+    expect(rankingOf(over).map(({ seat, place }) => [seat, place])).toEqual([
+      [2, 1],
+      [0, 2],
+      [1, 3],
+      [3, 4],
     ]);
-  });
-
-  test('a tie goes to more coins, and then to who went later', () => {
-    const coins = last({ coins: [20, 14], owned: [[], [[tahu]]] });
-    expect(ok(apply(coins, 1, endTurn)).winner).toBe(0);
-    expect(ok(apply(last({}), 1, endTurn)).winner).toBe(1);
-    const started = last({ turn: 0, market: { seats: [1, 0] } });
-    expect(ok(apply(started, 0, endTurn)).winner).toBe(0);
   });
 });
 
@@ -984,9 +1054,12 @@ describe('a player who leaves', () => {
     expect(next).toMatchObject({ phase: 'turn', turn: 1 });
   });
 
-  test('last in the last lap ends the match', () => {
-    const next = ok(apply(three({ turn: 2, lap: 15 }), 2, forfeit));
-    expect(next).toMatchObject({ phase: 'matchOver', pausedFrom: null });
+  test('has a place by how long they lasted', () => {
+    const next = ok(apply(three({ lap: 6 }), 1, forfeit));
+    expect(marketOf(next).fallen).toEqual([{ seat: 1, left: true }]);
+    const over = ok(apply(next, 0, forfeit));
+    expect(over).toMatchObject({ phase: 'matchOver', winner: 2 });
+    expect(rankingOf(over).map(({ seat }) => seat)).toEqual([2, 0, 1]);
   });
 
   const renting = (phase: 'rent' | 'debt', coins: number) =>
@@ -1128,7 +1201,8 @@ const sumFor = (events: GameEvent[], seat: Seat) =>
     return sum + (event.to === seat ? event.amount : 0) - (event.from === seat ? event.amount : 0);
   }, 0);
 
-test('10,000 random matches: coins add up, nobody can give anything away, and the last lap is the end', async () => {
+// Each of them takes hundreds of steps, until one player is left.
+test('3,000 random matches: coins add up, nobody can give anything away, and the last one left wins', async () => {
   await fc.assert(
     fc.property(
       rulesArbitrary,
@@ -1136,7 +1210,13 @@ test('10,000 random matches: coins add up, nobody can give anything away, and th
       fc.nat(),
       fc.integer({ min: 2, max: 4 }),
       (rules, rngState, seed, players) => {
-        const play = { ...rules, game: 'juragan', match: 'one', duration: 0 } as const;
+        const play = {
+          ...rules,
+          game: 'juragan',
+          match: 'one',
+          duration: 0,
+          teams: false,
+        } as const;
         runMatch(
           play,
           rngState,
@@ -1154,26 +1234,30 @@ test('10,000 random matches: coins add up, nobody can give anything away, and th
             now.seats.forEach((other) => {
               const change = (now.coins[other] ?? 0) - (was.coins[other] ?? 0);
               check(change === sumFor(events, other), 'coins without an event');
-              if (other === seat || byLuck || drew) return;
+              // Whoever is owed takes over everything from a bankrupt player.
+              const inherits = events.some(
+                (event) => event.type === 'bankrupt' && event.to === other,
+              );
+              if (other === seat || byLuck || drew || inherits) return;
               // Coins from the bank pay what is owed, and so does leaving.
               const pays = ['borrow', 'pawn', 'forfeit'].includes(action.type);
               const rent = pays ? sumFor(events, other) : 0;
               const gain = worthOf(now, other) - worthOf(was, other);
               check(gain <= rent, `${action.type} makes a rival ${gain} richer`);
             });
-            // The third timeout in a row also counts as leaving.
-            const left =
-              action.type === 'forfeit' ||
-              (action.type === 'timeout' && before.timeouts[seat] === 2);
-            if (state.phase === 'matchOver' && !left) {
-              check(now.lap === play.laps, `over in lap ${now.lap}`);
-            }
+            const standing = now.seats.filter(
+              (other) => !now.fallen.some((one) => one.seat === other),
+            );
+            const isOver = state.phase === 'matchOver';
+            check(isOver === (standing.length === 1), `${standing.length} left`);
+            check(!isOver || state.winner === standing[0], 'the wrong winner');
+            check(now.fallen.length === now.seats.length - standing.length, 'out twice');
           },
           players,
         );
       },
     ),
-    { numRuns: 10_000 },
+    { numRuns: 3_000 },
   );
 }, 120_000);
 

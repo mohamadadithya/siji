@@ -22,7 +22,7 @@
   <h2>{text.title}</h2>
   <ScrollFade direction="vertical">
     {#each laps as { lap, payments } (lap)}
-      <h3>{strings.trading.lapNumber(lap)}</h3>
+      <h3>{strings.trading.lap(lap)}</h3>
       <ul>
         {#each payments as { from, to, amount, reason }, index (index)}
           <li>

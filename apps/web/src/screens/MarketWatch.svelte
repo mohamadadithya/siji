@@ -9,7 +9,6 @@
   // The market without anything to tap, for spectators and for the example match.
   let {
     market,
-    laps,
     out,
     who,
     events,
@@ -18,7 +17,6 @@
     lines = 3,
   }: {
     market: Market;
-    laps: number;
     out: boolean[];
     who: (seat: Seat) => string;
     events: GameEvent[]; // of the latest update
@@ -32,7 +30,7 @@
 
 <MarketBoard {market} {stage} {out} {who}>
   <div class="middle">
-    <p>{strings.trading.lap(market.lap, laps)}</p>
+    <p>{strings.trading.lap(market.lap)}</p>
     {#if stage.frame}
       <MarketRoll {stage} {dice} size={44} />
     {:else}

@@ -5,7 +5,7 @@
   import { flash } from '../lib/flash.svelte';
   import type { GameClient } from '../lib/game-client.svelte';
   import { motion, popIn } from '../lib/motion';
-  import { holdsLast, opponentsOf, wide } from '../lib/table';
+  import { holdsLast, opponentsOf, outLabel, wide } from '../lib/table';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
   import CoinChange from './CoinChange.svelte';
@@ -91,7 +91,7 @@
   }
   const countLabel = (seat: Seat) =>
     view.out[seat]
-      ? strings.table.out
+      ? outLabel(view, seat)
       : (detail?.(seat).label ?? strings.table.cardCount(view.handCounts[seat] ?? 0));
   const countNumber = (seat: Seat) =>
     view.out[seat] ? '–' : (detail?.(seat).short ?? view.handCounts[seat]);

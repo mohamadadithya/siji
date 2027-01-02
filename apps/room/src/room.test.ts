@@ -1009,6 +1009,37 @@ describe('a room of Siji Juragan', () => {
     expect(room.deadline).toBe(start + 70 * seconds);
   });
 
+  test('a bankrupt player keeps the seat, and plays again in the next match', () => {
+    const room = marketRoom();
+    // Seat 0 owes seat 1 more than it has, and the bank lends nothing more.
+    const properties = (room.game.market?.properties ?? []).map((_, index) => ({
+      owner: index < 2 ? (index as Seat) : null,
+      level: 0,
+      pawned: index === 0,
+    }));
+    const broke = { properties, coins: [0, 50, 50], loans: [20, 0, 0], cells: [2, 0, 0] };
+    change(room, { phase: 'rent', turn: 0 }, { ...broke, seats: [0, 1, 2] });
+    act(room, { type: 'payRent', siji: false, rev: room.game.rev });
+    expect(room.game).toMatchObject({ phase: 'turn', turn: 1, out: [true, false, false] });
+    expect(room.names).toEqual(names);
+    // Nobody has to wait for them any more.
+    presence(room, [1, 2], start + 5 * seconds);
+    expect(room.game.phase).toBe('turn');
+
+    handle(room, 2, { type: 'leave' }, start + 6 * seconds, everyone);
+    expect(room.game).toMatchObject({ phase: 'matchOver', winner: 1 });
+    expect(handle(room, 0, { type: 'next' }, start + 7 * seconds, everyone).ok).toBe(true);
+    expect(room.game.phase).toBe('turn');
+    expect(room.game.out[0]).toBe(false);
+  });
+
+  test('a match from when the laps were counted is over as well', () => {
+    const room = marketRoom();
+    const older = JSON.parse(JSON.stringify(room)) as { game: { market: { fallen?: unknown } } };
+    delete older.game.market.fallen;
+    expect(restore(JSON.stringify(older)).game).toMatchObject({ phase: 'lobby', market: null });
+  });
+
   test('a match on an older board is over, and its players can start another', () => {
     const room = marketRoom();
     expect(restore(JSON.stringify(room))).toEqual(room);

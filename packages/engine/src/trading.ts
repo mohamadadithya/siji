@@ -1,4 +1,4 @@
-import { randomInt } from './rng';
+import { randomInt, shuffle } from './rng';
 import type {
   Action,
   Chance,
@@ -15,16 +15,18 @@ import type {
   Surprise,
 } from './types';
 
-// Siji Juragan: travel the country, buy cities and collect rent. The richest player wins when the
-// last lap is over. No choice may ever make another player richer, apart from the rent they are
-// owed: that is what keeps two friends from playing as one (see docs/rencana-fitur.md).
+// Siji Juragan: travel the country, buy cities and collect rent. Whoever cannot pay is out, and the
+// last one left wins. No choice may ever make another player richer, apart from the rent they are
+// owed, or all that is left of a bankrupt player: that is what keeps two friends from playing as one (see docs/rencana-fitur.md).
 
 export const maxTraders = 4;
 export const isTrading = (rules: Rules) => rules.game === 'juragan';
 
 const startingCoins = 100;
 // What every later place in the turn order gets on top, to make up for going later.
-const lateBonus = { 10: 4, 15: 7 } as const;
+const lateBonus = 6;
+// Everyone starts with a few properties, so there is rent to pay from the first lap.
+const startingProperties = 2;
 export const gateCoins = 15;
 export const bail = 4;
 export const topLevel = 3;
@@ -138,19 +140,25 @@ const forSale = (): Holding => ({ owner: null, level: 0, pawned: false });
 const heldBy = (owner: Seat | null, level = 0): Holding => ({ owner, level, pawned: false });
 
 // `order`: the players of this round, the first one to go in front. `seats`: the whole table.
-export function startMarket(laps: Rules['laps'], order: Seat[], seats: Seat[]): Market {
+export function startMarket(rngState: number[], order: Seat[], seats: Seat[]): Market {
   const coinsOf = (seat: Seat) =>
-    order.includes(seat) ? startingCoins + lateBonus[laps] * order.indexOf(seat) : 0;
+    order.includes(seat) ? startingCoins + lateBonus * order.indexOf(seat) : 0;
+  const numbers = properties.map((_, property) => property);
+  shuffle(rngState, numbers);
+  const holders = new Map(
+    order.flatMap((seat) => numbers.splice(0, startingProperties).map((one) => [one, seat])),
+  );
   return {
     seats: order,
     lap: 1,
     cells: seats.map(() => 0),
     coins: seats.map(coinsOf),
     loans: seats.map(() => 0),
-    properties: properties.map(forSale),
+    properties: properties.map((_, property) => heldBy(holders.get(property) ?? null)),
     shouts: seats.map(() => true),
     jailed: seats.map(() => 0),
     offersLeft: seats.map(() => startingOffers),
+    fallen: [],
     ledger: [],
     dice: null,
     doubles: 0,
@@ -161,10 +169,9 @@ export function startMarket(laps: Rules['laps'], order: Seat[], seats: Seat[]): 
   };
 }
 
-// Saved by a version with another board. Its cells and properties mean something else now, so it
-// cannot go on.
+// Saved by a version with another board, or from when a match had a last lap. It cannot go on.
 export const isOutdated = (market: Market | null) =>
-  market !== null && market.properties.length !== properties.length;
+  market !== null && (market.properties.length !== properties.length || !('fallen' in market));
 
 export const copyMarket = (market: Market): Market => ({
   ...market,
@@ -175,6 +182,7 @@ export const copyMarket = (market: Market): Market => ({
   shouts: [...market.shouts],
   jailed: [...market.jailed],
   offersLeft: [...market.offersLeft],
+  fallen: [...market.fallen],
   ledger: [...market.ledger],
 });
 
@@ -255,12 +263,9 @@ export function rentOf(market: Market, property: number): number {
 export const incomeOf = (market: Market, seat: Seat) =>
   propertiesOf(market, seat).reduce((sum, own) => sum + rentOf({ ...market, dice: null }, own), 0);
 
-// Compared from left to right, lower is better: worth, then coins, then going later.
-export const marketOrder = (market: Market, seat: Seat) => [
-  -worthOf(market, seat),
-  -coinsOf(market, seat),
-  -market.seats.indexOf(seat),
-];
+// Lower is better: whoever fell last, lasted longest.
+export const lastedOrder = (market: Market, seat: Seat) =>
+  -market.fallen.findIndex((one) => one.seat === seat);
 
 const levelsOf = (market: Market, seat: Seat) =>
   propertiesOf(market, seat).reduce((sum, own) => sum + levelOf(market, own), 0);
@@ -588,6 +593,7 @@ function charge(deal: Deal, debt: Debt): Next {
     return 'debt';
   }
   settle(deal, debt);
+  if (market.fallen.some((one) => one.seat === seat)) return null;
   // The way out of jail was paid, and the dice still count.
   if (debt.reason === 'bail') {
     const [one, other] = market.dice ?? [0, 0];
@@ -601,16 +607,19 @@ function settle(deal: Deal, { amount, to, reason }: Debt): void {
   const paid = Math.min(amount, coinsOf(market, seat));
   market.debt = null;
   pay(deal, seat, to, paid, reason);
-  if (paid < amount) {
-    releaseAll(market, seat);
-    events.push({ type: 'bankrupt', seat, amount: amount - paid });
+  if (paid === amount) return;
+  // Whoever is owed the rent takes over everything, with the buildings and what is pawned.
+  for (const property of propertiesOf(market, seat)) {
+    const { level, pawned } = market.properties[property] ?? forSale();
+    market.properties[property] = to === null ? forSale() : { owner: to, level, pawned };
   }
+  market.loans[seat] = 0;
+  events.push({ type: 'bankrupt', seat, to, amount: amount - paid });
+  fall(market, seat, false);
 }
 
-// Nobody is out of the match for it: they go on with nothing, and owe nothing.
-function releaseAll(market: Market, seat: Seat): void {
-  for (const property of propertiesOf(market, seat)) market.properties[property] = forSale();
-  market.loans[seat] = 0;
+export function fall(market: Market, seat: Seat, left: boolean): void {
+  market.fallen.push({ seat, left });
 }
 
 function payOff(deal: Deal, amount: number): void {
@@ -791,7 +800,9 @@ export function leaveMarket(deal: Deal, phase: Phase | null): void {
     }
     settle(deal, owes);
   }
-  releaseAll(market, seat);
+  for (const property of propertiesOf(market, seat)) market.properties[property] = forSale();
+  market.loans[seat] = 0;
+  if (!market.fallen.some((one) => one.seat === seat)) fall(market, seat, true);
 }
 
 // Does the player on turn still have to pay `seat`?

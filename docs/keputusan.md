@@ -469,7 +469,7 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Di mode satu HP semua orang mendengar bunyi yang sama,** dan bunyi sewa mengikuti pemain yang sedang tampil.
 - **Kota, KRL, pembangkit listrik, pelabuhan, dan perusahaan air menggantikan lapak jajanan** atas permintaan pemilik proyek. 
 - **Petak lainnya mengikuti papan jual-beli tanah pada umumnya,** atas permintaan pemilik proyek: Mulai di kanan bawah, lalu searah jarum jam Penjara, Parkir gratis, dan Masuk penjara di tiap sudut. Ada dua pajak (Pajak penghasilan dan PBB) dan dua macam kartu (Kejutan dan Kas warga). Kehujanan, Ngopi dulu, dan Badai dihapus. Gambar, nama, dan teks kartunya tetap buatan sendiri.
-- **Tombol keputusan ada di bar bawah, bukan di tengah papan,** atas keluhan pemilik proyek. Paling banyak dua tombol bersebelahan ditambah tombol Bank yang kecil, di jangkauan jempol. Barisnya tetap ada walau kosong, supaya papan tidak bergeser. Di laptop barisnya ada di panel kanan.
+- **Tombol keputusan ada di bar bawah, bukan di tengah papan,** atas keluhan pemilik proyek. Paling banyak tiga tombol bersebelahan ditambah tombol Bank yang kecil, di jangkauan jempol. Barisnya tetap ada walau kosong, supaya papan tidak bergeser. Di laptop barisnya ada di panel kanan.
 - **Tengah papan hanya berisi dadu dan kabar.** Keterangan petak dan sertifikat tampil sebagai popup. Popup itu terbuka sendiri saat ada properti yang harus diputuskan, lengkap dengan tombolnya. Kalau ditutup, tombol yang sama ada di bar bawah.
 - **Dadu di tengah papan tidak lagi berupa tombol.** Melemparnya lewat tombol "Lempar dadu" atau tombol D.
 - **Pajaknya dihitung dari kekayaan,** bukan jumlah tetap. Yang unggul membayar lebih banyak, jadi yang tertinggal masih bisa mengejar.
@@ -484,7 +484,13 @@ Rancangan dan keputusan pemilik proyek ada di `rencana-fitur.md`, bagian "Game b
 - **Gajinya 15 koin dan cicilannya 5,** supaya gaji selalu cukup untuk cicilan dan bunga, dan gajian tidak pernah berubah menjadi utang baru.
 - **Pinjaman tidak bisa dilunasi di giliran yang sama,** supaya pinjam lalu lunasi tidak bisa diulang tanpa akhir dalam satu giliran.
 - **Melunasi selalu sekaligus.** Mencicil sudah berjalan sendiri setiap gajian.
-- **Bangkrut menghapus pinjaman,** karena tanpa itu pemain yang mulai lagi dari 0 tidak punya cara untuk mengejar.
+- **Bangkrut menghapus pinjaman,** dan penagih sewanya tidak ikut menanggungnya. Yang digadaikan tetap tergadai, jadi penagih harus menebusnya dulu.
+- **Aturan jumlah putaran dihapus.** Skema aturan mengabaikan isian yang tidak dikenal, supaya match dan pilihan yang tersimpan dari versi lama tetap bisa dibuka di semua game.
+- **Batas durasi tidak berlaku di Siji Juragan,** karena hanya kebangkrutan yang mengakhirinya.
+- **Yang bangkrut tetap memegang kursinya,** supaya bisa menonton dan ikut match berikutnya. Di layar Hasil tertulis "Bangkrut", bukan nomor putarannya, supaya namanya tidak terpotong di HP.
+- **Membangun punya tombol sendiri** (`BuildPicker.svelte`) berisi semua kota yang bisa dibangun, karena petunjuk "Ketuk kota bertanda" mudah terlewat. Mengetuk petaknya tetap bisa.
+- **Pemain tanpa nama ditandai nomornya** (1, 2, 3), bukan "P" semua.
+- **Judul dan petunjuk di bar bawah selalu satu baris.** Judul yang panjang mengecil, dan perubahan uang menggantikan sisa tawaran untuk sesaat, supaya papan tidak bergeser.
 - **Yang uangnya kurang wajib memakai Bank dulu** sebelum dinyatakan bangkrut, supaya sewa tidak bisa dihindari.
 - **Properti yang digadaikan tetap dihitung untuk warnanya.** Yang hilang hanya sewanya sendiri.
 - **Menjual properti ke bank dihapus.** Gadai menggantikannya dengan uang yang sama, dan propertinya masih bisa kembali.

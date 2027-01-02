@@ -29,7 +29,7 @@ for (const game of ['siji', 'ngitung', 'nolak', 'sijido', 'juragan'] as const) {
     await expect(page.getByText('Klepon').first()).toBeVisible();
 
     let finished = false;
-    for (let step = 0; step < 1_500 && !finished; step++) {
+    for (let step = 0; step < 4_000 && !finished; step++) {
       finished = (await takeStep(page)) === 'finished';
       await expect(button(page, strings.passDevice.reveal)).toHaveCount(0);
       await page.clock.runFor(1_000);

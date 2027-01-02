@@ -23,6 +23,9 @@
 
   const ringLength = 145; // circumference of the timer ring, r = 23
   const myTurn = $derived(view.turn === view.seat);
+  const words = $derived(
+    title ?? (myTurn ? strings.table.yourTurn : strings.table.turnOf(client.nameOf(view.turn))),
+  );
   const timer = secondsLeft(() => client.deadline);
   // Not always the turn timer: the answer to a swap has a limit of its own.
   const fullTime = $derived((phaseTime(view.rules, view.phase) ?? 0) / 1_000);
@@ -31,13 +34,7 @@
 <div class="status">
   <div class="message" aria-live="polite">
     {#key title ?? myTurn}
-      <div class="turn" in:popIn>
-        {#if title}
-          {title}
-        {:else}
-          {myTurn ? strings.table.yourTurn : strings.table.turnOf(client.nameOf(view.turn))}
-        {/if}
-      </div>
+      <div class="turn" in:popIn style:--length={words.length}>{words}</div>
     {/key}
     <div class="hint" style:min-height="{hintLines}lh">{hint}</div>
   </div>
@@ -90,13 +87,18 @@
   .message {
     flex: 1 1 60%;
     min-width: 0;
+    container-type: inline-size;
   }
 
   .turn {
     font-family: var(--font-heading);
     font-weight: 800;
-    font-size: 32px;
+    /* A long name makes the letters smaller, never a second line that moves the table. */
+    font-size: min(var(--most, 32px), 190cqi / var(--length));
     line-height: 36px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .hint {
@@ -159,7 +161,7 @@
     }
 
     .turn {
-      font-size: 28px;
+      --most: 28px;
       line-height: 32px;
     }
 
@@ -171,6 +173,12 @@
     .timer svg {
       width: 100%;
       height: 100%;
+    }
+  }
+
+  @media (max-width: 340px) {
+    .hint {
+      font-size: 14px;
     }
   }
 
@@ -187,7 +195,7 @@
     }
 
     .turn {
-      font-size: 40px;
+      --most: 40px;
       line-height: 44px;
     }
 

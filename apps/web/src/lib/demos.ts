@@ -285,10 +285,12 @@ const marketWith = (
   coins: [number, number],
   holdings: Holding[] = [],
 ): Market => {
-  const market = startMarket(10, [me, rival], [me, rival]);
-  for (const [property, owner, level = 0] of holdings)
-    market.properties[property] = { owner, level, pawned: false };
-  return { ...market, lap, cells, coins };
+  const market = startMarket([1, 2, 3, 4], [me, rival], [me, rival]);
+  const properties: Market['properties'] = market.properties.map((_, property) => {
+    const [, owner = null, level = 0] = holdings.find(([held]) => held === property) ?? [];
+    return { owner, level, pawned: false };
+  });
+  return { ...market, properties, lap, cells, coins };
 };
 // Everything the engine does for a roll of these dice.
 function rollTo(seat: Seat, dice: [number, number], from: number): GameEvent[] {
@@ -305,29 +307,43 @@ const pay = (
   reason: PaymentReason,
 ): GameEvent => ({ type: 'paid', from, to, amount, reason });
 
-const [aceh, palembang, magelang, bandung] = [0, 2, 12, 13];
-const pair: Holding[] = [
-  [aceh, me],
-  [palembang, me],
+const [aceh, palembang, magelang, bandung, airport, terminal] = [0, 2, 12, 13, 18, 19];
+// The certificates they start with.
+const dealt: Holding[] = [
+  [airport, me],
+  [terminal, me],
+  [magelang, rival],
+  [bandung, rival],
 ];
-const built: Holding[] = [
-  [aceh, me],
-  [palembang, me, 1],
-];
-const late: Holding[] = [...built, [magelang, rival, 2], [bandung, rival]];
+const pair: Holding[] = [...dealt, [aceh, me], [palembang, me]];
+const built: Holding[] = [...dealt, [aceh, me], [palembang, me, 1]];
+const late = built.map((one): Holding => (one[0] === magelang ? [magelang, rival, 2] : one));
+// The rival has nothing left to pawn, and then loses it all.
+const broke = marketWith(12, [25, 1], [62, 3], late);
+broke.loans[rival] = 20;
+for (const property of [magelang, bandung])
+  broke.properties[property] = { owner: rival, level: property === magelang ? 2 : 0, pawned: true };
+const over: Market = {
+  ...broke,
+  cells: [25, 5],
+  coins: [65, 0],
+  loans: [0, 0],
+  properties: broke.properties.map((one) => (one.owner === rival ? { ...one, owner: me } : one)),
+  fallen: [{ seat: rival, left: false }],
+};
 
 export const marketDemo: MarketScene[] = [
-  { turn: 'me', part: 0, market: marketWith(1, [0, 0], [100, 104]), events: [] },
+  { turn: 'me', part: 0, market: marketWith(1, [0, 0], [100, 106], dealt), events: [] },
   {
     turn: 'me',
     part: 0,
-    market: marketWith(1, [5, 0], [100, 104]),
+    market: marketWith(1, [5, 0], [100, 106], dealt),
     events: rollTo(me, [3, 2], 0),
   },
   {
     turn: 'me',
     part: 0,
-    market: marketWith(1, [5, 0], [92, 104], [[palembang, me]]),
+    market: marketWith(1, [5, 0], [92, 106], [...dealt, [palembang, me]]),
     events: [{ type: 'bought', seat: me, property: palembang }, pay(me, null, 8, 'purchase')],
   },
   { turn: 'me', part: 1, market: marketWith(3, [1, 31], [40, 45], pair), events: [] },
@@ -360,5 +376,16 @@ export const marketDemo: MarketScene[] = [
     events: [{ type: 'haggled', seat: me, rent: 40 }, pay(me, rival, 1, 'rent')],
     shout: true,
   },
-  { turn: 'me', part: 3, market: marketWith(10, [25, 9], [62, 5], late), events: [], won: true },
+  { turn: 'rival', part: 3, market: broke, events: [] },
+  {
+    turn: 'rival',
+    part: 3,
+    market: over,
+    events: [
+      ...rollTo(rival, [3, 1], 1),
+      pay(rival, me, 3, 'rent'),
+      { type: 'bankrupt', seat: rival, to: me, amount: 5 },
+    ],
+    won: true,
+  },
 ];

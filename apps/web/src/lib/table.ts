@@ -1,6 +1,7 @@
-import type { PlayerView, Seat } from '@siji/engine';
+import type { Market, PlayerView, Seat } from '@siji/engine';
 import { MediaQuery } from 'svelte/reactivity';
 import { innerHeight } from 'svelte/reactivity/window';
+import { strings } from '../strings';
 
 // What the tables of both games share.
 
@@ -21,6 +22,12 @@ export const opponentsOf = (view: PlayerView, nameOf: (seat: Seat) => string): S
     .map((_, offset) => ((view.seat + offset + 1) % view.handCounts.length) as Seat)
     .slice(0, -1)
     .filter((seat) => !view.out[seat] || nameOf(seat) !== '');
+
+// Why a player is out. Only Siji Juragan has more than one reason.
+export function outLabel({ market }: { market: Market | null }, seat: Seat): string {
+  const isBankrupt = market?.fallen.some((one) => one.seat === seat && !one.left);
+  return isBankrupt ? strings.trading.bankrupt : strings.table.out;
+}
 
 export const holdsLast = (view: PlayerView, seat: Seat) =>
   !view.out[seat] && view.handCounts[seat] === 1;

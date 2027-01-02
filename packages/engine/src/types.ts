@@ -31,7 +31,6 @@ export type Rules = {
   sevenZero: boolean; // 7 swaps hands with another player, 0 passes every hand along
   timer: 0 | 20 | 30; // seconds, 0 = off
   board: Board; // Siji-do
-  laps: 10 | 15; // Siji Juragan: turns for everyone
   duration: 0 | 5 | 10 | 15; // minutes for a match of one round, 0 = until a hand is empty
 };
 
@@ -146,6 +145,8 @@ export type Debt = { amount: number; to: Seat | null; reason: PaymentReason }; /
 export type Offer = { from: Seat; give: number; take: number; due: number };
 // pawned: the bank lent half of its value, and it earns no rent until that is paid back.
 export type Holding = { owner: Seat | null; level: number; pawned: boolean };
+// Bankrupt, or `left` the match.
+export type Fallen = { seat: Seat; left: boolean };
 export type Market = {
   seats: Seat[]; // the players of this round in turn order
   lap: number; // from 1
@@ -156,6 +157,7 @@ export type Market = {
   shouts: boolean[]; // per seat: still has a "Siji!"
   jailed: number[]; // per seat: tries left to get out of jail, 0 when free
   offersLeft: number[]; // per seat
+  fallen: Fallen[]; // who is out of the match, the first one first
   // Every payment of this round, for anyone who wants to check the sums. It is part of the state,
   // so a player who comes back sees what they missed.
   ledger: (Payment & { lap: number })[];
@@ -279,8 +281,8 @@ export type GameEvent =
   | ({ type: 'offered' } & Offer)
   | { type: 'answered'; seat: Seat; accept: boolean }
   | ({ type: 'paid' } & Payment) // every coin that moves
-  // This much could not be paid: the bank takes what was pawned and drops the loan.
-  | { type: 'bankrupt'; seat: Seat; amount: number }
+  // `amount` could not be paid. `to` takes over every property; null: all are for sale again.
+  | { type: 'bankrupt'; seat: Seat; to: Seat | null; amount: number }
   | { type: 'removed'; seat: Seat }
   | { type: 'challenged'; seat: Seat; bluff: boolean }
   | { type: 'roundStarted'; round: number; turn: Seat }

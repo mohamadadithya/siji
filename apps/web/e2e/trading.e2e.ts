@@ -38,9 +38,9 @@ function trading(phase: GameState['phase'], change: Partial<Market> = {}, turn: 
     lap: 7,
     cells: [25, 18, 25],
     coins: [95, 31, 12],
-    properties: dealt.state.market.properties.map((property, index) => {
+    properties: dealt.state.market.properties.map((_, index) => {
       const [owner, level] = owners[index] ?? [null, 0];
-      return owner === null ? property : { owner, level, pawned: false };
+      return { owner, level, pawned: false };
     }),
     ...change,
   };
@@ -55,14 +55,13 @@ test('a match of Siji Juragan on one device, without handing the phone over', as
   // Its own rules only.
   await expect(page.getByText(strings.setup.advanced)).toHaveCount(0);
   await expect(button(page, strings.matchLengths.bestOf3)).toHaveCount(0);
-  await expect(button(page, strings.setup.laps(15))).toHaveAttribute('aria-pressed', 'true');
-  await button(page, strings.setup.laps(10)).click();
+  await expect(page.getByText(strings.setup.matchLength)).toHaveCount(0);
   // Only a room starts with a turn timer.
   await expect(button(page, strings.turnTimers[0])).toHaveAttribute('aria-pressed', 'true');
   await capture(page, 'trading-setup');
   await button(page, strings.setup.start).click();
   let finished = false;
-  for (let step = 0; step < 600 && !finished; step++) {
+  for (let step = 0; step < 4_000 && !finished; step++) {
     finished = (await takeStep(page)) === 'finished';
     await expect(button(page, strings.passDevice.reveal)).toHaveCount(0);
     await page.clock.runFor(1_000);
@@ -103,6 +102,52 @@ test('a swap shows what it means for both, and the other player answers it', asy
   const ledger = page.getByRole('dialog', { name: text.ledger.title });
   await expect(ledger.getByText('Adit → Rani')).toBeVisible();
   await capture(page, 'trading-ledger');
+});
+
+test('a button leads to every city to build in', async ({ page }) => {
+  await resume(page, trading('closing'));
+  await page.waitForTimeout(500);
+  await button(page, text.buildButton).click();
+  const dialog = page.getByRole('dialog', { name: text.buildTitle });
+  await expect(dialog.getByRole('listitem')).toHaveCount(4);
+  await capture(page, 'trading-build');
+  await dialog.getByRole('button', { name: /^Pontianak/ }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(button(page, /^Pontianak, Punya Adit, ada rumah/)).toBeVisible();
+});
+
+test('a bankrupt player hands everything to the owner, and watches the rest', async ({ page }) => {
+  await page.clock.install();
+  const match = trading('rent', { coins: [1, 31, 12], loans: [20, 0, 0], jailed: [0, 0, 0] });
+  const { market } = match.state;
+  if (!market) throw new Error('no market');
+  const pawned = market.properties.map((one) => (one.owner === 0 ? { ...one, pawned: true } : one));
+  // On Ambon, which is Rani's.
+  const state = { ...match.state, market: { ...market, properties: pawned, cells: [17, 18, 25] } };
+  await resume(page, { ...match, state, bots: 'easy' });
+  await page.clock.runFor(1_000);
+  await button(page, /^Bayar /).click();
+  await page.clock.runFor(300);
+  await expect(page.getByText(text.hints.bankrupt)).toBeVisible();
+  await expect(page.getByText(text.news.inherited('Rani')).first()).toBeVisible();
+  await expect(button(page, /^Pontianak, .*Rani/)).toBeVisible();
+  await expect(button(page, text.bank.name)).toHaveCount(0);
+  await capture(page, 'trading-bankrupt');
+  for (let step = 0; step < 2_000; step++) {
+    if (await button(page, strings.results.playAgain).isVisible()) break;
+    await page.clock.runFor(2_000);
+  }
+  await page.clock.runFor(2_000);
+  const own = page.getByRole('listitem').filter({ hasText: 'Adit' });
+  await expect(own.getByText(text.bankrupt, { exact: true })).toBeVisible();
+  await capture(page, 'trading-bankrupt-results');
+});
+
+test('players without a name are told apart by their number', async ({ page }) => {
+  const names = [1, 2, 3].map(strings.setup.player);
+  await resume(page, { ...trading('turn'), names });
+  await expect(page.locator('.owner.seat-0').first()).toHaveText('1');
+  await expect(page.locator('.owner.seat-1').first()).toHaveText('2');
 });
 
 test('a certificate shows what every stage of a city costs and brings in', async ({ page }) => {
@@ -248,6 +293,41 @@ test('the guide and the example match of Siji Juragan', async ({ page }) => {
   await expect(page.locator('.demo .stage button:enabled')).toHaveCount(0);
 });
 
+// The news below the board changes all the time. The board and the buttons must not move with it.
+for (const [width, height] of [
+  [320, 568],
+  [360, 740],
+  [390, 844],
+  [1280, 800],
+] as const) {
+  test(`nothing moves while the texts change at ${width} x ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.clock.install();
+    const match = trading('turn', { lap: 3 });
+    const rules = { ...match.state.rules, timer: 30 } as const;
+    const names = ['Adit', 'Maharani Ayu', 'Budi Santoso'];
+    await resume(page, { ...match, names, state: { ...match.state, rules }, bots: 'hard' });
+    await expect(page.getByRole('group', { name: text.board })).toBeVisible();
+    await page.evaluate((label) => {
+      const places: Record<string, string> = {};
+      Object.assign(window, { places });
+      setInterval(() => {
+        const board = document.querySelector(`[aria-label="${label}"]`)?.getBoundingClientRect();
+        const row = document.querySelector('.bottom .actions')?.getBoundingClientRect();
+        if (!board || !row) return;
+        const place = [board.top, board.width, row.top].map(Math.round).join(' ');
+        places[place] ??= document.querySelector('.bottom')?.textContent ?? '';
+      }, 50);
+    }, text.board);
+    for (let step = 0; step < 150; step++) {
+      if ((await takeStep(page)) === 'finished') break;
+      await page.clock.runFor(600);
+    }
+    const places = await page.evaluate(() => Reflect.get(window, 'places') as object);
+    expect(Object.keys(places), JSON.stringify(places, null, 2)).toHaveLength(1);
+  });
+}
+
 const offer = { from: 0 as Seat, give: 4, take: 8, due: 4 };
 const states = {
   turn: () => trading('turn', { jailed: [2, 0, 0], cells: [8, 8, 8] }),
@@ -277,9 +357,11 @@ for (const [width, height] of [
         const { scrollWidth, clientWidth } = document.documentElement;
         const popup = document.querySelector('dialog[open]');
         const edge = popup?.getBoundingClientRect().right ?? 0;
+        const row = [...document.querySelectorAll('.bottom .actions button')];
         const buttons = [...(popup?.querySelectorAll('.actions button') ?? [])];
         return {
           popup: buttons.some((one) => one.getBoundingClientRect().right > edge),
+          row: row.some((one) => one.getBoundingClientRect().right > clientWidth - 10),
           down: middle.scrollHeight - middle.clientHeight,
           aside: scrollWidth - clientWidth,
           page: document.documentElement.scrollHeight - innerHeight,
@@ -287,7 +369,7 @@ for (const [width, height] of [
       });
       expect
         .soft(spill, `${name} at ${width}`)
-        .toEqual({ popup: false, down: 0, aside: 0, page: 0 });
+        .toEqual({ popup: false, row: false, down: 0, aside: 0, page: 0 });
       await page.close();
     }
   });
@@ -335,14 +417,15 @@ test('nothing covers the names of the cells on a laptop', async ({ browser }) =>
   }
 });
 
-test('two browsers finish Siji Juragan online while someone watches', async ({ browser }) => {
+test('two browsers play Siji Juragan online while someone watches, until one leaves', async ({
+  browser,
+}) => {
   const open = async () =>
     (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   const [adit, rani, budi] = await Promise.all([open(), open(), open()]);
   await adit.goto('/buat-room');
   await adit.getByRole('textbox', { name: strings.createRoom.names }).fill('Adit');
   await button(adit, strings.games.names.juragan).click();
-  await button(adit, strings.setup.laps(10)).click();
   await button(adit, strings.createRoom.start).click();
   await expect(adit.getByText(strings.lobby.autoStart)).toBeVisible();
   await budi.goto(adit.url());
@@ -355,21 +438,20 @@ test('two browsers finish Siji Juragan online while someone watches', async ({ b
   await expect(budi.getByRole('group', { name: text.board })).toBeVisible();
   const own = adit.locator('.owner.seat-0').first();
   let ownInitial: string | null = null;
-  for (let round = 0; round < 1_500; round++) {
-    const results = await Promise.all([takeStep(adit), takeStep(rani)]);
+  for (let round = 0; round < 90; round++) {
+    await Promise.all([takeStep(adit), takeStep(rani)]);
     if (round === 60) {
       await capture(budi, 'trading-watch');
       await capture(adit, 'trading-online');
     }
-    // The dice decide when Adit gets a first property.
     if (ownInitial === null && (await own.isVisible())) ownInitial = await own.innerText();
-    if (results.includes('finished')) break;
     await adit.waitForTimeout(100);
   }
   // An owner shows by the initial of their name, also to themselves.
   expect(ownInitial).toBe('A');
-  for (const page of [adit, rani]) {
-    await expect(button(page, strings.results.playAgain)).toBeVisible();
-  }
+  // A match to the last one left takes too long here; the tests of the room play one.
+  await button(rani, strings.table.openMenu).click();
+  await button(rani, strings.menu.leave).click();
+  await expect(button(adit, strings.results.playAgain)).toBeVisible();
   await expect(budi.getByText(/juaranya!$/)).toBeVisible();
 });

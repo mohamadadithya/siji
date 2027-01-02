@@ -9,6 +9,7 @@
     type Seat,
   } from '@siji/engine';
   import { popIn } from '../lib/motion';
+  import { outLabel } from '../lib/table';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
 
@@ -45,7 +46,8 @@
   const scored = $derived(table.scores.some((score) => score > 0));
 
   function result(seat: Seat, pointsLeft: number) {
-    if (table.out[seat]) return strings.table.out;
+    const hasFallen = table.market?.fallen.some((one) => one.seat === seat);
+    if (hasFallen || table.out[seat]) return outLabel(table, seat);
     if (table.market) return text.worth(-pointsLeft);
     if (scored) {
       const score = table.scores[seat] ?? 0;

@@ -48,16 +48,16 @@ test.each([
   };
   const final = finalRules(chosen, 4);
   expect(final).toEqual({ ...defaultRules, game, punishment: true, timer: 20 });
-  // Siji Juragan is as long as its laps.
+  // Siji Juragan goes on until one player is left.
   const rounds = game === 'juragan' ? 'one' : 'bestOf3';
   expect(finalRules({ ...chosen, match: 'bestOf3' }, 4).match).toBe(rounds);
   expect(rulesSummary(final).startsWith(`${name}, `)).toBe(true);
 });
 
-test('only the summary of Siji Juragan names the laps, in place of the rounds', () => {
-  const short = { ...defaultRules, laps: 10 } as const;
-  expect(rulesSummary({ ...short, game: 'juragan' })).toMatch(/^Siji Juragan, 10 putaran, /);
-  expect(rulesSummary(short)).not.toContain('putaran');
+test('the summary of Siji Juragan names its ending, in place of the rounds', () => {
+  const summary = rulesSummary(finalRules({ ...defaultRules, game: 'juragan' }, 3));
+  expect(summary).toMatch(/^Siji Juragan, sampai tinggal satu juragan, /);
+  expect(summary).not.toMatch(/ronde|menang 2/);
 });
 
 test('only the summary of Siji-do names the size of the board', () => {
