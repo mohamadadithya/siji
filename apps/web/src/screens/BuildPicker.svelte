@@ -40,7 +40,12 @@
         {const label = $derived(labels(move))}
         <li>
           <button class="button" onclick={() => onMove(move)}>
-            <Building level={(market.properties[move.property]?.level ?? 0) + 1} {seat} size={44} />
+            <Building
+              property={move.property}
+              level={(market.properties[move.property]?.level ?? 0) + 1}
+              {seat}
+              size={44}
+            />
             <span>
               {propertyName(move.property)}
               <small>{label[0]}</small>

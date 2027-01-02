@@ -2,7 +2,6 @@ import { randomInt, shuffle } from './rng';
 import type {
   Action,
   Chance,
-  Color,
   Debt,
   Fund,
   GameEvent,
@@ -67,27 +66,27 @@ export const cellCount = 32;
 export const jailCell = 8;
 export const cellKind = (cell: number): CellKind => specialCells[cell] ?? 'property';
 
-// Cities go by color. The rent of a utility is its `rent` times the dice.
-export type PropertyGroup = Color | 'transport' | 'utility';
+// Cities go by region. The rent of a utility is its `rent` times the dice.
+export type PropertyGroup = 'sumatra' | 'borneo' | 'east' | 'java' | 'transport' | 'utility';
 export type Property = { cell: number; group: PropertyGroup; price: number; rent: number };
 // First the cities in the order of the board, then the others; the app holds their names.
 export const properties: Property[] = [
-  { cell: 1, group: 'koral', price: 6, rent: 2 },
-  { cell: 2, group: 'koral', price: 7, rent: 2 },
-  { cell: 5, group: 'koral', price: 8, rent: 2 },
-  { cell: 7, group: 'koral', price: 9, rent: 2 },
-  { cell: 9, group: 'kunyit', price: 10, rent: 3 },
-  { cell: 11, group: 'kunyit', price: 11, rent: 3 },
-  { cell: 14, group: 'kunyit', price: 12, rent: 3 },
-  { cell: 15, group: 'kunyit', price: 13, rent: 3 },
-  { cell: 17, group: 'laut', price: 14, rent: 4 },
-  { cell: 18, group: 'laut', price: 15, rent: 4 },
-  { cell: 21, group: 'laut', price: 16, rent: 4 },
-  { cell: 23, group: 'laut', price: 17, rent: 4 },
-  { cell: 25, group: 'plum', price: 18, rent: 5 },
-  { cell: 27, group: 'plum', price: 20, rent: 5 },
-  { cell: 29, group: 'plum', price: 22, rent: 6 },
-  { cell: 31, group: 'plum', price: 24, rent: 6 },
+  { cell: 1, group: 'sumatra', price: 6, rent: 2 },
+  { cell: 2, group: 'sumatra', price: 7, rent: 2 },
+  { cell: 5, group: 'sumatra', price: 8, rent: 2 },
+  { cell: 7, group: 'sumatra', price: 9, rent: 2 },
+  { cell: 9, group: 'borneo', price: 10, rent: 3 },
+  { cell: 11, group: 'borneo', price: 11, rent: 3 },
+  { cell: 14, group: 'borneo', price: 12, rent: 3 },
+  { cell: 15, group: 'borneo', price: 13, rent: 3 },
+  { cell: 17, group: 'east', price: 14, rent: 4 },
+  { cell: 18, group: 'east', price: 15, rent: 4 },
+  { cell: 21, group: 'east', price: 16, rent: 4 },
+  { cell: 23, group: 'east', price: 17, rent: 4 },
+  { cell: 25, group: 'java', price: 18, rent: 5 },
+  { cell: 27, group: 'java', price: 20, rent: 5 },
+  { cell: 29, group: 'java', price: 22, rent: 6 },
+  { cell: 31, group: 'java', price: 24, rent: 6 },
   { cell: 28, group: 'transport', price: 14, rent: 6 },
   { cell: 12, group: 'transport', price: 14, rent: 6 },
   { cell: 20, group: 'transport', price: 14, rent: 6 },

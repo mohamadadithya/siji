@@ -1,10 +1,16 @@
 <script lang="ts">
-  import { topLevel, type Seat } from '@siji/engine';
+  import { properties, topLevel, type Seat } from '@siji/engine';
+  import { cellParts, ink } from '../cards/market';
 
-  // What stands on a city in Siji Juragan: a house, a hotel, or a monument for the landmark, in
-  // the color of its owner. Seen from a corner above, with the light from the left. A decoration:
-  // what it is always goes with it in words.
-  let { level, seat = null, size }: { level: number; seat?: Seat | null; size: number } = $props();
+  // What stands on a city in Siji Juragan: a house, a hotel, or its landmark, in the color of its
+  // owner. Seen from a corner above, with the light from the left. A decoration: what it is always
+  // goes with it in words.
+  let {
+    property,
+    level,
+    seat = null,
+    size,
+  }: { property: number; level: number; seat?: Seat | null; size: number } = $props();
 
   // The seat colors of the avatars; the game has four seats at most.
   const colors = ['--laut', '--koral', '--kunyit', '--plum'];
@@ -13,12 +19,25 @@
   const outlines = {
     house: 'M16 33 L2 26 L2.8 16 L9 9 L15 2.5 L17 1.5 L23 2.5 L28.7 15.4 L30 26 Z',
     hotel: 'M16 33 L3 26.5 L7 22 V5.5 L16 1 L25 5.5 V22 L29 26.5 Z',
-    monument: 'M16 33 L3 26.5 V23 L13 15 L14 7 L12.5 5 L16 0 L19.5 5 L18 7 L19 15 L29 23 V26.5 Z',
+    landmark: 'M16 33 L2 26 V22.5 L16 15.5 L30 22.5 V26 Z',
   };
   const kind = $derived.by(() => {
-    if (level === topLevel) return 'monument';
+    if (level === topLevel) return 'landmark';
     return level === 1 ? 'house' : 'hotel';
   });
+
+  // The picture of the city as a thick slab on a base: copies of it behind each other, the sides
+  // darker. Only what has an outline is part of the slab.
+  const parts = $derived(cellParts(properties[property]?.cell ?? 0));
+  const solid = $derived(parts.filter((part) => part.s !== 'none'));
+  const place = (depth: number) =>
+    `translate(${14.6 + depth * 3.2} ${13.8 - depth * 1.6}) scale(12.2)`;
+  const shade = (color: string) =>
+    color === 'none' ? color : `color-mix(in srgb, ${color} 60%, var(--ink))`;
+  // Lighter behind a line of ink, so the line itself stays in sight.
+  const shadeOfLine = (color: string) =>
+    color === ink ? 'color-mix(in srgb, var(--ink) 50%, var(--white))' : shade(color);
+  const sides = [0.8, 0.6, 0.4, 0.2];
 
   // A window of the hotel. Both walls meet at x = 16 and go up half a step for every step away.
   function pane(x: number, up: number) {
@@ -53,14 +72,43 @@
     <path class="roof-shade" d="M7 5.5 L16 10 V13 L7 8.5 Z M16 10 L25 5.5 V8.5 L16 13 Z" />
     <path class="roof" d="M16 1 L25 5.5 L16 10 L7 5.5 Z" />
   {:else}
-    <path class="roof-shade" d="M3 23 L16 29.5 L29 23 V26 L16 32.5 L3 26 Z" />
-    <path class="roof" d="M16 16.5 L29 23 L16 29.5 L3 23 Z" />
-    <path class="wall" d="M9.5 19.5 L16 22.8 V26.3 L9.5 23 Z" />
-    <path class="wall-shade" d="M16 22.8 L22.5 19.5 V23 L16 26.3 Z" />
-    <path class="wall" d="M16 16.2 L22.5 19.5 L16 22.8 L9.5 19.5 Z" />
-    <path class="gold" d="M12.5 19 L14.2 7 L16 8 V20.8 Z" />
-    <path class="gold-shade" d="M16 20.8 V8 L17.8 7 L19.5 19 Z" />
-    <path class="roof" d="M16 0.5 Q20.5 5 17.8 7 L16 8 L14.2 7 Q11.5 5 16 0.5 Z" />
+    {#each [1, 0] as depth (depth)}
+      <g transform={place(depth)}>
+        {#each solid as { d, f, sw }, index (index)}
+          <path {d} style:fill={f} style:stroke="var(--white)" style:stroke-width={sw + 0.25} />
+        {/each}
+      </g>
+    {/each}
+    <path class="roof" d="M2 22.5 L16 29.5 V32.5 L2 25.5 Z" />
+    <path class="roof-shade" d="M16 29.5 L30 22.5 V25.5 L16 32.5 Z" />
+    <path class="gold" d="M16 15.5 L30 22.5 L16 29.5 L2 22.5 Z" />
+    <g transform={place(1)}>
+      {#each solid as { d, f, s, sw }, index (index)}
+        <path
+          {d}
+          style:fill={shade(f)}
+          style:stroke={f === 'none' ? shadeOfLine(s) : s}
+          style:stroke-width={sw}
+        />
+      {/each}
+    </g>
+    {#each sides as depth (depth)}
+      <g transform={place(depth)}>
+        {#each solid as { d, f, s, sw }, index (index)}
+          <path
+            {d}
+            style:fill={shade(f)}
+            style:stroke={f === 'none' ? shadeOfLine(s) : 'none'}
+            style:stroke-width={sw}
+          />
+        {/each}
+      </g>
+    {/each}
+    <g transform={place(0)}>
+      {#each parts as { d, f, s, sw }, index (index)}
+        <path {d} style:fill={f} style:stroke={s} style:stroke-width={sw} />
+      {/each}
+    </g>
   {/if}
 </svg>
 
@@ -73,6 +121,7 @@
   path {
     stroke: var(--ink);
     stroke-width: 1.2;
+    stroke-linecap: round;
     stroke-linejoin: round;
   }
 
@@ -104,10 +153,6 @@
 
   .gold {
     fill: var(--kunyit-light);
-  }
-
-  .gold-shade {
-    fill: var(--kunyit);
   }
 
   .door {

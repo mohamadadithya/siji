@@ -1060,26 +1060,26 @@ Persegi 9 × 9 dengan 32 petak di tepinya, berputar searah jarum jam dari kanan 
 | Pembangkit listrik | 13 | Dijual 12 koin, tanpa bangunan |
 | Perusahaan air | 26 | Dijual 12 koin, tanpa bangunan |
 
-Kotanya 16, empat sewarna di tiap sisi: Sumatra (koral), Kalimantan dan Sulawesi (kunyit), Bali sampai Papua (laut), dan Jawa (plum).
+Kotanya 16, empat sewarna di tiap sisi: Sumatra (merah muda), Kalimantan dan Sulawesi (hijau muda), Bali sampai Papua (biru muda), dan Jawa (cokelat). Warna pemain tidak dipakai untuk kota.
 
 | Petak | Kota | Landmark | Warna | Harga | Biaya rumah / hotel / landmark | Sewa tanah / rumah / hotel / landmark dengan satu kota | Sewa tertinggi |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Banda Aceh | Masjid Raya Baiturrahman | koral | 6 | 3 / 6 / 9 | 2 / 4 / 8 / 14 | 56 |
-| 2 | Bukittinggi | Jam Gadang | koral | 7 | 4 / 7 / 11 | 2 / 4 / 8 / 14 | 56 |
-| 5 | Palembang | Jembatan Ampera | koral | 8 | 4 / 8 / 12 | 2 / 4 / 8 / 14 | 56 |
-| 7 | Medan | Istana Maimun | koral | 9 | 5 / 9 / 14 | 2 / 4 / 8 / 14 | 56 |
-| 9 | Pontianak | Tugu Khatulistiwa | kunyit | 10 | 5 / 10 / 15 | 3 / 6 / 12 / 21 | 84 |
-| 11 | Banjarmasin | Pasar Terapung | kunyit | 11 | 6 / 11 / 17 | 3 / 6 / 12 / 21 | 84 |
-| 14 | Manado | Taman Laut Bunaken | kunyit | 12 | 6 / 12 / 18 | 3 / 6 / 12 / 21 | 84 |
-| 15 | Makassar | Benteng Rotterdam | kunyit | 13 | 7 / 13 / 20 | 3 / 6 / 12 / 21 | 84 |
-| 17 | Ambon | Gong Perdamaian Dunia | laut | 14 | 7 / 14 / 21 | 4 / 8 / 16 / 28 | 112 |
-| 18 | Jayapura | Jembatan Youtefa | laut | 15 | 8 / 15 / 23 | 4 / 8 / 16 / 28 | 112 |
-| 21 | Labuan Bajo | Pulau Komodo | laut | 16 | 8 / 16 / 24 | 4 / 8 / 16 / 28 | 112 |
-| 23 | Denpasar | Monumen Bajra Sandhi | laut | 17 | 9 / 17 / 26 | 4 / 8 / 16 / 28 | 112 |
-| 25 | Magelang | Candi Borobudur | plum | 18 | 9 / 18 / 27 | 5 / 10 / 20 / 35 | 140 |
-| 27 | Bandung | Gedung Sate | plum | 20 | 10 / 20 / 30 | 5 / 10 / 20 / 35 | 140 |
-| 29 | Surabaya | Patung Sura dan Baya | plum | 22 | 11 / 22 / 33 | 6 / 12 / 24 / 42 | 168 |
-| 31 | Jakarta | Monas | plum | 24 | 12 / 24 / 36 | 6 / 12 / 24 / 42 | 168 |
+| 1 | Banda Aceh | Masjid Raya Baiturrahman | merah muda | 6 | 3 / 6 / 9 | 2 / 4 / 8 / 14 | 56 |
+| 2 | Bukittinggi | Jam Gadang | merah muda | 7 | 4 / 7 / 11 | 2 / 4 / 8 / 14 | 56 |
+| 5 | Palembang | Jembatan Ampera | merah muda | 8 | 4 / 8 / 12 | 2 / 4 / 8 / 14 | 56 |
+| 7 | Medan | Istana Maimun | merah muda | 9 | 5 / 9 / 14 | 2 / 4 / 8 / 14 | 56 |
+| 9 | Pontianak | Tugu Khatulistiwa | hijau muda | 10 | 5 / 10 / 15 | 3 / 6 / 12 / 21 | 84 |
+| 11 | Banjarmasin | Pasar Terapung | hijau muda | 11 | 6 / 11 / 17 | 3 / 6 / 12 / 21 | 84 |
+| 14 | Manado | Taman Laut Bunaken | hijau muda | 12 | 6 / 12 / 18 | 3 / 6 / 12 / 21 | 84 |
+| 15 | Makassar | Benteng Rotterdam | hijau muda | 13 | 7 / 13 / 20 | 3 / 6 / 12 / 21 | 84 |
+| 17 | Ambon | Gong Perdamaian Dunia | biru muda | 14 | 7 / 14 / 21 | 4 / 8 / 16 / 28 | 112 |
+| 18 | Jayapura | Jembatan Youtefa | biru muda | 15 | 8 / 15 / 23 | 4 / 8 / 16 / 28 | 112 |
+| 21 | Labuan Bajo | Pulau Komodo | biru muda | 16 | 8 / 16 / 24 | 4 / 8 / 16 / 28 | 112 |
+| 23 | Denpasar | Monumen Bajra Sandhi | biru muda | 17 | 9 / 17 / 26 | 4 / 8 / 16 / 28 | 112 |
+| 25 | Magelang | Candi Borobudur | cokelat | 18 | 9 / 18 / 27 | 5 / 10 / 20 / 35 | 140 |
+| 27 | Bandung | Gedung Sate | cokelat | 20 | 10 / 20 / 30 | 5 / 10 / 20 / 35 | 140 |
+| 29 | Surabaya | Patung Sura dan Baya | cokelat | 22 | 11 / 22 / 33 | 6 / 12 / 24 / 42 | 168 |
+| 31 | Jakarta | Monas | cokelat | 24 | 12 / 24 / 36 | 6 / 12 / 24 / 42 | 168 |
 
 Dengan dua, tiga, atau empat kota sewarna di satu tangan, semua sewanya dikali dua, tiga, atau empat.
 

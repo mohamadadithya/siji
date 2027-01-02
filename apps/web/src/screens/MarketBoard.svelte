@@ -5,7 +5,6 @@
     rentOf,
     propertyAt,
     properties,
-    topLevel,
     type Market,
     type Seat,
   } from '@siji/engine';
@@ -127,7 +126,7 @@
             kind === 'property' && property.owner === null && 'vacant',
             cell % (marketSide - 1) === 0 && `corner-${cell / (marketSide - 1)}`,
             property.pawned && 'pawned',
-            property.level > 0 && property.level < topLevel && 'built',
+            property.level > 0 && 'built',
             { marked: marked.has(cell), chosen: chosen === cell },
           ]}
           style:grid-row={place.row}
@@ -153,20 +152,21 @@
               {cellName(cell)}
             </span>
           {/if}
-          <!-- A house or a hotel stands in the place of the city; the landmark is its picture. -->
-          {#if property.level > 0 && property.level < topLevel}
+          <!-- What is built stands in the place of the city. -->
+          {#if property.level > 0}
             {#key property.level}
               <span class="building" in:popIn>
-                <Building level={property.level} seat={property.owner} size={buildingSize(cell)} />
+                <Building
+                  property={propertyAt(cell)}
+                  level={property.level}
+                  seat={property.owner}
+                  size={buildingSize(cell)}
+                />
               </span>
             {/key}
           {:else}
             <span class="picture">
-              <CellPicture
-                {cell}
-                size={pictureSize(cell, property.owner !== null)}
-                built={property.level === topLevel}
-              />
+              <CellPicture {cell} size={pictureSize(cell, property.owner !== null)} />
             </span>
           {/if}
           {#if kind === 'property'}
@@ -254,8 +254,8 @@
     padding: 2px;
     border: 1px solid var(--ink);
     border-radius: 0;
-    background: var(--white);
-    color: var(--ink);
+    background: var(--group, var(--white));
+    color: var(--on-group, var(--ink));
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 15px;
@@ -281,24 +281,6 @@
 
   .cell:disabled {
     opacity: 1;
-  }
-
-  .group-koral {
-    background: var(--koral);
-  }
-
-  .group-kunyit {
-    background: var(--kunyit);
-  }
-
-  .group-laut {
-    background: var(--laut);
-    color: var(--white);
-  }
-
-  .group-plum {
-    background: var(--plum);
-    color: var(--white);
   }
 
   .marked {

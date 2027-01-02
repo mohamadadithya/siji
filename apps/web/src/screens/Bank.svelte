@@ -56,7 +56,7 @@
     propertiesOf(market, seat).map((property) => ({
       property,
       ...market.properties[property],
-      group: groupOf(property) ?? 'koral',
+      group: groupOf(property) ?? 'sumatra',
       moves: moves.filter(
         (move) => (move.type === 'pawn' || move.type === 'redeem') && move.property === property,
       ),
@@ -116,7 +116,7 @@
             {propertyName(property)}
           </button>
           <div class="facts">
-            {#if level > 0}<Building {level} {seat} size={38} />{/if}
+            {#if level > 0}<Building {property} {level} {seat} size={38} />{/if}
             <p>{pawned ? text.certificate.pawned : rentText(property)}</p>
           </div>
           {#each own as move (move.type)}{@render button(move)}{/each}
@@ -249,30 +249,12 @@
     padding: 2px 4px;
     border: 2px solid var(--ink);
     border-radius: 8px;
-    background: var(--white);
-    color: var(--ink);
+    background: var(--group, var(--white));
+    color: var(--on-group, var(--ink));
     font-family: var(--font-heading);
     font-weight: 800;
     font-size: 16px;
     line-height: 18px;
-  }
-
-  .group-koral {
-    background: var(--koral);
-  }
-
-  .group-kunyit {
-    background: var(--kunyit);
-  }
-
-  .group-laut {
-    background: var(--laut);
-    color: var(--white);
-  }
-
-  .group-plum {
-    background: var(--plum);
-    color: var(--white);
   }
 
   .facts {

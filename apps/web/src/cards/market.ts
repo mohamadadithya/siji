@@ -5,7 +5,7 @@ import { cellKind, propertyAt } from '@siji/engine';
 import { oval } from './paths';
 import { crumbs, fill, line, rounded, type Shape } from './snacks';
 
-const ink = '#23123A';
+export const ink = '#23123A';
 const leaf = '#3FA35B';
 const red = '#D63A2E';
 const gold = '#FFC83D';

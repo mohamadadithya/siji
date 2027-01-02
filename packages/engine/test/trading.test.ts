@@ -166,22 +166,22 @@ const ownerOf = (state: GameState, property: number) => marketOf(state).properti
 describe('the board', () => {
   // The table of docs/rencana-fitur.md: cell, price, cost of a house, and the highest rent.
   test.each([
-    [1, 'koral', 6, 3, 56],
-    [2, 'koral', 7, 4, 56],
-    [5, 'koral', 8, 4, 56],
-    [7, 'koral', 9, 5, 56],
-    [9, 'kunyit', 10, 5, 84],
-    [11, 'kunyit', 11, 6, 84],
-    [14, 'kunyit', 12, 6, 84],
-    [15, 'kunyit', 13, 7, 84],
-    [17, 'laut', 14, 7, 112],
-    [18, 'laut', 15, 8, 112],
-    [21, 'laut', 16, 8, 112],
-    [23, 'laut', 17, 9, 112],
-    [25, 'plum', 18, 9, 140],
-    [27, 'plum', 20, 10, 140],
-    [29, 'plum', 22, 11, 168],
-    [31, 'plum', 24, 12, 168],
+    [1, 'sumatra', 6, 3, 56],
+    [2, 'sumatra', 7, 4, 56],
+    [5, 'sumatra', 8, 4, 56],
+    [7, 'sumatra', 9, 5, 56],
+    [9, 'borneo', 10, 5, 84],
+    [11, 'borneo', 11, 6, 84],
+    [14, 'borneo', 12, 6, 84],
+    [15, 'borneo', 13, 7, 84],
+    [17, 'east', 14, 7, 112],
+    [18, 'east', 15, 8, 112],
+    [21, 'east', 16, 8, 112],
+    [23, 'east', 17, 9, 112],
+    [25, 'java', 18, 9, 140],
+    [27, 'java', 20, 10, 140],
+    [29, 'java', 22, 11, 168],
+    [31, 'java', 24, 12, 168],
   ])('the city on cell %i: %s, costs %i, %i a house, rent up to %i', (...row) => {
     const [cell, group, price, cost, highest] = row;
     const city = propertyAt(cell);

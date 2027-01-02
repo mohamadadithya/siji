@@ -259,7 +259,7 @@ Game papan jual-beli kota untuk dua sampai empat orang. Bisa dimainkan online, d
 - **Menjawab tawaran** selalu dibatasi 20 detik (`offerTime`), juga kalau batas waktu mikir dimatikan.
 - **Paling banyak empat pemain,** sama seperti Siji-do. Di satu HP tidak ada layar oper HP.
 - **Layar:** `TradingTable.svelte` mengisi tengah `MarketBoard.svelte` dengan dadu dan kabar, dan menaruh tombol keputusannya di bar bawah. Petak yang bisa dipakai (bangun, gadai, tukar) bertanda garis putus-putus. Mengetuk petak mana pun membuka `Certificate.svelte` sebagai popup, lengkap dengan tombolnya kalau ada. Setelah membeli, sertifikatnya terbuka dengan stempel pemiliknya. Tombol Bank membuka `Bank.svelte`.
-- **Bangunan** (`Building.svelte`): rumah dan hotel beratap warna pemilik menggantikan gambar kotanya di petak. Landmark yang jadi memakai gambar kotanya sendiri. Yang digadaikan bergembok.
+- **Bangunan** (`Building.svelte`): rumah dan hotel beratap warna pemilik menggantikan gambar kotanya di petak. Landmark yang jadi adalah gambar kotanya sendiri yang ditebalkan, di atas alas berwarna pemilik. Yang digadaikan bergembok.
 - **Urutan setelah melempar** diputar `marketStage` (`lib/market-stage.svelte.ts`) dari event: dadu berguling, pion berjalan, kartu gajian dan kartu kejutan terbaca, lalu keputusan, koin, dan kabar muncul. Lamanya dihitung `marketFrames` di `lib/walk.ts`, yang juga dipakai bot dan bunyi untuk menunggu.
 - **Gambar petak** ada di `cards/market.ts`: landmark 16 kota, enam properti lain, dan tujuh jenis tempat yang tidak dijual, sebagai SVG.
 - **Sertifikat** (`Certificate.svelte`) terbuka dari nama properti di tengah papan: biaya dan sewa tiap tahap, pemilik, nilai, uang gadai atau biaya menebusnya, dan keterangan landmarknya.

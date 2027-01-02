@@ -769,10 +769,10 @@ export const strings = {
     // What the owner has in a city, by level.
     stages: ['Tanah', 'Rumah', 'Hotel', 'Landmark'],
     groups: {
-      koral: 'Sumatra',
-      kunyit: 'Kalimantan dan Sulawesi',
-      laut: 'Bali sampai Papua',
-      plum: 'Jawa',
+      sumatra: 'Sumatra',
+      borneo: 'Kalimantan dan Sulawesi',
+      east: 'Bali sampai Papua',
+      java: 'Jawa',
       transport: 'Transportasi',
       utility: 'Layanan umum',
     } satisfies Record<PropertyGroup, string>,
