@@ -123,7 +123,7 @@
 
   function startLocal(names: string[], rules: Rules, bots?: Level) {
     enterGame(localGamePath);
-    client = new GameClient(createLocalTransport({ names, rules, bots, onSave: saveLocal }), bots);
+    client = new GameClient(createLocalTransport({ names, rules, bots, onSave: saveLocal }));
   }
 
   function startWithBots([name = '']: string[], rules: Rules, seats: number, level: Level) {
@@ -158,7 +158,6 @@
         saved,
         onSave: saveLocal,
       }),
-      saved.bots,
     );
   }
 

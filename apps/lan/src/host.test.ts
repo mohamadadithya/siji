@@ -1,3 +1,4 @@
+import { chooseMove } from '@siji/bot';
 import { defaultRules } from '@siji/engine';
 import { cleanupDelay } from '@siji/room/rules';
 import { expect, test } from 'vitest';
@@ -218,4 +219,35 @@ test('the fresh words of every message and alarm end up in the generator of the 
     expect(generatorAfter([1, 0, 0, 0], event)).toHaveLength(4);
     expect(generatorAfter([1, 0, 0, 0], event)).not.toEqual(generatorAfter([2, 0, 0, 0], event));
   }
+});
+
+test('every move of a bot reaches the players, also one without events', () => {
+  const host = createRoomHost();
+  const rules = { ...defaultRules, game: 'ngitung' };
+  host.create(JSON.stringify({ rules, seats: 3 }), { code: 'ABCDE', seed, now: 0 });
+  host.open(1, 'ABCDE');
+  let now = 0;
+  const say = (message: object) =>
+    host.receive(1, JSON.stringify(message), { now, token: 'a', fresh });
+  say({ type: 'join', name: 'Adit' });
+  say({ type: 'bots', level: 'hard' });
+  let commands = say({ type: 'start' });
+  const moves = { bot: 0, silent: 0 };
+  for (let step = 0; step < 300; step++) {
+    const sent = commands.find((command) => command.type === 'send');
+    const state = sent?.type === 'send' ? sent.message : undefined;
+    if (state?.type !== 'state') throw new Error(`Nothing sent after ${step} steps`);
+    if (state.events.length === 0) moves.silent++;
+    if (state.view.phase === 'matchOver') commands = say({ type: 'next' });
+    else if (state.view.turn === 0) {
+      commands = say({ ...chooseMove(state.view, 'hard', Math.random), rev: state.rev });
+    } else {
+      const alarm = commands.find((command) => command.type === 'alarm');
+      now = (alarm?.type === 'alarm' ? alarm.at : null) ?? now;
+      commands = host.alarm('ABCDE', now, fresh);
+      moves.bot++;
+    }
+  }
+  expect(moves.bot).toBeGreaterThan(50);
+  expect(moves.silent).toBeGreaterThan(0);
 });

@@ -9,18 +9,22 @@ import {
 } from '@siji/engine';
 import type { Action, GameEvent, GameState, Rules, Seat } from '@siji/engine';
 import {
+  botAction,
   catchDelay,
   chatLimit,
   matchTime,
+  needsPeople,
   pauseAllowance,
   pauseLimit,
   phaseTime,
+  planBot,
   restartsClock,
   roomCodeAlphabet,
   roomCodeLength,
   spectatorLimit,
 } from '@siji/protocol';
-import type { ChatMessage, ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
+import type { Level } from '@siji/bot';
+import type { BotPlan, ChatMessage, ClientMessage, ErrorCode, ServerMessage } from '@siji/protocol';
 
 // The online room's rules, without I/O: the PartyServer adapter stores the record and calls these.
 export type RoomRecord = {
@@ -41,6 +45,13 @@ export type RoomRecord = {
   catchableSince: number;
   emptySince: number | null; // nobody connected since then
   chat?: ChatLine[]; // missing until the first message
+  // Missing until the host asks for bots. `level`: how good they are, or null for none in the next
+  // match; `seats`: where they play; `next`: what one of them does, and when.
+  bots?: {
+    level: Level | null;
+    seats: Seat[];
+    next: (Pick<BotPlan, 'seat' | 'type'> & { at: number }) | null;
+  };
 };
 
 // `to`: the tokens of the players who may read it, null for everyone in the room. Tokens rather
@@ -62,6 +73,32 @@ const hostOf = (room: RoomRecord): Seat | undefined => seated(room)[0];
 export const mayClose = (room: RoomRecord, seat: Seat) => hostOf(room) === seat;
 // Seated players who are still in the current match.
 const playing = (room: RoomRecord) => seated(room).filter((seat) => !room.game.out[seat]);
+
+const betweenMatches = ({ game }: RoomRecord) =>
+  game.phase === 'lobby' || game.phase === 'matchOver';
+
+// Bots take the seats without a person, as many as the game has room for.
+function seatBots(room: RoomRecord) {
+  if (!room.bots) return;
+  const empty = seatsOf(room).filter((seat) => room.tokens[seat] === null);
+  const places = room.bots.level ? seatLimit(room.game.rules) - seated(room).length : 0;
+  room.bots.seats = empty.slice(0, places);
+}
+
+function startMatch(room: RoomRecord, seat: Seat, now: number): Change {
+  seatBots(room);
+  const seats = [...seated(room), ...(room.bots?.seats ?? [])].sort((a, b) => a - b);
+  return run(room, seat, { type: 'start', seats }, now);
+}
+
+// Bots only play while someone is here to see it.
+function planNext(room: RoomRecord, events: GameEvent[], now: number) {
+  const { bots } = room;
+  if (!bots) return;
+  const { level, seats } = bots;
+  const plan = level && room.emptySince === null ? planBot(room.game, seats, level, events) : null;
+  bots.next = plan && { seat: plan.seat, type: plan.type, at: now + plan.wait };
+}
 
 export function createRoom(rules: Rules, rngState: number[], now: number, seats = 2): RoomRecord {
   return {
@@ -91,6 +128,7 @@ export function restore(saved: string): RoomRecord {
     remaining: null,
     pauseEnds: null,
     away: null,
+    ...(room.bots ? { bots: { ...room.bots, next: null } } : {}),
   };
 }
 
@@ -153,6 +191,7 @@ function run(room: RoomRecord, seat: Seat, action: Action, now: number): Change 
     room.away = null;
   }
   if (action.type === 'start') room.pauseUsed = seatsOf(room).map(() => 0);
+  planNext(room, result.events, now);
   return { ok: true, events: result.events };
 }
 
@@ -170,21 +209,23 @@ export function join(
     return { ok: true, seat: returning, token: input.token ?? '', events: [] };
   }
   // New players sit down between matches only.
-  const between = room.game.phase === 'lobby' || room.game.phase === 'matchOver';
   const seat = seatsOf(room).find((s) => room.tokens[s] === null);
   // A room with more seats than its game takes players lets the rest watch.
   const full = seated(room).length >= seatLimit(room.game.rules);
-  if (seat === undefined || full || !between) return { ok: false, code: 'room_full' };
+  if (seat === undefined || full || !betweenMatches(room)) return { ok: false, code: 'room_full' };
   if (needsAge(room, input)) return { ok: false, code: 'adult_room' };
 
   const token = newPlayerToken;
   room.tokens[seat] = token;
   room.names[seat] = input.name;
+  // The results still name the bots that played, so there only the one in this seat makes way.
+  if (room.game.phase === 'lobby') seatBots(room);
+  else if (room.bots) room.bots.seats = room.bots.seats.filter((bot) => bot !== seat);
   // A two-seat room starts by itself once both are in; bigger rooms wait for `start`.
   const allIn = room.tokens.every((t) => t !== null);
   const started =
     allIn && room.tokens.length === 2 && room.game.phase === 'lobby'
-      ? run(room, seat, { type: 'start', seats: seated(room) }, now)
+      ? startMatch(room, seat, now)
       : null;
   return { ok: true, seat, token, events: started?.ok ? started.events : [] };
 }
@@ -200,15 +241,15 @@ export function handle(
     case 'reveal':
       return { ok: false, code: 'illegal_action' };
     case 'next':
-      if (room.game.phase === 'matchOver') {
-        return run(room, seat, { type: 'start', seats: seated(room) }, now);
-      }
+      if (room.game.phase === 'matchOver') return startMatch(room, seat, now);
       return run(room, seat, { type: 'nextRound' }, now);
     case 'start':
       if (room.game.phase !== 'lobby' || hostOf(room) !== seat) {
         return { ok: false, code: 'illegal_action' };
       }
-      return run(room, seat, { type: 'start', seats: seated(room) }, now);
+      return startMatch(room, seat, now);
+    case 'bots':
+      return setBots(room, seat, message.level);
     case 'rules':
       if (hostOf(room) !== seat) return { ok: false, code: 'illegal_action' };
       // Everyone here came in knowing what kind of room it is.
@@ -219,7 +260,10 @@ export function handle(
       if (seated(room).length > seatLimit(message.rules)) {
         return { ok: false, code: 'illegal_action' };
       }
-      return run(room, seat, { type: 'setRules', rules: message.rules }, now);
+      if (room.bots?.level && needsPeople(message.rules)) {
+        return { ok: false, code: 'illegal_action' };
+      }
+      return changeRules(room, seat, message.rules, now);
     case 'catch':
       if (now - room.catchableSince < catchDelay) return { ok: false, code: 'illegal_action' };
       return run(room, seat, message, now);
@@ -230,6 +274,23 @@ export function handle(
     default:
       return run(room, seat, message, now);
   }
+}
+
+function changeRules(room: RoomRecord, seat: Seat, rules: Rules, now: number): Change {
+  const change = run(room, seat, { type: 'setRules', rules }, now);
+  if (room.game.phase === 'lobby') seatBots(room);
+  return change;
+}
+
+// The host decides between matches whether bots take the empty seats.
+function setBots(room: RoomRecord, seat: Seat, level: Level | null): Change {
+  const allowed = hostOf(room) === seat && betweenMatches(room);
+  if (!allowed || (level && needsPeople(room.game.rules))) {
+    return { ok: false, code: 'illegal_action' };
+  }
+  room.bots = { level, seats: room.bots?.seats ?? [], next: null };
+  if (room.game.phase === 'lobby') seatBots(room);
+  return { ok: true, events: [] };
 }
 
 // The pause ran out: the players still here go on without those who are away. With two
@@ -252,9 +313,9 @@ function endWithout(room: RoomRecord, now: number, online: Seat[]): Change {
 }
 
 function leave(room: RoomRecord, seat: Seat, now: number): Change {
-  const phase = room.game.phase;
-  if (phase === 'lobby' || phase === 'matchOver' || room.game.out[seat]) {
+  if (betweenMatches(room) || room.game.out[seat]) {
     freeSeat(room, seat);
+    if (room.game.phase === 'lobby') seatBots(room);
     return { ok: true, events: [] };
   }
   return removeFromMatch(room, seat, now);
@@ -324,6 +385,15 @@ function chargePause(room: RoomRecord, now: number) {
 // Called after a connection opens or closes: a seated player who is away pauses the game.
 export function presence(room: RoomRecord, online: Seat[], now: number): GameEvent[] {
   room.emptySince = online.length === 0 ? (room.emptySince ?? now) : null;
+  const events = pauseOrResume(room, online, now);
+  // A bot that was about to move keeps its time, unless play has stopped.
+  if (!room.bots?.next || room.emptySince !== null || room.game.phase === 'paused') {
+    planNext(room, events, now);
+  }
+  return events;
+}
+
+function pauseOrResume(room: RoomRecord, online: Seat[], now: number): GameEvent[] {
   const missing = playing(room).filter((seat) => !online.includes(seat));
   const away = missing.length > 0;
   chargePause(room, now);
@@ -359,8 +429,11 @@ export function presence(room: RoomRecord, online: Seat[], now: number): GameEve
   return [];
 }
 
-// The alarm went off: end the match time if it ran out, then play the timeout if the turn timer did.
-export function wake(room: RoomRecord, now: number): GameEvent[] {
+// The alarm went off: end the match time if it ran out, then play the timeout if the turn timer
+// did, then the move of a bot if it is time for that. Null if nothing changed: a move can have no
+// events, and the players still need to see it.
+export function wake(room: RoomRecord, now: number): GameEvent[] | null {
+  const { rev } = room.game;
   const events: GameEvent[] = [];
   const act = (type: 'timeUp' | 'timeout') => {
     const result = run(room, room.game.turn, { type }, now);
@@ -371,13 +444,21 @@ export function wake(room: RoomRecord, now: number): GameEvent[] {
     act('timeUp');
   }
   if (room.deadline !== null && now >= room.deadline) act('timeout');
-  return events;
+  const { level, next } = room.bots ?? {};
+  if (level && next && now >= next.at) {
+    const result = run(room, next.seat, botAction(room.game, next, level), now);
+    if (result.ok) events.push(...result.events);
+    // A refused move would leave everyone waiting for the bot.
+    else act('timeout');
+  }
+  return room.game.rev === rev ? null : events;
 }
 
 export function nextAlarm(room: RoomRecord): number | null {
   const times = [
     room.deadline,
     room.matchEnds ?? null,
+    room.bots?.next?.at ?? null,
     room.emptySince === null ? null : room.emptySince + cleanupDelay,
   ];
   const set = times.filter((time) => time !== null);
@@ -398,10 +479,12 @@ function news(room: RoomRecord, events: GameEvent[], { online, spectators }: Aud
   const deadline = room.game.phase === 'paused' ? room.pauseEnds : room.deadline;
   const away = playing(room).filter((player) => !online.includes(player));
   const host = hostOf(room);
+  const { level, seats: bots = [] } = room.bots ?? {};
   return {
     rev: room.game.rev,
     events,
     names: room.names.map((name) => name ?? ''),
+    ...(level || bots.length > 0 ? { bots: { seats: bots, ...(level ? { level } : {}) } } : {}),
     ...(away.length === 0 ? {} : { away }),
     ...(deadline === null ? {} : { deadline }),
     ...(room.matchEnds ? { matchEnds: room.matchEnds } : {}),

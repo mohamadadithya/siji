@@ -817,7 +817,7 @@ Dijawab pemilik proyek, 31 Desember 2026.
 
 1. **Ada pilihan tingkat kesulitan:** Gampang, Biasa, dan Jago.
 2. **Satu orang saja per HP.** Beberapa orang ditambah bot di satu HP belum dibuat, supaya tidak perlu layar oper HP.
-3. **Bot belum mengisi kursi kosong di room online.** Server harus menjalankan bot, jadi pekerjaannya tersendiri.
+3. **Bot mengisi kursi kosong di room online,** kalau host menyalakannya. Diminta pemilik proyek 2 Januari 2027; cara kerjanya ada di `desain-teknis.md`, bagian "Bot di room".
 
 ## 11. Game baru: Siji-do
 

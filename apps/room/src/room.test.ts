@@ -9,8 +9,15 @@ import {
   type Rules,
   type Seat,
 } from '@siji/engine';
-import { catchDelay, chatLimit, offerTime, pauseAllowance, pauseLimit } from '@siji/protocol';
-import { describe, expect, test } from 'vitest';
+import {
+  botTimes,
+  catchDelay,
+  chatLimit,
+  offerTime,
+  pauseAllowance,
+  pauseLimit,
+} from '@siji/protocol';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import {
   chatFor,
   cleanupDelay,
@@ -159,9 +166,9 @@ describe('turn timer', () => {
     expect(room.deadline).toBe(start + 20_000);
     expect(nextAlarm(room)).toBe(start + 20_000);
     const rev = room.game.rev;
-    expect(wake(room, start + 19_999)).toEqual([]);
+    expect(wake(room, start + 19_999)).toBeNull();
     expect(room.game.rev).toBe(rev);
-    expect(wake(room, start + 20_000).length).toBeGreaterThan(0);
+    expect(wake(room, start + 20_000)?.length).toBeGreaterThan(0);
     expect(room.game.rev).toBeGreaterThan(rev);
   });
 
@@ -180,7 +187,7 @@ describe('match time', () => {
     expect(stateFor(room, 0, []).matchEnds).toBe(start + 5 * minutes);
     room.deadline = start + 5 * minutes + 8_000;
     expect(nextAlarm(room)).toBe(start + 5 * minutes);
-    expect(wake(room, start + 5 * minutes - 1)).toEqual([]);
+    expect(wake(room, start + 5 * minutes - 1)).toBeNull();
     expect(wake(room, start + 5 * minutes)).toEqual([{ type: 'timeUp' }]);
     expect(room.game.phase).toBe('turn');
     // The turn keeps the time it had, and nothing wakes the room for the match time again.
@@ -192,7 +199,7 @@ describe('match time', () => {
     const room = fullRoom({ duration: 10 });
     presence(room, [0], start + 4 * minutes);
     expect(nextAlarm(room)).toBeNull();
-    expect(wake(room, start + 30 * minutes)).toEqual([]);
+    expect(wake(room, start + 30 * minutes)).toBeNull();
     presence(room, [0, 1], start + 60 * minutes);
     expect(nextAlarm(room)).toBe(start + 66 * minutes);
   });
@@ -224,7 +231,7 @@ describe('disconnecting', () => {
     presence(room, [other(seat)], start + 8_000);
     expect(room.game.phase).toBe('paused');
     expect(stateFor(room, other(seat), []).deadline).toBe(start + 8_000 + pauseLimit);
-    expect(wake(room, start + 60_000)).toEqual([]);
+    expect(wake(room, start + 60_000)).toBeNull();
 
     presence(room, [0, 1], start + 90_000);
     expect(room.game.phase).toBe('respond');
@@ -580,7 +587,7 @@ describe('a WANI! dare', () => {
   test('when the minute is over, the votes cast decide', () => {
     const room = judging();
     vote(room, 2, false, start + 10_000);
-    const events = wake(room, start + 60_000);
+    const events = wake(room, start + 60_000) ?? [];
     expect(events).toContainEqual({ type: 'judged', seat: 1, success: false, yes: 0, no: 1 });
     expect(room.game).toMatchObject({ phase: 'turn', turn: 2 });
     expect(room.deadline).toBeNull();
@@ -1061,5 +1068,174 @@ describe('a room of Siji Juragan', () => {
     const watching = spectatorStateFor(room, [], { online: everyone, spectators: 1 });
     expect(watching.view.market?.ledger).toEqual(ledger);
     expect(JSON.stringify(watching)).not.toContain('rngState');
+  });
+});
+
+describe('bots in the empty seats', () => {
+  // Adit alone in a room, with bots in the other seats.
+  function roomWithBots(overrides: Partial<Rules> = {}, seats = 4) {
+    const room = createRoom({ ...rules, ...overrides }, seed, start, seats);
+    join(room, { name: 'Adit' }, start);
+    presence(room, [0], start);
+    expect(handle(room, 0, { type: 'bots', level: 'hard' }, start, [0]).ok).toBe(true);
+    return room;
+  }
+  const botsOf = (room: RoomRecord) => stateFor(room, 0, []).bots;
+  const begin = (room: RoomRecord) => handle(room, 0, { type: 'start' }, start, [0]);
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('one person fills the room with bots and starts', () => {
+    const room = roomWithBots();
+    expect(botsOf(room)).toEqual({ seats: [1, 2, 3], level: 'hard' });
+    expect(begin(room).ok).toBe(true);
+    expect(room.game.phase).toBe('turn');
+    expect(room.game.out).toEqual([false, false, false, false]);
+    expect(stateFor(room, 0, [], { online: [0], spectators: 0 }).away).toBeUndefined();
+  });
+
+  test('without bots a room says nothing about them, and one person cannot start', () => {
+    const room = roomWithBots();
+    handle(room, 0, { type: 'bots', level: null }, start, [0]);
+    expect(botsOf(room)).toBeUndefined();
+    expect(begin(room).ok).toBe(false);
+  });
+
+  test('a friend takes the seat of a bot, and a two-seat room then starts by itself', () => {
+    const room = roomWithBots();
+    expect(join(room, { name: 'Rani' }, start)).toMatchObject({ ok: true, seat: 1 });
+    expect(botsOf(room)?.seats).toEqual([2, 3]);
+
+    const small = roomWithBots({}, 2);
+    expect(small.game.phase).toBe('lobby');
+    join(small, { name: 'Rani' }, start);
+    expect(small.game.phase).toBe('turn');
+    expect(botsOf(small)?.seats).toEqual([]);
+  });
+
+  test('there are never more players than the game takes', () => {
+    const room = roomWithBots({}, 6);
+    expect(botsOf(room)?.seats).toHaveLength(5);
+    handle(room, 0, { type: 'rules', rules: { ...rules, game: 'sijido' } }, start, [0]);
+    expect(botsOf(room)?.seats).toEqual([1, 2, 3]);
+    expect(begin(room).ok).toBe(true);
+  });
+
+  test('only the host decides, and only between matches', () => {
+    const room = roomWithBots();
+    join(room, { name: 'Rani' }, start);
+    expect(handle(room, 1, { type: 'bots', level: null }, start, [0, 1]).ok).toBe(false);
+    begin(room);
+    expect(handle(room, 0, { type: 'bots', level: null }, start, [0, 1]).ok).toBe(false);
+  });
+
+  test('bots and the rules that need people exclude each other', () => {
+    const needy: Partial<Rules>[] = [{ teams: true }, { punishment: true }, { dare: 'together' }];
+    for (const overrides of needy) {
+      const changed = { ...rules, ...overrides };
+      const room = createRoom(changed, seed, start, 4);
+      join(room, { name: 'Adit' }, start);
+      expect(handle(room, 0, { type: 'bots', level: 'easy' }, start, [0]).ok).toBe(false);
+      expect(handle(roomWithBots(), 0, { type: 'rules', rules: changed }, start, [0]).ok).toBe(
+        false,
+      );
+    }
+  });
+
+  test.each(['siji', 'ngitung', 'nolak', 'sijido', 'juragan'] as const)(
+    'a match of %s is played to its end by the alarms, and again after that',
+    (game) => {
+      const room = roomWithBots({ game, timer: 20 });
+      begin(room);
+      let now = start;
+      // The person never moves, so the turn timer does.
+      const play = () => {
+        for (let step = 0; step < 30_000 && room.game.phase !== 'matchOver'; step++) {
+          const alarm = nextAlarm(room);
+          if (alarm === null) throw new Error(`Stuck in ${room.game.phase}`);
+          now = Math.max(now, alarm);
+          const { rev } = room.game;
+          // Also a move without events has to reach the players.
+          expect(wake(room, now)).not.toBeNull();
+          expect(room.game.rev).toBeGreaterThan(rev);
+        }
+        expect(room.game.phase).toBe('matchOver');
+        expect(nextAlarm(room)).toBeNull();
+      };
+      play();
+      expect(botsOf(room)?.seats).toEqual([1, 2, 3]);
+      expect(handle(room, 0, { type: 'next' }, now, [0]).ok).toBe(true);
+      play();
+    },
+    60_000,
+  );
+
+  // The bot in seat 1 is on turn, without a turn timer.
+  function botOnTurn() {
+    const room = roomWithBots();
+    begin(room);
+    room.game = { ...room.game, turn: 1 };
+    presence(room, [], start);
+    presence(room, [0], start);
+    return room;
+  }
+
+  test('a bot waits for the people to come back, and then takes its time', () => {
+    const room = botOnTurn();
+    presence(room, [], start);
+    expect(room.game.phase).toBe('paused');
+    expect(nextAlarm(room)).toBe(start + cleanupDelay);
+    const later = start + 60_000;
+    presence(room, [0], later);
+    expect(nextAlarm(room)).toBeGreaterThanOrEqual(later + botTimes.move[0]);
+    expect(nextAlarm(room)).toBeLessThanOrEqual(later + botTimes.move[1]);
+  });
+
+  test('a bot moves at a whole millisecond', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.123456789);
+    expect(Number.isInteger(nextAlarm(botOnTurn()))).toBe(true);
+  });
+
+  test('bots stop once nobody is left to watch them', () => {
+    const room = botOnTurn();
+    handle(room, 0, { type: 'leave' }, start, [0]);
+    expect(nextAlarm(room)).toBeLessThan(start + cleanupDelay);
+    presence(room, [], start);
+    expect(nextAlarm(room)).toBe(start + cleanupDelay);
+  });
+
+  test('a bot catches someone who forgot "Siji!", after the head start', () => {
+    const room = botOnTurn();
+    room.game = { ...room.game, turn: 1, catchable: 0 };
+    room.catchableSince = start;
+    presence(room, [], start);
+    presence(room, [0], start);
+    const alarm = nextAlarm(room) ?? 0;
+    expect(alarm).toBeGreaterThanOrEqual(start + botTimes.catch[0]);
+    expect(wake(room, alarm)).toContainEqual(expect.objectContaining({ type: 'caught' }));
+  });
+
+  test('a friend who joins after a match takes one seat, and the results keep the other bots', () => {
+    const room = roomWithBots();
+    begin(room);
+    room.game = { ...room.game, phase: 'matchOver', winner: 0 };
+    join(room, { name: 'Rani' }, start);
+    expect(botsOf(room)?.seats).toEqual([2, 3]);
+    handle(room, 0, { type: 'bots', level: null }, start, [0, 1]);
+    expect(botsOf(room)).toEqual({ seats: [2, 3] });
+    handle(room, 0, { type: 'next' }, start, [0, 1]);
+    expect(room.game.out).toEqual([false, false, true, true]);
+    expect(botsOf(room)).toBeUndefined();
+  });
+
+  test('someone who leaves a match is not replaced until the next one', () => {
+    const room = roomWithBots();
+    join(room, { name: 'Rani' }, start);
+    begin(room);
+    handle(room, 1, { type: 'leave' }, start, [0, 1]);
+    expect(room.game.out[1]).toBe(true);
+    expect(botsOf(room)?.seats).toEqual([2, 3]);
   });
 });

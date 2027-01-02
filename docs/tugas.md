@@ -210,3 +210,12 @@ Rancangannya ada di `rencana-fitur.md`, bagian "Game baru: Siji Juragan".
 - [x] Dadu tetap di tengah papan, landmark 3D, warna wilayah sendiri, dan harga di atas nama petak
 - [x] Deploy web dan rilis Siji Host 2.3 untuk aturan bangkrut (2 Januari 2027)
 - [ ] Ditinjau
+
+## 18. Bot di room online
+
+- [x] Room, LAN, dan protokol: bot di kursi kosong, dijalankan server lewat alarm
+- [x] Tombol dan tingkat bot di lobi dan Hasil, khusus host
+- [x] Tes room dan E2E
+- [x] Deploy web (2 Januari 2027)
+- [ ] Ditinjau
+- [ ] Rilis Siji Host

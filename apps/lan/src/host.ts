@@ -264,7 +264,7 @@ export function createRoomHost() {
     stir(room.record, fresh);
     const events = wake(room.record, now);
     commit(commands, code, room);
-    if (events.length > 0) publish(commands, room, events);
+    if (events) publish(commands, room, events);
     return commands;
   }
 

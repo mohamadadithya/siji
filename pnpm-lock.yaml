@@ -249,6 +249,9 @@ importers:
         specifier: ^8.23.4
         version: 8.23.4
     devDependencies:
+      '@siji/bot':
+        specifier: workspace:*
+        version: link:../../packages/bot
       '@types/node':
         specifier: ^24.19.5
         version: 24.19.5
@@ -264,6 +267,9 @@ importers:
 
   apps/room:
     dependencies:
+      '@siji/bot':
+        specifier: workspace:*
+        version: link:../../packages/bot
       '@siji/engine':
         specifier: workspace:*
         version: link:../../packages/engine
@@ -338,6 +344,9 @@ importers:
 
   packages/protocol:
     dependencies:
+      '@siji/bot':
+        specifier: workspace:*
+        version: link:../bot
       '@siji/engine':
         specifier: workspace:*
         version: link:../engine

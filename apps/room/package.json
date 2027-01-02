@@ -16,6 +16,7 @@
     "wrangler": "^4.177.0"
   },
   "dependencies": {
+    "@siji/bot": "workspace:*",
     "@siji/engine": "workspace:*",
     "@siji/protocol": "workspace:*",
     "partyserver": "^0.5.10",

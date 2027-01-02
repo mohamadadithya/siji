@@ -1,9 +1,9 @@
 import { chooseMove, type Level } from '@siji/bot';
 import { defaultRules, type Card, type GameState, type Rules } from '@siji/engine';
-import type { ClientMessage, ServerMessage } from '@siji/protocol';
+import { botTimes, type ClientMessage, type ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { strings } from '../strings';
-import { botTimes, createLocalTransport, type LocalMatch } from './local';
+import { createLocalTransport, type LocalMatch } from './local';
 
 type StateMessage = Extract<ServerMessage, { type: 'state' }>;
 

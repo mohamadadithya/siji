@@ -151,7 +151,7 @@ export class RoomServer extends Server<Env> {
     stir(this.room, randomWords());
     const events = wake(this.room, now);
     await this.save();
-    if (events.length > 0) this.publish(events);
+    if (events) this.publish(events);
   }
 
   async forget() {

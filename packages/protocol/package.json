@@ -2,11 +2,15 @@
   "name": "@siji/protocol",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./walk": "./src/walk.ts"
+  },
   "scripts": {
     "check": "tsc -p ."
   },
   "dependencies": {
+    "@siji/bot": "workspace:*",
     "@siji/engine": "workspace:*",
     "valibot": "^1.6.0"
   }

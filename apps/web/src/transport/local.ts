@@ -1,4 +1,4 @@
-import { callChance, catchChance, chooseMove, type Level } from '@siji/bot';
+import type { Level } from '@siji/bot';
 import {
   apply,
   createGame,
@@ -11,14 +11,17 @@ import {
 } from '@siji/engine';
 import type { Action, GameEvent, GameState, Result, Rules, Seat } from '@siji/engine';
 import {
+  botAction,
+  extraCardDelay,
   matchTime,
+  mostDrawn,
   phaseTime,
+  planBot,
   restartsClock,
   type ClientMessage,
   type ErrorCode,
   type ServerMessage,
 } from '@siji/protocol';
-import { walkTime } from '../lib/walk';
 import type { Transport, TransportMessage } from './transport';
 
 // What a reload needs to pick a match up again: the game, whose cards are uncovered, and when
@@ -47,15 +50,6 @@ type LocalSetup = {
 // are covered for the hand-over.
 export const handOverDelay = 700;
 
-// Drawn cards land one after another, so each one after the first keeps the table open longer.
-export const extraCardDelay = 120;
-
-// The cards of a new round are dealt in about this long.
-const dealTime = 1_000;
-
-const mostDrawn = (events: GameEvent[]) =>
-  Math.max(1, ...events.map((event) => (event.type === 'drew' ? event.count : 0)));
-
 // A mover left with one card gets this long to say Siji before the cards are covered. It is
 // longer than the online head start before a catch, so the next player may catch right away.
 export const callTime = 3_000;
@@ -63,24 +57,12 @@ export const callTime = 3_000;
 // The jury reads its verdict this long before the cards are covered for the next player.
 export const verdictTime = 2_500;
 
-// A bot takes this long to move, so its moves can be followed, and longer to notice that someone
-// forgot "Siji!". A bot that forgot leaves the others time to catch it.
-export const botTimes = {
-  move: [800, 1_600],
-  call: [600, 1_000],
-  catch: [2_000, 4_000],
-  forgotten: [3_000, 3_500],
-} as const satisfies Record<string, readonly [number, number]>;
-// Siji Juragan tells what a roll did once the pawn has arrived; this is the time to read it.
-const rollReading = 800;
-const between = ([least, most]: readonly [number, number]) =>
-  least + Math.random() * (most - least);
-
 // Single-device mode: the engine runs in this tab, and this adapter plays the server's role.
 export function createLocalTransport(setup: LocalSetup): Transport {
   const { rules, rngState, saved, onSave } = setup;
   const names = saved?.names ?? setup.names;
   const bots = saved ? saved.bots : setup.bots;
+  const botSeats = bots ? names.slice(1).map((_, index) => (index + 1) as Seat) : [];
   const listeners = new Set<(message: TransportMessage) => void>();
   let state =
     saved?.state ??
@@ -117,6 +99,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       view: viewFor(state, seat),
       events,
       names,
+      ...(bots ? { bots: { seats: botSeats, level: bots } } : {}),
       ...(deadline === undefined ? {} : { deadline }),
       ...(matchLeft === undefined ? {} : { matchEnds: matchEnds ?? Date.now() + matchLeft }),
       ...(covered() && seat !== shownSeat ? { covered: true } : {}),
@@ -192,35 +175,11 @@ export function createLocalTransport(setup: LocalSetup): Transport {
     landThenCover(result.events);
   }
 
-  // The next thing a bot does, planned anew after every change.
   function planBots(events: GameEvent[]) {
     clearTimeout(botTimer);
-    if (!bots || finished() || !inPlay(state.phase)) return;
-    const plan = (time: readonly [number, number], seat: Seat, action: () => Action) => {
-      botTimer = setTimeout(() => run(seat, action()), landing(events) + between(time));
-    };
-    const late = state.catchable;
-    if (late !== null && late !== 0 && Math.random() < callChance[bots]) {
-      return plan(botTimes.call, late, () => ({ type: 'call' }));
-    }
-    const catcher = state.hands.findIndex(
-      (_, seat) => seat > 0 && seat !== late && !state.out[seat],
-    );
-    if (late !== null && catcher > 0 && Math.random() < catchChance[bots]) {
-      return plan(botTimes.catch, catcher as Seat, () => ({ type: 'catch' }));
-    }
-    const { turn } = state;
-    if (turn === 0) return;
-    const time = late === null || late === 0 ? botTimes.move : botTimes.forgotten;
-    // A bot gets what a person in its seat would see.
-    plan(time, turn, () => chooseMove(viewFor(state, turn), bots, Math.random));
-  }
-
-  // How long the cards of this change are still on their way.
-  function landing(events: GameEvent[]) {
-    if (events.some((event) => event.type === 'roundStarted')) return dealTime;
-    const reading = events.some((event) => event.type === 'rolledDice') ? rollReading : 0;
-    return (mostDrawn(events) - 1) * extraCardDelay + walkTime(events) + reading;
+    const plan = bots && planBot(state, botSeats, bots, events);
+    if (!plan) return;
+    botTimer = setTimeout(() => run(plan.seat, botAction(state, plan, bots)), plan.wait);
   }
 
   // The players around the phone judge a dare together, so one answer is the whole jury's vote.
@@ -282,6 +241,7 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       case 'end':
       case 'start':
       case 'rules':
+      case 'bots':
       case 'close':
       case 'chat':
         return fail('illegal_action');

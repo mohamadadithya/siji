@@ -6,12 +6,11 @@ import {
   raceMoves,
   type Rules,
 } from '@siji/engine';
-import type { ServerMessage } from '@siji/protocol';
+import { extraCardDelay, type ServerMessage } from '@siji/protocol';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   callTime,
   createLocalTransport,
-  extraCardDelay,
   handOverDelay,
   verdictTime,
   type LocalMatch,

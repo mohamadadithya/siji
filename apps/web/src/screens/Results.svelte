@@ -32,6 +32,7 @@
   import Dishes from './Dishes.svelte';
   import Icon from './Icon.svelte';
   import Punishment from './Punishment.svelte';
+  import RoomBots from './RoomBots.svelte';
   import Ranking from './Ranking.svelte';
   import ScrollFade from './ScrollFade.svelte';
 
@@ -47,6 +48,7 @@
     onExit,
     nextRules = null,
     onEditRules = null,
+    onBots,
     onCloseRoom,
   }: {
     view: PlayerView;
@@ -61,7 +63,9 @@
     // In a room after the match: the rules of the next one, which the host may change.
     nextRules?: Rules | null;
     onEditRules?: (() => void) | null;
-    onCloseRoom: () => void; // next to `onEditRules`, so for the host only
+    // Next to `onEditRules`, so for the host only.
+    onBots: (level: Level | null) => void;
+    onCloseRoom: () => void;
   } = $props();
 
   const winner = $derived(view.winner ?? view.seat);
@@ -291,6 +295,7 @@
           </button>
           <CloseRoom onClose={onCloseRoom} />
         </div>
+        <RoomBots level={botLevel} rules={nextRules} onChange={onBots} />
       {/if}
     {/if}
     {#if unevenTeams}<p class="next-rules">{strings.teams.needEven}</p>{/if}
