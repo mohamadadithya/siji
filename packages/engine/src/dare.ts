@@ -3,13 +3,13 @@ import { isRacing } from './racing';
 import { isRefusing } from './refusing';
 import { randomInt } from './rng';
 import { isTrading } from './trading';
-import type { GameState, Rules, Seat } from './types';
+import type { GameState, Judge, Rules, Seat } from './types';
 
 // How many challenges there are. The app holds their text, in this order: the first ones can be
 // done in words, so they also work in the chat, for players who are not in one place.
 export const dareChallenges = 40;
 export const remoteDareChallenges = 20;
-// After those come the ones for two players, who have no jury of others. Again, the first ones
+// After those come the ones for two players, against each other. Again, the first ones
 // work in the chat.
 export const duelChallenges = 20;
 export const remoteDuelChallenges = 10;
@@ -36,7 +36,7 @@ const range = (first: number, length: number) =>
 // The numbers of the challenges that suit how many are playing and where they are.
 function challengesFor(s: GameState): number[] {
   const remote = s.rules.dare === 'remote';
-  const playing = s.out.filter((out) => !out).length;
+  const playing = countPlaying(s);
   if (playing === 2) return range(dareChallenges, remote ? remoteDuelChallenges : duelChallenges);
   const regular = range(0, remote ? remoteDareChallenges : dareChallenges);
   if (playing < crowdSize) return regular;
@@ -57,12 +57,28 @@ export function drawChallenge(s: GameState): number {
   return challenge;
 }
 
+// How many people a dare takes: who dares, who is dared, and who judges.
+export const darePeople = 3;
+
+const countPlaying = (s: { out: boolean[] }) => s.out.filter((out) => !out).length;
+
+// Whether two players are left in a match with dares, without anyone to judge them.
+export const lacksJudge = (s: GameState) =>
+  hasDares(s.rules) && countPlaying(s) < darePeople && !s.judge;
+
+// Whether someone without a side would see a dare now.
+export const canDare = (s: GameState) =>
+  hasDares(s.rules) && (countPlaying(s) >= darePeople || s.judge?.away === false);
+
+type Dared = { out: boolean[]; turn: Seat; dare: { from: Seat } | null; judge: Judge | null };
+
 // Everyone still playing except the player who dares and the one who is dared. With only those
-// two left, the player who dares judges.
-export function jury(s: { out: boolean[]; turn: Seat; dare: { from: Seat } | null }): Seat[] {
-  const others = s.out.flatMap((out, seat) => (out || seat === s.turn ? [] : [seat as Seat]));
-  const neutral = others.filter((seat) => seat !== s.dare?.from);
-  return neutral.length > 0 ? neutral : others;
+// two left it is the judge, if there is one.
+export function jury({ out, turn, dare, judge }: Dared): Seat[] {
+  const players = out.flatMap((isOut, seat) => (isOut ? [] : [seat as Seat]));
+  const neutral = players.filter((seat) => seat !== turn && seat !== dare?.from);
+  if (neutral.length > 0) return neutral;
+  return judge ? [judge.seat] : [];
 }
 
 export type Verdict = { success: boolean; yes: number; no: number };

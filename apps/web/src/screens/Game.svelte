@@ -46,12 +46,17 @@
   const awayNames = $derived(strings.joinNames(client.away.map((seat) => client.nameOf(seat))));
   // After the pause, the players still here go on without the ones away, if they still have
   // someone to play against.
-  const goOn = $derived(
-    view?.out.some(
-      (out, seat) =>
-        !out && !client.away.includes(seat as Seat) && !sameTeam(view, view.seat, seat as Seat),
-    ) ?? false,
-  );
+  const goOn = $derived.by(() => {
+    if (!view) return false;
+    const here = view.out.flatMap((out, index) => {
+      const seat = index as Seat;
+      return out || client.away.includes(seat) ? [] : [seat];
+    });
+    return here.some((seat) => !sameTeam(view, seat, here[0] ?? seat));
+  });
+  // Someone who only judges sees the table like a spectator, until there is a dare.
+  const judging = $derived(view !== null && view.judge?.seat === view.seat);
+  const watched = $derived(client.watching ?? (judging ? view : null));
   const swapChoices = $derived(
     view
       ? view.handCounts
@@ -119,7 +124,7 @@
     if (swappingFor) return 'swapPicker';
     if (view.phase === 'respond' && view.turn === view.seat) return 'penalty';
     if (showsDare) return 'dare';
-    return 'table';
+    return judging ? 'watch' : 'table';
   });
 
   // The menu tune plays in the lobby and the game tune during the match. The results are left
@@ -173,6 +178,11 @@
 <!-- Outside the screens, so a new screen does not close it. -->
 {#if chat}<Chat {client} />{/if}
 
+<!-- Always there, so a screen reader announces it when it fills. -->
+<div class="connection" role="status">
+  {#if client.slow && client.online}<p>{strings.offline.slow}</p>{/if}
+</div>
+
 <div class="stage">
   {#key screen}
     <div class="layer" in:screenIn={{ kind: screenMotion }} out:screenOut={{ kind: screenMotion }}>
@@ -181,7 +191,7 @@
       {:else if screen === 'rules' && view}
         <RulesEditor
           rules={view.rules}
-          players={client.names.length}
+          players={view.handCounts.length}
           people={client.names.filter(Boolean).length - client.bots.length}
           withBots={client.botLevel !== undefined}
           onSave={(rules) => {
@@ -192,9 +202,11 @@
         />
       {:else if screen === 'offline'}
         <Offline {onExit} />
-      {:else if screen === 'watch' && client.watching}
+      {:else if screen === 'watch' && watched}
         <Watch
-          view={client.watching}
+          view={watched}
+          {judging}
+          {chat}
           names={client.names}
           rolled={client.rolled}
           dice={client.dice}
@@ -314,3 +326,28 @@
     </div>
   {/key}
 </div>
+
+<style>
+  /* On the awning, which covers nothing, and never in the way of a tap. */
+  .connection {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: 50%;
+    z-index: 6;
+    translate: -50% 0;
+    pointer-events: none;
+  }
+
+  .connection p {
+    margin: 0;
+    padding: 4px 14px;
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+</style>

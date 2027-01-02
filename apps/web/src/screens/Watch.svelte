@@ -16,6 +16,7 @@
   import { outLabel } from '../lib/table';
   import { strings } from '../strings';
   import Avatar from './Avatar.svelte';
+  import type { Snippet } from 'svelte';
   import DareCard from './DareCard.svelte';
   import RollingDie from './RollingDie.svelte';
   import type { Roll } from '../lib/game-client.svelte';
@@ -29,7 +30,7 @@
   import Shelf from './Shelf.svelte';
 
   // A spectator's whole room: who is in, the table, whose turn it is, and the result. No hand,
-  // no actions; the only way out is to stop watching.
+  // no actions; the only way out is to stop watching. Someone who only judges waits here for a dare.
   let {
     view,
     names,
@@ -40,6 +41,8 @@
     away,
     code,
     matchEnds,
+    judging = false,
+    chat,
     onExit,
   }: {
     view: SpectatorView;
@@ -51,6 +54,8 @@
     away: Seat[];
     code: string;
     matchEnds: number | undefined;
+    judging?: boolean;
+    chat?: Snippet;
     onExit: () => void;
   } = $props();
 
@@ -61,10 +66,12 @@
     view.rules.game !== 'siji' ? 'var(--room)' : `var(--wall-${view.activeColor})`,
   );
   const nameOf = (seat: Seat) => names[seat] ?? '';
-  const seats = $derived(view.handCounts.map((_, index) => index as Seat));
   // In the lobby every seat shows, empty ones too; in a match only the players.
   const lobby = $derived(view.phase === 'lobby');
-  const players = $derived(lobby ? seats : seats.filter((seat) => nameOf(seat) !== ''));
+  const seats = $derived((lobby ? names : view.handCounts).map((_, index) => index as Seat));
+  const players = $derived(
+    lobby ? seats : seats.filter((seat) => nameOf(seat) !== '' && seat !== view.judge?.seat),
+  );
   const finished = $derived(view.phase === 'roundOver' || view.phase === 'matchOver');
   const showScores = $derived(view.rules.match !== 'one');
   const losers = $derived(
@@ -111,10 +118,15 @@
 <main class="screen watch" style:--screen-bg={wall}>
   <header>
     <div class="label">
-      <span>{text.label}</span>
+      <span>{judging ? text.judge : text.label}</span>
       <span class="code">{code}</span>
     </div>
-    <button class="icon-button" aria-label={text.leave} onclick={onExit}>
+    {@render chat?.()}
+    <button
+      class="icon-button"
+      aria-label={judging ? strings.disconnected.leave : text.leave}
+      onclick={onExit}
+    >
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
         <path
           d="M4 4 L16 16 M16 4 L4 16"
@@ -190,6 +202,7 @@
   {/if}
 
   <p class="status" role="status">{status}</p>
+  {#if judging}<p class="duty">{text.duty}</p>{/if}
   {#if view.dare}
     <DareCard challenge={view.dare.challenge} name={nameOf(view.turn)} adult={view.rules.adult} />
   {/if}
@@ -236,18 +249,20 @@
     transition: --screen-bg 600ms ease;
   }
 
-  .match-clock {
+  .match-clock,
+  .duty {
+    margin: 0;
     text-align: center;
   }
 
   header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
   }
 
   .label {
+    margin-right: auto;
     display: flex;
     align-items: baseline;
     gap: 10px;

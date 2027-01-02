@@ -292,3 +292,112 @@ test('three browsers and a spectator go through a dare from afar', async ({ brow
   }).toPass();
   await expect(notJuror.getByRole('group', { name: strings.table.yourHand })).toBeVisible();
 });
+
+test('two players wait for someone to judge, who sees the table and decides a dare', async ({
+  browser,
+}) => {
+  const adit = await phone(browser);
+  await adit.page.goto('/buat-room');
+  await adit.page.getByRole('textbox', { name: strings.createRoom.names }).fill('Adit');
+  // Several rounds, for the rare round in which nobody plays a WANI! card.
+  await adit.page.getByRole('button', { name: strings.matchLengths.points }).click();
+  await adit.page.getByRole('button', { name: strings.dareRule.choices.remote }).click();
+  await expect(adit.page.getByText(strings.dareRule.twoPlayers)).toBeVisible();
+  await capture(adit.page, 'judge-setup');
+  await adit.page.getByRole('button', { name: strings.createRoom.start }).click();
+  await expect(adit.page.getByText(strings.lobby.autoStartJudged)).toBeVisible();
+
+  const enter = async (name: string) => {
+    const guest = await phone(browser);
+    await guest.page.goto(adit.page.url());
+    await guest.page.getByRole('textbox').fill(name);
+    await guest.page.getByRole('button', { name: strings.joinRoom.start }).click();
+    return guest.page;
+  };
+  const rani = await enter('Rani');
+  await expect(rani.getByText(strings.lobby.autoStartJudged)).toBeVisible();
+  await expect(rani.getByText(strings.lobby.judgeWanted)).toBeVisible();
+  await rani.getByText(strings.lobby.judgeWanted).scrollIntoViewIfNeeded();
+  await capture(rani, 'judge-lobby');
+  const budi = await enter('Budi');
+  await expect(budi.getByText(strings.watch.duty)).toBeVisible();
+  await expect(budi.getByRole('button', { name: strings.chat.open })).toBeVisible();
+  await capture(budi, 'judge-waiting');
+
+  const players = [adit.page, rani];
+  const accept = (page: Page) =>
+    page.getByRole('button', { name: new RegExp(`^${strings.dare.accept}`) });
+  const daredSeat = async () =>
+    (await Promise.all(players.map((page) => accept(page).isVisible()))).indexOf(true);
+  let target = await daredSeat();
+  for (let round = 0; round < 20_000 && target === -1; round++) {
+    const results = await Promise.all(players.map((page) => takeStep(page)));
+    expect(results).not.toContain('finished');
+    if (!results.includes('acted')) await budi.waitForTimeout(50);
+    target = await daredSeat();
+  }
+  const [dared, other] = [players[target]!, players[1 - target]!];
+  await accept(dared).click();
+  await expect(other.getByText(strings.dare.notJuror)).toBeVisible();
+  await expect(budi.getByText(strings.dare.judge)).toBeVisible();
+  await capture(budi, 'judge-voting');
+  // The first half second takes no votes, and the last screen can still be fading out.
+  await expect(async () => {
+    await budi.getByRole('button', { name: strings.dare.fail }).click({ timeout: 500 });
+    await expect(budi.getByRole('button', { name: strings.dare.fail })).toHaveCount(0, {
+      timeout: 1_000,
+    });
+  }).toPass();
+  await expect(budi.getByText(strings.watch.duty)).toBeVisible();
+  await expect(other.getByRole('group', { name: strings.table.yourHand })).toBeVisible();
+
+  // Play goes on without them.
+  await budi.getByRole('button', { name: strings.disconnected.leave }).click();
+  await expect(budi.getByRole('button', { name: strings.home.createRoom })).toBeVisible();
+  await expect(adit.page.getByText(strings.disconnected.title('Budi'))).toHaveCount(0);
+  await expect(adit.page.getByRole('group', { name: strings.table.yourHand })).toBeVisible();
+});
+
+test('a weak connection is announced, and one that is gone is made again', async ({ browser }) => {
+  const { page } = await phone(browser);
+  // While the network is weak, nothing from the room gets through.
+  let weak = false;
+  const held: (() => void)[] = [];
+  await page.routeWebSocket(/\/parties\/room\//, (socket) => {
+    socket.connectToServer().onMessage((message) => {
+      if (weak) held.push(() => socket.send(message));
+      else socket.send(message);
+    });
+  });
+  await page.goto('/buat-room');
+  await page.getByRole('textbox', { name: strings.createRoom.names }).fill('Adit');
+  await page.getByRole('button', { name: strings.createRoom.start }).click();
+  await expect(page.getByText(strings.lobby.autoStart)).toBeVisible();
+  const notice = page.getByText(strings.offline.slow);
+  await expect(notice).toHaveCount(0);
+
+  weak = true;
+  await expect(notice).toBeVisible({ timeout: 10_000 });
+  // Nothing lies over it.
+  const onTop = await notice.evaluate((element: HTMLElement) => {
+    element.style.pointerEvents = 'auto';
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return document.elementFromPoint(left + width / 2, top + height / 2) === element;
+  });
+  expect(onTop).toBe(true);
+  await capture(page, 'connection-slow');
+  weak = false;
+  for (const send of held.splice(0)) send();
+  await expect(notice).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.getByText(strings.lobby.autoStart)).toBeVisible();
+
+  weak = true;
+  const lost = page.getByText(strings.offline.title);
+  await expect(lost).toBeVisible({ timeout: 25_000 });
+  // A new socket that brings nothing is no connection yet.
+  await page.waitForTimeout(3_000);
+  await expect(lost).toBeVisible();
+  weak = false;
+  await expect(page.getByText(strings.lobby.autoStart)).toBeVisible({ timeout: 20_000 });
+  await expect(notice).toHaveCount(0);
+});

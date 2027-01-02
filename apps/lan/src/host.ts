@@ -3,7 +3,7 @@
 // for an adapter to carry out. The Node LAN server and the Android app share it, so it uses no
 // sockets, timers, clock or `crypto`.
 import type { Phase, Seat } from '@siji/engine';
-import { clientMessageSchema, createRoomSchema } from '@siji/protocol';
+import { clientMessageSchema, createRoomSchema, pingText } from '@siji/protocol';
 import type { ErrorCode, RoomStatus, RoomSummary, ServerMessage } from '@siji/protocol';
 import {
   canWatch,
@@ -132,6 +132,10 @@ export function createRoomHost() {
     const room = code === undefined ? undefined : rooms.get(code);
     if (code === undefined || !room) {
       refuse(commands, connection, 'room_not_found');
+      return commands;
+    }
+    if (text === pingText) {
+      send(commands, connection, { type: 'pong' });
       return commands;
     }
     const parsed = v.safeParse(clientMessageSchema, parseJson(text));

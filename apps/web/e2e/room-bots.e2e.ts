@@ -92,3 +92,21 @@ test('two friends and two bots share a room, and a bot makes way for a friend', 
   await expect(rani.getByText('Lemper').first()).toBeVisible();
   await capture(page, 'room-bots-table');
 });
+
+test('someone who watches is back in the lobby once only bots are left', async ({
+  page,
+  browser,
+}) => {
+  await createRoom(page, 3, 'juragan');
+  const budi = await (await browser.newContext()).newPage();
+  await budi.goto(page.url());
+  await button(budi, strings.joinRoom.watch).click();
+  await expect(budi.getByText(strings.watch.waiting)).toBeVisible();
+  await botSwitch(page).click();
+  await button(page, strings.lobby.start).click();
+  await expect(budi.getByRole('group', { name: strings.trading.board })).toBeVisible();
+  await button(page, strings.table.openMenu).click();
+  await button(page, strings.menu.leave).click();
+  await expect(budi.getByText(strings.watch.waiting)).toBeVisible();
+  await expect(budi.getByText('Klepon')).toHaveCount(0);
+});

@@ -1,6 +1,12 @@
 // The only file that knows PartyServer. Room rules live in room.ts.
 import type { Rules, Seat } from '@siji/engine';
-import { clientMessageSchema, createRoomSchema, roomCodePattern } from '@siji/protocol';
+import {
+  clientMessageSchema,
+  createRoomSchema,
+  pingText,
+  pongText,
+  roomCodePattern,
+} from '@siji/protocol';
 import type { CreateRoomResponse, ErrorCode, ServerMessage } from '@siji/protocol';
 import { getServerByName, routePartykitRequest, Server } from 'partyserver';
 import type { Connection, ConnectionContext, WSMessage } from 'partyserver';
@@ -35,6 +41,7 @@ export class RoomServer extends Server<Env> {
   room: RoomRecord | null = null;
 
   override onStart() {
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(pingText, pongText));
     this.prepareTable();
     const sql = this.ctx.storage.sql;
     const [row] = sql.exec<{ record: string }>('SELECT record FROM room WHERE id = 1').toArray();

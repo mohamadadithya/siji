@@ -43,6 +43,8 @@ export function phaseTime({ timer, juryTime }: Rules, phase: Phase): number | nu
 type Moment = Pick<GameState, 'rules' | 'phase' | 'turn'>;
 export function restartsClock(before: Moment, after: Moment, action: Action['type']): boolean {
   if (['call', 'catch', 'timeUp'].includes(action)) return false;
+  // A judge coming or leaving only matters to a dare that ends with it.
+  if (action === 'judge') return before.phase !== after.phase;
   // The jury shares one time limit, so a vote or a juror leaving does not start it again.
   if (before.phase === 'judging' && after.phase === 'judging') return false;
   if (!isTrading(after.rules) || !inPlay(before.phase) || !inPlay(after.phase)) return true;
@@ -219,6 +221,11 @@ export type ChatMessage = {
   team: boolean; // only the sender's team got it
 };
 
+// A client asks now and then whether the room still hears it. Exact texts, so that Cloudflare can
+// answer without waking the room.
+export const pingText = '{"type":"ping"}';
+export const pongText = '{"type":"pong"}';
+
 // Sent by the trusted server, so only typed, not validated.
 export type ServerMessage =
   | { type: 'welcome'; token: string; seat: Seat }
@@ -230,4 +237,5 @@ export type ServerMessage =
   | (TableNews & { type: 'spectate'; view: SpectatorView })
   // Everything the player may read right after joining, even if nothing yet; then what is new.
   | { type: 'chat'; messages: ChatMessage[] }
+  | { type: 'pong' }
   | { type: 'error'; code: ErrorCode };

@@ -71,6 +71,8 @@ export function createLocalTransport(setup: LocalSetup): Transport {
       rngState ?? Array.from(crypto.getRandomValues(new Uint32Array(4))),
       names.length,
     );
+  // Two players with WANI! cards have someone next to them to judge, without a seat.
+  if (names.length === 2 && !bots) state = { ...state, judge: { seat: 2, away: false } };
   let shownSeat: Seat = saved?.shownSeat ?? 0;
   let handOver: ReturnType<typeof setTimeout> | undefined;
   let deadline: number | undefined;

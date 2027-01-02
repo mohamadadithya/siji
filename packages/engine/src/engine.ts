@@ -1,5 +1,14 @@
 import { fits, isCounting, sameColor, shelfLimit, shelfSize } from './counting';
-import { drawChallenge, failedCards, hasDares, jury, refusedCards, verdict } from './dare';
+import {
+  canDare,
+  drawChallenge,
+  failedCards,
+  hasDares,
+  jury,
+  lacksJudge,
+  refusedCards,
+  verdict,
+} from './dare';
 import { buildCountingDeck, buildDeck, buildDishDeck, cardPoints } from './deck';
 import { drawPunishment, punishmentsFor } from './punishment';
 import { canTeamUp, sameTeam, teamsFor } from './teams';
@@ -55,6 +64,7 @@ import type {
   ErrorCode,
   GameEvent,
   GameState,
+  Judge,
   Market,
   Pending,
   Phase,
@@ -129,6 +139,7 @@ export function createGame(rules: Rules, rngState: number[], players = minPlayer
     pending: null,
     dare: null,
     daresSeen: [],
+    judge: null,
     shelf: [],
     owed: 0,
     drew: false,
@@ -163,7 +174,8 @@ export function apply(state: GameState, seat: Seat, action: Action): Result {
   if ('rev' in action && action.rev !== undefined && action.rev !== state.rev) {
     return { ok: false, code: 'stale_rev' };
   }
-  if (seat >= state.hands.length) return { ok: false, code: 'illegal_action' };
+  const present = seat < state.hands.length || seat === state.judge?.seat;
+  if (!present) return { ok: false, code: 'illegal_action' };
   // This copy may be mutated directly; if the action is rejected, the copy is discarded.
   const s = copy(state);
   const events: GameEvent[] = [];
@@ -215,6 +227,7 @@ function copy(state: GameState): GameState {
     // Absent from a room saved before the rule existed, like the punishments below.
     dare: state.dare ? { ...state.dare, votes: [...state.dare.votes] } : null,
     daresSeen: state.daresSeen ?? [],
+    judge: state.judge ?? null,
     shelf: (state.shelf ?? []).map(({ card, matched }) => ({ card, matched: [...matched] })),
     owed: state.owed ?? 0,
     drew: state.drew ?? false,
@@ -262,7 +275,11 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
     case 'nextRound':
       return nextRound(s, events);
     case 'start':
-      return start(s, action.seats, events);
+      return start(s, action, events);
+    case 'judge':
+      s.judge = action.judge;
+      checkJury(s, events);
+      return null;
     case 'setRules':
       return setRules(s, action.rules, events);
     case 'punish':
@@ -277,11 +294,11 @@ function step(s: GameState, seat: Seat, action: Action, events: GameEvent[]): Ou
       return forfeit(s, seat, events);
   }
   if (!inPlay(s.phase)) return 'illegal_action';
-  if (s.out[seat]) return 'illegal_action';
+  if (action.type === 'vote') return castVote(s, seat, action, events);
+  if (s.out[seat] !== false) return 'illegal_action';
   if (action.type === 'timeUp') return timeUp(s, events);
   if (action.type === 'call') return call(s, seat, events);
   if (action.type === 'catch') return catchPlayer(s, seat, events);
-  if (action.type === 'vote') return castVote(s, seat, action, events);
   if (seat !== s.turn) return 'not_your_turn';
 
   // Any action closes the chance to catch.
@@ -357,7 +374,7 @@ function play(
   if (s.pending) return stack(s, seat, card, events);
   const kind = card.face.kind;
   if (kind === 'draw2' || kind === 'wild4') return hit(s, seat, kind, bluff, events);
-  if (kind === 'dare' && hand.length > 0 && hasDares(s.rules)) {
+  if (kind === 'dare' && hand.length > 0 && canDare(s)) {
     return dareNext(s, seat, events);
   }
   s.phase = 'turn';
@@ -514,6 +531,7 @@ function answerDare(s: GameState, seat: Seat, brave: boolean, events: GameEvent[
   events.push({ type: 'dareAnswered', seat, brave });
   if (brave) {
     s.phase = 'judging';
+    checkJury(s, events);
     return null;
   }
   drawCards(s, seat, refusedCards, events);
@@ -532,11 +550,20 @@ function castVote(
   events: GameEvent[],
 ): Outcome {
   if (s.phase !== 'judging' || s.dare?.challenge !== challenge) return 'illegal_action';
-  if (!jury(s).includes(seat) || s.dare.votes[seat] !== null) return 'illegal_action';
+  if (!jury(s).includes(seat) || typeof s.dare.votes[seat] === 'boolean') return 'illegal_action';
   s.dare.votes[seat] = success;
   events.push({ type: 'voted', seat });
   judge(s, false, events);
   return null;
+}
+
+// The jury has changed. Without one the WANI! card was an ordinary wild card after all: the player
+// who was dared gets their turn. Otherwise the votes may already settle it. During a pause this
+// waits until play goes on.
+function checkJury(s: GameState, events: GameEvent[]): void {
+  if (s.phase !== 'dared' && s.phase !== 'judging') return;
+  if (jury(s).length === 0) return backToTurn(s);
+  if (s.phase === 'judging') judge(s, false, events);
 }
 
 // Settles the vote once it can no longer change, or `final`: now.
@@ -1074,12 +1101,17 @@ function nextRound(s: GameState, events: GameEvent[]): Outcome {
   return beginRound(s, events);
 }
 
-function start(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
+function start(
+  s: GameState,
+  { seats, judge = null }: { seats: Seat[]; judge?: Judge | null },
+  events: GameEvent[],
+): Outcome {
   if (s.phase !== 'lobby' && s.phase !== 'matchOver') return 'illegal_action';
   const valid = seats.every(
     (seat, index) => seat < s.hands.length && seats.indexOf(seat) === index,
   );
   if (!valid || seats.length < minPlayers) return 'illegal_action';
+  s.judge = judge;
   return newMatch(s, seats, events);
 }
 
@@ -1095,6 +1127,7 @@ function newMatch(s: GameState, seats: Seat[], events: GameEvent[]): Outcome {
   if (s.rules.teams && !canTeamUp(seats.length)) return 'illegal_action';
   if (seats.length > seatLimit(s.rules)) return 'illegal_action';
   s.out = seatsOf(s).map((seat) => !seats.includes(seat));
+  if (lacksJudge(s)) return 'illegal_action';
   s.teams = s.rules.teams ? teamsFor(s.hands.length, seats) : null;
   s.scores = s.scores.map(() => 0);
   s.round = 0;
@@ -1223,13 +1256,15 @@ function resume(s: GameState, events: GameEvent[]): Outcome {
   s.pausedFrom = null;
   events.push({ type: 'resumed' });
   // A juror may have left during the pause.
-  if (s.phase === 'judging') judge(s, false, events);
+  checkJury(s, events);
   return null;
 }
 
 // Seat `seat` left, or is treated as having left.
 function forfeit(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
-  if (s.phase === 'lobby' || s.phase === 'matchOver' || s.out[seat]) return 'illegal_action';
+  if (s.phase === 'lobby' || s.phase === 'matchOver' || s.out[seat] !== false) {
+    return 'illegal_action';
+  }
   return removePlayer(s, seat, events);
 }
 
@@ -1270,7 +1305,7 @@ function removePlayer(s: GameState, seat: Seat, events: GameEvent[]): Outcome {
     return null;
   }
   if (s.turn !== seat) {
-    if (s.phase === 'judging') judge(s, false, events);
+    checkJury(s, events);
     return null;
   }
   s.pending = null;

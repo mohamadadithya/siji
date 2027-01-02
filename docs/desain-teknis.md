@@ -197,7 +197,10 @@ Pilihan "Kartu WANI!" menambah empat kartu liar yang menantang pemain berikutnya
 
 - **Pilihan:** mati, sekumpul (semua dari 40 tantangan), atau jarak jauh (20 tantangan yang bisa dikerjakan lewat chat). Tidak bisa bersama Main tim. Di satu HP tidak ada jarak jauh.
 - **Alurnya:** pelempar memilih warna, semua membaca tantangan, lalu yang ditantang memilih wani atau nyerah. Nyerah ambil 2. Kalau wani, pemain lain selain pelempar menjadi juri. Gagal ambil 4, berhasil membuang satu kartu pilihan ke bawah tumpukan. Sesudahnya giliran pindah.
-- **Berdua:** penantang yang menilai, dan suaranya langsung memutuskan. Tantangannya dari kumpulan sendiri: 20 tantangan satu lawan satu, 10 di antaranya bisa lewat chat. Tiga kartu terakhir tiap jenis "Jujur atau Berani" butuh rombongan, jadi tidak diundi untuk berdua. Ini juga berlaku kalau pemain tinggal dua di tengah match. Kalau semua juri keluar saat tantangan berjalan, tantangannya tetap dan penantang yang menilai.
+- **Minimal tiga orang.** Kalau yang main kartu cuma dua, orang ketiga menjadi juri khusus (`judge`): tidak memegang kartu, hanya menilai, dan suaranya langsung memutuskan. Tantangannya dari kumpulan sendiri: 20 tantangan satu lawan satu, 10 di antaranya bisa lewat chat. Ini juga berlaku kalau pemain tinggal dua di tengah match. Tiga kartu terakhir tiap jenis "Jujur atau Berani" butuh rombongan, jadi tidak diundi untuk berdua.
+- **Tanpa juri,** kartu WANI! menjadi kartu liar biasa: pelempar memilih warna, lalu giliran pindah tanpa tantangan. Kalau semua juri keluar saat tantangan berjalan, tantangannya batal dan yang ditantang mendapat giliran biasa.
+- **Juri khusus di room:** room dua kursi dengan WANI! mendapat kursi ketiga di belakang kursi game (`fitJudgeSeat`), dan match mulai sendiri setelah ketiganya terisi. Kursi itu hilang lagi kalau WANI! dimatikan dan kursinya kosong. Juri melihat meja seperti penonton, bisa chat, dan tidak menjeda match kalau terputus: selama ia pergi, WANI! menjadi kartu liar biasa. Kalau kursi juri kosong di tengah match, orang baru boleh masuk sebagai juri. Room tiga kursi atau lebih butuh tiga pemain, dan semuanya ikut main.
+- **Di satu HP,** juri khusus adalah orang di sebelah mereka. HP-nya dioper ke dia saat menilai.
 - **Enam orang atau lebih:** 40 tantangan biasa ditambah 20 tantangan rombongan (jarak jauh: 20 ditambah 10).
 - **Penilaian:** hasil keluar begitu suara yang tersisa tidak bisa mengubahnya lagi. Seri berarti berhasil. Isi suara tidak dikirim ke siapa pun sebelum diputuskan.
 - **Batasnya:** kartu terakhir di tangan tidak bisa dibuang sebagai hadiah, dan WANI! sebagai kartu terakhir langsung memenangkan ronde.
@@ -282,7 +285,7 @@ Di room online dan LAN, host bisa mengisi kursi kosong dengan bot, di lobi atau 
 - **Pesannya `bots`** dengan `level`, atau `null` untuk tanpa bot. Server menolaknya dari selain host, di tengah match, atau kalau aturannya butuh orang (`needsPeople`: tim, WANI!, "Jujur atau Berani"). Sebaliknya, aturan itu ditolak selama bot menyala.
 - **Orang selalu didahulukan:** yang masuk di antara match mengambil kursi satu bot. Jumlah pemain tidak pernah melebihi `seatLimit(rules)`. Room dua kursi dengan bot dimulai lewat tombol Mulai; kalau temannya masuk lebih dulu, match langsung mulai seperti biasa.
 - **Server yang menjalankannya.** `planBot` di `packages/protocol/src/bots.ts` memilih langkah berikutnya dan jedanya, dan dipakai juga oleh mode satu HP. Room menyimpannya di `bots.next` dan memainkannya lewat alarm yang sama dengan batas waktu giliran. Animasi yang harus ditunggu dihitung di `packages/protocol/src/walk.ts`.
-- **Kursi bot tidak punya token,** jadi bot tidak pernah menjadi host, tidak pernah dianggap terputus, dan tidak menjeda game. Kalau ada orang yang terputus, bot ikut menunggu. Kalau tidak ada orang yang tersambung, bot berhenti.
+- **Kursi bot tidak punya token,** jadi bot tidak pernah menjadi host, tidak pernah dianggap terputus, dan tidak menjeda game. Kalau ada orang yang terputus, bot ikut menunggu. Kalau tidak ada orang yang tersambung, bot berhenti. Kalau orang terakhir keluar dari room, match-nya selesai: room kembali ke lobi tanpa bot, dan kursinya kosong lagi.
 - **Nama bot diisi klien** dari `strings.bots.cast` sesuai nomor kursinya. Server hanya mengirim nomor kursi dan tingkatnya di `bots`.
 
 ## Versi 18+
@@ -414,6 +417,7 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 | Klien ke server | `punish` | `index`, `kind` | Yang kalah memilih jujur atau berani, setelah match |
 | Klien ke server | `swapCard` | `index` | Mengganti kartu hukuman, sekali |
 | Klien ke server | `answerDare` | `brave`, `rev` | Yang kena kartu WANI! memilih wani atau menyerah |
+| Klien ke server | `ping` |  | Bertanya apakah koneksinya masih jalan; dibalas `pong`, di Cloudflare tanpa membangunkan room |
 | Klien ke server | `vote` | `success`, `challenge` | Juri menilai. Tanpa `rev`, supaya suara juri lain yang datang bersamaan tidak membuatnya tertolak; server mencocokkan nomor tantangannya |
 | Klien ke server | `dropCard` | `cardId`, `rev` | Hadiah: membuang satu kartu pilihan |
 | Klien ke server | `match` | `targetId`, `cardIds` (1 atau 2), `rev` | Siji Ngitung: mencocokkan kartu tangan dengan satu kartu etalase |
@@ -454,6 +458,7 @@ Klien hanya mengirim niat; server memutuskan hasilnya dan mengirim tampilan penu
 Layar HP yang terkunci akan memutus WebSocket, jadi sambung ulang adalah alur normal, bukan kasus langka.
 
 - **Identitas:** server memberi `token` acak saat pertama masuk, disimpan di `localStorage`. Token yang sama mengembalikan pemain ke kursinya.
+- **Koneksi lemah:** klien mengirim `ping` tiap 5 detik dan setelah tiap langkah, dan room membalas `pong`. Jawaban lebih dari 2 detik memunculkan "Koneksimu lemah" di terpal atas. Tanpa kabar 12 detik, klien menganggapnya putus dan menyambung ulang.
 - **Jeda:** saat satu pemain putus, giliran dibekukan dan lawan melihat hitung mundur 2 menit. Lewat dari itu, lawan boleh mengakhiri match. Tiap pemain punya jatah jeda 5 menit per match, jadi putus-sambung berulang tidak bisa membekukan match terus. Kalau sisa jatahnya kurang dari 2 menit, hitung mundurnya mulai dari sisa itu.
 - **Tahan tidur:** Durable Object bisa dikeluarkan dari memori saat sepi. Simpan state ke SQLite sebelum membalas setiap langkah, dan aktifkan opsi `hibernate`.
 - **Bersih-bersih:** room tanpa pemain dihapus setelah 30 menit lewat alarm.

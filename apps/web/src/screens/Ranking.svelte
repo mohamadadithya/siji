@@ -3,6 +3,7 @@
     isRefusing,
     rankingOf,
     type Card,
+    type Judge,
     type Market,
     type Race,
     type Rules,
@@ -30,6 +31,7 @@
       scores: number[];
       out: boolean[];
       winner: Seat | null;
+      judge: Judge | null;
     };
     hands: Card[][];
     names: string[];
@@ -38,8 +40,11 @@
 
   const text = strings.ranking;
   // A player who left the room is not listed, but keeps the place from going to someone else.
+  // Nor is the judge, who did not play.
   const ranks = $derived(
-    rankingOf({ ...table, hands }).filter(({ seat }) => (names[seat] ?? '') !== ''),
+    rankingOf({ ...table, hands }).filter(
+      ({ seat }) => (names[seat] ?? '') !== '' && seat !== table.judge?.seat,
+    ),
   );
   // In Siji Nolak the points are how full a player is.
   const refusing = $derived(isRefusing(table.rules));

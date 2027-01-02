@@ -6,6 +6,7 @@ import {
   marketMoves,
   matchesFor,
   maxPlayers,
+  lacksJudge,
   seatLimit,
   minPlayers,
   raceMoves,
@@ -76,6 +77,11 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
   if (pick(4) === 0) extras.push([anyone(), { type: 'call' }]);
   if (pick(60) === 0) extras.push([me, { type: 'timeout' }]);
   if (pick(200) === 0) extras.push([me, { type: 'pause' }]);
+  // Someone comes to judge the last two players, or leaves again.
+  if (pick(60) === 0) {
+    const judge = lacksJudge(state) ? { seat: 9 as Seat, away: pick(2) === 0 } : null;
+    extras.push([me, { type: 'judge', judge }]);
+  }
   // Rejected without a match time, or once it has run out.
   if (pick(60) === 0) extras.push([me, { type: 'timeUp' }]);
 
@@ -134,7 +140,8 @@ function candidates(state: GameState, pick: (n: number) => number): [Seat, Actio
   }
   if (state.phase === 'judging') {
     const challenge = state.dare?.challenge ?? -1;
-    const votes = shuffled(players, pick).map((seat): [Seat, Action] => [
+    const judges = state.judge ? [state.judge.seat] : [];
+    const votes = shuffled([...players, ...judges], pick).map((seat): [Seat, Action] => [
       seat,
       { type: 'vote', success: pick(2) === 0, challenge },
     ]);
@@ -179,6 +186,8 @@ export function runMatch(
   const pick = chooser(seed);
   const players = Math.min(seats, seatLimit(rules));
   let state = createGame({ ...rules, teams: rules.teams && canTeamUp(players) }, rngState, players);
+  // Two players with WANI! cards start with someone to judge.
+  if (players === 2) state.judge = { seat: 2, away: false };
   const begin: Action = { type: 'nextRound' };
   const first = apply(state, 0, begin);
   if (!first.ok) throw new Error(`First round failed: ${first.code}`);

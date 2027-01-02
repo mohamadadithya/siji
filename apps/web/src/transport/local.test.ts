@@ -352,7 +352,7 @@ describe('single-device transport', () => {
       expect(last()).toMatchObject({ covered: true, view: { seat: 2 } });
     });
 
-    test('with two players the one who dares judges, and the phone goes back to them', () => {
+    test('with two players someone next to them judges, and the phone moves on', () => {
       const { transport, last } = dared({}, ['Adit', 'Rani']);
       transport.send({ type: 'vote', success: false, challenge: 7 });
       expect(last().events).toContainEqual(

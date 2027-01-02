@@ -209,6 +209,7 @@
       {/each}
     </div>
     <p class="note">{canDare ? strings.dareRule.notes[dare] : strings.dareRule.unavailable}</p>
+    {#if dare !== 'off' && players === 2}<p class="note">{strings.dareRule.twoPlayers}</p>{/if}
   </fieldset>
 {/if}
 

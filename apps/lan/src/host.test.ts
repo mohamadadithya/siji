@@ -1,5 +1,6 @@
 import { chooseMove } from '@siji/bot';
 import { defaultRules } from '@siji/engine';
+import { pingText } from '@siji/protocol';
 import { cleanupDelay } from '@siji/room/rules';
 import { expect, test } from 'vitest';
 import { createRoomHost } from './host';
@@ -250,4 +251,13 @@ test('every move of a bot reaches the players, also one without events', () => {
   }
   expect(moves.bot).toBeGreaterThan(50);
   expect(moves.silent).toBeGreaterThan(0);
+});
+
+test('a heartbeat is answered, and changes nothing', () => {
+  const host = createRoomHost();
+  host.create(body, { code: 'ABCDE', seed, now: 0 });
+  host.open(1, 'ABCDE');
+  expect(host.receive(1, pingText, { now: 10, token: '', fresh })).toEqual([
+    { type: 'send', connection: 1, message: { type: 'pong' } },
+  ]);
 });

@@ -1,6 +1,13 @@
 <script lang="ts">
   import type { Level } from '@siji/bot';
-  import { canTeamUp, teamsFor, type PlayerView, type Seat } from '@siji/engine';
+  import {
+    canTeamUp,
+    darePeople,
+    hasDares,
+    teamsFor,
+    type PlayerView,
+    type Seat,
+  } from '@siji/engine';
   import type { Snippet } from 'svelte';
   import { popIn } from '../lib/motion';
   import { qrPath } from '../lib/qr';
@@ -41,9 +48,12 @@
     onExit: () => void;
   } = $props();
 
-  // A two-seat room starts by itself once a friend is in. With a bot, or in a bigger room, it is
+  // A room for two starts by itself once a friend is in, and with WANI! cards someone to judge, who
+  // has the last seat. With a bot, or in a bigger room, it is
   // started by the host, the first seated player, once at least two are in. The host also sets the rules.
   const seated = $derived(names.filter(Boolean));
+  const players = $derived(view.handCounts.length);
+  const dares = $derived(hasDares(view.rules));
   const hosting = $derived(host === view.seat);
   // The teams as they would be if the match started now.
   const teams = $derived(
@@ -57,11 +67,18 @@
   // What the room still waits for before the host can start.
   const missing = $derived.by(() => {
     if (view.rules.teams && !canTeamUp(seated.length)) return strings.teams.needEven;
+    if (dares && seated.length < darePeople) return strings.dareRule.needThree;
     return seated.length < 2 ? strings.lobby.needTwo : null;
   });
 
   const qr = $derived(qrPath(roomLink(code)));
   let copied = $state(false);
+
+  function roleOf(seat: Seat) {
+    if (bots.includes(seat)) return strings.roomBots.seat;
+    if (seat < players) return strings.lobby.ready;
+    return dares ? strings.lobby.judge : strings.watch.label;
+  }
 
   const rulesText = $derived(rulesSummary(view.rules));
 
@@ -113,15 +130,13 @@
           <div class="seat" in:popIn>
             <div class="name">{name}</div>
             <div>
-              {bots.includes(seat as Seat) ? strings.roomBots.seat : strings.lobby.ready}{teams
-                ? ` · ${strings.teams.name(teams[seat] ?? 0)}`
-                : ''}
+              {roleOf(seat as Seat)}{teams ? ` · ${strings.teams.name(teams[seat] ?? 0)}` : ''}
             </div>
           </div>
         {:else}
           <div class="seat empty">
             <div class="name">{strings.lobby.emptySeat}</div>
-            <div>{strings.lobby.waiting}</div>
+            <div>{seat < players ? strings.lobby.waiting : strings.lobby.judgeWanted}</div>
           </div>
         {/if}
       {/each}
@@ -141,8 +156,10 @@
     {#if spectators > 0}
       <p class="rules">{strings.watch.count(spectators)}</p>
     {/if}
-    {#if names.length === 2 && !botLevel}
-      <p class="auto-start">{strings.lobby.autoStart}</p>
+    {#if players === 2 && !botLevel}
+      <p class="auto-start">
+        {dares ? strings.lobby.autoStartJudged : strings.lobby.autoStart}
+      </p>
     {:else if hosting}
       <div class="start">
         <button class="button-primary" disabled={missing !== null} onclick={onStart}>
